@@ -1,9 +1,10 @@
 {
-  "version": "mbctf-v67",
+  "version": "mbctf-v68",
   "date": "2026-11-29",
   "notes": [
-    "🎮 Byte City: 22 ICT arcade stations, Spyro-style platforming (double jump, glide, ground pound), gems, Data Cores and crates",
-    "🗺️ HD map rendered from the real 3D city, plus an Ultra HD graphics setting that switches on automatically on capable PCs",
-    "🧑‍🎓 City citizens are named after pupils on the CTF leaderboard"
+    "⚔️ Byte City combat: fight 9 kinds of real malware (viruses, worms, Trojans, spyware, adware, ransomware, rootkits, botnets and a MEGAWARE boss) with health bars and levels",
+    "🛡️ Six weapons named after real defences (Antivirus Scanner, Firewall Launcher, Encryption Cannon…), plus the Armoury and the Malware-dex revision notes",
+    "🗺️ Every district is open from the start; the malware gets tougher the further you go from the Academy",
+    "🎥 Steadier camera for platforming: it no longer auto-turns mid-jump or bobs with every jump"
   ]
 }

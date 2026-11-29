@@ -15,9 +15,12 @@
 <div id="flash"></div>
 
 <!-- HUD -->
+<canvas id="cbt" aria-hidden="true"></canvas>
+<div id="hurt"></div>
+<div id="crash" hidden><b>⚠ SYSTEM CRASH</b><small>Rebooting…</small><p>Tip: retreat to Academy Plaza to heal fast. Upgrade weapons at the Armoury (B).</p></div>
 <div id="hud" hidden>
   <div class="hud-tl">
-    <div class="who"><b id="hudName">Cadet</b><span id="hudLevel">Lv 1</span><div class="xp"><i id="hudXp"></i></div></div>
+    <div class="who"><b id="hudName">Cadet</b><span id="hudLevel">Lv 1</span><div class="hp"><i id="hudHp"></i><span id="hudHpT">100 / 100</span></div><div class="xp"><i id="hudXp"></i></div></div>
     <div id="hudDistrict"></div>
     <div id="hudClock"></div>
   </div>
@@ -36,10 +39,11 @@
   <div id="hudQuest"></div>
   <canvas id="minimap" width="170" height="170" title="Open the map (M)"></canvas>
   <div id="prompt" hidden></div>
+  <div id="hotwrap"><div id="hbName"></div><div id="hotbar"></div></div>
   <div id="fps" hidden></div>
   <div id="hint" hidden></div>
   <div id="stick"><i id="stickKnob"></i></div>
-  <button id="tJump">⤒</button><button id="tAct">E</button>
+  <button id="tJump">⤒</button><button id="tAct">E</button><button id="tAtk">⚔️</button>
 </div>
 
 <div id="areaName"></div>
@@ -86,6 +90,7 @@
 <script src="js/games.js"></script>
 <script src="js/arcade1.js"></script>
 <script src="js/arcade2.js"></script>
+<script src="js/combat.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

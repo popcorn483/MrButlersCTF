@@ -530,3 +530,55 @@ pre.code { background: #0a1020; border: 1px solid rgba(255,255,255,.08); }
 .mg-btn.go:hover:not(:disabled) { background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 70%, #fff), var(--acc)); }
 #fbTeacherBar { display: none !important; }
 .bigmap-img { image-rendering: auto; }
+
+/* ---------- combat ---------- */
+#cbt { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2; }
+#hud { z-index: 3; }
+#hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 2; background: radial-gradient(ellipse at center, transparent 55%, rgba(220,20,40,.55) 100%); transition: opacity .08s; }
+.who .hp { position: relative; height: 16px; margin-top: 6px; border-radius: 8px; background: rgba(8,12,24,.75); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); overflow: hidden; }
+.who .hp i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 8px; background: linear-gradient(180deg, #7dff8a, #1fbf4f); transition: width .15s; }
+.who .hp i.mid { background: linear-gradient(180deg, #ffe066, #f0a020); }
+.who .hp i.low { background: linear-gradient(180deg, #ff7b7b, #d62828); animation: hpPulse .6s infinite alternate; }
+@keyframes hpPulse { to { filter: brightness(1.4); } }
+.who .hp span { position: relative; display: block; text-align: center; font: 800 10.5px/16px var(--font, system-ui); color: #fff; text-shadow: 0 1px 2px #000; letter-spacing: .03em; }
+#hotwrap { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: auto; }
+#hbName { font: 800 12px var(--font, system-ui); color: #fff; text-shadow: 0 1px 3px #000; letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
+#hotbar { display: flex; gap: 6px; padding: 6px; border-radius: 16px; background: rgba(10,16,32,.72); backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.08); }
+.hb { position: relative; width: 50px; height: 50px; border-radius: 12px; border: 0; cursor: pointer; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: #fff; overflow: hidden; transition: transform .12s, box-shadow .12s; }
+.hb:hover { transform: translateY(-2px); }
+.hb i { font-style: normal; font-size: 24px; line-height: 50px; display: block; }
+.hb kbd { position: absolute; left: 4px; top: 3px; font: 800 9px system-ui; opacity: .7; background: none; border: 0; padding: 0; color: #fff; box-shadow: none; }
+.hb span { position: absolute; right: 4px; bottom: 2px; font: 800 9px system-ui; color: #feca57; }
+.hb em { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0,0,0,.55); pointer-events: none; }
+.hb.on { box-shadow: inset 0 0 0 2px var(--wc), 0 0 16px color-mix(in srgb, var(--wc) 60%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--wc) 35%, transparent), rgba(255,255,255,.03)); }
+.hb.lock { opacity: .45; }
+.hb.enc::after { content: '🔒'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; background: rgba(60,0,10,.6); }
+.hb.arm { width: 44px; }
+#crash { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: radial-gradient(circle, rgba(20,0,10,.6), rgba(0,0,0,.88)); color: #fff; text-align: center; animation: pop .25s; }
+#crash b { font: 900 46px var(--font-head, system-ui); color: #ff4d4d; letter-spacing: .06em; text-shadow: 0 0 24px rgba(255,60,60,.6), 3px 0 #00d2d3; }
+#crash small { font-size: 18px; opacity: .9; }
+#crash p { opacity: .7; max-width: 420px; }
+.adpop { position: fixed; z-index: 30; width: 300px; background: #fff; color: #222; border-radius: 6px; box-shadow: 0 16px 50px rgba(0,0,0,.5); overflow: hidden; font-family: 'Comic Sans MS', system-ui; animation: pop .2s; }
+.adbar { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(90deg, #ff4dd2, #feca57); padding: 4px 8px; color: #fff; font-weight: 900; }
+.adbar button { border: 0; background: rgba(0,0,0,.25); color: #fff; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; font-weight: 900; }
+.adpop p { margin: 10px 12px; font-weight: 700; }
+.adfake { margin: 0 12px 12px; padding: 10px; text-align: center; background: #2ecc71; color: #fff; font-weight: 900; border-radius: 6px; cursor: pointer; animation: hpPulse .5s infinite alternate; }
+#tAtk { display: none; }
+body.touch #tAtk { display: block; position: absolute; right: 24px; bottom: 210px; width: 74px; height: 74px; border-radius: 50%; font-size: 30px; border: 0; background: rgba(255,80,80,.75); color: #fff; }
+.map-d .zlv { display: block; font-style: normal; font-size: 11px; font-weight: 800; color: #ff9f43; }
+.map-d .zlv.safe { color: #39ff9e; }
+.armoury h3 small { font-weight: 600; opacity: .6; font-size: 13px; margin-left: 6px; }
+.arm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
+.arm-card { display: grid; grid-template-columns: 58px 1fr; gap: 10px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.arm-card.on { box-shadow: inset 0 0 0 2px var(--wc), 0 0 18px color-mix(in srgb, var(--wc) 35%, transparent); }
+.arm-ic { width: 58px; height: 58px; border-radius: 14px; display: grid; place-items: center; font-size: 30px; background: linear-gradient(160deg, color-mix(in srgb, var(--wc) 45%, transparent), rgba(255,255,255,.03)); }
+.arm-tx b small { color: #feca57; }
+.arm-tx p { margin: 3px 0 6px; font-size: 13px; opacity: .8; }
+.arm-st { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; opacity: .85; }
+.arm-st span { background: rgba(255,255,255,.07); padding: 2px 7px; border-radius: 8px; }
+.arm-b { grid-column: 1 / -1; display: flex; gap: 8px; }
+.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.dex { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); border-left: 4px solid var(--wc); }
+.dex b { display: block; } .dex span { font-size: 11px; opacity: .6; } .dex p { margin: 4px 0 0; font-size: 12.5px; opacity: .85; }
+.dex.unk { opacity: .5; border-left-color: #555; }
+.zone-row { display: flex; flex-wrap: wrap; gap: 6px; }

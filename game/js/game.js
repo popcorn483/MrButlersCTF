@@ -89,7 +89,10 @@
     var steps = [
       ['Starting the graphics engine…', function () { applyQuality(); BC.Char.init(R); R.prim('beam', P.cyl(16, 1, 1, false)); }],
       ['Building Byte City…', function () { W = new BC.World(); W.build(R); }],
-      ['Waking up the citizens…', function () { setupNPCs(); setupStations(); setupVaults(); bindInput(); loadPupilNames(); }],
+      ['Waking up the citizens…', function () { setupNPCs(); setupStations(); setupVaults(); bindInput(); loadPupilNames();
+    if (BC.Combat) BC.Combat.init({ R: R, W: W, player: player, cam: cam, FX: FX, Audio: Audio, G: function () { return G; }, mode: function () { return mode; }, T: function () { return T; },
+      level: function () { return G ? level(G.xp) : 1; }, npcs: function () { return npcs.filter(function (n) { return npcVisible(n); }); }, toast: toast, banner: banner, burst: burst,
+      shake: function (a) { shakeA = Math.max(shakeA, a); }, openPanel: openPanel, save: function () { saveGame(true); }, updateHUD: updateHUD }); }],
       ['Ready!', function () { titleScreen(); requestAnimationFrame(frame); }]
     ], i = 0;
     (function next() {
@@ -309,7 +312,7 @@
     var before = level(G.xp);
     G.bits += bits; G.xp += xp;
     (r.codex || []).forEach(function (c) { G.codex[c] = Date.now(); });
-    if (r.unlock !== undefined && r.unlock > G.unlocked) { G.unlocked = r.unlock; var d = BC.DISTRICTS.filter(function (x) { return x.ch === r.unlock; })[0]; if (d) setTimeout(function () { banner('District unlocked', d.name + ' · ' + d.unit, d.accent); }, 2600); }
+    if (r.unlock !== undefined && r.unlock > G.unlocked) { G.unlocked = r.unlock; var d = BC.DISTRICTS.filter(function (x) { return x.ch === r.unlock; })[0]; if (d) setTimeout(function () { banner('Next chapter', 'Head to ' + d.name + ' · ' + d.unit, d.accent); }, 2600); }
     if (r.item) G.owned[r.item] = 1;
     if (r.ability) G.flags[r.ability] = 1;
     if (r.title) G.title = r.title;
@@ -355,7 +358,7 @@
     if (s.kind === 'ctf') { var b = W.spots.board; return [b[0], 0, b[2], 'Notice board']; }
     return null;
   }
-  function reachableXZ(x, z) { var d = W.districtAt(x, z); return !d || d.ch <= G.unlocked; }
+  function reachableXZ(x, z) { return true; }
   function nearest(list, label) { var best = null, bd = 1e9; list.forEach(function (o) { var d = Math.hypot(o.x - player.x, o.z - player.z); if (d < bd) { bd = d; best = o; } }); return best ? [best.x, best.y || 0, best.z, label] : null; }
   function npcById(id) { for (var i = 0; i < npcs.length; i++) if (npcs[i].id === id) return npcs[i]; return null; }
 
@@ -510,14 +513,16 @@
         if (e.code === 'KeyC') openJournal('codex');
         if (e.code === 'Escape' || e.code === 'KeyP') openMenu();
         if (e.code === 'F2') { SET.fps = !SET.fps; saveSettings(); }
+        if (BC.Combat && !e.repeat && BC.Combat.key(e.code)) e.preventDefault();
+        if ((e.code === 'KeyF' || e.code === 'KeyK') && !e.repeat && BC.Combat) BC.Combat.down();
       } else if ((mode === 'menu' || mode === 'panel') && (e.code === 'Escape' || (e.code === 'KeyJ' && $('#panel').dataset.kind === 'journal') || (e.code === 'KeyM' && $('#panel').dataset.kind === 'map'))) { closePanel(); e.preventDefault(); }
     });
-    window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+    window.addEventListener('keyup', function (e) { keys[e.code] = false; if ((e.code === 'KeyF' || e.code === 'KeyK') && BC.Combat) BC.Combat.up(); });
     window.addEventListener('blur', function () { keys = {}; });
     var cv = $('#gl');
     cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    cv.addEventListener('mousedown', function (e) { mouse.down = true; mouse.x = e.clientX; mouse.y = e.clientY; Audio.unlock(); });
-    window.addEventListener('mouseup', function () { mouse.down = false; });
+    cv.addEventListener('mousedown', function (e) { mouse.down = true; mouse.x = e.clientX; mouse.y = e.clientY; Audio.unlock(); if (e.button === 0 && mode === 'play' && BC.Combat) BC.Combat.down(); });
+    window.addEventListener('mouseup', function () { mouse.down = false; if (BC.Combat) BC.Combat.up(); });
     window.addEventListener('mousemove', function (e) {
       if (!mouse.down || (mode !== 'play' && mode !== 'creator')) return;
       var dx = e.clientX - mouse.x, dy = e.clientY - mouse.y; mouse.x = e.clientX; mouse.y = e.clientY;
@@ -540,6 +545,8 @@
     }, { passive: false });
     stick.addEventListener('touchend', function () { TOUCH.x = TOUCH.y = 0; sk.style.transform = ''; });
     $('#tJump').addEventListener('touchstart', function (e) { e.preventDefault(); if (mode === 'play') jump(); }, { passive: false });
+    $('#tAtk').addEventListener('touchstart', function (e) { e.preventDefault(); if (mode === 'play' && BC.Combat) BC.Combat.down(); }, { passive: false });
+    $('#tAtk').addEventListener('touchend', function () { if (BC.Combat) BC.Combat.up(); });
     $('#tAct').addEventListener('touchstart', function (e) { e.preventDefault(); if (mode === 'play') { var n = interactTarget(); if (n) interact(n); } }, { passive: false });
     // HUD buttons
     $('#cineSkip').onclick = function () { endCine(); };
@@ -567,7 +574,8 @@
 
   // ---------------- update ----------------
   function update(dt) {
-    var moving = mode === 'play';
+    if (G && BC.Combat) BC.Combat.update(dt);
+    var moving = mode === 'play' && !(BC.Combat && BC.Combat.busy());
     var ix = 0, iz = 0;
     if (moving) {
       if (keys.KeyW || keys.ArrowUp) iz += 1; if (keys.KeyS || keys.ArrowDown) iz -= 1;
@@ -585,7 +593,8 @@
     player.vx += (wx - player.vx) * Math.min(1, acc * dt); player.vz += (wz - player.vz) * Math.min(1, acc * dt);
     if (il > 0.1) { var tr = Math.atan2(wx, wz), d = ((tr - player.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI; player.ry += d * Math.min(1, 12 * dt); }
     // Spyro-style camera: drift in behind the player while running forwards
-    if (moving && il > 0.1 && iz > -0.2 && !mouse.down && Math.abs(ix) < 0.9) cam.yaw = turn(cam.yaw, player.ry, dt * 1.1);
+    // (optional, off by default) only on flat ground, never mid-jump or on platforms, so jumps stay predictable
+    if (SET.autocam && moving && player.onGround && !player.onMover && player.y < 0.3 && il > 0.1 && iz > 0.5 && !mouse.down && Math.abs(ix) < 0.3) cam.yaw = turn(cam.yaw, player.ry, dt * 0.6);
     // glide: hold Space while falling after a double jump
     player.gliding = moving && !player.onGround && !player.pound && player.jumps >= 2 && player.vy < 0 && (keys.Space || (window.TOUCH && TOUCH.glide));
     if (player.gliding) { player.vy = Math.max(player.vy, -2.4); if (Math.random() < 0.4) FX.spawn({ x: player.x, y: player.y + 1, z: player.z, vx: 0, vy: 0.3, vz: 0, life: 0.6, size: 0.08, grow: 0, col: [0.7, 0.95, 1], a: 0.8, g: 0, glow: 1 }); }
@@ -609,17 +618,16 @@
     // NPC bumping
     npcs.concat(citizens).forEach(function (n) { if (!npcVisible(n) || n.id === 'wardrobe' || n.id === 'board' || n.id === 'kiosk') return; var dx = player.x - n.x, dz = player.z - n.z, d = Math.hypot(dx, dz); if (d < 0.9 && d > 0.001 && Math.abs(player.y - n.y) < 1.5) { player.x = n.x + dx / d * 0.9; player.z = n.z + dz / d * 0.9; } });
     // locked districts
-    if (G) BC.DISTRICTS.forEach(function (d) {
+    if (G && false) BC.DISTRICTS.forEach(function (d) {
       if (d.ch <= G.unlocked || d.id === 'tower') return;
       var dx = player.x - d.x, dz = player.z - d.z, dist = Math.hypot(dx, dz), R0 = d.r + 1.5;
       if (dist < R0) { player.x = d.x + dx / dist * R0; player.z = d.z + dz / dist * R0; lockedMsg(d); }
     });
-    if (G && G.unlocked < 7 && player.z > 104 && Math.abs(player.x) < 6) { player.z = 104; lockedMsg(BC.DISTRICTS[7]); }
     // jump pads
     W.pads.forEach(function (p) { if (Math.hypot(player.x - p.x, player.z - p.z) < p.r && Math.abs(player.y - p.y) < 0.5 && player.vy <= 0.5) { player.vy = p.power; player.onGround = false; player.jumps = 1; player.squash = -0.35; Audio.play('boing'); burst(p.x, p.y + 0.2, p.z, 12); } });
     // water
     if (player.y < -1.2) { player.x = player.safe[0]; player.y = player.safe[1] + 0.5; player.z = player.safe[2]; player.vx = player.vz = player.vy = 0; Audio.play('splash'); toast('💦 Splash! PIXEL fished you out of the lough.'); }
-    if (player.onGround && player.y > -0.3) { var dd = W.districtAt(player.x, player.z); if (!dd || dd.ch <= G.unlocked) player.safe = [player.x, player.y, player.z]; }
+    if (player.onGround && player.y > -0.3) { var dd = W.districtAt(player.x, player.z); if (true) player.safe = [player.x, player.y, player.z]; }
     // anim params
     var hs = Math.hypot(player.vx, player.vz);
     player.walk += ((player.onGround ? Math.min(1, hs / 7) : 0) - player.walk) * Math.min(1, 10 * dt);
@@ -645,7 +653,7 @@
       // reach steps / district name
       if ((T * 4 | 0) % 2 === 0) checkPassive();
       var d = W.districtAt(player.x, player.z), dn = d ? d.name : 'Byte City outskirts';
-      if (d && d.ch >= 1 && d.ch <= G.unlocked && !G.flags['seen_' + d.id] && mode === 'play' && Math.hypot(player.x - d.x, player.z - d.z) < d.r) { G.flags['seen_' + d.id] = 1; playCine(districtShots(d)); }
+      if (d && d.ch >= 1 && !G.flags['seen_' + d.id] && mode === 'play' && Math.hypot(player.x - d.x, player.z - d.z) < d.r) { G.flags['seen_' + d.id] = 1; playCine(districtShots(d)); }
       if (dn !== curDistrict) { curDistrict = dn; $('#hudDistrict').innerHTML = '<b>' + esc(dn) + '</b><span>' + (d ? esc(d.unit) : 'Explore!') + '</span>'; if (d && mode === 'play') { var e = $('#areaName'); e.innerHTML = esc(dn) + '<small>' + esc(d.unit) + '</small>'; e.style.setProperty('--ac', d.accent); e.className = 'show'; clearTimeout(areaT); areaT = setTimeout(function () { e.className = ''; }, 2800); } }
       G.played += dt;
     }
@@ -726,6 +734,13 @@
   function updateCamera(dt) {
     if (mode === 'cine' && cine) { var sh = cine.shots[cine.i], u = Math.min(1, cine.t / sh.dur); u = u * u * (3 - 2 * u); cam.eye = lerp3(sh.e0, sh.e1, u); cam.target = lerp3(sh.t0, sh.t1, u); return; }
     var tx = player.x, ty = player.y + 1.6, tz = player.z;
+    if (mode === 'play' || mode === 'dialog') {
+      // Mario-style vertical follow: hold the height of the last ledge while jumping; follow when landing, falling well below, or rising well above
+      var gy = player.onGround ? player.y : (cam.fy === undefined ? player.y : cam.fy);
+      if (!player.onGround && (player.y < gy - 1.5 || player.y > gy + 3.5)) gy = player.y - (player.y > gy ? 3.5 : -1.5);
+      cam.fy = cam.fy === undefined ? gy : cam.fy + (gy - cam.fy) * Math.min(1, dt * (player.onGround ? 6 : 3));
+      ty = cam.fy + 1.6;
+    }
     if (mode === 'title') { var a = T * 0.05; cam.target = [0, 4, -2]; cam.eye = [Math.sin(a) * 46, 22, Math.cos(a) * 46]; return; }
     if (mode === 'creator') { var ca = player.ry + creatorSpin; tx = player.x; tz = player.z; cam.target = [tx + Math.sin(player.ry + Math.PI / 2) * 0.9, player.y + 1.1, tz + Math.cos(player.ry + Math.PI / 2) * 0.9]; cam.eye = [tx + Math.sin(ca) * 4.6, player.y + 1.8, tz + Math.cos(ca) * 4.6]; return; }
     var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
@@ -742,7 +757,9 @@
     var e = [tx + dx * cam.cur, Math.max(ty + dy * cam.cur, 0.4), tz + dz * cam.cur];
     cam.eye = e; cam.target = [tx, ty, tz];
     if (glitchFx > 0) { cam.eye[0] += (Math.random() - 0.5) * glitchFx * 0.3; cam.eye[1] += (Math.random() - 0.5) * glitchFx * 0.3; }
+    if (shakeA > 0) { shakeA = Math.max(0, shakeA - dt); var sk = shakeA * 2.2; cam.eye[0] += (Math.random() - 0.5) * sk; cam.eye[1] += (Math.random() - 0.5) * sk; cam.eye[2] += (Math.random() - 0.5) * sk; }
   }
+  var shakeA = 0;
 
   // ---------------- city life: traffic, boats, birds ----------------
   var Life = (function () {
@@ -874,6 +891,7 @@
     transparents(box, disc, all);
     R.finish();
     labelsUpdate();
+    if (BC.Combat) BC.Combat.overlay();
   }
   function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
   function timeOfDay() {
@@ -918,6 +936,7 @@
     }
     Life.draw(shadowPass);
     drawPlatforms(shadowPass);
+    if (BC.Combat && mode !== 'title' && mode !== 'creator') BC.Combat.draw(shadowPass);
   }
   var TOPIC_COL = { plaza: [0.36, 0.55, 1], docks: [1, 0.62, 0.26], works: [1, 0.79, 0.34], port: [0.11, 0.82, 0.63], cyber: [1, 0.3, 0.82], justice: [0.78, 0.64, 1], campus: [0.33, 0.63, 1] };
   function drawStations(sh) {
@@ -988,12 +1007,12 @@
     if (G) { var sh = Math.max(0.15, 0.5 - (player.y - (player.floor || 0)) * 0.05); R.draw(disc, M4.trs(player.x, (player.floor || 0) + 0.04, player.z, 0, 1.3, 0.02, 1.3), [0, 0, 0, sh * (R.shadowsOn ? 0.45 : 1)], 0); }
     for (i = 0; i < all.length; i++) { n = all[i]; if (!npcVisible(n) || (n.def && n.def.object)) continue; if (Math.hypot(n.x - cam.eye[0], n.z - cam.eye[2]) > 60) continue; R.draw(disc, M4.trs(n.x, n.y + 0.04, n.z, 0, 1.2, 0.02, 1.2), [0, 0, 0, R.shadowsOn ? 0.16 : 0.35], 0); }
     // locked district walls
-    if (G) BC.DISTRICTS.forEach(function (d) {
+    if (G && false) BC.DISTRICTS.forEach(function (d) {
       if (d.ch <= G.unlocked || d.ch === 0) return;
       var r = d.id === 'tower' ? 0 : d.r + 1.5; if (!r) return;
       R.draw(R.meshCache.beam, M4.trs(d.x, 4, d.z, T * 0.1, r * 2, 8, r * 2), [1, 0.3, 0.25, 0.18 + Math.sin(T * 3) * 0.04], 1);
     });
-    if (G && G.unlocked < 7) R.draw(box, M4.trs(0, 2.5, 106, 0, 8, 5, 0.3), [1, 0.3, 0.25, 0.3 + Math.sin(T * 3) * 0.05], 1);
+    if (false) R.draw(box, M4.trs(0, 2.5, 106, 0, 8, 5, 0.3), [1, 0.3, 0.25, 0.3 + Math.sin(T * 3) * 0.05], 1);
     // firewall arch shimmer
     W.anim.forEach(function (a) { if (a.kind === 'firewall') R.draw(box, M4.trs(a.x, 4, a.z, 0, 6.8, 7.8, 0.2), [1, 0.47, 0.25, 0.25 + Math.sin(T * 4) * 0.08], 1); });
     // beacons
@@ -1008,6 +1027,7 @@
       var s = t.kind === 'binary' ? 0.12 : 0.18; R.draw(t.kind === 'binary' ? box : oct, M4.trs(t.x, t.y, t.z, T * 3, s, s * (t.kind === 'binary' ? 2 : 1), s), [c[0], c[1], c[2], t.life], 1);
     });
     confetti.forEach(function (c) { R.draw(box, M4.trs(c.x, c.y, c.z, c.r, 0.18, 0.04, 0.12, c.r * 0.7), [c.c[0], c.c[1], c.c[2], Math.min(1, c.life)], 0.6); });
+    if (BC.Combat && mode !== 'title' && mode !== 'creator') BC.Combat.drawAlpha();
     R.alpha(false);
   }
   function drawGlitch(n) {
@@ -1090,8 +1110,8 @@
     g.strokeStyle = '#59606e'; g.lineWidth = 5 * sc;
     BC.DISTRICTS.forEach(function (d) { if (d.id === 'plaza') return; var a = P2(0, 0), b = P2(d.x, d.z); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); });
     var rr = P2(0, 0); g.beginPath(); g.arc(rr[0], rr[1], 60 * sc, 0, 7); g.stroke();
-    BC.DISTRICTS.forEach(function (d) { var p = P2(d.x, d.z); g.fillStyle = d.ch <= G.unlocked ? d.ground : '#6d5160'; g.beginPath(); g.arc(p[0], p[1], d.r * sc, 0, 7); g.fill(); g.strokeStyle = d.ch <= G.unlocked ? d.accent : '#ff5252'; g.lineWidth = 2; g.stroke(); });
-    } else BC.DISTRICTS.forEach(function (d) { if (d.ch <= G.unlocked) return; var p = P2(d.x, d.z); g.fillStyle = 'rgba(60,10,25,.55)'; g.beginPath(); g.arc(p[0], p[1], (d.r + 1.5) * sc, 0, 7); g.fill(); g.strokeStyle = '#ff5252'; g.lineWidth = 2; g.stroke(); });
+    BC.DISTRICTS.forEach(function (d) { var p = P2(d.x, d.z); g.fillStyle = d.ground; g.beginPath(); g.arc(p[0], p[1], d.r * sc, 0, 7); g.fill(); g.strokeStyle = d.accent; g.lineWidth = 2; g.stroke(); });
+    } else BC.DISTRICTS.forEach(function (d) { if (true) return; var p = P2(d.x, d.z); g.fillStyle = 'rgba(60,10,25,.55)'; g.beginPath(); g.arc(p[0], p[1], (d.r + 1.5) * sc, 0, 7); g.fill(); g.strokeStyle = '#ff5252'; g.lineWidth = 2; g.stroke(); });
     W.packets.forEach(function (p) { if (G.packets[p.id]) return; var q = P2(p.x, p.z); g.fillStyle = '#39ff9e'; g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); });
     npcs.forEach(function (n) { if (!n.def.station) return; var q = P2(n.cx, n.cz); g.fillStyle = (G.arcade && G.arcade[n.def.station.game] && G.arcade[n.def.station.game].done) ? '#feca57' : '#48dbfb'; g.fillRect(q[0] - 3, q[1] - 3, 6, 6); });
     npcs.forEach(function (n) { if (!npcVisible(n) || !pendingFor(n.id)) return; var q = P2(n.x, n.z); g.fillStyle = '#feca57'; g.beginPath(); g.arc(q[0], q[1], 4, 0, 7); g.fill(); });
@@ -1148,7 +1168,7 @@
     } else if (tab === 'stations') {
       var byD = {}; S.STATIONS.forEach(function (st) { (byD[st[3]] = byD[st[3]] || []).push(st); });
       B.innerHTML = '<p class="muted">Arcade cabinets around Byte City. Each teaches a different part of ICT — play them as often as you like to beat your best score. Completed: <b>' + stationsDone() + ' / ' + S.STATIONS.length + '</b></p>' + Object.keys(byD).map(function (dk) {
-        var d = BC.DISTRICTS.filter(function (x) { return x.id === dk; })[0], open = d.ch <= G.unlocked;
+        var d = BC.DISTRICTS.filter(function (x) { return x.id === dk; })[0], open = true;
         return '<h3>' + esc(d.name) + (open ? '' : ' 🔒') + '</h3><div class="st-list">' + byD[dk].map(function (st) { var r = (G.arcade || {})[st[0]] || {}; return '<div class="st-i' + (r.done ? ' done' : '') + '"><b>' + (r.done ? '✅ ' : '🕹️ ') + esc(st[1]) + '</b><span>' + esc(st[2]) + '</span><em>Best ' + (r.best || 0) + ' · complete at ' + st[4] + '</em></div>'; }).join('') + '</div>';
       }).join('');
     } else if (tab === 'codex') {
@@ -1193,7 +1213,7 @@
   }
   function openMap() {
     if (!MAPIMG) bakeMap();
-    var p = openPanel('map', '<div class="pn-head"><h2>Map of Byte City</h2><button class="pn-x" data-close>✕</button></div><div class="pn-body map-body"><canvas id="bigmap" width="1000" height="1000"></canvas><div class="map-side"><p class="muted">Click an <b>unlocked district</b> to fast-travel there.</p><div id="mapList"></div><p class="legend"><i style="background:#39ff9e"></i>Data packet <i style="background:#feca57"></i>Quest person <i style="background:#ffd32a"></i>Beacon <i style="background:#48dbfb"></i>Data Core / ICT station</p></div></div>', true);
+    var p = openPanel('map', '<div class="pn-head"><h2>Map of Byte City</h2><button class="pn-x" data-close>✕</button></div><div class="pn-body map-body"><canvas id="bigmap" width="1000" height="1000"></canvas><div class="map-side"><p class="muted">Click any district to fast-travel there. The further from the Academy, the tougher the malware.</p><div id="mapList"></div><p class="legend"><i style="background:#39ff9e"></i>Data packet <i style="background:#feca57"></i>Quest person <i style="background:#ffd32a"></i>Beacon <i style="background:#48dbfb"></i>Data Core / ICT station</p></div></div>', true);
     var c = $('#bigmap'), g = c.getContext('2d'), sc = c.width / (MAPEXT * 2), cx = 0, cz = MAPCZ;
     function P2(x, z) { return [c.width / 2 + (x - cx) * sc, c.height / 2 + (z - cz) * sc]; }
     g.fillStyle = '#2f7fd1'; g.fillRect(0, 0, c.width, c.height);
@@ -1208,7 +1228,7 @@
       g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text, x - w / 2 + 25, y + 1);
     }
     BC.DISTRICTS.forEach(function (d) {
-      var q = P2(d.x, d.z), open = d.ch <= G.unlocked;
+      var q = P2(d.x, d.z), open = true;
       if (!open) { g.fillStyle = 'rgba(60,10,25,.55)'; g.beginPath(); g.arc(q[0], q[1], (d.r + 1.5) * sc, 0, 7); g.fill(); g.setLineDash([8, 6]); g.strokeStyle = '#ff5252'; g.lineWidth = 3; g.stroke(); g.setLineDash([]); }
       else { g.strokeStyle = d.accent; g.globalAlpha = 0.7; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], d.r * sc, 0, 7); g.stroke(); g.globalAlpha = 1; }
       pill(q[0], q[1] - d.r * sc * 0.55, (open ? '' : '🔒 ') + d.name, open ? d.accent : '#ff5252');
@@ -1219,16 +1239,16 @@
     W.beacons.forEach(function (b) { var q = P2(b.x, b.z); g.fillStyle = G.beacons[b.id] ? '#1dd1a1' : '#ffd32a'; g.beginPath(); g.moveTo(q[0], q[1] - 7); g.lineTo(q[0] + 6, q[1] + 5); g.lineTo(q[0] - 6, q[1] + 5); g.fill(); });
     npcs.forEach(function (n) { if (!npcVisible(n) || !pendingFor(n.id)) return; var q = P2(n.x, n.z); g.fillStyle = '#feca57'; g.beginPath(); g.arc(q[0], q[1], 6, 0, 7); g.fill(); g.fillStyle = '#16213a'; g.font = 'bold 10px sans-serif'; g.fillText('!', q[0], q[1] + 4); });
     var pp = P2(player.x, player.z); g.save(); g.translate(pp[0], pp[1]); g.rotate(-player.ry + Math.PI); g.fillStyle = '#fff'; g.strokeStyle = '#16213a'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.fill(); g.stroke(); g.restore();
-    var list = $('#mapList');
+    var list = $('#mapList'), ZLV = { docks: '2–4', works: '4–6', port: '6–8', cyber: '9–11', justice: '11–13', campus: '14–16', tower: '19–22' };
     BC.DISTRICTS.forEach(function (d) {
-      var open = d.ch <= G.unlocked && d.id !== 'tower';
-      var b = el('button', 'map-d' + (open ? '' : ' locked'), '<i style="background:' + d.accent + '"></i><b>' + esc(d.name) + '</b><small>' + esc(d.unit) + '</small>');
+      var open = true;
+      var b = el('button', 'map-d' + (open ? '' : ' locked'), '<i style="background:' + d.accent + '"></i><b>' + esc(d.name) + '</b><small>' + esc(d.unit) + '</small>' + (ZLV[d.id] ? '<em class="zlv">Malware Lv ' + ZLV[d.id] + '</em>' : '<em class="zlv safe">Safe zone</em>'));
       b.disabled = !open; b.onclick = function () { travel(d); }; list.appendChild(b);
     });
     c.onclick = function (e) {
       var r = c.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * c.width, mz = (e.clientY - r.top) / r.height * c.height;
       var wx = (mx - c.width / 2) / sc + cx, wz = (mz - c.height / 2) / sc + cz, d = W.districtAt(wx, wz);
-      if (d && d.ch <= G.unlocked && d.id !== 'tower') travel(d);
+      if (d) travel(d);
     };
   }
   function travel(d) {
@@ -1255,13 +1275,13 @@
       };
     });
   }
-  function controlsHTML() { return '<table class="keys"><tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</td><td>Move</td></tr><tr><td><kbd>Shift</kbd></td><td>Sprint</td></tr><tr><td><kbd>Space</kbd></td><td>Jump · press again in the air to <b>double jump</b> · hold after a double jump to <b>glide</b></td></tr><tr><td><kbd>X</kbd> (in the air)</td><td><b>Ground pound</b> — smashes data crates</td></tr><tr><td>Drag mouse · <kbd>Q</kbd> <kbd>R</kbd></td><td>Turn the camera</td></tr><tr><td>Mouse wheel</td><td>Zoom</td></tr><tr><td><kbd>E</kbd></td><td>Talk / use</td></tr><tr><td><kbd>J</kbd></td><td>Journal (quests, codex, spec map)</td></tr><tr><td><kbd>C</kbd></td><td>Codex revision notes</td></tr><tr><td><kbd>M</kbd></td><td>Map & fast travel</td></tr><tr><td><kbd>Esc</kbd></td><td>Pause menu / close</td></tr><tr><td>Pink pads</td><td>Bounce you up high!</td></tr></table>'; }
+  function controlsHTML() { return '<table class="keys"><tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</td><td>Move</td></tr><tr><td><kbd>Shift</kbd></td><td>Sprint</td></tr><tr><td><kbd>Space</kbd></td><td>Jump · press again in the air to <b>double jump</b> · hold after a double jump to <b>glide</b></td></tr><tr><td><kbd>X</kbd> (in the air)</td><td><b>Ground pound</b> — smashes data crates</td></tr><tr><td>Drag mouse · <kbd>Q</kbd> <kbd>R</kbd></td><td>Turn the camera</td></tr><tr><td>Mouse wheel</td><td>Zoom</td></tr><tr><td>Left click · <kbd>F</kbd></td><td><b>Attack</b> — locks on to the nearest malware · hold to keep firing</td></tr><tr><td><kbd>1</kbd>–<kbd>6</kbd> · <kbd>Tab</kbd></td><td>Switch weapon</td></tr><tr><td><kbd>B</kbd></td><td>Armoury &amp; Malware-dex</td></tr><tr><td><kbd>E</kbd></td><td>Talk / use</td></tr><tr><td><kbd>J</kbd></td><td>Journal (quests, codex, spec map)</td></tr><tr><td><kbd>C</kbd></td><td>Codex revision notes</td></tr><tr><td><kbd>M</kbd></td><td>Map & fast travel</td></tr><tr><td><kbd>Esc</kbd></td><td>Pause menu / close</td></tr><tr><td>Pink pads</td><td>Bounce you up high!</td></tr></table>'; }
   function openSettings() {
     var p = openPanel('menu', '<div class="pn-head"><h2>Settings</h2><button class="pn-x" data-close>✕</button></div><div class="pn-body set">' +
       '<label>Graphics quality <select id="sQ"><option value="0.6">Low — no shadows (older PCs)</option><option value="0.8">Medium — soft shadows</option><option value="1">High — sharp shadows, full resolution</option><option value="1.35">Ultra HD — supersampled, crisp 4K shadows</option></select></label>' +
       '<label>Camera sensitivity <input type="range" id="sS" min="0.3" max="2" step="0.1"></label>' +
-      '<label><input type="checkbox" id="sD"> Day &amp; night cycle (off = always afternoon)</label><label><input type="checkbox" id="sA"> Sound effects</label><label><input type="checkbox" id="sF"> Show FPS</label><button data-close class="big">Done</button></div>');
-    $('#sQ').value = String(SET.quality); $('#sS').value = SET.sens; $('#sA').checked = SET.sound; $('#sD').checked = SET.cycle !== false; $('#sD').onchange = function () { SET.cycle = this.checked; saveSettings(); }; $('#sF').checked = SET.fps;
+      '<label><input type="checkbox" id="sC"> Auto-turn camera behind me when running</label><label><input type="checkbox" id="sD"> Day &amp; night cycle (off = always afternoon)</label><label><input type="checkbox" id="sA"> Sound effects</label><label><input type="checkbox" id="sF"> Show FPS</label><button data-close class="big">Done</button></div>');
+    $('#sQ').value = String(SET.quality); $('#sS').value = SET.sens; $('#sA').checked = SET.sound; $('#sD').checked = SET.cycle !== false; $('#sD').onchange = function () { SET.cycle = this.checked; saveSettings(); }; $('#sF').checked = SET.fps; $('#sC').checked = !!SET.autocam; $('#sC').onchange = function () { SET.autocam = this.checked; saveSettings(); };
     $('#sQ').onchange = function () { SET.quality = +this.value; saveSettings(); }; $('#sS').oninput = function () { SET.sens = +this.value; saveSettings(); };
     $('#sA').onchange = function () { SET.sound = this.checked; saveSettings(); }; $('#sF').onchange = function () { SET.fps = this.checked; saveSettings(); };
   }
@@ -1324,7 +1344,7 @@
       else { startNewQuests(); setTimeout(function () { banner('Prologue', 'Boot Up', '#39ff9e'); }, 300); setTimeout(showControlsHint, 900); }
     };
   }
-  function showControlsHint() { var h = $('#hint'); h.innerHTML = '<b>Welcome, ' + esc(G.name) + '!</b> Walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, drag the mouse to look, <kbd>Space</kbd> to jump (twice to double jump, hold to glide), <kbd>X</kbd> in the air to ground-pound, <kbd>E</kbd> to talk. Follow the green arrow at the top to Mr B. <button>Got it</button>'; h.hidden = false; h.querySelector('button').onclick = function () { h.hidden = true; }; setTimeout(function () { h.hidden = true; }, 15000); }
+  function showControlsHint() { var h = $('#hint'); h.innerHTML = '<b>Welcome, ' + esc(G.name) + '!</b> Walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, drag the mouse to look, <kbd>Space</kbd> to jump (twice to double jump, hold to glide), <kbd>X</kbd> in the air to ground-pound, <kbd>E</kbd> to talk, <b>left click</b> to attack malware (<kbd>1</kbd>–<kbd>6</kbd> switch weapon, <kbd>B</kbd> Armoury). Follow the green arrow at the top to Mr B. <button>Got it</button>'; h.hidden = false; h.querySelector('button').onclick = function () { h.hidden = true; }; setTimeout(function () { h.hidden = true; }, 15000); }
 
   // ---------------- title screen ----------------
   function titleScreen() {
@@ -1358,8 +1378,9 @@
     // fill any missing fields from older saves
     var base = freshState(n); Object.keys(base).forEach(function (k) { if (G[k] === undefined) G[k] = base[k]; }); G.look = Object.assign(BC.Char.defaultLook(), G.look);
     $('#title').hidden = true;
+    if (BC.Combat) BC.Combat.reset();
     player.x = G.pos[0]; player.y = G.pos[1]; player.z = G.pos[2]; player.ry = G.ry; player.vx = player.vy = player.vz = 0; player.safe = G.pos.slice();
-    cam.yaw = player.ry; cam.cur = undefined; curDistrict = '';
+    cam.yaw = player.ry; cam.cur = undefined; cam.fy = undefined; curDistrict = '';
     if (G.flags.pixel) { pix.x = player.x; pix.y = player.y + 3; pix.z = player.z; }
     buildGalleryMesh();
     if (fresh) { G.name = ''; G.flags.seen_plaza = 1; playCine(introShots(), function () { openCreator(true); }); }
@@ -1382,7 +1403,7 @@
     updateCamera(dt);
     render();
     hudFrame();
-    if (G && mode === 'play' && (!MAPIMG || mapBakedFor !== G.unlocked) && T > 1) { bakeMap(); render(); }
+    if (G && mode === 'play' && (!MAPIMG || mapBakedFor < 0) && T > 1) { bakeMap(); render(); }
     if (G && mode !== 'title') { saveT += dt; if (saveT > 20) { saveT = 0; saveGame(true); } }
     // auto-upgrade to HD on computers that can handle it
     if (mode === 'play' && !SET.autoDone && SET.quality === 0.8) { autoT += dt; if (autoT > 6) { SET.autoDone = true; if (fpsV >= 50) { SET.quality = 1; toast('✨ HD graphics switched on — this computer can handle it. (Change in Settings.)'); } saveSettings(); } }
