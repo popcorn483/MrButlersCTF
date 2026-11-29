@@ -37,7 +37,7 @@
   BC.qbankNow = function () { var u = (BC.Game && BC.Game.unlocked) ? BC.Game.unlocked() : 0; return BC.QBANK.filter(function (q) { return !q.unit4 || u >= 6; }); };
 
   // ---------------- settings ----------------
-  var SET = { quality: 0.8, sound: true, sens: 1, fps: false, cycle: true };
+  var SET = { quality: 0.8, sound: true, sens: 1, fps: false, cycle: true, malware: 'calm' };
   try { Object.assign(SET, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { }
   function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SET)); } catch (e) { } Audio.set(SET.sound); applyQuality(); }
   function applyQuality() { if (!R) return; R.maxPix = SET.quality <= 0.6 ? 1000000 : SET.quality < 1 ? 1500000 : SET.quality > 1 ? 3700000 : 2300000; R.scale = Math.min(SET.quality, 2.5 / Math.min(window.devicePixelRatio || 1, 2)) ; var maxT = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048; var want = SET.quality <= 0.6 ? 0 : SET.quality < 1 ? 1024 : SET.quality > 1 ? Math.min(4096, maxT) : 2048; R.shadowsOn = !!want; if (want && R.shadowSize !== want) R.setShadowSize(want); R.postOn = SET.quality > 0.6 && !!R.pComp; R.grassOn = SET.quality > 0.6; R.env.fogR = SET.quality <= 0.6 ? [60, 170] : [80, 230]; }
@@ -89,9 +89,9 @@
     var steps = [
       ['Starting the graphics engine…', function () { applyQuality(); BC.Char.init(R); R.prim('beam', P.cyl(16, 1, 1, false)); }],
       ['Building Byte City…', function () { W = new BC.World(); W.build(R); }],
-      ['Waking up the citizens…', function () { setupNPCs(); setupStations(); setupVaults(); bindInput(); loadPupilNames();
+      ['Waking up the citizens…', function () { setupNPCs(); setupDepts(); setupStations(); setupVaults(); PEOPLE = npcs.concat(citizens.map(function (c) { return { x: c.hx, z: c.hz }; }), deptHubs); bindInput(); loadPupilNames();
     if (BC.Combat) BC.Combat.init({ R: R, W: W, player: player, cam: cam, FX: FX, Audio: Audio, G: function () { return G; }, mode: function () { return mode; }, T: function () { return T; },
-      level: function () { return G ? level(G.xp) : 1; }, npcs: function () { return npcs.filter(function (n) { return npcVisible(n); }); }, toast: toast, banner: banner, burst: burst,
+      level: function () { return G ? level(G.xp) : 1; }, npcs: function () { return npcs.filter(function (n) { return npcVisible(n); }); }, people: function () { return PEOPLE; }, malware: function () { return SET.malware || 'calm'; }, toast: toast, banner: banner, burst: burst,
       shake: function (a) { shakeA = Math.max(shakeA, a); }, openPanel: openPanel, save: function () { saveGame(true); }, updateHUD: updateHUD }); }],
       ['Drawing the map…', function () { updateCamera(0); try { bakeMap(); } catch (e) { } }],
       ['Ready!', function () { titleScreen(); requestAnimationFrame(frame); }]
@@ -103,7 +103,7 @@
     })();
   }
 
-  function spotPos(s) { if (!s) return [0, 0, 0]; if (Array.isArray(s)) return s.slice(); var p = W.spots[s]; return p ? p.slice() : [0, 0, 0]; }
+  function spotPos(s) { if (!s) return [0, 0, 0]; if (Array.isArray(s)) return W.remap3(s); var p = W.spots[s]; return p ? p.slice() : [0, 0, 0]; }
   function setupNPCs() {
     npcs = S.NPCS.filter(function (n) { return n.id !== 'pix'; }).map(function (n) {
       var p = spotPos(n.spot);
@@ -112,11 +112,67 @@
     var rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(4242);
     var homes = [[10, 30], [-30, 10], [30, -20], [-20, -30], [-55, 30], [-55, -50], [20, -60], [55, -30], [55, 40], [20, 62], [-25, 70], [40, 10]];
     citizens = S.CITIZEN_NAMES.map(function (nm, i) {
-      var O = BC.Char.OPTIONS, h = homes[i];
+      var O = BC.Char.OPTIONS, h = W.remap(homes[i][0], homes[i][1]);
       return {
         citizen: true, id: 'cit' + i, name: nm, qi: (i * 7 + 3) % BC.QBANK.length, x: h[0], y: 0, z: h[1], hx: h[0], hz: h[1], ry: rnd() * 6, seed: i, tx: h[0], tz: h[1], wait: rnd() * 3, walk: 0,
         look: { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'cap', 'beanie', 'tophat', 'headphones', 'quiff', 'spikes', 'bun'][Math.floor(rnd() * 8)], back: 'none', pattern: O.pattern[Math.floor(rnd() * O.pattern.length)].id, iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: O.colours[Math.floor(rnd() * 16)], c2: O.colours[Math.floor(rnd() * 16)], c3: O.colours[Math.floor(rnd() * 16)], scale: 0.9 }
       };
+    });
+  }
+  // ---------------- ERGS departments: staff stand together in their department's corner of a zone ----------------
+  var DEPTS = [
+    { name: 'Digital Technology', zone: 'plaza', col: '#39ff9e', staff: ['mrb', 'cipher'] },
+    { name: 'Maths', zone: 'docks', col: '#54a0ff', staff: ['dot', 'loop', 'hexer'] },
+    { name: 'Modern Languages', zone: 'docks', col: '#ff9f43', staff: ['morse'] },
+    { name: 'Art', zone: 'docks', col: '#ff6b81', staff: ['hue'] },
+    { name: 'Music', zone: 'docks', col: '#a29bfe', staff: ['sampla'] },
+    { name: 'Technology & Design', zone: 'works', col: '#feca57', staff: ['ohm', 'kernel'] },
+    { name: 'Physics', zone: 'works', col: '#48dbfb', staff: ['chip', 'val'] },
+    { name: 'Chemistry', zone: 'works', col: '#1dd1a1', staff: ['mag'] },
+    { name: 'Geography', zone: 'port', col: '#10ac84', staff: ['rhea', 'nimbus', 'reed'] },
+    { name: 'Business & Economics', zone: 'cyber', col: '#f6b93b', staff: ['zip', 'bolt'] },
+    { name: 'Biology', zone: 'cyber', col: '#78e08f', staff: ['patch'] },
+    { name: 'History & Politics', zone: 'justice', col: '#c8a2ff', staff: ['judge', 'dpo'] },
+    { name: 'English', zone: 'campus', col: '#e55039', staff: ['tcp', 'penny', 'trace'] },
+    { name: 'PE', zone: 'campus', col: '#ff9ff3', staff: ['dojo'] }
+  ];
+  var deptHubs = [], PEOPLE = [];
+  function setupDepts() {
+    deptHubs = [];
+    var free = function (x, z, rr) { return !W.near(x, z).some(function (c) { return x > c.x0 - rr && x < c.x1 + rr && z > c.z0 - rr && z < c.z1 + rr && c.bottom < 2.5; }); };
+    BC.DISTRICTS.forEach(function (d) {
+      var list = DEPTS.filter(function (x) { return x.zone === d.id; }); if (!list.length) return;
+      list.forEach(function (dep, k) {
+        var spot = null;
+        for (var t = 0; t < 140 && !spot; t++) {
+          var a = k * 1.9 + t * 0.47 + 0.6, r = (d.id === 'plaza' ? 10 : 9) + (t % 4) * 3.2, x = d.x + Math.sin(a) * r, z = d.z + Math.cos(a) * r;
+          if (r > d.r - 4 || !free(x, z, 3.2)) continue;
+          if (d.id === 'plaza' && Math.abs(x) < 6 && z > 8) continue;   // keep the spawn path clear
+          if (deptHubs.some(function (h) { return Math.hypot(h.x - x, h.z - z) < 11; })) continue;
+          if (npcs.some(function (n) { return DEPTS.every(function (q) { return q.staff.indexOf(n.id) < 0; }) && Math.hypot(n.x - x, n.z - z) < 4; })) continue;
+          spot = [x, z];
+        }
+        if (!spot) return;
+        var hub = { name: dep.name, col: hex(dep.col), x: spot[0], z: spot[1], ry: Math.atan2(d.x - spot[0], d.z - spot[1]), zone: d.id };
+        deptHubs.push(hub);
+        var staff = dep.staff.map(npcById).filter(Boolean), n = staff.length;
+        staff.forEach(function (s, i) {
+          var a = hub.ry + Math.PI + (n === 1 ? 0 : (i / (n - 1) - 0.5) * 1.9), rr = n === 1 ? 1.8 : 2.1;
+          s.x = s.hx = hub.x + Math.sin(a) * rr; s.z = s.hz = hub.z + Math.cos(a) * rr; s.y = 0;
+          s.ry = s.homeRy = Math.atan2(hub.x - s.x, hub.z - s.z); s.dept = dep.name;
+        });
+        W.addCol(hub.x - 0.25, hub.x + 0.25, hub.z - 0.25, hub.z + 0.25, 2.6, 0);
+      });
+    });
+  }
+  function drawDepts(sh) {
+    var box = R.meshCache.box, rb = R.meshCache.rbox || box;
+    deptHubs.forEach(function (h) {
+      if (sh ? Math.hypot(h.x - player.x, h.z - player.z) > 40 : !R.inView(h.x, 1.5, h.z, 3)) return;
+      var W0 = M4.trs(h.x, 0, h.z, h.ry), c = h.col;
+      R.draw(box, M4.mul(W0, M4.trs(0, 1.1, 0, 0, 0.16, 2.2, 0.16)), [0.25, 0.22, 0.2, 1], 0, 6);
+      R.draw(rb, M4.mul(W0, M4.trs(0, 2.35, 0, 0, 2.3, 0.75, 0.14)), [0.12, 0.15, 0.22, 1], 0, 0);
+      if (!sh) { R.draw(box, M4.mul(W0, M4.trs(0, 2.35, 0.08, 0, 2.1, 0.55, 0.02)), [c[0], c[1], c[2], 1], 0.7); R.draw(box, M4.mul(W0, M4.trs(0, 0.02, 0, 0, 5.6, 0.03, 5.6)), [c[0] * 0.6, c[1] * 0.6, c[2] * 0.6, 1], 0.05, 3); }
     });
   }
   function setupStations() {
@@ -679,7 +735,7 @@
       c.x += dx / dl * 2 * dt; c.z += dz / dl * 2 * dt; c.walk = 0.5; c.ry = turn(c.ry, Math.atan2(dx, dz), dt * 6);
       var o = { x: c.x, y: 0, z: c.z, vy: -1 }; W.collide(o, 0.4, 1.6); c.x = o.x; c.z = o.z; c.y = o.y;
     });
-    npcs.forEach(function (n) { var dP = Math.hypot(player.x - n.x, player.z - n.z); if (dP < 6 && !n.def.object) n.ry = turn(n.ry, Math.atan2(player.x - n.x, player.z - n.z), dt * 5); });
+    npcs.forEach(function (n) { var dP = Math.hypot(player.x - n.x, player.z - n.z); if (dP < 6 && !n.def.object) n.ry = turn(n.ry, Math.atan2(player.x - n.x, player.z - n.z), dt * 5); else if (n.homeRy !== undefined) n.ry = turn(n.ry, n.homeRy + Math.sin(T * 0.4 + n.seed) * 0.35, dt * 2); });
     // gems, Data Cores, vaults, events
     if (G) { updateVaults(dt); updateEvents(dt);
       for (var gi = 0; gi < W.gems.length; gi++) { var gm = W.gems[gi]; if (G.gems[gm.id]) continue; if (Math.abs(gm.x - player.x) < 1.4 && Math.abs(gm.z - player.z) < 1.4 && Math.abs(gm.y - (player.y + 0.9)) < 1.6) { G.gems[gm.id] = 1; G.bits += 1; Audio.play('talk'); FX.spawn({ x: gm.x, y: gm.y, z: gm.z, vx: 0, vy: 3, vz: 0, life: 0.4, size: 0.3, grow: 1.5, col: gm.col, a: 0.8, g: 0, glow: 1 }); gemCount++; } }
@@ -731,9 +787,9 @@
   function lerp3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function introShots() {
     return [
-      { e0: [-170, 80, 170], e1: [-75, 48, 120], t0: [0, 0, 0], t1: [0, 2, 10], dur: 6.5, text: '<b>Byte City</b>A city that runs on data.' },
+      { e0: [-290, 120, 290], e1: [-120, 70, 190], t0: [0, 0, 0], t1: [0, 2, 10], dur: 6.5, text: '<b>Byte City</b>A city that runs on data.' },
       { e0: [-36, 9, 34], e1: [14, 7, 26], t0: [0, 7, -16], t1: [0, 6, -14], dur: 5.5, text: 'Its friendly AI, <b>ADA</b>, kept every system running…' },
-      { e0: [34, 18, 92], e1: [12, 12, 116], t0: [0, 26, 150], t1: [0, 38, 150], dur: 5.5, fx: 'glitch', text: '…until a hacker’s worm turned her into <b>THE GLITCH</b>.' },
+      { e0: [34, 18, BC.TOWER.z - 58], e1: [12, 12, BC.TOWER.z - 34], t0: [0, 26, BC.TOWER.z], t1: [0, 38, BC.TOWER.z], dur: 5.5, fx: 'glitch', text: '…until a hacker’s worm turned her into <b>THE GLITCH</b>.' },
       { e0: [0, 34, 46], e1: [0, 4.5, 27], t0: [0, 2, 8], t1: [0, 1.6, 18], dur: 4.5, text: 'Byte City needs a new Cyber Cadet.<br><b>That’s you.</b>' }
     ];
   }
@@ -777,9 +833,9 @@
   var Life = (function () {
     var cars = [], boats = [], birds = [];
     var CC = ['#c0392b', '#2c3e50', '#ecf0f1', '#2980b9', '#16a085', '#f39c12', '#7f8c8d', '#8e44ad', '#1e272e', '#d35400'];
-    for (var i = 0; i < 12; i++) cars.push({ a: i / 12 * Math.PI * 2 + (i % 2) * 0.13, dir: i % 2 ? 1 : -1, r: i % 2 ? 58.7 : 61.3, v: 0, top: 8 + (i % 4), col: hex(CC[i % CC.length]), kind: i % 5 === 0 ? 'van' : 'car' });
-    for (i = 0; i < 4; i++) boats.push({ a: i * 1.6, r: 142 + i * 9, sp: 0.018 + i * 0.004, col: hex(['#ecf0f1', '#c0392b', '#2c3e50', '#f1c40f'][i]) });
-    for (i = 0; i < 14; i++) birds.push({ cx: (i % 3 - 1) * 60, cz: ((i / 3 | 0) % 3 - 1) * 60, r: 14 + (i % 4) * 5, h: 24 + (i % 5) * 3, a: i, sp: 0.35 + (i % 3) * 0.1 });
+    for (var i = 0; i < 16; i++) cars.push({ a: i / 16 * Math.PI * 2 + (i % 2) * 0.13, dir: i % 2 ? 1 : -1, r: i % 2 ? BC.RING - 1.3 : BC.RING + 1.3, v: 0, top: 8 + (i % 4), col: hex(CC[i % CC.length]), kind: i % 5 === 0 ? 'van' : 'car' });
+    for (i = 0; i < 4; i++) boats.push({ a: i * 1.6, r: BC.ISLAND_R + 22 + i * 10, sp: 0.018 + i * 0.004, col: hex(['#ecf0f1', '#c0392b', '#2c3e50', '#f1c40f'][i]) });
+    for (i = 0; i < 14; i++) birds.push({ cx: (i % 3 - 1) * 105, cz: ((i / 3 | 0) % 3 - 1) * 105, r: 14 + (i % 4) * 5, h: 24 + (i % 5) * 3, a: i, sp: 0.35 + (i % 3) * 0.1 });
     function update(dt) {
       cars.forEach(function (c) {
         var x = Math.sin(c.a) * c.r, z = Math.cos(c.a) * c.r, dx = Math.cos(c.a) * c.dir, dz = -Math.sin(c.a) * c.dir;
@@ -845,9 +901,10 @@
       // fountain spray
       if (near(0, 4, 70)) for (var i = 0; i < 3; i++) { var a = Math.random() * 6.28, r = Math.random() * 0.25; spawn({ x: Math.cos(a) * r, y: 3.4, z: 4 + Math.sin(a) * r, vx: Math.cos(a) * (1 + Math.random()), vy: 4.5 + Math.random() * 1.5, vz: Math.sin(a) * (1 + Math.random()), life: 1.1, size: 0.09, grow: 0, col: [0.75, 0.9, 1], a: 0.75, g: 9.8, glow: 0.3, floor: 0.85 }); }
       // factory chimney smoke
-      if (near(-93, -56, 120) && every('smoke', 0.12, dt)) [[-95, 16.2, -56], [-91, 14.2, -56]].forEach(function (c) { spawn({ x: c[0] + (Math.random() - 0.5) * 0.6, y: c[1], z: c[2] + (Math.random() - 0.5) * 0.6, vx: 0.6 + Math.random() * 0.4, vy: 1.4 + Math.random() * 0.6, vz: (Math.random() - 0.5) * 0.4, life: 5, size: 0.7, grow: 1.6, col: [0.62, 0.62, 0.64], a: 0.32, drag: 0.2, g: 0 }); });
+      var SMK = W.remap(-93, -56);
+      if (near(SMK[0], SMK[1], 120) && every('smoke', 0.12, dt)) [[SMK[0] - 2, 16.2, SMK[1]], [SMK[0] + 2, 14.2, SMK[1]]].forEach(function (c) { spawn({ x: c[0] + (Math.random() - 0.5) * 0.6, y: c[1], z: c[2] + (Math.random() - 0.5) * 0.6, vx: 0.6 + Math.random() * 0.4, vy: 1.4 + Math.random() * 0.6, vz: (Math.random() - 0.5) * 0.4, life: 5, size: 0.7, grow: 1.6, col: [0.62, 0.62, 0.64], a: 0.32, drag: 0.2, g: 0 }); });
       // Glitch Tower sparks
-      if (G && !G.flags.restored && near(0, 150, 160) && every('spark', 0.05, dt)) { var sa = Math.random() * 6.28; spawn({ x: Math.sin(sa) * 6, y: 40.5 + Math.random() * 1.5, z: 150 + Math.cos(sa) * 6, vx: Math.sin(sa) * 3, vy: 2 + Math.random() * 3, vz: Math.cos(sa) * 3, life: 1.2, size: 0.12, grow: 0, col: Math.random() < 0.5 ? [1, 0.25, 0.2] : [0.2, 0.9, 1], a: 1, g: 6, glow: 1 }); }
+      if (G && !G.flags.restored && near(BC.TOWER.x, BC.TOWER.z, 160) && every('spark', 0.05, dt)) { var sa = Math.random() * 6.28; spawn({ x: BC.TOWER.x + Math.sin(sa) * 6, y: 40.5 + Math.random() * 1.5, z: BC.TOWER.z + Math.cos(sa) * 6, vx: Math.sin(sa) * 3, vy: 2 + Math.random() * 3, vz: Math.cos(sa) * 3, life: 1.2, size: 0.12, grow: 0, col: Math.random() < 0.5 ? [1, 0.25, 0.2] : [0.2, 0.9, 1], a: 1, g: 6, glow: 1 }); }
       // fireflies at night
       if (R.env.night > 0.4 && G && every('fly', 0.25, dt)) { var fa = Math.random() * 6.28, fr = 4 + Math.random() * 18; var fxp = player.x + Math.cos(fa) * fr, fzp = player.z + Math.sin(fa) * fr; if (!W.districtAt(fxp, fzp)) spawn({ x: fxp, y: 0.4 + Math.random() * 2, z: fzp, vx: 0, vy: 0, vz: 0, life: 6, size: 0.07, grow: 0, col: [0.85, 1, 0.45], a: 1, g: 0, glow: 1, wander: 1, blink: Math.random() * 6 }); }
       // sprint dust
@@ -973,7 +1030,7 @@
     });
   }
   function drawPlatforms(sh) {
-    drawStations(sh); drawVaults(sh); drawEvents(sh);
+    drawStations(sh); drawVaults(sh); drawEvents(sh); drawDepts(sh);
     var cylM = R.meshCache.cyl, rb = R.meshCache.rbox || R.meshCache.box, tor = R.meshCache.torus, oct = R.meshCache.octa, ex = cam.eye[0], ez = cam.eye[2];
     W.movers.forEach(function (m) {
       if (Math.abs(m.x - ex) > 120 || Math.abs(m.z - ez) > 120) return;
@@ -1077,6 +1134,13 @@
       L.style.opacity = d > 24 ? (32 - d) / 8 : 1; L.style.display = '';
       seen[n.id] = 1;
     });
+    if (G && mode !== 'title' && mode !== 'creator') deptHubs.forEach(function (h, i) {
+      var d = Math.hypot(h.x - player.x, h.z - player.z); if (d > 40) return;
+      var p = R.project(h.x, 3.4, h.z); if (!p) return;
+      var k = 'dept' + i, L = labels[k]; if (!L) { L = labels[k] = el('div', 'lbl dept'); L.innerHTML = '<b>' + esc(h.name) + '</b><span>Department</span>'; L.style.setProperty('--dc', 'rgb(' + h.col.slice(0, 3).map(function (v) { return Math.min(255, Math.round(Math.sqrt(v) * 255)); }).join(',') + ')'); layer.appendChild(L); }
+      L.style.transform = 'translate(-50%,-100%) translate(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px)';
+      L.style.opacity = d > 30 ? (40 - d) / 10 : 1; L.style.display = ''; seen[k] = 1;
+    });
     Object.keys(labels).forEach(function (k) { if (!seen[k]) labels[k].style.display = 'none'; });
     // interaction prompt
     var pr = $('#prompt');
@@ -1124,10 +1188,10 @@
     var o = P2(0, 0);
     if (MAPIMG) { var tl = P2(-MAPEXT, MAPCZ - MAPEXT); g.drawImage(MAPIMG, tl[0], tl[1], MAPEXT * 2 * sc, MAPEXT * 2 * sc); } else { g.fillStyle = '#7cc86b'; g.beginPath(); g.arc(o[0], o[1], BC.ISLAND_R * sc, 0, 7); g.fill(); }
     if (!MAPIMG) {
-    var ti = P2(0, 150); g.fillStyle = '#3a3346'; g.beginPath(); g.arc(ti[0], ti[1], 24 * sc, 0, 7); g.fill();
+    var ti = P2(BC.TOWER.x, BC.TOWER.z); g.fillStyle = '#3a3346'; g.beginPath(); g.arc(ti[0], ti[1], 24 * sc, 0, 7); g.fill();
     g.strokeStyle = '#59606e'; g.lineWidth = 5 * sc;
     BC.DISTRICTS.forEach(function (d) { if (d.id === 'plaza') return; var a = P2(0, 0), b = P2(d.x, d.z); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); });
-    var rr = P2(0, 0); g.beginPath(); g.arc(rr[0], rr[1], 60 * sc, 0, 7); g.stroke();
+    var rr = P2(0, 0); g.beginPath(); g.arc(rr[0], rr[1], BC.RING * sc, 0, 7); g.stroke();
     BC.DISTRICTS.forEach(function (d) { var p = P2(d.x, d.z); g.fillStyle = d.ground; g.beginPath(); g.arc(p[0], p[1], d.r * sc, 0, 7); g.fill(); g.strokeStyle = d.accent; g.lineWidth = 2; g.stroke(); });
     } else BC.DISTRICTS.forEach(function (d) { if (true) return; var p = P2(d.x, d.z); g.fillStyle = 'rgba(60,10,25,.55)'; g.beginPath(); g.arc(p[0], p[1], (d.r + 1.5) * sc, 0, 7); g.fill(); g.strokeStyle = '#ff5252'; g.lineWidth = 2; g.stroke(); });
     W.packets.forEach(function (p) { if (G.packets[p.id]) return; var q = P2(p.x, p.z); g.fillStyle = '#39ff9e'; g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); });
@@ -1208,13 +1272,13 @@
     }
   }
 
-  var MAPIMG = null, MAPEXT = 161.7, MAPCZ = 10, mapBakedFor = -1;
+  var MAPIMG = null, MAPEXT = (BC.TOWER.z + 26 + BC.ISLAND_R + 6) / 2, MAPCZ = (BC.TOWER.z + 26 - BC.ISLAND_R - 6) / 2, mapBakedFor = -1;
   function bakeMap() {
     if (!R || !W) return;
-    var size = 1024, cv = document.createElement('canvas'); cv.width = size; cv.height = size;
+    var size = 1400, cv = document.createElement('canvas'); cv.width = size; cv.height = size;
     var env = R.env, save = JSON.stringify({ sun: env.sun, sunCol: env.sunCol, sky: env.sky, ground: env.ground, fog: env.fog, zenith: env.zenith, fogR: env.fogR, night: env.night, cloud: env.cloud, bloom: env.bloom, vig: env.vig, sat: env.sat });
     var shOn = R.shadowsOn, sc = R.scale;
-    var ch = R.canvas.clientHeight * Math.min(window.devicePixelRatio || 1, 2); if (ch > 0) R.scale = Math.min(3, Math.max(sc, 1200 / ch));
+    var ch = R.canvas.clientHeight * Math.min(window.devicePixelRatio || 1, 2); var mp = R.maxPix; R.maxPix = 9000000; if (ch > 0) R.scale = Math.min(3, Math.max(sc, 1500 / ch));
     env.sun = BC.norm([0.35, 0.9, 0.25]); env.sunCol = [1.5, 1.42, 1.3]; env.sky = [0.4, 0.45, 0.55]; env.ground = [0.2, 0.2, 0.18]; env.fog = [0.8, 0.86, 0.93]; env.zenith = [0.3, 0.5, 0.85]; env.fogR = [5000, 9000]; env.night = 0; env.vig = 0; env.sat = 1.15; env.bloom = 0.2;
     R.shadowsOn = false;
     var H = 2000, bcam = { eye: [0, H, MAPCZ + 0.6], target: [0, 0, MAPCZ], fov: 2 * Math.atan(MAPEXT / H) };
@@ -1226,12 +1290,12 @@
     x2.save(); x2.beginPath(); x2.rect(0, 0, size, size); x2.moveTo(ox + ir, oz); x2.arc(ox, oz, ir, 0, Math.PI * 2, true); x2.clip("evenodd");
     var wg = x2.createRadialGradient(ox, oz, ir, ox, oz, size * 0.75); wg.addColorStop(0, 'rgba(40,150,200,.55)'); wg.addColorStop(1, 'rgba(20,70,150,.8)');
     x2.fillStyle = wg; x2.fillRect(0, 0, size, size); x2.restore();
-    Object.assign(env, JSON.parse(save)); R.shadowsOn = shOn; R.scale = sc;
+    Object.assign(env, JSON.parse(save)); R.shadowsOn = shOn; R.scale = sc; R.maxPix = mp;
     MAPIMG = cv; mapBakedFor = G ? G.unlocked : 0;
   }
   function openMap() {
     if (!MAPIMG) bakeMap();
-    var p = openPanel('map', '<div class="pn-head"><h2>Map of Byte City</h2><button class="pn-x" data-close>✕</button></div><div class="pn-body map-body"><canvas id="bigmap" width="1000" height="1000"></canvas><div class="map-side"><p class="muted">Click any district to fast-travel there. The further from the Academy, the tougher the malware.</p><div id="mapList"></div><p class="legend"><i style="background:#39ff9e"></i>Data packet <i style="background:#feca57"></i>Quest person <i style="background:#ffd32a"></i>Beacon <i style="background:#48dbfb"></i>Data Core / ICT station</p></div></div>', true);
+    var p = openPanel('map', '<div class="pn-head"><h2>Map of Byte City</h2><button class="pn-x" data-close>✕</button></div><div class="pn-body map-body"><canvas id="bigmap" width="1000" height="1000"></canvas><div class="map-side"><p class="muted">Click any district to fast-travel there. Districts are safe; malware only roams the countryside between them.</p><div id="mapList"></div><p class="legend"><i style="background:#39ff9e"></i>Data packet <i style="background:#feca57"></i>Quest person <i style="background:#ffd32a"></i>Beacon <i style="background:#48dbfb"></i>Data Core / ICT station</p></div></div>', true);
     var c = $('#bigmap'), g = c.getContext('2d'), sc = c.width / (MAPEXT * 2), cx = 0, cz = MAPCZ;
     function P2(x, z) { return [c.width / 2 + (x - cx) * sc, c.height / 2 + (z - cz) * sc]; }
     g.fillStyle = '#2f7fd1'; g.fillRect(0, 0, c.width, c.height);
@@ -1257,7 +1321,7 @@
     W.beacons.forEach(function (b) { var q = P2(b.x, b.z); g.fillStyle = G.beacons[b.id] ? '#1dd1a1' : '#ffd32a'; g.beginPath(); g.moveTo(q[0], q[1] - 7); g.lineTo(q[0] + 6, q[1] + 5); g.lineTo(q[0] - 6, q[1] + 5); g.fill(); });
     npcs.forEach(function (n) { if (!npcVisible(n) || !pendingFor(n.id)) return; var q = P2(n.x, n.z); g.fillStyle = '#feca57'; g.beginPath(); g.arc(q[0], q[1], 6, 0, 7); g.fill(); g.fillStyle = '#16213a'; g.font = 'bold 10px sans-serif'; g.fillText('!', q[0], q[1] + 4); });
     var pp = P2(player.x, player.z); g.save(); g.translate(pp[0], pp[1]); g.rotate(-player.ry + Math.PI); g.fillStyle = '#fff'; g.strokeStyle = '#16213a'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.fill(); g.stroke(); g.restore();
-    var list = $('#mapList'), ZLV = { docks: '2–4', works: '4–6', port: '6–8', cyber: '9–11', justice: '11–13', campus: '14–16', tower: '19–22' };
+    var list = $('#mapList'), ZLV = {};
     BC.DISTRICTS.forEach(function (d) {
       var open = true;
       var b = el('button', 'map-d' + (open ? '' : ' locked'), '<i style="background:' + d.accent + '"></i><b>' + esc(d.name) + '</b><small>' + esc(d.unit) + '</small>' + (ZLV[d.id] ? '<em class="zlv">Malware Lv ' + ZLV[d.id] + '</em>' : '<em class="zlv safe">Safe zone</em>'));
@@ -1298,8 +1362,9 @@
     var p = openPanel('menu', '<div class="pn-head"><h2>Settings</h2><button class="pn-x" data-close>✕</button></div><div class="pn-body set">' +
       '<label>Graphics quality <select id="sQ"><option value="0.6">Low — no shadows (older PCs)</option><option value="0.8">Medium — soft shadows</option><option value="1">High — sharp shadows, full resolution</option><option value="1.35">Ultra HD — supersampled, crisp 4K shadows</option></select></label>' +
       '<label>Camera sensitivity <input type="range" id="sS" min="0.3" max="2" step="0.1"></label>' +
+      '<label>Malware in the countryside <select id="sM"><option value="calm">A few (recommended)</option><option value="normal">Lots — more fighting</option><option value="off">Off — explore in peace</option></select></label>' +
       '<label><input type="checkbox" id="sC"> Auto-turn camera behind me when running</label><label><input type="checkbox" id="sD"> Day &amp; night cycle (off = always afternoon)</label><label><input type="checkbox" id="sA"> Sound effects</label><label><input type="checkbox" id="sF"> Show FPS</label><button data-close class="big">Done</button></div>');
-    $('#sQ').value = String(SET.quality); $('#sS').value = SET.sens; $('#sA').checked = SET.sound; $('#sD').checked = SET.cycle !== false; $('#sD').onchange = function () { SET.cycle = this.checked; saveSettings(); }; $('#sF').checked = SET.fps; $('#sC').checked = !!SET.autocam; $('#sC').onchange = function () { SET.autocam = this.checked; saveSettings(); };
+    $('#sQ').value = String(SET.quality); $('#sS').value = SET.sens; $('#sA').checked = SET.sound; $('#sD').checked = SET.cycle !== false; $('#sD').onchange = function () { SET.cycle = this.checked; saveSettings(); }; $('#sF').checked = SET.fps; $('#sM').value = SET.malware || 'calm'; $('#sM').onchange = function () { SET.malware = this.value; saveSettings(); if (BC.Combat) BC.Combat.reset(); }; $('#sC').checked = !!SET.autocam; $('#sC').onchange = function () { SET.autocam = this.checked; saveSettings(); };
     $('#sQ').onchange = function () { SET.quality = +this.value; saveSettings(); }; $('#sS').oninput = function () { SET.sens = +this.value; saveSettings(); };
     $('#sA').onchange = function () { SET.sound = this.checked; saveSettings(); }; $('#sF').onchange = function () { SET.fps = this.checked; saveSettings(); };
   }

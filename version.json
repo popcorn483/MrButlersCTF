@@ -1,9 +1,9 @@
 {
-  "version": "mbctf-v72",
+  "version": "mbctf-v73",
   "date": "2026-11-29",
   "notes": [
-    "🧑‍🎓 Byte City citizens are named after CTF pupils (first name + initial). The Teacher tab keeps the list up to date automatically, and the game reads it with one tiny request.",
-    "⚡ Byte City lag fix: the game no longer loads the CTF site's live Firebase connection in the background. This was heaviest on teacher-signed-in PCs.",
-    "🎮 Frame rate capped at 60 fps, the city pauses behind minigames and menus, and the blur effects that slowed things down are gone"
+    "🌍 Byte City is much bigger and more open: districts are spread out across countryside with forests, ponds, a wind farm, a solar farm, standing stones and a campsite",
+    "👩‍🏫 Teachers now stand together in department groups (Maths, English, Science…), each with its own sign",
+    "🦠 Malware only roams the open countryside: every district, teacher and citizen is a safe zone. There are far fewer enemies, plus a setting to turn them off"
   ]
 }

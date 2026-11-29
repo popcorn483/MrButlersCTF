@@ -43,17 +43,13 @@
       learn: 'Encryption scrambles data with a key so stolen data is useless. The shot pierces through every enemy in a line.' }
   ];
   var WBY = {}; WEAPONS.forEach(function (w, i) { w.slot = i + 1; WBY[w.id] = w; });
-  // district → [level, malware types]. Academy Plaza is a safe zone.
-  var ZONES = {
-    docks: [3, ['virus', 'adware', 'worm']],
-    works: [5, ['worm', 'trojan', 'virus']],
-    port: [7, ['botnet', 'spyware', 'worm']],
-    cyber: [10, ['spyware', 'rootkit', 'ransomware', 'trojan']],
-    justice: [12, ['trojan', 'ransomware', 'adware', 'spyware']],
-    campus: [15, ['rootkit', 'botnet', 'ransomware', 'worm']],
-    tower: [20, ['ransomware', 'rootkit', 'spyware', 'trojan']]
-  };
-
+  // Malware only roams the open countryside between the districts. Every district, teacher, citizen and
+  // ICT station is a safe zone. Tougher malware lives further from the Academy.
+  var WEDGES = [
+    { a: -0.49, name: 'Lighthouse Meadows', off: 0 }, { a: 0.52, name: 'Campus Fields', off: 3 }, { a: 1.55, name: 'Justice Downs', off: 4 },
+    { a: 2.6, name: 'Neon Badlands', off: 5 }, { a: -2.6, name: 'Harbour Heath', off: 2 }, { a: -1.53, name: 'Turbine Plains', off: 1 }
+  ];
+  function typesFor(l) { return l <= 4 ? ['virus', 'adware', 'worm'] : l <= 8 ? ['worm', 'trojan', 'spyware', 'virus'] : l <= 12 ? ['trojan', 'spyware', 'botnet', 'rootkit'] : ['ransomware', 'rootkit', 'botnet', 'spyware']; }
   var A = null;   // API from game.js
   var enemies = [], shots = [], floaters = [], pops = [];
   var atk = { cd: 0, held: false, swing: 0, dir: [0, 1], target: null, beam: null, lock: 0, regenT: 0, inv: 0, dead: 0, hurt: 0 };
@@ -81,18 +77,24 @@
   }
 
   // ---------------- spawning ----------------
+  var SAFE_NPC = 22;
+  function inTown(x, z, m) { return BC.DISTRICTS.some(function (d) { return Math.hypot(x - d.x, z - d.z) < d.r + (m || 0); }) || Math.hypot(x, z) < 34 + (m || 0) || Math.hypot(x - BC.TOWER.x, z - BC.TOWER.z) < 30; }
+  function nearPeople(x, z, r) { var ps = A.people(); for (var i = 0; i < ps.length; i++) if (Math.abs(ps[i].x - x) < r && Math.abs(ps[i].z - z) < r && Math.hypot(ps[i].x - x, ps[i].z - z) < r) return true; return false; }
+  function onRoad(x, z, m) {
+    if (Math.abs(Math.hypot(x, z) - BC.RING) < 4 + m) return true;
+    for (var i = 1; i < BC.DISTRICTS.length; i++) { var d = BC.DISTRICTS[i], L = Math.hypot(d.x, d.z), ux = d.x / L, uz = d.z / L, pr = x * ux + z * uz; if (pr > 0 && pr < L && Math.abs(-x * uz + z * ux) < 4 + m) return true; }
+    return false;
+  }
   function freeSpot(x, z, r) {
+    if (Math.hypot(x, z) > BC.ISLAND_R - 8 || inTown(x, z, 12) || onRoad(x, z, 3) || nearPeople(x, z, SAFE_NPC + 4)) return false;
     var cs = A.W.near(x, z);
     for (var i = 0; i < cs.length; i++) { var c = cs[i]; if (x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1 && c.top > 0.6) return false; }
-    var bad = false;
-    A.npcs().forEach(function (n) { if (Math.hypot(n.x - x, n.z - z) < 7) bad = true; });
-    return !bad;
+    return true;
   }
   function zonePoint(zone) {
     for (var k = 0; k < 40; k++) {
       var x, z;
-      if (zone.d) { var a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * (zone.d.r - 2); x = zone.d.x + Math.cos(a) * r; z = zone.d.z + Math.sin(a) * r; }
-      else { var a2 = Math.random() * 6.283, r2 = rnd(40, 116); x = Math.cos(a2) * r2; z = Math.sin(a2) * r2 + 0; if (BC.DISTRICTS.some(function (d) { return Math.hypot(x - d.x, z - d.z) < d.r + 4; })) continue; }
+      var a2 = zone.a + rnd(-0.38, 0.38), r2 = rnd(zone.r0, zone.r1); x = Math.sin(a2) * r2; z = Math.cos(a2) * r2;
       if (freeSpot(x, z, 1.2)) return [x, z];
     }
     return null;
@@ -118,12 +120,18 @@
   var zones = [];
   function setup() {
     enemies = []; zones = [];
-    BC.DISTRICTS.forEach(function (d) { var Z = ZONES[d.id]; if (!Z) return; zones.push({ id: d.id, d: d, lvl: Z[0], types: Z[1], n: d.id === 'tower' ? 6 : 8 }); });
-    zones.push({ id: 'wilds', d: null, lvl: 2, types: ['virus', 'adware', 'worm', 'virus'], n: 14 });
+    var lvlMode = A.malware(); if (lvlMode === 'off') return;
+    var per = lvlMode === 'normal' ? 4 : 2;
+    WEDGES.forEach(function (w) {
+      [[50, 112, 2], [118, BC.ISLAND_R - 10, 8]].forEach(function (ring, ri) {
+        var lvl = ring[2] + w.off, z = { id: w.name + ri, name: (ri ? 'Outer ' : '') + w.name, a: w.a, r0: ring[0], r1: ring[1], lvl: lvl, types: typesFor(lvl), n: per };
+        zones.push(z);
+      });
+    });
     zones.forEach(function (z) { for (var i = 0; i < z.n; i++) spawnIn(z, z.types[i % z.types.length]); z.respawn = 0; });
     // the tower boss
-    var tz = zones.filter(function (z) { return z.id === 'tower'; })[0];
-    if (tz) { var boss = make('megaware', 22, 0, 138, tz); boss.hx = 0; boss.hz = 140; }
+    var tz = zones.filter(function (z) { return z.name === 'Outer Neon Badlands'; })[0];
+    if (tz) { var bp = zonePoint(tz); if (bp) make('megaware', 22, bp[0], bp[1], tz); }
   }
   function zoneAlive(z) { return enemies.filter(function (e) { return e.zone === z && e.alive && !e.t.minion; }).length; }
 
@@ -232,9 +240,9 @@
     dmg = Math.round(dmg); g.hp -= dmg; atk.inv = 0.45; atk.regenT = 0; atk.hurt = 1;
     floater(A.player.x, A.player.y + 2.4, A.player.z, '-' + dmg, '#ff5252', 1.1);
     A.Audio.play('bad'); A.shake(0.15);
-    if (src && src.type === 'ransomware' && Math.random() < 0.5) { atk.lock = 3.5; atk.lockW = g.wpn; A.toast('🔒 Ransomware encrypted your ' + WBY[g.wpn].name + '! Switch weapons. Real defence: keep backups!'); }
-    if (src && src.type === 'adware' && Math.random() < 0.6) popupAd();
-    if (src && src.type === 'spyware' && Math.random() < 0.25) A.toast('👁️ Spyware logged your keystrokes! Real defence: anti-spyware software and 2FA.');
+    if (src && src.type === 'ransomware' && Math.random() < 0.2) { atk.lock = 3.5; atk.lockW = g.wpn; A.toast('🔒 Ransomware encrypted your ' + WBY[g.wpn].name + '! Switch weapons. Real defence: keep backups!'); }
+    if (src && src.type === 'adware' && Math.random() < 0.25) popupAd();
+    if (src && src.type === 'spyware' && Math.random() < 0.1) A.toast('👁️ Spyware logged your keystrokes! Real defence: anti-spyware software and 2FA.');
     if (g.hp <= 0) die();
     updateBar();
   }
@@ -254,7 +262,7 @@
   var popN = 0;
   var ADS = ['🎉 CONGRATULATIONS! You are visitor 1,000,000! Click to claim your FREE phone!', '⚠️ Your PC has 37 viruses! Download SuperCleaner NOW!', '💰 Earn £5000 a day from home with this ONE trick!', '🎮 FREE V-Bucks generator, just enter your password!', '📦 Your parcel is waiting. Pay £1.99 delivery here.'];
   function popupAd() {
-    if (popN >= 3) return; popN++;
+    if (popN >= 1) return; popN++;
     var d = document.createElement('div'); d.className = 'adpop';
     d.style.left = rnd(15, 60) + '%'; d.style.top = rnd(15, 55) + '%';
     d.innerHTML = '<div class="adbar"><span>Special Offer!!!</span><button aria-label="Close">✕</button></div><p>' + pick(ADS) + '</p><div class="adfake">CLICK HERE</div>';
@@ -268,6 +276,7 @@
   // ---------------- AI ----------------
   function update(dt) {
     var g = G(); if (!g) return; ensure();
+    if (A.malware() === 'off') { enemies.length = 0; shots.length = 0; }
     var playing = A.mode() === 'play', p = A.player;
     atk.cd = Math.max(0, atk.cd - dt); atk.swing = Math.max(0, atk.swing - dt); atk.inv = Math.max(0, atk.inv - dt); atk.lock = Math.max(0, atk.lock - dt); atk.hurt = Math.max(0, atk.hurt - dt * 2.5);
     if (atk.dead > 0) { atk.dead -= dt; if (atk.dead <= 0) respawn(); updateBar(); return; }
@@ -285,7 +294,7 @@
     // patches
     for (var pi = pops.length - 1; pi >= 0; pi--) { var pk = pops[pi]; pk.t += dt; if (pk.t > 40) { pops.splice(pi, 1); continue; } if (Math.hypot(pk.x - p.x, pk.z - p.z) < 1.4 && Math.abs(pk.y - p.y) < 2.5) { g.hp = Math.min(maxHp(), g.hp + maxHp() * 0.35); floater(p.x, p.y + 2.3, p.z, '+ Security patch', '#39ff9e', 1); A.Audio.play('good'); pops.splice(pi, 1); } }
     // enemies
-    var bossNear = null;
+    var bossNear = null, playerSafe = inTown(p.x, p.z, 6) || nearPeople(p.x, p.z, SAFE_NPC - 4);
     for (var i = 0; i < enemies.length; i++) {
       var e = enemies[i];
       if (!e.alive) { e.deadT += dt; continue; }
@@ -295,12 +304,12 @@
       if (!playing) continue;
       if (e.t.boss && d < 40) bossNear = e;
       if (e.hidden && d < 4) e.reveal = Math.max(e.reveal, 0.5);
-      var safe = Math.hypot(p.x, p.z) < 30 || p.y > e.y + 9 || atk.dead > 0;
+      var safe = playerSafe || p.y > e.y + 9 || atk.dead > 0;
       var home = Math.hypot(e.x - e.hx, e.z - e.hz);
-      var aggro = 12 + (e.t.ranged ? 4 : 0) + (e.t.boss ? 14 : 0);
+      var aggro = 8 + (e.t.ranged ? 3 : 0) + (e.t.boss ? 12 : 0);
       if (e.disguised) aggro = 4.5;
       if (e.state === 'idle' && d < aggro && !safe) { e.state = 'chase'; if (e.disguised) { e.disguised = false; A.toast('🎁➡️🐴 That free gift was a <b>Trojan</b>! Never install “free” things from unknown sources.'); e.vy = 8; A.Audio.play('glitch'); } }
-      if (e.state === 'chase' && (safe || home > 34 || d > 40)) e.state = 'return';
+      if (e.state === 'chase' && (safe || home > 22 || d > 26)) e.state = 'return';
       if (e.state === 'return' && home < 2) { e.state = 'idle'; e.hp = Math.min(e.max, e.hp + e.max * 0.5); }
       e.cd -= dt;
       var mvx = 0, mvz = 0, spd = e.t.spd * (e.stun > 0 ? 0 : 1);
@@ -342,7 +351,7 @@
       if (ml > 0.01 && spd > 0) { e.x += mvx / ml * spd * dt; e.z += mvz / ml * spd * dt; }
       e.x += e.vx * dt; e.z += e.vz * dt; var dk = Math.pow(0.02, dt); e.vx *= dk; e.vz *= dk;
       // keep out of the plaza safe zone
-      var pr = Math.hypot(e.x, e.z); if (pr < 30) { e.x *= 30 / pr; e.z *= 30 / pr; }
+      if (inTown(e.x, e.z, 8) || ((T() * 10 + e.seed | 0) % 6 === 0 && nearPeople(e.x, e.z, SAFE_NPC - 6))) { e.x -= mvx / (ml || 1) * spd * dt * 2 + e.vx * dt; e.z -= mvz / (ml || 1) * spd * dt * 2 + e.vz * dt; e.vx = e.vz = 0; if (e.state === 'chase') e.state = 'return'; }
       if (e.t.fly) {
         var fl = e.t.fly + Math.sin(T() * 2 + e.seed) * 0.4, ground = 0; e.y += (ground + fl - e.y) * Math.min(1, dt * 3);
         // bump off buildings
@@ -359,11 +368,11 @@
     bossOn = bossNear;
     // respawn
     zones.forEach(function (z) {
-      z.respawn += dt; if (z.respawn < 25) return; z.respawn = 0;
+      z.respawn += dt; if (z.respawn < 60) return; z.respawn = 0;
       enemies = enemies.filter(function (e) { return e.alive || e.deadT < 3; });
       if (zoneAlive(z) < z.n * 0.7) { var tp = pick(z.types); var pz = zonePoint(z); if (pz && Math.hypot(pz[0] - p.x, pz[1] - p.z) > 35) spawnIn(z, tp); }
     });
-    if (atk.bossT !== undefined) { atk.bossT += dt; if (atk.bossT > 300 && Math.hypot(p.x, p.z - 140) > 50) { var tz = zones.filter(function (z) { return z.id === 'tower'; })[0]; var nb = make('megaware', 22 + Math.min(10, g.dex.megaware || 0), 0, 138, tz); nb.hz = 140; atk.bossT = undefined; } }
+    if (atk.bossT !== undefined) { atk.bossT += dt; if (atk.bossT > 300) { var tz = zones.filter(function (z) { return z.name === 'Outer Neon Badlands'; })[0], bp = tz && zonePoint(tz); if (bp && Math.hypot(p.x - bp[0], p.z - bp[1]) > 60) { make('megaware', 22 + Math.min(10, g.dex.megaware || 0), bp[0], bp[1], tz); atk.bossT = undefined; } } }
     // shots
     for (var si = shots.length - 1; si >= 0; si--) {
       var s = shots[si]; s.life -= dt; s.vy -= s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
@@ -608,7 +617,7 @@
       if (!e.alive || (e.hidden && e.reveal <= 0)) return;
       var d = Math.hypot(e.x - p.x, e.z - p.z); if (d > 34 || e.disguised) return;
       if (e.t.boss && bossOn === e) return;
-      var show = d < 18 || e.state === 'chase' || e.hp < e.max; if (!show) return;
+      var show = d < 11 || e.state === 'chase' || e.hp < e.max; if (!show) return;
       var s = R.project(e.x, e.y + 1.75 * e.t.size + 0.5 + (e.type === 'botnet' ? 3 : 0), e.z); if (!s) return;
       var fade = d > 26 ? (34 - d) / 8 : 1, wdt = e.t.minion ? 46 : e.t.brute ? 96 : 72, x = s[0] - wdt / 2, y = s[1];
       c.globalAlpha = fade;
@@ -692,7 +701,7 @@
         var t = TYPES[k], n = g.dex[k];
         return '<div class="dex' + (n ? '' : ' unk') + '" style="--wc:' + t.col2 + '"><b>' + (n ? t.name : '???') + '</b><span>' + (n ? n + ' defeated' : 'Not yet found') + '</span><p>' + (n ? t.fact : 'Defeat one to unlock its revision note.') + '</p></div>';
       }).join('') + '</div>' +
-      '<h3>Where the malware lives</h3><div class="zone-row">' + zones.map(function (z) { return '<span class="chip">' + (z.d ? z.d.name : 'The Wilds') + ' · Lv ' + Math.max(1, z.lvl - 1) + '–' + (z.lvl + 1) + '</span>'; }).join('') + '<span class="chip">Academy Plaza · safe zone</span></div></div>';
+      '<h3>Where the malware lives</h3><p class="muted">Only in the open countryside. Every district, teacher and citizen is a safe zone. The further from the Academy, the tougher it gets.</p><div class="zone-row">' + zones.map(function (z) { return '<span class="chip">' + z.name + ' · Lv ' + Math.max(1, z.lvl - 1) + '–' + (z.lvl + 1) + '</span>'; }).join('') + '</div></div>';
     var p = A.openPanel('panel', html, true);
     p.querySelectorAll('[data-buy]').forEach(function (b) { b.onclick = function () { var w = WBY[b.dataset.buy]; if (g.bits < w.cost) { A.Audio.play('bad'); A.toast('Not enough bits. Defeat malware, collect packets and finish quests!'); return; } g.bits -= w.cost; g.weapons[w.id] = 1; g.wpn = w.id; A.Audio.play('quest'); A.toast('🛒 ' + w.icon + ' ' + w.name + ' unlocked and equipped!'); A.updateHUD(); A.save(); renderHotbar(); openArmoury(); }; });
     p.querySelectorAll('[data-up]').forEach(function (b) { b.onclick = function () { var w = WBY[b.dataset.up], c = upCost(w); if (g.bits < c) { A.Audio.play('bad'); A.toast('Not enough bits.'); return; } g.bits -= c; g.wlv[w.id] = wlv(w.id) + 1; A.Audio.play('good'); A.updateHUD(); A.save(); renderHotbar(); openArmoury(); }; });

@@ -14,7 +14,19 @@
     { id: 'campus', name: 'Code Campus', x: 0, z: 88, r: 30, ch: 6, ground: '#cfe3c4', accent: '#54a0ff', unit: 'Unit 4 · Digital development concepts' },
     { id: 'tower', name: 'Glitch Tower', x: 0, z: 150, r: 20, ch: 7, ground: '#2a2233', accent: '#ff3b3b', unit: 'Finale · Everything together' }
   ];
-  var ISLAND_R = 128;
+  // ---- open-world layout: districts are spread out with countryside between them ----
+  var SPREAD = 1.75, ISLAND_R = 205, RING = 105;
+  DISTRICTS.forEach(function (d) { d.ox = d.x; d.oz = d.z; if (d.id !== 'plaza' && d.id !== 'tower') { d.x = Math.round(d.x * SPREAD); d.z = Math.round(d.z * SPREAD); } });
+  var TOWER = DISTRICTS[7]; TOWER.x = 0; TOWER.z = ISLAND_R + 42;
+  // old (compact) coordinates -> new (spread out): things inside a district move with it, countryside spreads out
+  function remap(x, z) {
+    var best = null, bq = 1;
+    for (var i = 1; i < DISTRICTS.length; i++) { var d = DISTRICTS[i], q = Math.hypot(x - d.ox, z - d.oz) / (d.r + 16); if (q < bq) { bq = q; best = d; } }
+    if (best) return [x + best.x - best.ox, z + best.z - best.oz];
+    if (Math.hypot(x, z) < 32) return [x, z];
+    return [x * SPREAD, z * SPREAD];
+  }
+  function remap3(p) { var q = remap(p[0], p[2]); return [q[0], p[1], q[1]]; }
 
   function rng(seed) { return function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 
@@ -130,7 +142,7 @@
     B.add(P.cyl(64, 1, 1.04), M4.trs(0, -1.15, 0, 0, ISLAND_R * 2 + 6, 2, ISLAND_R * 2 + 6), hex('#d9c9a0'), MT.sand);   // beach
     B.add(P.cyl(64), M4.trs(0, -0.95, 0, 0, ISLAND_R * 2, 1.95, ISLAND_R * 2), hex('#6fae55'), MT.grass);   // grass top at y=0
     // tower island
-    B.add(P.cyl(32, 1, 1.05), M4.trs(0, -1.0, 150, 0, 48, 2, 48), hex('#3a3346'), MT.rock);
+    B.add(P.cyl(32, 1, 1.05), M4.trs(TOWER.x, -1.0, TOWER.z, 0, 48, 2, 48), hex('#3a3346'), MT.rock);
     // districts paving
     DISTRICTS.forEach(function (d) {
       B.add(P.cyl(48), M4.trs(d.x, 0.035, d.z, 0, d.r * 2, 0.07, d.r * 2), hex({ plaza: '#b9a98c', docks: '#9a8e7b', works: '#8c8e90', port: '#93a3a2', cyber: '#3b3f58', justice: '#c4b79e', campus: '#a76a52', tower: '#2a2233' }[d.id]), d.id === 'cyber' || d.id === 'tower' ? MT.tile : MT.paving);
@@ -142,18 +154,19 @@
     DISTRICTS.forEach(function (d) {
       if (d.id === 'plaza') return;
       var len = Math.hypot(d.x, d.z), a = Math.atan2(d.x, d.z);
-      var L = len - (d.id === 'tower' ? 18 : 0);
+      var L = d.id === 'tower' ? ISLAND_R - 1 : len;
       B.add(P.box(), M4.trs(d.x / len * L / 2, 0.035, d.z / len * L / 2, a, 6, 0.05, L), road, MT.asphalt);
       [-3.6, 3.6].forEach(function (o) { B.add(P.box(), M4.trs(d.x / len * L / 2 + Math.cos(a) * o, 0.06, d.z / len * L / 2 - Math.sin(a) * o, a, 1.2, 0.12, L), [0.72, 0.71, 0.68, 0], MT.paving); });
       for (var s = 30; s < L - 30; s += 6) B.add(P.box(), M4.trs(d.x / len * s, 0.07, d.z / len * s, a, 0.3, 0.02, 2.5), hex('#f5f6fa'));
     });
     // bridge to Glitch Tower
-    box(0, -0.2, 118, 7, 0.4, 20, hex('#57505f'), 0, true);
-    for (var bz = 109; bz <= 127; bz += 3) { cyl(-3.6, 0, bz, 0.15, 1.2, hex('#ff3b3b', 0.8), 6, false); cyl(3.6, 0, bz, 0.15, 1.2, hex('#ff3b3b', 0.8), 6, false); }
-    var ring = 60;
-    for (var i = 0; i < 120; i++) {
-      var a0 = i / 120 * Math.PI * 2, a1 = (i + 1) / 120 * Math.PI * 2, mx = Math.sin((a0 + a1) / 2) * ring, mz = Math.cos((a0 + a1) / 2) * ring;
-      B.add(P.box(), M4.trs(mx, 0.03, mz, (a0 + a1) / 2 + Math.PI / 2, 2 * (ring + 2.6) * Math.sin(Math.PI / 120) + 0.08, 0.05, 5.2), road, MT.asphalt);
+    var bz0 = ISLAND_R - 3, bz1 = TOWER.z - 21;
+    box(0, -0.2, (bz0 + bz1) / 2, 7, 0.4, bz1 - bz0, hex('#57505f'), 0, true);
+    for (var bz = bz0 + 2; bz <= bz1 - 1; bz += 3) { cyl(-3.6, 0, bz, 0.15, 1.2, hex('#ff3b3b', 0.8), 6, false); cyl(3.6, 0, bz, 0.15, 1.2, hex('#ff3b3b', 0.8), 6, false); }
+    var ring = RING;
+    for (var i = 0; i < 200; i++) {
+      var a0 = i / 200 * Math.PI * 2, a1 = (i + 1) / 120 * Math.PI * 2, mx = Math.sin((a0 + a1) / 2) * ring, mz = Math.cos((a0 + a1) / 2) * ring;
+      B.add(P.box(), M4.trs(mx, 0.03, mz, (a0 + a1) / 2 + Math.PI / 2, 2 * (ring + 2.6) * Math.sin(Math.PI / 200) + 0.08, 0.05, 5.2), road, MT.asphalt);
       if (i % 3 === 0) B.add(P.box(), M4.trs(mx, 0.07, mz, (a0 + a1) / 2 + Math.PI / 2, 1.6, 0.02, 0.2), hex('#f5f6fa'), MT.paint);
     }
 
@@ -215,7 +228,7 @@
       self.spots.dockmaster = [X + 4, 0, Z + 4];
       for (var t = 0; t < 6; t++) tree(X - 24 + t * 3, Z - 22 + (t % 2) * 2, 0.8);
       lamp(X + 6, Z - 10); lamp(X - 10, Z + 6); lamp(X + 2, Z + 20);
-    })(-78, 52);
+    })(DISTRICTS[1].x, DISTRICTS[1].z);
 
     // ---- Silicon Works (-80, -44) ----
     (function (X, Z) {
@@ -236,7 +249,7 @@
       self.spots.foreman = [X, 0, Z + 4]; self.spots.robot = [X - 4, 0, Z - 0.5]; self.spots.softshop = [X - 18, 0, Z + 4];
       building(X - 20, Z + 12, 7, 5, 6, hex('#fab1a0'), 0, hex('#fff', 0.5), hex('#e17055'));
       lamp(X + 2, Z - 16, hex('#feca57', 1)); lamp(X - 2, Z + 20, hex('#feca57', 1)); lamp(X + 22, Z + 4, hex('#feca57', 1));
-    })(-80, -44);
+    })(DISTRICTS[2].x, DISTRICTS[2].z);
 
     // ---- Packet Port (0, -88) ----
     (function (X, Z) {
@@ -264,7 +277,7 @@
       self.spots.router = [X + 4, 0, Z + 10]; self.spots.protocol = [X - 8, 0, Z + 14];
       building(X - 12, Z + 20, 7, 5, 6, hex('#81ecec'), 0, hex('#fff', 0.5), hex('#00cec9'));
       lamp(X + 10, Z + 22, hex('#55efc4', 1)); lamp(X - 16, Z - 20, hex('#55efc4', 1));
-    })(0, -88);
+    })(DISTRICTS[3].x, DISTRICTS[3].z);
 
     // ---- Cyber Quarter (80, -44) ----
     (function (X, Z) {
@@ -289,7 +302,7 @@
       self.spots.firewall = [X + 24, 0, Z + 23];
       self.spots.agent = [X + 2, 0, Z + 12]; self.spots.cipherwall = [X + 14, 0, Z - 6];
       lamp(X - 4, Z + 4, hex('#ff4dd2', 1)); lamp(X + 12, Z + 18, hex('#00d2d3', 1)); lamp(X - 12, Z + 22, hex('#54a0ff', 1));
-    })(80, -44);
+    })(DISTRICTS[4].x, DISTRICTS[4].z);
 
     // ---- Justice Square (80, 52) ----
     (function (X, Z) {
@@ -314,7 +327,7 @@
       building(X - 22, Z - 8, 6, 9, 6, hex('#a4b0be'), 0, hex('#dff9fb', 0.6));
       for (var t = 0; t < 6; t++) tree(X - 12 + t * 5, Z + 26, 0.9);
       bench(X - 4, Z + 10, 0); bench(X + 4, Z + 10, 0);
-    })(80, 52);
+    })(DISTRICTS[5].x, DISTRICTS[5].z);
 
     // ---- Code Campus (0, 88) ----
     (function (X, Z) {
@@ -335,7 +348,7 @@
       [5, 2, 7, 1, 8, 3, 6, 4].forEach(function (h, i) { box(X - 12 + i * 1.6, 0, Z + 22, 1.2, h * 0.6, 1.2, hex('#54a0ff', 0.25)); });
       for (var t = 0; t < 8; t++) tree(X - 22 + t * 6, Z + 28, 1);
       lamp(X - 6, Z - 6); lamp(X + 6, Z - 6); lamp(X, Z + 26);
-    })(0, 88);
+    })(DISTRICTS[6].x, DISTRICTS[6].z);
 
     // ---- Glitch Tower (0, 150) ----
     (function (X, Z) {
@@ -348,11 +361,11 @@
       }
       self.spots.towerBase = [X, 0, Z + 9]; self.spots.towerTop = [X, 41, Z];
       self.addCol(X - 6, X + 6, Z - 6, Z + 6, 41, 40);
-    })(0, 150);
+    })(TOWER.x, TOWER.z);
 
     // ---- countryside: trees, rocks, rooftop parkour ----
-    for (var tr = 0; tr < 170; tr++) {
-      var ang = rand() * Math.PI * 2, rad = 14 + rand() * (ISLAND_R - 18), tx = Math.sin(ang) * rad, tz = Math.cos(ang) * rad;
+    for (var tr = 0; tr < 260; tr++) {
+      var ang = rand() * Math.PI * 2, rad = 30 + rand() * (ISLAND_R - 34), tx = Math.sin(ang) * rad, tz = Math.cos(ang) * rad;
       if (self.districtAt(tx, tz) || Math.abs(Math.hypot(tx, tz) - ring) < 5) continue;
       var onRoad = DISTRICTS.some(function (d) { if (d.id === 'plaza') return false; var L = Math.hypot(d.x, d.z), ux = d.x / L, uz = d.z / L, proj = tx * ux + tz * uz; if (proj < 0 || proj > L) return false; return Math.abs(-tx * uz + tz * ux) < 5; });
       if (onRoad) continue;
@@ -365,27 +378,78 @@
       for (var s2 = 30; s2 < L - d.r - 2; s2 += 9) {
         [-1, 1].forEach(function (side) {
           var px = ux * s2 + uz * side * 6.2, pz = uz * s2 - ux * side * 6.2;
-          if (Math.abs(Math.hypot(px, pz) - 60) < 5) return;
+          if (Math.abs(Math.hypot(px, pz) - RING) < 5) return;
           if ((s2 / 9 | 0) % 2) lamp(px, pz); else bush(px, pz, 1.1);
         });
       }
     });
-    for (var fl = 0; fl < 60; fl++) {
-      var fa = rand() * Math.PI * 2, fr = 16 + rand() * (ISLAND_R - 22), fx = Math.sin(fa) * fr, fz = Math.cos(fa) * fr;
-      if (self.districtAt(fx, fz) || Math.abs(Math.hypot(fx, fz) - 60) < 5) continue;
+    for (var fl = 0; fl < 140; fl++) {
+      var fa = rand() * Math.PI * 2, fr = 30 + rand() * (ISLAND_R - 36), fx = Math.sin(fa) * fr, fz = Math.cos(fa) * fr;
+      if (self.districtAt(fx, fz) || Math.abs(Math.hypot(fx, fz) - RING) < 5) continue;
       flowers(fx, fz);
     }
+    // ---- open countryside between the districts ----
+    function clearOf(x, z, m) {   // not on a road, the ring road, a district or the beach
+      var r = Math.hypot(x, z); if (r < 34 || r > ISLAND_R - 6 || Math.abs(r - RING) < 6 + m) return false;
+      for (var i = 0; i < DISTRICTS.length; i++) { var d = DISTRICTS[i]; if (Math.hypot(x - d.x, z - d.z) < d.r + 6 + m) return false;
+        if (i === 0) continue; var L = Math.hypot(d.x, d.z), ux = d.x / L, uz = d.z / L, pr = x * ux + z * uz; if (pr > 0 && pr < Math.min(L, ISLAND_R) && Math.abs(-x * uz + z * ux) < 6 + m) return false; }
+      return true;
+    }
+    // forests: a clump of trees in each wedge between two districts
+    var wedges = [0.52, 1.57, 2.62, 3.67, 4.71, 5.76];
+    wedges.forEach(function (wa, wi) {
+      for (var f = 0; f < 2; f++) {
+        var fr0 = 70 + f * 70 + rand() * 20, cx = Math.sin(wa + (rand() - 0.5) * 0.3) * fr0, cz = Math.cos(wa + (rand() - 0.5) * 0.3) * fr0;
+        for (var k = 0; k < 16; k++) { var a2 = rand() * 6.283, r2 = Math.sqrt(rand()) * 14, x = cx + Math.cos(a2) * r2, z = cz + Math.sin(a2) * r2; if (clearOf(x, z, 1)) tree(x, z, 0.9 + rand() * 0.7); }
+        for (var k2 = 0; k2 < 5; k2++) { var a3 = rand() * 6.283, x3 = cx + Math.cos(a3) * 15, z3 = cz + Math.sin(a3) * 15; if (clearOf(x3, z3, 1)) bush(x3, z3, 1 + rand() * 0.4); }
+      }
+    });
+    // ponds
+    var ponds = [];
+    [[0.52, 128], [2.62, 150], [4.71, 92], [3.67, 160]].forEach(function (p) {
+      var x = Math.sin(p[0]) * p[1], z = Math.cos(p[0]) * p[1]; if (!clearOf(x, z, 9)) return;
+      var r = 7 + rand() * 4; ponds.push([x, z, r]);
+      B.add(P.cyl(28), M4.trs(x, 0.02, z, 0, r * 2 + 3, 0.04, r * 2 + 3), hex('#d9c9a0'), MT.sand);
+      B.add(P.cyl(28), M4.trs(x, 0.05, z, 0, r * 2, 0.04, r * 2), hex('#3d8fd1'), MT.water);
+      for (var k = 0; k < 10; k++) { var a = rand() * 6.283, rr = r + 0.6 + rand(); B.mat = MT.leaf; box(x + Math.cos(a) * rr, 0, z + Math.sin(a) * rr, 0.12, 1 + rand() * 0.8, 0.12, hex('#4a7a30'), 0, false); B.mat = 0; }
+      B.mat = MT.rock; box(x + r * 0.7, -0.2, z - r * 0.5, 1.8, 1, 1.4, hex('#8d8f8a'), rand() * 3, true); B.mat = 0;
+    });
+    self.ponds = ponds;
+    // wind farm (west plain) and solar farm (east plain): renewable energy for Byte City's data centres
+    [[-122, 2], [-146, -10], [-168, 6], [-150, 22], [-184, -12]].forEach(function (t) {
+      if (!clearOf(t[0], t[1], 1)) return;
+      B.mat = MT.metal; cyl(t[0], 0, t[1], 0.55, 18, hex('#f5f6fa'), 12, true, 0.6); box(t[0], 18, t[1] + 0.4, 1, 1, 2.2, hex('#dfe6e9'), 0, false);
+      for (var b = 0; b < 3; b++) B.add(P.box(), M4.mul(M4.trs(t[0], 18.5, t[1] + 1.6, 0, 1, 1, 1, 0, b * 2.094 + t[0]), M4.trs(0, 4, 0, 0, 0.5, 8, 0.15)), hex('#ffffff'));
+      B.mat = 0;
+    });
+    self.spots.windfarm = [-130, 0, 8];
+    for (var sx = 0; sx < 6; sx++) for (var sz = 0; sz < 4; sz++) {
+      var px = 118 + sx * 5.2, pz = -12 + sz * 6.5; if (!clearOf(px, pz, 1)) continue;
+      B.mat = MT.metal; box(px, 0, pz, 0.2, 1, 0.2, hex('#7f8c8d'), 0, false); B.mat = MT.glass;
+      B.add(P.box(), M4.trs(px, 1.25, pz, 0, 4.4, 0.12, 2.6, -0.45), hex('#1e3799', 0.35)); B.mat = 0; self.addCol(px - 2.2, px + 2.2, pz - 1.2, pz + 1.2, 1.6, 0);
+    }
+    self.spots.solarfarm = [130, 0, 16];
+    // standing stones (north) and a campsite (south)
+    for (var st = 0; st < 9; st++) { var sa = st / 9 * 6.283, sx2 = -48 + Math.sin(sa) * 9, sz2 = -110 + Math.cos(sa) * 9; if (!clearOf(sx2, sz2, 0)) continue; B.mat = MT.rock; box(sx2, 0, sz2, 1.4, 3.4 + (st % 3) * 0.8, 0.9, hex('#9a9c95'), sa, true); B.mat = 0; }
+    [[-50, 128], [-42, 134], [-56, 138]].forEach(function (c, i) {
+      if (!clearOf(c[0], c[1], 0)) return;
+      B.add(P.cone(4), M4.trs(c[0], 0, c[1], i, 3.4, 2.6, 3.4), hex(['#ff9f43', '#54a0ff', '#1dd1a1'][i]), MT.paint); self.addCol(c[0] - 1.4, c[0] + 1.4, c[1] - 1.4, c[1] + 1.4, 2.2, 0);
+    });
+    if (clearOf(-48, 130, 0)) { B.mat = MT.rock; cyl(-48, 0, 131, 1.2, 0.35, hex('#636e72'), 10, false); B.mat = MT.wood; box(-48, 0.35, 131, 1.2, 0.3, 0.25, hex('#8d6e63'), 0.6, false); B.mat = 0; bench(-44, 128, 1.2); }
+    // a few rocky outcrops and lone trees on the plains
+    for (var ro = 0; ro < 40; ro++) { var ra = rand() * 6.283, rr2 = 40 + rand() * (ISLAND_R - 50), rx = Math.sin(ra) * rr2, rz = Math.cos(ra) * rr2; if (!clearOf(rx, rz, 1)) continue; B.mat = MT.rock; box(rx, -0.4, rz, 2 + rand() * 3, 1.2 + rand() * 1.8, 2 + rand() * 3, hex('#8d8f8a'), rand() * 3, true); B.mat = 0; }
     // jump pads (bounce): [x, y, z, power]
     [[-8, 0, -9, 26], [8, 9, -15, 18], [-100, 0, 78, 33], [-80, 0, -56, 25], [-91, 8.35, -54, 24], [20, 0, -89, 27], [-59.5, 0, -28, 22], [56.5, 0, 66, 22], [-11, 9.35, 84, 26], [21, 0, 3, 20],
       [99.5, 0, -50, 34], [92, 18.35, -58, 28], [-66, 0, 54, 22], [8, 0, -76, 22], [92, 0, 60, 22], [8, 0, 93, 24],
       [-20, 0, 92, 26], [24, 0, -26, 20], [-40, 0, 10, 20], [66, 0, 40, 26]].forEach(function (p) {
+      var q = remap(p[0], p[2]); p = [q[0], p[1], q[1], p[3]];
       B.add(P.cyl(20), M4.trs(p[0], p[1] + 0.12, p[2], 0, 2.6, 0.24, 2.6), hex('#ff9ff3', 0.9));
       B.add(P.torus(20, 0.1), M4.trs(p[0], p[1] + 0.26, p[2], 0, 2.8, 2.8, 2.8), hex('#ffffff', 1));
       self.pads.push({ x: p[0], y: p[1] + 0.24, z: p[2], r: 1.4, power: p[3] });
     });
     // rooftop beacons (side quest "Rooftop Runner")
     [['Academy dome', 0, 13.5, -16], ['Lighthouse lamp', -104, 16, 78], ['Factory chimney', -95, 16, -56], ['Cloud building', 20, 10.35, -96], ['Neon spire', 80, 28.35, -62]].forEach(function (b, i) {
-      self.beacons.push({ id: 'b' + i, name: b[0], x: b[1], y: b[2], z: b[3] });
+      var q = remap(b[1], b[3]); self.beacons.push({ id: 'b' + i, name: b[0], x: q[0], y: b[2], z: q[1] });
     });
 
     // ---- lost data packets (collectibles) ----
@@ -401,7 +465,7 @@
       [40, 1, 0], [-40, 1, -10], [0, 1, 40], [0, 1, -40], [44, 1, 44], [-44, 1, -44], [50, 1, -70], [-50, 1, 80], [110, 1, 0], [-112, 1, 0]
     ];
     pk.forEach(function (p, i) {
-      var y = p[1], x = p[0], z = p[2], best = 0;
+      var q = remap(p[0], p[2]), y = p[1], x = q[0], z = q[1], best = 0;
       self.colliders.forEach(function (c) { if (x > c.x0 - 0.3 && x < c.x1 + 0.3 && z > c.z0 - 0.3 && z < c.z1 + 0.3 && c.top <= y + 0.6 && c.top > best) best = c.top; });
       for (var k = 0; k < 4; k++) self.colliders.forEach(function (c) { if (x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1 && best + 1 > c.bottom && best < c.top) best = c.top; });
       self.packets.push({ id: 'p' + i, x: x, y: best + 1.1, z: z });
@@ -426,7 +490,7 @@
     }
     function gem(x, y, z, col) { self.gems.push({ id: 'g' + (gid++), x: x, y: y, z: z, col: col }); }
     function course(name, start, end, n, colHex, opts) {
-      opts = opts || {};
+      opts = opts || {}; start = remap3(start); end = remap3(end); if (opts.from) opts.from = remap3(opts.from);
       var dx = end[0] - start[0], dz = end[2] - start[2], L = Math.hypot(dx, dz), px = -dz / L, pz = dx / L, prev = null, col = hex(colHex);
       for (var i = 0; i <= n; i++) {
         var t = i / n, wig = Math.sin(i * 1.7) * (opts.wiggle === undefined ? 2.5 : opts.wiggle);
@@ -471,7 +535,7 @@
     course('campus', [20, 1.3, 108], [-26, 20, 112], 10, '#54a0ff', { title: 'Campus Clouds' });
     course('wilds', [-34, 1.3, 26], [-44, 24, 48], 9, '#48dbfb', { title: 'Skyfields', wiggle: 4 });
     // extra crates scattered around the city
-    [[24, 10], [-22, -18], [36, -40], [-40, 40], [44, 70], [-30, -70], [60, 0], [-64, 0], [8, 44], [-8, -44]].forEach(function (p) { self.crates.push({ id: 'c' + self.crates.length, x: p[0], y: 0, z: p[1], alive: true }); });
+    [[24, 10], [-22, -18], [36, -40], [-40, 40], [44, 70], [-30, -70], [60, 0], [-64, 0], [8, 44], [-8, -44]].forEach(function (p) { p = remap(p[0], p[1]); self.crates.push({ id: 'c' + self.crates.length, x: p[0], y: 0, z: p[1], alive: true }); });
   };
   World.prototype.updateMovers = function (t, dt, player) {
     this.movers.forEach(function (m) {
@@ -498,13 +562,13 @@
       var r = Math.hypot(x, z);
       if (r > BC.ISLAND_R - 4) return true;
       if (self.districtAt(x, z)) return true;
-      if (Math.abs(r - 60) < 3.4) return true;
+      if (Math.abs(r - RING) < 3.4) return true;
       for (var i = 1; i < DISTRICTS.length - 1; i++) { var d = DISTRICTS[i], L = Math.hypot(d.x, d.z), ux = d.x / L, uz = d.z / L, pr = x * ux + z * uz; if (pr > 0 && pr < L && Math.abs(-x * uz + z * ux) < 4.6) return true; }
       var cs = self.near(x, z); for (var k = 0; k < cs.length; k++) { var c = cs[k]; if (x > c.x0 - 0.3 && x < c.x1 + 0.3 && z > c.z0 - 0.3 && z < c.z1 + 0.3 && c.bottom < 0.5) return true; }
       return false;
     }
     var placed = 0;
-    for (var i = 0; i < 26000 && placed < 7500; i++) {
+    for (var i = 0; i < 40000 && placed < 9000; i++) {
       var x = (rand() * 2 - 1) * BC.ISLAND_R, z = (rand() * 2 - 1) * BC.ISLAND_R;
       if (blocked(x, z)) continue;
       var shade = 0.75 + rand() * 0.45, s = 0.7 + rand() * 0.8;
@@ -518,8 +582,8 @@
   // ---- physics query used by the player ----
   World.prototype.collide = function (o, r, h) {   // o: {x,y,z,vy, onGround}
     o.onGround = false;
-    var floor = -50, d = Math.hypot(o.x, o.z), dt = Math.hypot(o.x, o.z - 150);
-    var onIsland = d < ISLAND_R + 2, onTowerIsland = dt < 25, onBridge = Math.abs(o.x) < 3.6 && o.z > 107 && o.z < 129;
+    var floor = -50, d = Math.hypot(o.x, o.z), dt = Math.hypot(o.x - TOWER.x, o.z - TOWER.z);
+    var onIsland = d < ISLAND_R + 2, onTowerIsland = dt < 25, onBridge = Math.abs(o.x) < 3.6 && o.z > ISLAND_R - 4 && o.z < TOWER.z - 19;
     if (onIsland || onTowerIsland) floor = 0;
     if (onBridge) floor = Math.max(floor, 0.2);
     var cs = this.near(o.x, o.z);
@@ -550,5 +614,6 @@
     if (!onIsland && !onTowerIsland && !onBridge && o.y < -0.5) o.inWater = true; else o.inWater = false;
   };
 
-  BC.World = World; BC.DISTRICTS = DISTRICTS; BC.ISLAND_R = ISLAND_R;
+  World.prototype.remap = remap; World.prototype.remap3 = remap3;
+  BC.World = World; BC.DISTRICTS = DISTRICTS; BC.ISLAND_R = ISLAND_R; BC.RING = RING; BC.TOWER = TOWER; BC.SPREAD = SPREAD;
 })();
