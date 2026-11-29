@@ -16,7 +16,7 @@
     { id: 'wardrobe', name: 'Wardrobe Mirror', role: 'Change your look', spot: 'wardrobe', object: true },
     { id: 'shop', name: 'Modz the Shopkeeper', role: 'Mod Shop — spend your bits', spot: 'shop', look: { body: 'cube', eyes: 'happy', hat: 'beanie', back: 'none', c1: '#ff9f43', c2: '#ffeaa7', c3: '#ee5253' }, idle: ['Bits buy style! Hats, capes, trails — the lot.'] },
     { id: 'board', name: 'Notice Board', role: 'Real CTF practice', spot: 'board', object: true },
-    { id: 'kiosk', name: 'Data Kiosk', role: 'Daily quiz', spot: [6, 0, 12.5], object: true },
+    { id: 'kiosk', name: 'Data Kiosk', role: 'Daily quiz', spot: 'kiosk', object: true },
     // Performing Arts Wing
     { id: 'dot', name: 'Ms Downey', role: 'Maths · Dockmaster', spot: 'rm_maths1', look: { body: 'rover', eyes: 'two', hat: 'cap', back: 'none', c1: '#ff9f43', c2: '#222f3e', c3: '#0984e3' }, idle: ['Ships come in from all over the world carrying data. Everything’s in binary, of course!', 'Hex is just a shorter way of writing binary. Saves my clipboard a lot of space.'] },
     { id: 'morse', name: 'Ms Donald', role: 'Modern Languages · Bell tower', spot: 'rm_mfl', look: { body: 'mech', eyes: 'sleepy', hat: 'beanie', back: 'none', c1: '#f5f6fa', c2: '#d63031', c3: '#d63031' }, idle: ['Every character is just a number in disguise.', 'ASCII is fine for English, but Unicode lets the whole world talk — emoji too!'] },
@@ -88,7 +88,7 @@
   q('p_arrive', {
     title: 'Welcome to Byte City', ch: 0, main: true, spec: 'Getting started',
     steps: [
-      { kind: 'talk', npc: 'mrb', hint: 'Talk to Mr Butler in the Portora House foyer — walk in through the front door (WASD to walk, E to talk).', say: [
+      { kind: 'talk', npc: 'mrb', hint: 'Talk to Mr Butler in the reception foyer — follow the footpath from the car park to the glazed visitor entrance, left of Portora House (WASD to walk, E to talk).', say: [
         ['mrb', 'Ah — you must be our new Cyber Cadet! Welcome to Byte City. I’m Mr Butler, Head of Digital Technology.'],
         ['mrb', 'Byte City is the new school’s digital twin: a giant virtual copy of every room, run by our AI, ADA. When something happens in here, it happens in the real building — doors, heating, bells, even the canteen tills.'],
         ['mrb', 'Music, Art, Science, the sports hall, the dining hall — every department runs on data now, and ADA looks after all of it.'],
@@ -538,7 +538,7 @@
   q('f_end', {
     title: 'Cyber Guardian', ch: 7, main: true, spec: 'Epilogue', after: 'f_boss',
     steps: [
-      { kind: 'talk', npc: 'mrb', hint: 'Return to Mr Butler in the Portora House foyer.', say: [
+      { kind: 'talk', npc: 'mrb', hint: 'Return to Mr Butler in the reception foyer, through the visitor entrance left of Portora House.', say: [
         ['mrb', 'Byte City is safe. ADA is back. NullSec is finished. And it was you, Cadet.'],
         ['mrb', 'By the power vested in me by the Cyber Academy, I name you a CYBER GUARDIAN.'],
         ['fx', 'confetti'],

@@ -2,7 +2,7 @@
    Stale-while-revalidate: serve fast from cache, refresh in the background.
    A new deploy = a new CACHE/VERSION; the new worker WAITS so the page can offer
    "Update now" (with patch notes), and activates when it receives SKIP_WAITING. */
-var VERSION = 'mbctf-v77';
+var VERSION = 'mbctf-v78';
 var CACHE = VERSION;
 var CORE = [
   './', 'index.html', 'teacher.html', 'manifest.webmanifest',
@@ -17,7 +17,7 @@ var CORE = [
   'assets/worksheets/MrBsCTF-Worksheets.pdf',
   'assets/worksheets/MrBsCTF-Cheat-Sheet.pdf',
   'version.json',
-  'game/index.html', 'game/game.css', 'game/js/engine.js', 'game/js/world.js', 'game/js/char.js', 'game/js/story.js', 'game/js/games.js', 'game/js/arcade1.js', 'game/js/arcade2.js', 'game/js/combat.js', 'game/js/game.js'
+  'game/index.html', 'game/game.css', 'game/js/engine.js', 'game/js/plan.js', 'game/js/world.js', 'game/js/char.js', 'game/js/story.js', 'game/js/games.js', 'game/js/arcade1.js', 'game/js/arcade2.js', 'game/js/combat.js', 'game/js/game.js'
 ].map(function (p) { return new URL(p, self.location).toString(); });
 
 self.addEventListener('install', function (e) {

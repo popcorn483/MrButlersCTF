@@ -26,7 +26,7 @@
   function outOfBounds(x, z) { return Math.abs(x) > 400 || Math.abs(z) > 400; }
   // ---- Portora Hill (heights from Google Earth: school ~71 m, west lawn ~58 m, playing fields ~53 m, river ~45 m) ----
   // the school sits on a flat plateau at y = 0; the land falls to the playing fields and steeply to the water
-  var TOWER_XZ = [-215, -209], WATER_Y = -14, PLAT = [-184, 140, -242, 36], TERR = [];   // TERR: flat pads [x0,x1,z0,z1,height]
+  var FH_PLAN = 5.4, TOWER_XZ = [-215, -209], WATER_Y = -14, PLAT = [-184, 140, -242, 36], TERR = [];   // TERR: flat pads [x0,x1,z0,z1,height]
   function sm(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   function rectOut(x, z, r) { var dx = Math.max(r[0] - x, 0, x - r[1]), dz = Math.max(r[2] - z, 0, z - r[3]); return Math.hypot(dx, dz); }
   function hAt(x, z) {
@@ -429,11 +429,10 @@
       if (o.pitched !== false) return roof(o.x, o.h, o.z, o.w, o.d, o.alongX, o.roof || slate);
       B.mat = MT.concrete; box(o.x, o.h, o.z, o.w + 0.6, 0.4, o.d + 0.6, o.roof || hex('#8a8f98'), 0, false); B.mat = 0; return o.h + 0.4;
     }
-    // ======== ERGS new build, modelled from the Isherwood + Ellis floor plans (sheet "Level 00"/"Level 01") ========
-    // Scale: 1 m on the plans = 1.6 units. North is -z. Origin is the forecourt in front of Portora House.
+    // ======== ERGS, traced wall-for-wall from the Isherwood + Ellis floor plans (game/js/plan.js, made by tools/build_plan.py) ========
+    // 8 drawings: new build L00/L01, Steele Hall -01/00/01, Portora House -01/00/01. Doors are the gaps in the drawn walls,
+    // stairs sit in the drawn stair cores, rooms are the coloured spaces. North is -z; 1 m = 1.6 units.
     var glass = hex('#9ec5ff', 0.35), glassDark = hex('#3d5a80', 0.5), metalRoof = hex('#5a6570'), trim = hex('#2d3436');
-    var nL0 = self.lamps.length, nB0 = self.beacons.length;
-    // build something in a local frame (centre cx,cz, rotated by ang) — used for the angled north wing and T&D
     function frame(cx, cz, ang, fn) {
       var F = M4.trs(cx, 0, cz, ang, 1, 1, 1), ca = Math.cos(ang), sa = Math.sin(ang), _add = B.add, _addCol = self.addCol, k0 = Object.keys(ROOMS), nl = self.lamps.length, nb = self.beacons.length;
       function tp(x, z) { return [cx + x * ca + z * sa, cz - x * sa + z * ca]; }
@@ -450,164 +449,259 @@
       for (var i = 0; i < nx; i++) for (var k = 0; k < nz; k++) { if (i > 0 && i < nx - 1 && k > 0 && k < nz - 1) continue; cyl(x - w / 2 + 0.3 + i * (w - 0.6) / (nx - 1), 0, z - d / 2 + 0.3 + k * (d - 0.6) / (nz - 1), 0.12, h, hex('#7f8c8d'), 8, false); }
       box(x, h, z, w, 0.25, d, hex('#dfe6e9'), 0, false); B.mat = 0;
     }
-    function clerestory(x, y, z, w, d) { [[0, -d / 2], [0, d / 2]].forEach(function (o) { box(x + o[0], y, z + o[1], w - 0.4, 2.2, 0.15, glassDark, 0, false); }); }
-
-    // ---- Portora House (listed, 1778; wings by William Farrell, 1819) — modelled on photos and the architects' render:
-    //      a 7-bay, 3-storey centre block with a hipped slate roof and a columned porch, lower 2-storey wings set back
-    //      either side, and taller gabled end blocks that step forward. Painted render, white sash windows.
-    noBands = true;
-    var phWhite = hex('#f7f3ea'), trimW = hex('#fbf8f0'), plinth = hex('#bdb5a5');
-    var phC = teachingBlock({ name: 'ph', x: 0, z: -19, w: 30, d: 23, floors: 3, alongX: true, col: cream, hip: true, doors: { S: [[0, 3.2]], N: [[-10, 3.6]], W: [[-19, 3]], E: [[-19, 3]] },
-      rooms: [[0, -1, 'rm_reception', 'office'], [0, 1, 'rm_foyer', 'foyer'],
-              [1, -1, 'rm_ph1', 'class'], [1, -1, 'rm_ph2', 'class'], [1, 1, 'rm_ph3', 'class'], [1, 1, 'rm_ph4', 'class'],
-              [2, -1, 'rm_ph5', 'class'], [2, -1, 'rm_ph6', 'ict'], [2, 1, 'rm_ph7', 'class'], [2, 1, 'rm_staff', 'office']] });
-    self.addCol(-15.5, 15.5, -31, -7, phC - 1.6, 16.2);
-    [-1, 1].forEach(function (sd) {
-      var wx = sd * 22, px = sd * 33.75;
-      // Farrell's 1819 wings: two storeys, set back from the centre block
-      openHall({ x: wx, z: -20.25, w: 14, d: 19.5, h: 10.8, col: cream, alongX: true, hip: true, doors: { W: [[-19, 3]], E: [[-19, 3]], N: [[wx, 3]] },
-        split: sd < 0 ? [['rm_sixth', 'library'], ['rm_careers', 'class']] : [['rm_principal', 'office'], ['rm_ph8', 'ict']] });
-      self.addCol(wx - 7.5, wx + 7.5, -30.5, -10, 12, 10.8);
-      // end blocks: three storeys, gable to the front, stepping forward
-      var pd = {}; pd[sd < 0 ? 'E' : 'W'] = [[-19, 3]]; if (sd < 0) pd.W = [[-25, 3]]; else pd.N = [[px, 3]];
-      openHall({ name: sd < 0 ? 'rm_ph9' : 'rm_ph10', x: px, z: -18.5, w: 9.5, d: 27, h: 16.2, col: cream, alongX: false, type: sd < 0 ? 'class' : 'library', doors: pd, spotOff: 3 });
-      self.addCol(px - 4.75, px + 4.75, -32, -5, 18.5, 16.2);
-      // front windows
-      sashFront(wx - 6, wx + 6, -10.5, 0, 1, 2, 3);
-      sashFront(px - 3.6, px + 3.6, -5, 0, 1, 3, 2);
-      sashFront(-30.5, -6, px + sd * 4.75, sd, 0, 3, 4);   // end elevations
-      sashFront(wx - 6, wx + 6, -30, 0, -1, 2, 3);
-      // eaves cornice and plinth on the wing and end block
-      box(wx, 10.55, -10.35, 14.2, 0.35, 0.5, trimW, 0, false); box(px, 16.0, -4.85, 10, 0.35, 0.5, trimW, 0, false);
-      box(wx, 0, -10.4, 14, 0.7, 0.3, plinth, 0, false); box(px, 0, -4.9, 9.5, 0.7, 0.3, plinth, 0, false);
-      // chimney stacks
-      box(px, 16.2, -28, 1.6, 5.2, 1.0, phWhite, 0, false); cyl(px - 0.35, 21.4, -28, 0.22, 0.7, hex('#b5651d'), 8, false); cyl(px + 0.35, 21.4, -28, 0.22, 0.7, hex('#b5651d'), 8, false);
+    var PL = BC.PLAN;
+    anchor = 0;   // the school is built at its own levels, not lifted onto the hill
+    var LIME = hex('#a7a49b'), SH_STONE = hex('#b9ad97'), RENDER = hex('#e6e3dc'), INWALL = hex('#eef0f2'), ROOFC = hex('#5b6169');
+    function wallCol(part, ext) { return part.indexOf('ph') === 0 ? (ext ? LIME : INWALL) : part.indexOf('sh') === 0 ? (ext ? SH_STONE : INWALL) : (ext ? RENDER : INWALL); }
+    // walls
+    var DOOR = [-64.5, -56.5, -37.5, -32.5];   // the glazed visitor entrance (main entrance), left of Portora House
+    PL.walls.forEach(function (w) {
+      var cx = w[0], cz = w[1], hw = Math.max(w[2], 0.12), hd = Math.max(w[3], 0.12), a = w[4], y0 = w[5], h = w[6], part = w[7], ext = w[8];
+      if (y0 === 0 && cx > DOOR[0] && cx < DOOR[1] && cz > DOOR[2] && cz < DOOR[3]) return;
+      var photoFront = part.indexOf('ph') === 0 && cz > -13 && cx > -52 && cx < 40;   // front elevation is modelled from the photo below
+      B.add(P.box(), M4.trs(cx, y0 + h / 2, cz, a, hw * 2, h, hd * 2), wallCol(part, ext || photoFront), MT.plaster);
+      if (Math.abs(a) < 1e-4) self.addCol(cx - hw, cx + hw, cz - hd, cz + hd, y0 + h, y0); else self.addColRot(cx, cz, hw, hd, a, y0 + h, y0);
+      if (!ext || photoFront) return;
+      // windows on outside walls: Georgian sashes on Portora House, tall modern panes elsewhere
+      var ca = Math.cos(a), sa = Math.sin(a), along = Math.abs(ext) === 2, L = along ? hw * 2 : hd * 2, sgn = ext > 0 ? 1 : -1, off = (along ? hd : hw) + 0.06;
+      var ph = part.indexOf('ph') === 0, sp = ph ? 3.4 : 3.0, n = Math.floor((L - 1.2) / sp);
+      for (var i = 0; i < n; i++) {
+        var t = -L / 2 + (L - n * sp) / 2 + (i + 0.5) * sp, lx = along ? t : sgn * off, lz = along ? sgn * off : t;
+        var px = cx + lx * ca + lz * sa, pz = cz - lx * sa + lz * ca, ww = ph ? 1.4 : 2.2, wh = ph ? 2.6 : 2.4, wy = y0 + (ph ? 1.4 : 1.2) + wh / 2;
+        var sx = along ? ww : 0.08, sz = along ? 0.08 : ww;
+        B.add(P.box(), M4.trs(px, wy, pz, a, sx + (along ? 0.3 : 0.04), wh + 0.3, sz + (along ? 0.04 : 0.3)), ph ? hex('#f4f1ea') : hex('#4b5563'), MT.paint);
+        var gx = px + (along ? 0 : sgn * 0.04) * ca + (along ? sgn * 0.04 : 0) * sa, gz = pz - (along ? 0 : sgn * 0.04) * sa + (along ? sgn * 0.04 : 0) * ca;
+        B.add(P.box(), M4.trs(gx, wy, gz, a, sx, wh, sz), hex('#2b3a48'), MT.glass);
+        if (ph) B.add(P.box(), M4.trs(gx, wy, gz, a, along ? ww : 0.1, 0.08, along ? 0.1 : ww), hex('#f4f1ea'), MT.paint);   // meeting rail
+      }
     });
-    // centre block: seven bays, three storeys; the porch takes the middle ground-floor bay
-    sashFront(-14, 14, -7.5, 0, 1, 3, 7, function (f, b) { return f === 0 && b === 3; });
-    sashFront(-14, 14, -30.5, 0, -1, 3, 7, function (f, b) { return f === 0 && (b === 1 || b === 2); });
-    box(0, 16.0, -7.35, 30.4, 0.4, 0.55, trimW, 0, false); box(0, 16.0, -30.65, 30.4, 0.4, 0.55, trimW, 0, false);   // eaves cornice
-    box(0, 5.3, -7.4, 30.2, 0.22, 0.3, trimW, 0, false);   // string course over the ground floor
-    box(0, 0, -7.4, 30, 0.7, 0.3, plinth, 0, false);
-    [-9, 9].forEach(function (cx) { box(cx, 16.2, -19, 1.8, 6.6, 1.1, phWhite, 0, false); for (var p = 0; p < 3; p++) cyl(cx - 0.55 + p * 0.55, 22.8, -19, 0.2, 0.7, hex('#b5651d'), 8, false); });
-    // the porch: four Tuscan columns, plain entablature and a flat roof, up a flight of stone steps
-    for (var st = 0; st < 3; st++) box(0, st * 0.17, -3.6 - st * 0.5 + 0.5, 11.5 - st * 0.6, 0.17, 4.6 - st * 1.0, hex('#d8d2c4'), 0, true);
-    columns(-4.3, 4.3, -4.0, 3.9, 4); columns(-4.3, -4.3, -6.9, 3.9, 1); columns(4.3, 4.3, -6.9, 3.9, 1);
-    box(0, 4.4, -5.6, 10.4, 0.9, 4.0, trimW, 0, false); box(0, 5.3, -5.6, 10.8, 0.25, 4.4, hex('#e8e2d4'), 0, false);
-    box(0, 0.5, -7.42, 2.4, 3.2, 0.1, hex('#1f3a2e'), 0, false); box(0, 3.75, -7.42, 2.6, 0.7, 0.1, sashGlass, 0, false);   // panelled door with fanlight
-    self.addCol(-5.4, 5.4, -7.6, -3.6, 5.6, 4.4);
-    // retained front lawn and railings
-    for (var rl = -1; rl <= 1; rl += 2) { B.add(P.box(), M4.trs(rl * 22, 0.06, -2, 0, 26, 0.08, 6), hex('#6fae55'), MT.grass); box(rl * 22, 0, 1.1, 26, 0.9, 0.08, hex('#2d3436'), 0, false); }
-    noBands = false;
-    self.beacons.push({ id: 'b0', name: 'Portora House chimneys', x: 9, y: 23.4, z: -19 });
-    openHall({ name: 'rm_link', x: -10, z: -40.5, w: 22, d: 19, h: 5.4, col: render, alongX: true, type: 'office', doors: { N: [[-10, 4]], S: [[-10, 3.6]] }, pitched: false });   // rear link to the courtyard
-    // ---- Steele Hall (listed stone hall): the drama studio ----
-    var sh = openHall({ name: 'rm_drama', x: -74.8, z: -31.9, w: 26.5, d: 42, h: 9.6, col: stone, mat: MT.rock, alongX: false, type: 'assembly', doors: { E: [[-25, 3.6]], S: [[-74.8, 3.6]], N: [[-74.8, 3.6]] } });
-    self.addCol(-88, -61.5, -53, -10.9, sh - 0.8, 9.6);
-    box(-74.8, sh - 0.6, -31.9, 2, 2.6, 2, stone, 0, false); roof(-74.8, sh + 2, -31.9, 2.2, 2.2, true, slate, 0.6);
-    withMat(MT.glass, function () { wallRun('N', -61.5, -38.5, -30, 0, 7, glass, [], 0); wallRun('S', -61.5, -38.5, -20, 0, 7, glass, [[-52, -48]], 0); }); slab(-61.5, -38.5, -30, -20, 7, []);   // glazed visitor entrance between Steele Hall and Portora House
-    // ---- the main street: the north–south spine corridor ----
-    openHall({ name: 'spine', x: -55.2, z: -113.8, w: 9.2, d: 126.4, h: 6, col: render, alongX: false, type: 'none', pitched: false,
-      doors: { S: [[-55.2, 4]], N: [[-55.2, 4]], W: [[-160, 3], [-130, 3], [-108, 3], [-85, 3], [-60, 3]], E: [[-160, 3.6], [-120, 4], [-75, 3], [-58, 3]] } });
-    // ---- sports hall (double height, glazed band), store, PE & fitness ----
-    openHall({ name: 'rm_sports', x: -97, z: -159.8, w: 55.2, d: 32.8, h: 14.4, col: hex('#c9d1d6'), mat: MT.metal, alongX: true, type: 'sports', doors: { E: [[-160, 4]], S: [[-80, 3]], W: [[-160, 4]] }, pitched: false, roof: metalRoof });
-    clerestory(-97, 10.5, -159.8, 55.2, 32.8);
-    openHall({ name: 'rm_store', x: -64.6, z: -159.8, w: 9.6, d: 32.8, h: 6, col: render, alongX: false, type: 'office', doors: { E: [[-160, 3]], W: [[-160, 3]] }, pitched: false });
-    teachingBlock({ name: 'pe', x: -88, z: -130.2, w: 56.4, d: 26.5, floors: 1, alongX: true, col: render, doors: { E: [[-130.2, 3]], W: [[-130.2, 3]] },
-      rooms: [[0, -1, 'rm_fitness', 'sports'], [0, -1, 'rm_pe', 'office'], [0, 1, 'rm_change1', 'office'], [0, 1, 'rm_change2', 'office']] });
-    // ---- performing arts (music & art), school meals and the multi-purpose (assembly) hall ----
-    var pa = openHall({ x: -105.1, z: -93.4, w: 22.2, d: 47, h: 8, col: render, alongX: false, doors: { W: [[-80, 3], [-105, 3]], E: [[-75, 3]] }, split: [['rm_music', 'music'], ['rm_art', 'art']] });
-    self.addCol(-116.2, -94, -116.9, -69.9, pa - 0.8, 8);
-    for (var e = 0; e < 9; e++) box(-116.5, 2.6, -110 + e * 4, 0.15, 1 + Math.abs(Math.sin(e * 1.7)) * 3, 2, hex('#a29bfe', 1), 0, false);   // sound-wave fins
-    openHall({ name: 'rm_dining', x: -76.9, z: -108.5, w: 34.2, d: 16.9, h: 6.4, col: render, alongX: true, type: 'dining', doors: { E: [[-108.5, 3]], W: [[-108.5, 3]] }, pitched: false });
-    var mph = openHall({ name: 'rm_hall', x: -75.9, z: -85, w: 32.2, d: 30.1, h: 10.8, col: render, alongX: true, type: 'assembly', doors: { E: [[-85, 3]], S: [[-75.9, 4]], W: [[-85, 3]] } });
-    self.addCol(-92, -59.8, -100, -69.9, mph - 0.8, 10.8);
-    // ---- admin & reception rooms off the courtyard ----
-    openHall({ name: 'rm_admin', x: -44.6, z: -71.1, w: 14.4, d: 41, h: 5.4, col: render, alongX: false, type: 'office', doors: { W: [[-60, 3]], E: [[-71, 3]], S: [[-44.6, 3]] }, pitched: false });
-    // ---- east range: two floors of classrooms ----
-    var ct = teachingBlock({ name: 'cb', x: 36.2, z: -107.8, w: 33.7, d: 114.4, floors: 2, alongX: false, col: render, doors: { W: [[-75, 3.6], [-100, 3], [-130, 3], [-150, 3]], E: [[-80, 3], [-130, 3]], S: [[36.2, 3.6]] },
-      rooms: [[0, -1, 'rm_eng1', 'class'], [0, -1, 'rm_eng2', 'class'], [0, -1, 'rm_eng3', 'class'], [0, -1, 'rm_library', 'library'], [0, -1, 'rm_rel', 'class'],
-              [0, 1, 'rm_mfl', 'class'], [0, 1, 'rm_hist', 'class'], [0, 1, 'rm_pol', 'class'], [0, 1, 'rm_med', 'office'], [0, 1, 'rm_office', 'office'],
-              [1, -1, 'rm_geo1', 'class'], [1, -1, 'rm_geo2', 'ict'], [1, -1, 'rm_geo3', 'class'], [1, -1, 'rm_six2', 'library'], [1, -1, 'rm_hum', 'class'],
-              [1, 1, 'rm_bus1', 'class'], [1, 1, 'rm_bus2', 'ict'], [1, 1, 'rm_lang2', 'class'], [1, 1, 'rm_learn', 'class'], [1, 1, 'rm_exam', 'class']] });
-    self.addCol(19.3, 53, -165, -50.6, ct - 0.8, 10.8);
-    self.beacons.push({ id: 'b4', name: 'Classroom range ridge', x: 36.2, y: ct + 0.4, z: -130 });
-    // the rounded hub where the east range meets the north wing
-    openHall({ name: 'rm_hub2', x: 43, z: -174, w: 13, d: 18, h: 10.8, col: render, alongX: false, type: 'foyer', doors: { S: [[43, 3]], N: [[43, 3]], W: [[-174, 3]], E: [[-174, 3]] }, pitched: false });
-    // ---- north wing (STEAM / STEM), angled ~17° as on the plans: labs, ICT suites, maths ----
-    var stTop = 0;
-    frame(-2, -205, -0.305, function () {
-      stTop = teachingBlock({ name: 'steam', x: 0, z: 0, w: 80, d: 25, floors: 2, alongX: true, col: render, doors: { S: [[-20, 3.6], [10, 4], [30, 3]], N: [[0, 3]], E: [[0, 3.6]], W: [[0, 3]] },
-        rooms: [[0, -1, 'rm_ict1', 'ict'], [0, -1, 'rm_ict2', 'ict'], [0, -1, 'rm_server', 'office'], [0, -1, 'rm_comp', 'ict'],
-                [0, 1, 'rm_phys1', 'lab'], [0, 1, 'rm_hub', 'foyer'], [0, 1, 'rm_phys2', 'lab'], [0, 1, 'rm_lab2', 'lab'],
-                [1, -1, 'rm_maths1', 'class'], [1, -1, 'rm_maths2', 'class'], [1, -1, 'rm_maths3', 'class'], [1, -1, 'rm_dt', 'ict'],
-                [1, 1, 'rm_maths4', 'class'], [1, 1, 'rm_study', 'library'], [1, 1, 'rm_maths5', 'class'], [1, 1, 'rm_stem', 'ict']] });
-      self.addCol(-40, 40, -12.5, 12.5, stTop - 0.8, 10.8);
-      for (var w = 0; w < 7; w++) box(-33 + w * 11, stTop - 1.6, 0, 3.4, 0.4, 3.4, hex('#9ec5ff', 0.6), 0, false);
-      self.beacons.push({ id: 'b3', name: 'STEAM Block rooflights', x: 0, y: stTop + 0.4, z: 0 });
+    // floors (top faces for the plateau-level floors; slabs with undersides where they are also a ceiling)
+    var floorPrims = {};
+    function corners(cx, cz, hu, hv, a) { var ca = Math.cos(a), sa = Math.sin(a); return [[-hu, -hv], [-hu, hv], [hu, hv], [hu, -hv]].map(function (q) { return [cx + q[0] * ca + q[1] * sa, cz - q[0] * sa + q[1] * ca]; }); }
+    PL.floors.forEach(function (f) {
+      var cx = f[0], cz = f[1], hu = f[2] + 0.02, hv = f[3] + 0.02, a = f[4], y = f[5], c = f[6], part = f[7];
+      var slab = y !== 0 || part === 'ph0' || part === 'sh0';
+      if (slab) {
+        B.add(P.box(), M4.trs(cx, y - 0.15, cz, a, hu * 2, 0.32, hv * 2), hex(c), MT.tile);
+        if (Math.abs(a) < 1e-4) self.addCol(cx - hu, cx + hu, cz - hv, cz + hv, y, y - 0.3); else self.addColRot(cx, cz, hu, hv, a, y, y - 0.3);
+      } else {
+        var pr = floorPrims[c] || (floorPrims[c] = { p: [], n: [] }), up = [0, 1, 0], yy = y + 0.04, k4 = corners(cx, cz, hu, hv, a).map(function (q) { return [q[0], yy, q[1]]; });
+        pr.p.push(k4[0], k4[1], k4[2], k4[0], k4[2], k4[3]); for (var k = 0; k < 6; k++) pr.n.push(up);
+      }
     });
-    frame(-47, -186, -0.284, function () {   // the shorter science arm running up from the main street
-      teachingBlock({ name: 'sci', x: 0, z: 0, w: 24, d: 30, floors: 1, alongX: false, col: render, doors: { S: [[0, 3.6]], N: [[0, 3]] },
-        rooms: [[0, -1, 'rm_bio', 'lab'], [0, 1, 'rm_chem', 'lab']] });
+    Object.keys(floorPrims).forEach(function (c) { B.add(floorPrims[c], M4.ident(), hex(c), MT.tile); });
+    // flat roofs over every top storey (walkable), then the pitched roofs from the architects' render
+    PL.roofs.forEach(function (r) {
+      var cx = r[0], cz = r[1], hu = r[2] + 0.02, hv = r[3] + 0.02, a = r[4], top = r[5];
+      B.add(P.box(), M4.trs(cx, top + 0.2, cz, a, hu * 2, 0.4, hv * 2), ROOFC, MT.concrete);
+      if (Math.abs(a) < 1e-4) self.addCol(cx - hu, cx + hu, cz - hv, cz + hv, top + 0.4, top); else self.addColRot(cx, cz, hu, hv, a, top + 0.4, top);
     });
-    // ---- Technology & Design (single storey workshop, saw-tooth roof), angled to follow the north wing ----
-    frame(90, -168, -0.31, function () {
-      openHall({ x: 0, z: 0, w: 70, d: 34, h: 7.4, col: hex('#9aa5ad'), mat: MT.metal, alongX: true, doors: { W: [[0, 3.6]], N: [[-10, 4]], S: [[20, 3.6]] }, split: [['rm_td', 'workshop'], ['rm_store2', 'office']], pitched: false, roof: metalRoof });
-      for (var sw = 0; sw < 5; sw++) { var zz = -14 + sw * 7; roof(0, 7.8, zz, 70, 7, true, metalRoof, 0.6); box(0, 7.8, zz + 3.5, 69, 2, 0.15, glassDark, 0, false); }
-      self.addCol(-35, 35, -17, 17, 10.4, 7.8);
-      cyl(25, 10, -10, 0.9, 5, hex('#7f8c8d'), 12, false);
-      self.beacons.push({ id: 'b2', name: 'Workshop extraction flue', x: 25, y: 15.4, z: -10 });
+    (PL.gables || []).forEach(function (g) {
+      if (g[7] === 'Portora House') return;   // modelled from the photo below
+      frame(g[0], g[1], g[4], function () { roof(0, g[5] + 0.4, 0, g[2] * 2 + 0.6, g[3] * 2 + 0.6, g[2] >= g[3], hex('#56606b'), 0.42); });
     });
-    // ---- the courtyards: lower (north) with the curved ramp, upper (south) with seating terraces ----
-    B.add(P.box(), M4.trs(-15.6, 0.04, -118, 0, 70, 0.06, 135), hex('#c7c1b2'), MT.paving);
-    for (var s = 0; s < 5; s++) box(-15.6, 0, -126 + s * 1.3, 60, 0.32 * (5 - s), 1.3, hex('#cfc9bd'), 0, true);   // steps between the two courtyards
-    for (var rp = 0; rp < 10; rp++) { var ra = rp / 9 * 1.4; box(8 + Math.cos(ra) * 14, 0, -150 + Math.sin(ra) * 14, 4, 0.16 * (rp + 1) * 0.5, 3, hex('#bdb6a6'), ra, true); }   // curved ramp
-    canopy(-15, -60, 62, 4, 3.6);
-    [[-35, -100], [-35, -75], [5, -100], [5, -72], [-15, -160], [-35, -150]].forEach(function (q) { B.add(P.cyl(20), M4.trs(q[0], 0.4, q[1], 0, 6, 0.8, 6), hex('#9e9789'), MT.concrete); tree(q[0], q[1], 1.1); });
-    for (var bnc = 0; bnc < 4; bnc++) bench(-35 + bnc * 13, -88, 0);
-    [-1, 1].forEach(function (sd) {
-      box(sd * 3 - 15, 0, -105, 0.8, 6, 0.8, hex('#54a0ff', 0.6), 0, true);
-      box(sd * 2.2 - 15, 0, -105, 1.6, 0.8, 0.8, hex('#54a0ff', 0.6), 0, false); box(sd * 2.2 - 15, 5.2, -105, 1.6, 0.8, 0.8, hex('#54a0ff', 0.6), 0, false); box(sd * 3.8 - 15, 2.6, -105, 1.6, 0.8, 0.8, hex('#54a0ff', 0.6), 0, false);
+    // stairs, in the stair cores drawn on the plans (13 risers per storey)
+    PL.stairs.forEach(function (st) {
+      frame(st.x, st.z, st.ang, function () {
+        var n = 13, rise = FH_PLAN / n, run = st.L / n;
+        for (var i = 0; i < n; i++) {
+          var x = -st.L / 2 + (i + 0.5) * run, top = st.y0 + (i + 1) * rise;
+          B.add(P.box(), M4.trs(x, (st.y0 + top) / 2, 0, 0, run + 0.02, top - st.y0, st.w), hex('#c9c3b6'), MT.concrete);
+          self.addCol(x - run / 2, x + run / 2, -st.w / 2, st.w / 2, top, st.y0 - 0.1);
+        }
+        for (var e = -1; e <= 1; e += 2) B.add(P.box(), M4.trs(0, st.y0 + FH_PLAN / 2 + 0.6, e * (st.w / 2 + 0.05), Math.atan2(FH_PLAN, st.L), Math.hypot(st.L, FH_PLAN), 0.08, 0.08), hex('#7f8c8d'), MT.metal);   // handrails
+      });
     });
-    [5, 2, 7, 1, 8, 3, 6, 4].forEach(function (h, i) { box(-40 + i * 1.6, 0, -170, 1.2, h * 0.6, 1.2, hex('#54a0ff', 0.25)); });   // sorting pillars
-    // ---- forecourt in front of Portora House ----
-    B.add(P.box(), M4.trs(0, 0.04, 10, 0, 70, 0.06, 30), hex('#cbbfa4'), MT.paving);
-    B.mat = MT.concrete; cyl(0, 0, 12, 4, 0.8, hex('#b2bec3')); B.mat = MT.water; cyl(0, 0.8, 12, 3.4, 0.05, hex('#74b9ff'), 24, false); B.mat = MT.concrete;
-    cyl(0, 0.8, 12, 0.5, 2.2, hex('#dfe6e9'), 12, false); ball(0, 3.2, 12, 0.7, hex('#81ecec', 0.6)); B.mat = 0;
-    B.mat = MT.metal; cyl(14, 0, 6, 0.12, 12, hex('#dfe6e9'), 8, true); B.mat = 0; box(15.3, 10, 6, 2.4, 1.5, 0.05, hex('#c0392b', 0.4), 0, false);
-    box(-18, 0, 8, 3, 4, 1.2, hex('#a29bfe')); box(-18, 0.4, 8.62, 2.2, 3, 0.06, hex('#dfe9ff', 0.85), 0, false);
-    box(22, 0, 9, 4, 1.1, 1.2, hex('#8d6e63'), 0, true); B.mat = MT.metal; cyl(22, 0, 9, 0.08, 3.4, hex('#dfe6e9'), 8, false); B.mat = 0; B.add(P.cone(10), M4.trs(22, 3.4, 9, 0, 4.4, 0.9, 4.4), hex('#c0392b'));   // tuck-shop stall and parasol
-    box(7, 0, 20, 1.4, 2.2, 0.8, hex('#2d3436')); box(7, 1.2, 19.58, 1.1, 0.8, 0.05, hex('#39ff9e', 0.9), 0, false);
-    box(-7, 0, 18, 4, 2.6, 0.3, hex('#8d6e63')); box(-7, 1.1, 18.17, 3.5, 1.3, 0.05, hex('#fdf6e3', 0.25), 0, false);
-    for (var l = 0; l < 6; l++) lamp(-25 + l * 10, 24);
-    bench(7, 14, 0); bench(-7, 14, 0);
-    [-30, 30].forEach(function (tx) { tree(tx, 12, 1.1); tree(tx, 22, 0.9); });
+    // rooms: department from the plan colour; named for the story's teachers, then furnished
+    function rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+    function dept(r) {
+      var c = rgb(r.col), R = c[0], G = c[1], Bc = c[2], p = r.part;
+      if (p === 'link0') return 'foyer';
+      if (p === 'sh0') return 'drama'; if (p === 'sh1') return 'gallery'; if (p === 'shm1') return 'music';
+      if (p === 'ph0') return 'office'; if (p === 'ph1') return 'sixth'; if (p === 'phm1') return 'store';
+      if (p === 'nb0') {
+        if (R < 130 && Bc > 160 && G < 110) return 'comp';
+        if (Bc > 170 && G < 185 && R < 120) return r.area > 300 ? 'sports' : 'pe';
+        if (R > 200 && G < 175 && Bc < 190) return 'kitchen';
+        if (R > 200 && G > 200 && Bc < 140) return 'td';
+        if (R < 130 && Bc > 160 && G < 110) return 'comp';
+        if (Math.abs(R - G) < 25 && G > 145 && G < 180 && Bc < 150) return 'sci';
+        if (G > 200 && R < 170) return 'mfl';
+        if (Bc > 185 && G > 170 && R < 175) return r.area > 300 ? 'pe' : 'hum';
+        if (r.area > 280) return 'hall';
+        if (R > 195 && G > 180) return r.x > 0 ? 'eng' : 'admin';
+        return 'admin';
+      }
+      if (R > 230 && G > 150 && G < 200 && Bc < 170) return 'maths';
+      if (R > 220 && Bc > 220 && G < 190) return 'art';
+      if (G > 190 && Bc > 200 && R < 130) return 'study';
+      if (Bc > 200 && R < 175 && G > 165) return 'ict';
+      if (Bc > 190 && R < 200) return 'bus';
+      if (r.area > 280) return 'music';
+      return 'office';
+    }
+    var NAMES = { sci: ['rm_bio', 'rm_chem', 'rm_phys1', 'rm_phys2', 'rm_lab2'], comp: ['rm_comp'], td: ['rm_td', 'rm_store', 'rm_dt'], eng: ['rm_eng1', 'rm_library', 'rm_eng2', 'rm_eng3'],
+      hum: ['rm_hist', 'rm_geo1', 'rm_geo2', 'rm_geo3', 'rm_pol', 'rm_rel'], mfl: ['rm_mfl', 'rm_lang2'], maths: ['rm_maths1', 'rm_maths2', 'rm_maths3', 'rm_maths4', 'rm_maths5'],
+      ict: ['rm_ict1', 'rm_ict2', 'rm_server', 'rm_stem'], art: ['rm_art', 'rm_art2'], bus: ['rm_bus1', 'rm_bus2', 'rm_six2', 'rm_exam'], music: ['rm_music', 'rm_music2'],
+      hall: ['rm_hall'], sports: ['rm_sports'], pe: ['rm_pe', 'rm_fitness'], kitchen: ['rm_dining', 'rm_kitchen'], admin: ['rm_admin', 'rm_office'], foyer: ['rm_foyer', 'rm_reception'],
+      office: ['rm_principal', 'rm_staff', 'rm_careers'], sixth: ['rm_sixth', 'rm_ph1'], store: [], drama: ['rm_drama'], gallery: ['rm_gallery'], study: ['rm_study', 'rm_learn'] };
+    var FURN = { sci: 'lab', comp: 'ict', ict: 'ict', td: 'workshop', eng: 'class', hum: 'class', mfl: 'class', maths: 'class', bus: 'class', sixth: 'class', art: 'art', music: 'music', hall: 'assembly',
+      drama: 'assembly', sports: 'sports', pe: 'sports', kitchen: 'dining', admin: 'office', office: 'office', foyer: 'foyer', study: 'library', gallery: 'office', store: 'office' };
+    var byDept = {};
+    PL.rooms.forEach(function (r) { if (r.area < 22) return; r.dept = dept(r); (byDept[r.dept] = byDept[r.dept] || []).push(r); });
+    Object.keys(byDept).forEach(function (d) {
+      var list = byDept[d].sort(function (a, b) { return b.area - a.area; }), names = NAMES[d] || [];
+      list.forEach(function (r, i) { r.name = names[i] || null; });
+    });
+    if (!byDept.eng || byDept.eng.indexOf(byDept.eng.filter(function (r) { return r.name === 'rm_library'; })[0]) < 0) { var big = (byDept.study || byDept.bus || [])[0]; if (big && !big.name) big.name = 'rm_library'; }
+    PL.rooms.forEach(function (r) {
+      if (!r.dept) return;
+      var w = r.w, d = r.d, a = r.ang, type = FURN[r.dept] || 'office';
+      if (w < 3 || d < 3) return;
+      frame(r.x, r.z, a, function () {
+        if (Math.min(w, d) > 4.5 && r.area > 30) furnish(type, -w / 2 + 1.2, w / 2 - 1.2, -d / 2 + 1.2, d / 2 - 1.2, r.y, 'N');
+        if (r.name) ROOMS[r.name] = [0, r.y, Math.min(0, -d / 2 + 2.2)];
+      });
+    });
+    ROOMS.cb_corr0 = [33, 0, -122];
+    anchor = null;
+    // beacons on the real roofs
+    function inRect(r, x, z, m) { var dx = x - r[0], dz = z - r[1], ca = Math.cos(r[4]), sa = Math.sin(r[4]); return Math.abs(dx * ca - dz * sa) < r[2] + m && Math.abs(dx * sa + dz * ca) < r[3] + m; }
+    function roofTop(x, z) { var best = 0; PL.roofs.forEach(function (r) { if (inRect(r, x, z, 0)) best = Math.max(best, r[5]); }); return best; }
+    function inBuilding(x, z) { for (var i = 0; i < PL.floors.length; i++) if (inRect(PL.floors[i], x, z, 1.5)) return true; return false; }
+    self.inBuilding = inBuilding;
+    [['b0', 'Portora House roof', 0, -22], ['b1', 'Steele Hall roof', -80, -30], ['b2', 'T&D roof', 70, -180], ['b3', 'STEAM wing roof', -10, -195], ['b4', 'East range roof', 38, -110]].forEach(function (b) {
+      self.beacons.push({ id: b[0], name: b[1], x: b[2], y: roofTop(b[2], b[3]) + 1, z: b[3] });
+    });
+    // ---- the courtyards (as drawn): steps and the curved ramp between the lower and upper courtyards ----
+    for (var s = 0; s < 6; s++) box(-36.5, 0, -125 - s * 3.6, 30, 0.14 * (6 - s), 3.6, hex('#cfc9bd'), 0, true);
+    for (var rp = 0; rp < 12; rp++) { var ra = rp / 11 * 1.45; box(-8 + Math.cos(ra) * 16, 0, -146 + Math.sin(ra) * 16, 4, 0.1 * (rp + 1) * 0.6, 3.2, hex('#bdb6a6'), ra, true); }
+    [[-30, -100], [-10, -100], [-20, -88], [0, -165], [-12, -175]].forEach(function (q) { B.add(P.cyl(20), M4.trs(q[0], 0.4, q[1], 0, 6, 0.8, 6), hex('#9e9789'), MT.concrete); tree(q[0], q[1], 1.1); });
+    for (var bnc = 0; bnc < 3; bnc++) bench(-34 + bnc * 12, -92, 0);
+    [-1, 1].forEach(function (sd) {   // glass logic-gate sculpture
+      box(sd * 3 - 18, 0, -110, 0.8, 6, 0.8, hex('#54a0ff', 0.6), 0, true);
+      box(sd * 2.2 - 18, 0, -110, 1.6, 0.8, 0.8, hex('#54a0ff', 0.6), 0, false); box(sd * 2.2 - 18, 5.2, -110, 1.6, 0.8, 0.8, hex('#54a0ff', 0.6), 0, false); box(sd * 3.8 - 18, 2.6, -110, 1.6, 0.8, 0.8, hex('#54a0ff', 0.6), 0, false);
+    });
+    [5, 2, 7, 1, 8, 3, 6, 4].forEach(function (h, i) { box(-8 + i * 1.6, 0, -170, 1.2, h * 0.6, 1.2, hex('#54a0ff', 0.25)); });   // sorting pillars
+    // ---- Portora House front elevation, from the photograph: pavilion | portico link | 7-bay centre | portico link | pavilion ----
+    anchor = 0;
+    (function () {
+      var FZ = -5.6, STONE = hex('#9d998f'), DRESS = hex('#c2b9a6'), SASH = hex('#f4f1ea'), GL = hex('#2b3a48');
+      var PAV = [[-50.4, -36], [24, 38.4]], LNK = [[-36, -27], [15, 24]], CEN = [-27, 15];
+      function sashW(x, y, w, h, panes) {   // white sash window, set in the front face
+        B.add(P.box(), M4.trs(x, y + h / 2, FZ + 0.06, 0, w + 0.35, h + 0.35, 0.1), DRESS, MT.rock);
+        B.add(P.box(), M4.trs(x, y + h / 2, FZ + 0.12, 0, w, h, 0.06), GL, MT.glass);
+        B.add(P.box(), M4.trs(x, y + h / 2, FZ + 0.16, 0, 0.08, h, 0.05), SASH, MT.paint);
+        for (var i = 1; i < panes; i++) B.add(P.box(), M4.trs(x, y + h * i / panes, FZ + 0.16, 0, w, 0.08, 0.05), SASH, MT.paint);
+        B.add(P.box(), M4.trs(x, y - 0.12, FZ + 0.2, 0, w + 0.5, 0.2, 0.35), DRESS, MT.rock);   // sill
+      }
+      function quoins(x, y0, y1) { for (var y = y0, k = 0; y < y1 - 0.4; y += 0.9, k++) B.add(P.box(), M4.trs(x, y + 0.42, FZ + 0.08, 0, k % 2 ? 1.1 : 1.6, 0.8, 0.22), DRESS, MT.rock); }
+      function cornice(x0, x1, y) { B.add(P.box(), M4.trs((x0 + x1) / 2, y, FZ + 0.25, 0, x1 - x0 + 0.8, 0.55, 0.7), DRESS, MT.rock); }
+      // centre block: third storey (no plan sheet exists for it — exterior only) and its hipped slate roof
+      box((CEN[0] + CEN[1]) / 2, 10.8, -20.5, CEN[1] - CEN[0], 5.4, 29.8, STONE, 0, true);
+      hipRoof((CEN[0] + CEN[1]) / 2, 16.2, -20.5, CEN[1] - CEN[0] + 1, 30.8, hex('#4b5563'), 0.38);
+      [-15, 4].forEach(function (cx) { box(cx, 18.6, -20.5, 2.2, 3.6, 1.2, STONE, 0, false); });
+      for (var b = 0; b < 7; b++) {
+        var x = CEN[0] + (CEN[1] - CEN[0]) * (b + 0.5) / 7;
+        sashW(x, 1.3, 1.5, 3.0, 3); B.add(P.box(), M4.trs(x, 4.6, FZ + 0.3, 0, 2.4, 0.3, 0.55), DRESS, MT.rock);   // ground floor with a cornice hood
+        [-1, 1].forEach(function (e) { B.add(P.box(), M4.trs(x + e * 1.05, 4.25, FZ + 0.25, 0, 0.25, 0.5, 0.4), DRESS, MT.rock); });   // hood brackets
+        sashW(x, 6.6, 1.5, 3.0, 3); sashW(x, 12.0, 1.5, 2.0, 2);
+        sashW(x, -2.6, 1.2, 1.2, 2);   // basement windows in the area
+      }
+      quoins(CEN[0], 0, 16.2); quoins(CEN[1], 0, 16.2); cornice(CEN[0], CEN[1], 16.0); B.add(P.box(), M4.trs((CEN[0] + CEN[1]) / 2, 5.45, FZ + 0.15, 0, CEN[1] - CEN[0], 0.25, 0.3), DRESS, MT.rock);
+      // basement area: sunken light-well in front of the centre with green railings (and steps down in the middle)
+      B.add(P.box(), M4.trs((CEN[0] + CEN[1]) / 2, -2.75, FZ + 1.6, 0, CEN[1] - CEN[0], 0.3, 3.0), hex('#8f8a80'), MT.concrete);
+      for (var rx = CEN[0]; rx <= CEN[1]; rx += 0.5) B.add(P.box(), M4.trs(rx, 0.6, FZ + 3.2, 0, 0.06, 1.2, 0.06), hex('#1f5f3a'), MT.metal);
+      B.add(P.box(), M4.trs((CEN[0] + CEN[1]) / 2, 1.2, FZ + 3.2, 0, CEN[1] - CEN[0], 0.08, 0.08), hex('#1f5f3a'), MT.metal);
+      self.addCol(CEN[0], CEN[1], FZ, FZ + 3.2, 1.25, -3);   // keep players out of the well
+      // portico links: four Tuscan columns, entablature and lead roof, the green door, two round-arched windows above
+      LNK.forEach(function (L) {
+        var cx = (L[0] + L[1]) / 2, w = L[1] - L[0];
+        for (var c = 0; c < 4; c++) { var x = L[0] + 0.8 + c * (w - 1.6) / 3; cyl(x, 0.6, FZ + 3.2, 0.45, 4.0, DRESS, 12, true); box(x, 0, FZ + 3.2, 1.2, 0.6, 1.2, DRESS, 0, false); box(x, 4.6, FZ + 3.2, 1.1, 0.3, 1.1, DRESS, 0, false); }
+        B.add(P.box(), M4.trs(cx, 5.2, FZ + 1.8, 0, w + 0.4, 0.9, 3.8), DRESS, MT.rock); B.add(P.box(), M4.trs(cx, 5.75, FZ + 1.8, 0, w + 0.6, 0.2, 4.0), hex('#7d8790'), MT.metal);
+        for (var s2 = 0; s2 < 3; s2++) box(cx, s2 * 0.2, FZ + 3.8 + (2 - s2) * 0.5, w + 1.4 - s2 * 0.4, 0.2, 1.0 + s2 * 1.0, DRESS, 0, true);   // steps
+        B.add(P.box(), M4.trs(cx - w / 4, 1.8, FZ + 0.1, 0, 1.6, 3.6, 0.12), hex('#1f5f3a'), MT.paint);   // the green door
+        sashW(cx + w / 4, 1.0, 1.4, 3.2, 3);
+        [-1, 1].forEach(function (e) { var x = cx + e * w / 5; sashW(x, 6.4, 1.4, 2.8, 3); B.add(P.cyl(16, 1, 1, false), M4.trs(x, 9.2, FZ + 0.12, 0, 1.4, 0.06, 1.4, Math.PI / 2), GL, MT.glass); });   // round-headed windows
+        quoins(L[0] + 0.4, 5.6, 10.8); quoins(L[1] - 0.4, 5.6, 10.8); cornice(L[0], L[1], 10.7);
+      });
+      // end pavilions: tall, quoined, tripartite window with a bracketed hood below and a single sash above, low hipped roofs
+      PAV.forEach(function (Pv, i) {
+        var cx = (Pv[0] + Pv[1]) / 2;
+        box(cx, 10.8, -20.5, Pv[1] - Pv[0], 3.6, 29.8, STONE, 0, true);
+        hipRoof(cx, 14.4, -20.5, Pv[1] - Pv[0] + 1, 30.8, hex('#4b5563'), 0.3);
+        sashW(cx, 1.4, 2.0, 3.4, 3); sashW(cx - 1.9, 1.4, 0.8, 3.4, 3); sashW(cx + 1.9, 1.4, 0.8, 3.4, 3);
+        B.add(P.box(), M4.trs(cx, 5.3, FZ + 0.35, 0, 6.2, 0.35, 0.7), DRESS, MT.rock);
+        sashW(cx, 7.4, 1.6, 3.2, 3); sashW(cx, 11.6, 1.4, 1.8, 2);
+        quoins(Pv[0] + 0.5, 0, 14.4); quoins(Pv[1] - 0.5, 0, 14.4); cornice(Pv[0], Pv[1], 14.3);
+      });
+      // blue plaque by the west door (Oscar Wilde)
+      cyl(-32.2, 3.0, FZ + 0.14, 0.45, 0.06, hex('#1e5fbf'), 16, false);
+    })();
+    // ---- the walled courtyard between Steele Hall and Portora House, and the glazed visitor entrance (main entrance) ----
+    (function () {
+      var DZ = -35.2;
+      for (var x = -70.5; x < -50.8; x += 2.2) { if (x > -64.6 && x < -56.4) continue; B.add(P.box(), M4.trs(x + 1.1, 2.7, DZ, 0, 2.1, 5.2, 0.12), hex('#9ec5ff', 0.3), MT.glass); B.add(P.box(), M4.trs(x, 2.7, DZ, 0, 0.14, 5.4, 0.2), hex('#4b5563'), MT.metal); }
+      B.add(P.box(), M4.trs(-60.5, 2.0, DZ - 0.1, 0, 7.8, 4.0, 0.06), hex('#bfe0ff', 0.2), MT.glass);   // automatic sliding doors (open)
+      B.add(P.box(), M4.trs(-60.5, 4.6, DZ + 2.4, 0, 11, 0.35, 5.2), hex('#dfe6e9'), MT.metal);   // entrance canopy
+      [-1, 1].forEach(function (e) { cyl(-60.5 + e * 5.2, 0, DZ + 4.6, 0.14, 4.6, hex('#7f8c8d'), 8, false); });
+      B.add(P.box(), M4.trs(-60.5, 5.4, DZ + 0.15, 0, 7.5, 0.9, 0.08), hex('#1e3a5f'), MT.paint);   // "VISITOR ENTRANCE · RECEPTION" fascia
+      for (var k = 0; k < 18; k++) B.add(P.box(), M4.trs(-63.7 + k * 0.38, 5.4, DZ + 0.21, 0, 0.22, 0.34, 0.04), hex('#ffffff'), MT.paint);
+      // low courtyard walls with the opening from the car park
+      [[-71, -64], [-57, -50.6]].forEach(function (q) { box((q[0] + q[1]) / 2, 0, -8.2, q[1] - q[0], 1.1, 0.5, hex('#b9ad97'), 0, true); });
+      [[-67, -27], [-54, -27], [-68, -16]].forEach(function (q) { B.add(P.cyl(18), M4.trs(q[0], 0.3, q[1], 0, 3.2, 0.6, 3.2), hex('#9e9789'), MT.concrete); tree(q[0], q[1], 0.9); });
+      B.add(P.box(), M4.trs(-60.5, 0.05, -21.5, 0, 5, 0.06, 27), hex('#d8cfbd'), MT.paving);   // path through the courtyard to the doors
+      bench(-55, -20, Math.PI / 2); bench(-66, -21, -Math.PI / 2);
+    })();
+    // ---- car park in front of Portora House (tarmac to the building line, as on the parking plan), and the footpath to the entrance ----
+    (function () {
+      B.add(P.box(), M4.trs(-2, 0.03, 13, 0, 96, 0.05, 30), road, MT.asphalt);
+      for (var c = 0; c < 26; c++) { var x = -46 + c * 3.4; [5.5, 26].forEach(function (z) { B.add(P.box(), M4.trs(x, 0.07, z, 0, 0.14, 0.02, 5.2), hex('#f5f6fa'), MT.paint); }); }
+      B.add(P.box(), M4.trs(-2, 0.07, 15.8, 0, 92, 0.02, 0.16), hex('#f5f6fa'), MT.paint);
+      for (var b2 = 0; b2 < 3; b2++) { var bx = -42 + b2 * 3.4; B.add(P.box(), M4.trs(bx + 1.7, 0.08, 5.5, 0, 1.4, 0.02, 1.4), hex('#2e86de'), MT.paint); }   // accessible bays nearest the entrance
+      B.add(P.box(), M4.trs(-52, 0.06, 6, 0, 4, 0.08, 36), hex('#d8cfbd'), MT.paving);   // footpath, car park to courtyard
+      B.add(P.box(), M4.trs(-56.5, 0.06, -8.2, 0, 9, 0.08, 4), hex('#d8cfbd'), MT.paving);
+      for (var zc = -4; zc < 22; zc += 3) box(-49.6, 0, zc, 0.5, 0.9, 0.5, hex('#2d3436'), 0, false);   // bollards
+      B.mat = MT.metal; cyl(44, 0, 30, 0.12, 12, hex('#dfe6e9'), 8, true); B.mat = 0; box(45.3, 10, 30, 2.4, 1.5, 0.05, hex('#c0392b', 0.4), 0, false);   // flagpole
+      for (var l = 0; l < 6; l++) lamp(-40 + l * 16, 31);
+    })();
+    // the old forecourt kit, moved into the walled courtyard
+    box(-69.5, 0, -24, 1.2, 4, 3, hex('#a29bfe')); box(-68.9, 0.4, -24, 0.06, 3, 2.2, hex('#dfe9ff', 0.85), 0, false);   // wardrobe mirror
+    box(-52.2, 0, -14, 0.3, 2.6, 4, hex('#8d6e63')); box(-52.4, 1.1, -14, 0.05, 1.3, 3.5, hex('#fdf6e3', 0.25), 0, false);   // notice board
+    box(-68, 0, -12, 1.2, 1.1, 4, hex('#8d6e63'), 0, true); B.add(P.cone(10), M4.trs(-68, 3.4, -12, 0, 4.4, 0.9, 4.4), hex('#c0392b'));   // tuck-shop stall
+    box(-53, 0, -29, 0.8, 2.2, 1.4, hex('#2d3436')); box(-53.42, 1.2, -29, 0.05, 0.8, 1.1, hex('#39ff9e', 0.9), 0, false);   // data kiosk
+    anchor = null;
     // ---- outdoor features used by the story ----
-    box(105, 0, -212, 12, 1, 10, hex('#2d3436')); box(105, 1, -212, 7, 0.5, 6, hex('#b2bec3')); box(105, 1.5, -212, 3.5, 0.3, 3, hex('#feca57', 0.8), 0, false);   // giant CPU model (T&D yard)
-    for (var n = 0; n < 6; n++) { var a = n / 6 * Math.PI * 2, nx = -95 + Math.sin(a) * 7, nz = -210 + Math.cos(a) * 7; box(nx, 0, nz, 0.8, 4.5, 0.8, hex('#2d3436')); ball(nx, 5, nz, 0.6, hex('#1dd1a1', 1)); B.add(P.box(), M4.trs(-95 + Math.sin(a) * 3.5, 3.6, -210 + Math.cos(a) * 3.5, a, 0.1, 0.1, 7), hex('#1dd1a1', 1)); }
-    cyl(-95, 0, -210, 1.6, 2.4, hex('#636e72')); ball(-95, 3.2, -210, 1.1, hex('#55efc4', 1));   // network lab
-    for (var rk = 0; rk < 4; rk++) { box(-118, 0, -205 + rk * 3, 2.4, 3.6, 2, hex('#2d3436')); box(-116.75, 1.2, -205 + rk * 3, 0.05, 1.6, 1.4, hex(rk % 2 ? '#1dd1a1' : '#54a0ff', 1), 0, false); }   // outdoor server racks
-    ball(-75, 3.2, -222, 2, hex('#ffffff', 0.4), 1.3); ball(-72, 3.6, -221, 2.4, hex('#ffffff', 0.4), 1.5);   // cloud lab
-    box(60, 0, -150, 1.2, 8, 1.2, hex('#ff793f')); box(68, 0, -150, 1.2, 8, 1.2, hex('#ff793f')); box(64, 8, -150, 9.2, 1.2, 1.2, hex('#ff793f', 0.6), 0, false);
-    self.anim.push({ kind: 'firewall', x: 64, y: 0, z: -150 });
-    [[56, -70], [56, -140], [-58, -45]].forEach(function (q) { B.mat = MT.metal; cyl(q[0], 0, q[1], 0.12, 4.5, hex('#2d3436'), 8, true); B.mat = 0; box(q[0], 4.5, q[1], 0.5, 0.4, 0.9, hex('#dfe6e9'), 0.5, false); ball(q[0] + 0.2, 4.7, q[1] - 0.45, 0.1, hex('#ff3b3b', 1)); });
-    cyl(-78, 0, -61, 1.2, 1.6, hex('#b2bec3')); cyl(-78, 1.6, -61, 0.15, 3.4, hex('#feca57', 0.4), 8, false); box(-78, 5, -61, 3.4, 0.18, 0.18, hex('#feca57', 0.4), 0, false);   // scales of justice
-    ['#0984e3', '#00b894', '#fdcb6e', '#6d4c41'].forEach(function (cc, i) { box(-123 + i * 2.2, 0, -110, 1.6, 1.8, 1.6, hex(cc)); });   // bins by the kitchen
-    self.beacons.push({ id: 'b1', name: 'Steele Hall ridge', x: -74.8, y: sh + 2.4, z: -31.9 });
-    [[-130, -130], [-130, -90], [70, -60], [70, -120], [-95, -230], [100, -230], [-30, -40], [30, -40]].forEach(function (q) { lamp(q[0], q[1]); });
+    box(112, 0, -200, 12, 1, 10, hex('#2d3436')); box(112, 1, -200, 7, 0.5, 6, hex('#b2bec3')); box(112, 1.5, -200, 3.5, 0.3, 3, hex('#feca57', 0.8), 0, false);   // giant CPU model (T&D yard)
+    for (var n = 0; n < 6; n++) { var a = n / 6 * Math.PI * 2, nx = -100 + Math.sin(a) * 7, nz = -205 + Math.cos(a) * 7; box(nx, 0, nz, 0.8, 4.5, 0.8, hex('#2d3436')); ball(nx, 5, nz, 0.6, hex('#1dd1a1', 1)); B.add(P.box(), M4.trs(-100 + Math.sin(a) * 3.5, 3.6, -205 + Math.cos(a) * 3.5, a, 0.1, 0.1, 7), hex('#1dd1a1', 1)); }
+    cyl(-100, 0, -205, 1.6, 2.4, hex('#636e72')); ball(-100, 3.2, -205, 1.1, hex('#55efc4', 1));   // network lab
+    for (var rk = 0; rk < 4; rk++) { box(-122, 0, -200 + rk * 3, 2.4, 3.6, 2, hex('#2d3436')); box(-120.75, 1.2, -200 + rk * 3, 0.05, 1.6, 1.4, hex(rk % 2 ? '#1dd1a1' : '#54a0ff', 1), 0, false); }   // outdoor server racks
+    ball(-78, 3.2, -218, 2, hex('#ffffff', 0.4), 1.3); ball(-75, 3.6, -217, 2.4, hex('#ffffff', 0.4), 1.5);   // cloud lab
+    box(78, 0, -100, 1.2, 8, 1.2, hex('#ff793f')); box(86, 0, -100, 1.2, 8, 1.2, hex('#ff793f')); box(82, 8, -100, 9.2, 1.2, 1.2, hex('#ff793f', 0.6), 0, false);
+    self.anim.push({ kind: 'firewall', x: 82, y: 0, z: -100 });
+    [[62, -70], [62, -140], [-58, 4]].forEach(function (q) { B.mat = MT.metal; cyl(q[0], 0, q[1], 0.12, 4.5, hex('#2d3436'), 8, true); B.mat = 0; box(q[0], 4.5, q[1], 0.5, 0.4, 0.9, hex('#dfe6e9'), 0.5, false); ball(q[0] + 0.2, 4.7, q[1] - 0.45, 0.1, hex('#ff3b3b', 1)); });
+    cyl(-20, 0, -62, 1.2, 1.6, hex('#b2bec3')); cyl(-20, 1.6, -62, 0.15, 3.4, hex('#feca57', 0.4), 8, false); box(-20, 5, -62, 3.4, 0.18, 0.18, hex('#feca57', 0.4), 0, false);   // scales of justice (south courtyard)
+    ['#0984e3', '#00b894', '#fdcb6e', '#6d4c41'].forEach(function (cc, i) { box(-133 + i * 2.2, 0, -110, 1.6, 1.8, 1.6, hex(cc)); });   // bins by the kitchen
+    [[-140, -130], [-140, -90], [70, -60], [70, -120], [-95, -230], [110, -230], [-30, 2], [30, 2]].forEach(function (q) { lamp(q[0], q[1]); });
     var SP = {
-      spawn: [0, 0, 28], wardrobe: [-18, 0, 9.6], shop: [22, 0, 11.8], board: [-7, 0, 19.4], academy: [0, 0, -3], yt1: [-12, 0, 6], steele: [-74.8, 0, -8],
-      studio: [-125, 0, -98], gallery: [-125, 0, -85], lighthouse: [-124, 0, -72], warehouse: [-132, 0, -105], dockmaster: [-125, 0, -92],
-      cpu: [105, 0, -222], vault: [118, 0, -205], foreman: [96, 0, -205], robot: [92, 0, -214], softshop: [114, 0, -216],
-      hub: [-95, 0, -198], servers: [-112, 0, -200], cloud: [-72, 0, -214], router: [-86, 0, -220], protocol: [-104, 0, -222], yt3: [-80, 0, -228],
-      post: [62, 0, -60], bank: [62, 0, -80], clinic: [62, 0, -100], firewall: [64, 0, -146], agent: [66, 0, -70], cipherwall: [66, 0, -112],
-      court: [0, 0, 0], judge: [0, 0, 0], bandit: [0, 0, 0], recycle: [-120, 0, -114], archive: [-82, 0, -64], office: [-70, 0, -60], pete: [-90, 0, -60], sports: [-130, 0, -150],
-      library: [-30, 0, -96], lab: [0, 0, -96], coach: [-15, 0, -84], sortyard: [-34, 0, -166], testlab: [5, 0, -140], yt2: [-5, 0, -76]
+      spawn: [-44, 0, 20], wardrobe: [-67.6, 0, -24], shop: [-65.6, 0, -12], board: [-54.4, 0, -14], academy: [-60.5, 0, -6], yt1: [-30, 0, 12], steele: [-82, 0, 6], kiosk: [-54.5, 0, -29],
+      studio: [-138, 0, -98], gallery: [-138, 0, -85], lighthouse: [-138, 0, -72], warehouse: [-140, 0, -105], dockmaster: [-138, 0, -92],
+      cpu: [112, 0, -210], vault: [122, 0, -190], foreman: [104, 0, -190], robot: [100, 0, -204], softshop: [120, 0, -206],
+      hub: [-100, 0, -194], servers: [-116, 0, -196], cloud: [-76, 0, -210], router: [-90, 0, -214], protocol: [-108, 0, -216], yt3: [-84, 0, -224],
+      post: [70, 0, -60], bank: [70, 0, -80], clinic: [70, 0, -100], firewall: [82, 0, -96], agent: [72, 0, -70], cipherwall: [72, 0, -112],
+      recycle: [-130, 0, -114], archive: [-30, 0, -60], office: [-12, 0, -58], pete: [-38, 0, -66], sports: [-140, 0, -150],
+      library: [-30, 0, -96], lab: [0, 0, -96], coach: [-15, 0, -84], sortyard: [-6, 0, -165], testlab: [5, 0, -140], yt2: [-5, 0, -76]
     };
+    Object.keys(SP).forEach(function (k) {   // never inside a building
+      var p = SP[k]; if (!inBuilding(p[0], p[2])) return;
+      for (var r = 2; r < 60; r += 1.5) for (var t = 0; t < 12; t++) { var q = [p[0] + Math.cos(t / 12 * 6.283) * r, p[2] + Math.sin(t / 12 * 6.283) * r]; if (!inBuilding(q[0], q[1]) && !inLough(q[0], q[1])) { SP[k] = [q[0], 0, q[1]]; return; } }
+    });
     Object.keys(ROOMS).forEach(function (k) { SP[k] = ROOMS[k]; });
-    SP.court = ROOMS.rm_hall; SP.judge = ROOMS.rm_hall; SP.bandit = [ROOMS.rm_hall[0] + 4, 0, ROOMS.rm_hall[2] + 2];
+    if (ROOMS.rm_hall) { SP.court = ROOMS.rm_hall; SP.judge = ROOMS.rm_hall; SP.bandit = [ROOMS.rm_hall[0] + 3, ROOMS.rm_hall[1], ROOMS.rm_hall[2] + 2]; }
+    var BG = {}; PL.basement.forEach(function (r) { for (var x = Math.floor(Math.min(r[0], r[2]) / 2); x <= Math.floor(Math.max(r[0], r[2]) / 2); x++) for (var z = Math.floor(Math.min(r[1], r[3]) / 2); z <= Math.floor(Math.max(r[1], r[3]) / 2); z++) BG[x + ',' + z] = 1; });
+    self.underBase = function (x, z) { return !!BG[Math.floor(x / 2) + ',' + Math.floor(z / 2)]; };
     Object.keys(SP).forEach(function (k) { self.spots[k] = SP[k]; });
-    self.complex = [-130, 128, -232, 6];
+    (function () { var x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; PL.floors.forEach(function (f) { var r = Math.hypot(f[2], f[3]); x0 = Math.min(x0, f[0] - r); x1 = Math.max(x1, f[0] + r); z0 = Math.min(z0, f[1] - r); z1 = Math.max(z1, f[1] + r); }); self.complex = [x0, x1, z0, z1]; })();
 
 
     // ---- Portora Castle: the Glitch has taken over the old castle across the water ----
@@ -648,8 +742,6 @@
     B.add(P.cyl(40, 1, 1, false), M4.trs(-160, 0.04, -66, 0, 26, 0.05, 26), road, MT.asphalt); B.add(P.cyl(30), M4.trs(-160, 0.06, -66, 0, 14, 0.12, 14), hex('#6fae55'), MT.grass);
     canopy(-141, -72, 7, 26, 4.2);
     // staff car park
-    B.add(P.box(), M4.trs(76, 0.04, 14, 0, 30, 0.05, 22), road, MT.asphalt);
-    for (var cp = 0; cp < 9; cp++) [7, 21].forEach(function (rz) { B.add(P.box(), M4.trs(63 + cp * 3.2, 0.08, rz, 0, 0.15, 0.02, 5), hex('#f5f6fa'), MT.paint); });
     // Royal memorial gate and the drive up from Lough Shore Road
     (function () {
       var gx = 140, gz = 200, a = Math.atan2(-gx, -gz + 20), L = Math.hypot(gx, gz - 20) - 30;
@@ -850,7 +942,7 @@
       }
       self.crates.push({ id: 'c' + self.crates.length, x: cx + Math.sin(a0) * r + 2, y: 0, z: cz + Math.cos(a0) * r + 2, alive: true });
     }
-    spiralCourse('plaza', -58, 30, 13, -0.9, 2.7, 1.3, 22, 12, '#39ff9e', 'Portora Lawn Scaffold');
+    spiralCourse('plaza', -112, 62, 13, -0.9, 2.7, 1.3, 22, 12, '#39ff9e', 'Portora Lawn Scaffold');
     course('docks', [-70, 1.3, 40], [-120, 15, 66], 10, '#ff9f43', { title: 'Bell Tower Scaffold', abs: true });
     course('works', [112, 1.3, -186], [150, 19, -218], 10, '#feca57', { title: 'Workshop Skyway', abs: true });
     course('port', [-60, 1.3, -250], [20, 20, -262], 10, '#1dd1a1', { title: 'Lough Shore Scaffold', abs: true });
@@ -909,7 +1001,7 @@
     var floor = -50, d = Math.hypot(o.x, o.z), dt = Math.hypot(o.x - TOWER.x, o.z - TOWER.z);
     var onIsland = !inLough(o.x, o.z) && !outOfBounds(o.x, o.z), onTowerIsland = dt < 25, onBridge = false;
     if (outOfBounds(o.x, o.z)) { o.x = Math.max(-399, Math.min(399, o.x)); o.z = Math.max(-399, Math.min(399, o.z)); }
-    if (onIsland || onTowerIsland) floor = hAt(o.x, o.z);
+    if ((onIsland || onTowerIsland) && !(this.underBase && this.underBase(o.x, o.z))) floor = hAt(o.x, o.z);
     if (onBridge) floor = Math.max(floor, 0.2);
     var cs = this.near(o.x, o.z);
     for (var pass = 0; pass < 2; pass++) for (var i = 0; i < cs.length; i++) {
