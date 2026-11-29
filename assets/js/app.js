@@ -1743,6 +1743,7 @@
       Object.keys(byPid).forEach(function (k) { injectAwards(byPid[k].data); });
       T.rows = Object.keys(byPid).map(function (k) { return byPid[k]; });
       renderTeacher(); renderLiveTests(tests); feedEventChallenges(); renderPending(res.pending || [], res.approval, res.mail); renderInstall(res.installed);
+      if (window.FBAPI && window.FBAPI.publishCitizens) window.FBAPI.publishCitizens(T.rows.map(function (r) { var nm = rowStats(r).name.trim().split(/\s+/); return nm[0] + (nm.length > 1 ? ' ' + nm[nm.length - 1].charAt(0) + '.' : ''); }));
       if (window.FBAPI && T.key && Object.keys(T.key).length) {
         var brows = T.rows.map(function (r) { var st = rowStats(r), nm = st.name.trim().split(/\s+/); return { n: nm[0] + (nm.length > 1 ? ' ' + nm[nm.length - 1].charAt(0) + '.' : ''), c: st.cls, p: st.pts, f: st.n, t: st.last, k: sha256('board|' + r.data.pid).slice(0, 10) }; })
           .filter(function (x) { return x.f > 0; });

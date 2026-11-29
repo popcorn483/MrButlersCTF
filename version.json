@@ -1,5 +1,5 @@
 {
-  "version": "mbctf-v71",
+  "version": "mbctf-v72",
   "date": "2026-11-29",
   "notes": [
     "🧑‍🎓 Byte City citizens are named after CTF pupils (first name + initial). The Teacher tab keeps the list up to date automatically, and the game reads it with one tiny request.",

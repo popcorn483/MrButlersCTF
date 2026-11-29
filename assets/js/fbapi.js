@@ -669,14 +669,21 @@
   }
   // the pupils' leaderboard: the teacher's screen works it out (it can check every proof) and saves it, at most once a minute
   var BOARD = { at: 0, last: '' };
+  // Byte City's citizens: just first name + initial, in a small public document the game can read without signing in
+  var CIT = { last: '' };
+  function publishCitizens(names) {
+    names = (names || []).map(function (x) { return String(x || '').slice(0, 24); }).filter(Boolean).slice(0, 150).sort();
+    var s = JSON.stringify(names); if (!names.length || s === CIT.last) return;
+    FB.then(function (o) {
+      if (!teacherUser(o)) return;
+      return o.FS.setDoc(d(o, 'public/citizens'), { at: now(), n: names }).then(function () { CIT.last = s; });
+    }).catch(function () { });
+  }
   function publishBoard(rows) {
     var s = JSON.stringify(rows); if (s === BOARD.last || now() - BOARD.at < 60000) return;
     FB.then(function (o) {
       if (!teacherUser(o)) return;
       BOARD.at = now();
-      // Byte City's citizens: just first name + initial, in a small public document the game can read without signing in
-      var names = rows.map(function (r) { return String(r.n || '').slice(0, 24); }).filter(Boolean).slice(0, 120);
-      o.FS.setDoc(d(o, 'public/citizens'), { at: now(), n: names }).catch(function () { });
       return o.FS.setDoc(d(o, 'board/current'), { at: now(), rows: rows }).then(function () { BOARD.last = s; });
     }).catch(function () { });
   }
@@ -876,7 +883,7 @@
     };
   }
   window.FBAPI = {
-    publishBoard: publishBoard, migrate: migrate, teacherSignIn: teacherSignIn,
+    publishBoard: publishBoard, publishCitizens: publishCitizens, migrate: migrate, teacherSignIn: teacherSignIn,
     signOut: function () { stopLive(); return FB.then(function (o) { return o.AU.signOut(o.auth); }).then(renderTeacherBar); },
     whoami: function () { return FB.then(function (o) { var u = user(o); return u ? { email: u.email, teacher: teacherUser(o), pupil: pidOfEmail(u.email) } : null; }); }
   };
