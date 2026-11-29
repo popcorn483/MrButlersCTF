@@ -83,7 +83,7 @@ body.touch #tAct { right: 110px; bottom: 210px; background: rgba(254,202,87,.4);
 #dlgNext { position: absolute; right: 18px; bottom: 10px; font-size: 12px; color: var(--muted); animation: bob 1s infinite; }
 
 /* ---------- panels ---------- */
-#veil { position: fixed; inset: 0; background: rgba(8,12,22,.55); backdrop-filter: blur(3px); z-index: 40; }
+#veil { position: fixed; inset: 0; background: rgba(8,12,22,.72); z-index: 40; }
 .panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(520px, 94vw); max-height: 88vh; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; z-index: 41; box-shadow: 0 30px 80px rgba(0,0,0,.5); animation: pin .25s; }
 .panel.wide { width: min(1040px, 96vw); }
 @keyframes pin { from { opacity: 0; transform: translate(-50%,-46%); } }
@@ -182,7 +182,7 @@ table.keys td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
 #nogl a { color: var(--green); }
 
 /* ---------- minigames ---------- */
-.mg-wrap { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(8,12,22,.6); backdrop-filter: blur(4px); padding: 12px; }
+.mg-wrap { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(8,12,22,.6); padding: 12px; }
 .mg { --acc: var(--green); width: min(860px, 100%); max-height: 94vh; display: flex; flex-direction: column; background: #f7f9fd; color: #1e272e; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: pin2 .3s cubic-bezier(.2,.8,.2,1.2); user-select: text; }
 @keyframes pin2 { from { opacity: 0; transform: scale(.94); } }
 .mg-head { display: flex; align-items: center; gap: 14px; background: var(--navy); color: #fff; padding: 12px 18px; border-bottom: 4px solid var(--acc); }
@@ -379,7 +379,7 @@ table.ss { border-collapse: collapse; margin: 6px 0 10px; font-size: 14px; } .ss
 /* =====================================================================
    PRO THEME for minigames & ICT stations (overrides the light theme)
    ===================================================================== */
-.mg-wrap { background: radial-gradient(ellipse at 50% 40%, rgba(22,33,58,.55), rgba(5,8,16,.82)); backdrop-filter: blur(6px) saturate(1.2); }
+.mg-wrap { background: radial-gradient(ellipse at 50% 40%, rgba(22,33,58,.55), rgba(5,8,16,.82)); }
 .mg { --acc: var(--green); position: relative; width: min(900px, 100%); background:
     radial-gradient(1200px 300px at 50% -120px, color-mix(in srgb, var(--acc) 22%, transparent), transparent 70%),
     linear-gradient(165deg, #1b2747 0%, #121a30 55%, #0d1324 100%);
@@ -428,7 +428,7 @@ table.ss { border-collapse: collapse; margin: 6px 0 10px; font-size: 14px; } .ss
 .mg-btn.chip.term.done, .mg-btn.chip.def.done { background: rgba(29,209,161,.18); border-color: rgba(29,209,161,.6); color: #b7f5dd; opacity: 1; box-shadow: none; }
 .drop-over { outline: 3px solid var(--acc); outline-offset: 2px; background: color-mix(in srgb, var(--acc) 16%, transparent) !important; }
 /* feedback */
-.mg-fb { margin: 0 26px; border-radius: 14px; padding: 12px 16px; border: 1px solid; backdrop-filter: blur(4px); animation: fbIn .25s ease-out; }
+.mg-fb { margin: 0 26px; border-radius: 14px; padding: 12px 16px; border: 1px solid; animation: fbIn .25s ease-out; }
 @keyframes fbIn { from { transform: translateY(6px); opacity: 0; } }
 .mg-fb.good { background: rgba(29,209,161,.14); color: #b7f5dd; border-color: rgba(29,209,161,.5); }
 .mg-fb.bad { background: rgba(255,107,129,.14); color: #ffd0d8; border-color: rgba(255,107,129,.5); }
@@ -534,7 +534,7 @@ pre.code { background: #0a1020; border: 1px solid rgba(255,255,255,.08); }
 /* ---------- combat ---------- */
 #cbt { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2; }
 #hud { z-index: 3; }
-#hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 2; background: radial-gradient(ellipse at center, transparent 55%, rgba(220,20,40,.55) 100%); transition: opacity .08s; }
+#hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 2; display: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(220,20,40,.55) 100%); transition: opacity .08s; }
 .who .hp { position: relative; height: 16px; margin-top: 6px; border-radius: 8px; background: rgba(8,12,24,.75); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); overflow: hidden; }
 .who .hp i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 8px; background: linear-gradient(180deg, #7dff8a, #1fbf4f); transition: width .15s; }
 .who .hp i.mid { background: linear-gradient(180deg, #ffe066, #f0a020); }
@@ -543,7 +543,7 @@ pre.code { background: #0a1020; border: 1px solid rgba(255,255,255,.08); }
 .who .hp span { position: relative; display: block; text-align: center; font: 800 10.5px/16px var(--font, system-ui); color: #fff; text-shadow: 0 1px 2px #000; letter-spacing: .03em; }
 #hotwrap { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: auto; }
 #hbName { font: 800 12px var(--font, system-ui); color: #fff; text-shadow: 0 1px 3px #000; letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
-#hotbar { display: flex; gap: 6px; padding: 6px; border-radius: 16px; background: rgba(10,16,32,.72); backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.08); }
+#hotbar { display: flex; gap: 6px; padding: 6px; border-radius: 16px; background: rgba(10,16,32,.86); box-shadow: 0 8px 24px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.08); }
 .hb { position: relative; width: 50px; height: 50px; border-radius: 12px; border: 0; cursor: pointer; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: #fff; overflow: hidden; transition: transform .12s, box-shadow .12s; }
 .hb:hover { transform: translateY(-2px); }
 .hb i { font-style: normal; font-size: 24px; line-height: 50px; display: block; }

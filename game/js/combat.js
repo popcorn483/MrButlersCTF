@@ -595,10 +595,14 @@
   function rr(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
   function overlay() {
     if (!cv) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2), W2 = innerWidth, H2 = innerHeight;
+    var dpr = 1, W2 = innerWidth, H2 = innerHeight;
     if (cv.width !== Math.round(W2 * dpr) || cv.height !== Math.round(H2 * dpr)) { cv.width = Math.round(W2 * dpr); cv.height = Math.round(H2 * dpr); }
     var c = cx2; c.setTransform(dpr, 0, 0, dpr, 0, 0); if (cv._dirty !== false) c.clearRect(0, 0, W2, H2); cv._dirty = false;
-    var g = G(), md = A.mode(); if (!g || (md !== 'play' && md !== 'dialog')) return;
+    var g = G(), md = A.mode(); if (!g || (md !== 'play' && md !== 'dialog')) { if (cv.style.display !== 'none') cv.style.display = 'none'; return; }
+    var hurt = document.getElementById('hurt'), ho = Math.max(atk.hurt, g.hp < maxHp() * 0.3 ? 0.35 + 0.15 * Math.sin(T() * 6) : 0).toFixed(2); if (hurt && hurt._o !== ho) { hurt._o = ho; hurt.style.opacity = ho; hurt.style.display = +ho > 0.01 ? 'block' : 'none'; }
+    var any = floaters.length || (bossOn && bossOn.alive) || enemies.some(function (e) { return e.alive && Math.abs(e.x - A.player.x) < 34 && Math.abs(e.z - A.player.z) < 34; });
+    if (!any) { if (cv.style.display !== 'none') cv.style.display = 'none'; return; }
+    if (cv.style.display === 'none') cv.style.display = '';
     var p = A.player, R = A.R, mylv = plv(); cv._dirty = true;
     enemies.forEach(function (e) {
       if (!e.alive || (e.hidden && e.reveal <= 0)) return;
@@ -642,7 +646,6 @@
       c.fillStyle = '#fff'; c.font = '700 11px system-ui'; c.textBaseline = 'middle'; c.fillText(Math.ceil(bossOn.hp) + ' / ' + Math.round(bossOn.max), W2 / 2, by2 + 7);
     }
     // damage vignette
-    var hurt = document.getElementById('hurt'), ho = Math.max(atk.hurt, g.hp < maxHp() * 0.3 ? 0.35 + 0.15 * Math.sin(T() * 6) : 0).toFixed(2); if (hurt && hurt._o !== ho) { hurt._o = ho; hurt.style.opacity = ho; }
   }
 
   // ---------------- HUD ----------------

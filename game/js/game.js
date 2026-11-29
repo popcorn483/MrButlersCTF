@@ -4,7 +4,7 @@
   'use strict';
   var M4 = BC.M4, P = BC.P, hex = BC.hex, UI = BC.UI, el = UI.el, esc = UI.esc, S = BC.Story;
   var $ = function (s) { return document.querySelector(s); };
-  var SAVE_PREFIX = 'bytecity-save-v1-', SETTINGS_KEY = 'bytecity-settings-v1';
+  var SAVE_PREFIX = 'bytecity-save-v1-', SETTINGS_KEY = 'bytecity-settings-v2';
 
   // ---------------- audio (tiny synth, no files needed) ----------------
   var Audio = (function () {
@@ -40,7 +40,7 @@
   var SET = { quality: 0.8, sound: true, sens: 1, fps: false, cycle: true };
   try { Object.assign(SET, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { }
   function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SET)); } catch (e) { } Audio.set(SET.sound); applyQuality(); }
-  function applyQuality() { if (!R) return; R.maxPix = SET.quality <= 0.6 ? 1000000 : SET.quality < 1 ? 1500000 : SET.quality > 1 ? 3700000 : 2300000; R.scale = Math.min(SET.quality, 2.5 / Math.min(window.devicePixelRatio || 1, 2)) * (R.dyn || 1); var maxT = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048; var want = SET.quality <= 0.6 ? 0 : SET.quality < 1 ? 1024 : SET.quality > 1 ? Math.min(4096, maxT) : 2048; R.shadowsOn = !!want; if (want && R.shadowSize !== want) R.setShadowSize(want); R.postOn = SET.quality > 0.6 && !!R.pComp; R.grassOn = SET.quality > 0.6; R.env.fogR = SET.quality <= 0.6 ? [60, 170] : [80, 230]; }
+  function applyQuality() { if (!R) return; R.maxPix = SET.quality <= 0.6 ? 1000000 : SET.quality < 1 ? 1500000 : SET.quality > 1 ? 3700000 : 2300000; R.scale = Math.min(SET.quality, 2.5 / Math.min(window.devicePixelRatio || 1, 2)) ; var maxT = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048; var want = SET.quality <= 0.6 ? 0 : SET.quality < 1 ? 1024 : SET.quality > 1 ? Math.min(4096, maxT) : 2048; R.shadowsOn = !!want; if (want && R.shadowSize !== want) R.setShadowSize(want); R.postOn = SET.quality > 0.6 && !!R.pComp; R.grassOn = SET.quality > 0.6; R.env.fogR = SET.quality <= 0.6 ? [60, 170] : [80, 230]; }
   Audio.set(SET.sound);
 
   // ---------------- state ----------------
@@ -272,17 +272,12 @@
   }
   // Citizens are named after pupils on the Mr B's CTF leaderboard (first name + initial, exactly as the
   // leaderboard already shows them). Falls back to famous computing pioneers if it can't be read.
-  function loadPupilNames() {
-    var url = window.CTF_CONFIG && (window.CTF_CONFIG.apiUrl || window.CTF_CONFIG.syncUrl);
-    if (!url || !window.fetch) return;
-    var done = false; setTimeout(function () { done = true; }, 8000);
-    fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'action=board&t=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
-      .then(function (r) { return r.json(); }).then(function (j) {
-        if (done || !j || !j.ok || !j.rows || !j.rows.length) return;
-        var names = UI.shuffle(j.rows.map(function (r) { return String(r.n || '').replace(/[<>]/g, '').slice(0, 24); }).filter(Boolean));
-        citizens.forEach(function (c, i) { if (names[i]) { c.name = names[i]; c.pupil = true; } });
-        Object.keys(labels).forEach(function (k) { if (labels[k]) labels[k]._h = ''; });
-      }).catch(function () { });
+  function loadPupilNames() {   // names saved on this computer by the CTF leaderboard (first name + initial); no network needed
+    try {
+      var d = JSON.parse(localStorage.getItem('mbctf-board-names') || 'null'); if (!d || !d.n || !d.n.length) return;
+      var names = UI.shuffle(d.n.map(function (x) { return String(x).replace(/[<>]/g, '').slice(0, 24); }).filter(Boolean));
+      citizens.forEach(function (c, i) { if (names[i]) { c.name = names[i]; c.pupil = true; } });
+    } catch (e) { }
   }
   function npcVisible(n) {
     if (!G) return !n.def || !n.def.hidden;
@@ -1396,8 +1391,9 @@
   }
 
   // ---------------- loop ----------------
-  var saveT = 0, autoT = 0, dynT = 0;
+  var saveT = 0, lowT = 0, frozen = 0;
   function frame(now) {
+    if (now - last < 15.5) { requestAnimationFrame(frame); return; }   // cap at ~60 fps on 120/144/240 Hz screens
     var dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
     fpsN++; fpsT += dt; if (fpsT > 0.5) { fpsV = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
     if (mode === 'creator') creatorSpin += dt * 0.3;
@@ -1407,13 +1403,14 @@
     FX.update(dt);
     if (G && mode !== 'title' && SET.cycle !== false) G.tod = (G.tod + dt / DAY_SECONDS) % 1;
     updateCamera(dt);
-    render();
+    var covered = mode === 'game' || mode === 'panel' || mode === 'menu';
+    if (!covered || frozen < 2) render();   // one or two frames to settle, then the city is paused behind the window
+    frozen = covered ? frozen + 1 : 0;
     hudFrame();
     if (G && mode === 'play' && (!MAPIMG || mapBakedFor < 0) && T > 1) { bakeMap(); render(); }
     if (G && mode !== 'title') { saveT += dt; if (saveT > 20) { saveT = 0; saveGame(true); } }
-    if (mode === 'play') { dynT += dt; if (dynT > 2) { dynT = 0; var dyn = R.dyn || 1; if (fpsV > 0 && fpsV < 45 && dyn > 0.6) R.dyn = Math.max(0.6, dyn * 0.85); else if (fpsV >= 57 && dyn < 1) R.dyn = Math.min(1, dyn * 1.08); if (R.dyn !== dyn) applyQuality(); } }
-    // auto-upgrade to HD on computers that can handle it
-    if (mode === 'play' && !SET.autoDone && SET.quality === 0.8) { autoT += dt; if (autoT > 6) { SET.autoDone = true; if (fpsV >= 58 && (R.dyn || 1) >= 1) { SET.quality = 1; toast('✨ HD graphics switched on — this computer can handle it. (Change in Settings.)'); } saveSettings(); } }
+    // if the frame rate stays low for 6 seconds of play, step the graphics down once (never back up mid-game, so no stutter from switching)
+    if (mode === 'play' && SET.quality > 0.6) { if (fpsV > 0 && fpsV < 38) lowT += dt; else lowT = Math.max(0, lowT - dt * 0.5); if (lowT > 6) { lowT = 0; SET.quality = SET.quality > 1 ? 1 : SET.quality >= 1 ? 0.8 : 0.6; saveSettings(); toast('⚡ Switched to smoother graphics for this computer. (Change in Settings.)'); } }
     requestAnimationFrame(frame);
   }
 
