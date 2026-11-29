@@ -421,6 +421,8 @@
   Renderer.prototype.resize = function () {
     var c = this.canvas, dpr = Math.min(window.devicePixelRatio || 1, 2) * this.scale;
     var w = Math.floor(c.clientWidth * dpr), h = Math.floor(c.clientHeight * dpr);
+    var budget = this.maxPix || 2100000;
+    if (w * h > budget) { var k = Math.sqrt(budget / (w * h)); w = Math.floor(w * k); h = Math.floor(h * k); }
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   };
   // ---- shadow pass ----
@@ -542,6 +544,12 @@
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   };
   Renderer.prototype.alpha = function (on) { var gl = this.gl; if (on) { gl.enable(gl.BLEND); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); } };
+  Renderer.prototype.inView = function (x, y, z, r) {
+    var m = this.PV; if (!m) return true;
+    var cw = m[3] * x + m[7] * y + m[11] * z + m[15]; if (cw < -r) return false;
+    var cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], k = r * 2.2 + 0.5;
+    return cx > -cw - k && cx < cw + k && cy > -cw - k && cy < cw + k;
+  };
   Renderer.prototype.project = function (x, y, z) {
     var m = this.PV, cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
     if (cw <= 0.1) return null;

@@ -64,7 +64,7 @@
   function G() { return A.G(); }
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function pick(l) { return l[Math.floor(Math.random() * l.length)]; }
-  function hx(h) { return BC.hex(h); }
+  var HXC = {}; function hx(h) { return HXC[h] || (HXC[h] = BC.hex(h)); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function plv() { return A.level(); }
   function maxHp() { return 100 + 12 * (plv() - 1); }
@@ -409,6 +409,14 @@
       var e = enemies[i]; if (!e.alive) continue;
       if (Math.abs(e.x - ex) > lim || Math.abs(e.z - ez) > lim) continue;
       var inv = e.hidden && e.reveal <= 0; if (inv && (sh || Math.random() < 0.85)) continue;
+      if (sh) {   // one simple shape per enemy in the shadow map, and only near the player
+        if (Math.hypot(e.x - A.player.x, e.z - A.player.z) > 26) continue;
+        R.draw(e.t.fly ? sph : rb, M4.trs(e.x, e.y + 0.8 * e.t.size, e.z, e.ry, 1.1 * e.t.size, 1.3 * e.t.size, 1.1 * e.t.size), [1, 1, 1, 1], 0); continue;
+      }
+      if (!R.inView(e.x, e.y + e.t.size, e.z, 2 * e.t.size + (e.type === 'botnet' ? 3 : 0))) continue;
+      if (Math.hypot(e.x - ex, e.z - ez) > 55 && e.type !== 'megaware') {   // far away: a cheap low-detail version
+        var fc = hx(e.t.col); R.draw(e.t.fly ? sph : rb, M4.trs(e.x, e.y + 0.8 * e.t.size, e.z, e.ry, 1.1 * e.t.size, 1.3 * e.t.size, 1.1 * e.t.size), [fc[0], fc[1], fc[2], 1], e.flash > 0 ? 1 : 0.15); continue;
+      }
       var s = e.t.size, c = hx(e.t.col), c2 = hx(e.t.col2), fl = e.flash > 0 ? 1 : 0, wind = e.wind > 0 ? 0.5 + 0.5 * Math.sin(t * 40) : 0;
       var C = fl ? [1, 1, 1, 1] : [c[0], c[1], c[2], 1], C2 = [c2[0], c2[1], c2[2], 1], gl = fl ? 1 : wind * 0.6;
       var x = e.x, z = e.z, y = e.y, ry = e.ry, bob = Math.sin(t * 6 + e.seed) * 0.08, fx = Math.sin(ry), fz = Math.cos(ry), rx = Math.cos(ry), rz = -Math.sin(ry);
@@ -421,7 +429,7 @@
         case 'virus':
           var vy = y + 0.9 + bob;
           R.draw(sph, M4.trs(x, vy, z, t * 0.5, 0.95, 0.95, 0.95), C, gl, 0);
-          for (var k = 0; k < 10; k++) { var a1 = k * 2.4 + e.seed, a2 = Math.acos(1 - 2 * (k + 0.5) / 10), sx = Math.sin(a2) * Math.cos(a1 + t * 0.5), sz = Math.sin(a2) * Math.sin(a1 + t * 0.5), sy = Math.cos(a2);
+          for (var k = 0; k < 8; k++) { var a1 = k * 2.4 + e.seed, a2 = Math.acos(1 - 2 * (k + 0.5) / 8), sx = Math.sin(a2) * Math.cos(a1 + t * 0.5), sz = Math.sin(a2) * Math.sin(a1 + t * 0.5), sy = Math.cos(a2);
             R.draw(sph, M4.trs(x + sx * 0.62, vy + sy * 0.62, z + sz * 0.62, 0, 0.16, 0.16, 0.16), C2, 0.6);
             R.draw(sph, M4.trs(x + sx * 0.5, vy + sy * 0.5, z + sz * 0.5, 0, 0.09, 0.09, 0.09), C, gl); }
           y = vy - 0.9; eye(-0.22, 1.05, 0.72, 0.2, [1, 0.15, 0.15, 1]); eye(0.22, 1.05, 0.72, 0.2, [1, 0.15, 0.15, 1]);
@@ -559,7 +567,7 @@
     var R = A.R, M4 = BC.M4, mc = R.meshCache, box = mc.box, disc = mc.disc, sph = mc.sphere, t = T();
     // blob shadows + telegraph rings
     enemies.forEach(function (e) {
-      if (!e.alive || Math.hypot(e.x - A.cam.eye[0], e.z - A.cam.eye[2]) > 60) return;
+      if (!e.alive || Math.hypot(e.x - A.cam.eye[0], e.z - A.cam.eye[2]) > 60 || !R.inView(e.x, e.y, e.z, 2 * e.t.size)) return;
       if (e.hidden && e.reveal <= 0) { R.draw(disc, M4.trs(e.x, 0.05, e.z, 0, 1.2, 0.01, 1.2), [0.4, 0.2, 0.9, 0.08 + Math.sin(t * 5) * 0.04], 1); return; }
       var s = e.t.size; R.draw(disc, M4.trs(e.x, (e.floor || 0) + 0.04, e.z, 0, 1.1 * s, 0.01, 1.1 * s), [0, 0, 0, e.t.fly ? 0.2 : 0.35], 0);
       if (e.wind > 0 && e.t.brute) { var rr = e.t.range + 1; R.draw(disc, M4.trs(e.x + Math.sin(e.ry) * 1.2 * s / 1.8, 0.06, e.z + Math.cos(e.ry) * 1.2 * s / 1.8, 0, rr, 0.01, rr), [1, 0.15, 0.1, 0.25 + 0.2 * Math.sin(t * 30)], 1); }
@@ -589,9 +597,9 @@
     if (!cv) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 2), W2 = innerWidth, H2 = innerHeight;
     if (cv.width !== Math.round(W2 * dpr) || cv.height !== Math.round(H2 * dpr)) { cv.width = Math.round(W2 * dpr); cv.height = Math.round(H2 * dpr); }
-    var c = cx2; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W2, H2);
+    var c = cx2; c.setTransform(dpr, 0, 0, dpr, 0, 0); if (cv._dirty !== false) c.clearRect(0, 0, W2, H2); cv._dirty = false;
     var g = G(), md = A.mode(); if (!g || (md !== 'play' && md !== 'dialog')) return;
-    var p = A.player, R = A.R, mylv = plv();
+    var p = A.player, R = A.R, mylv = plv(); cv._dirty = true;
     enemies.forEach(function (e) {
       if (!e.alive || (e.hidden && e.reveal <= 0)) return;
       var d = Math.hypot(e.x - p.x, e.z - p.z); if (d > 34 || e.disguised) return;
@@ -634,7 +642,7 @@
       c.fillStyle = '#fff'; c.font = '700 11px system-ui'; c.textBaseline = 'middle'; c.fillText(Math.ceil(bossOn.hp) + ' / ' + Math.round(bossOn.max), W2 / 2, by2 + 7);
     }
     // damage vignette
-    var hurt = document.getElementById('hurt'); if (hurt) hurt.style.opacity = Math.max(atk.hurt, g.hp < maxHp() * 0.3 ? 0.35 + 0.15 * Math.sin(T() * 6) : 0);
+    var hurt = document.getElementById('hurt'), ho = Math.max(atk.hurt, g.hp < maxHp() * 0.3 ? 0.35 + 0.15 * Math.sin(T() * 6) : 0).toFixed(2); if (hurt && hurt._o !== ho) { hurt._o = ho; hurt.style.opacity = ho; }
   }
 
   // ---------------- HUD ----------------
@@ -656,9 +664,9 @@
   function updateBar() {
     var g = G(); if (!g || !hpEl) return;
     var m = maxHp(), f = clamp(g.hp / m, 0, 1);
-    hpEl.style.width = (f * 100).toFixed(1) + '%'; hpEl.className = f < 0.3 ? 'low' : f < 0.6 ? 'mid' : '';
+    var wd = (f * 100).toFixed(1) + '%', cl = f < 0.3 ? 'low' : f < 0.6 ? 'mid' : ''; if (hpEl._w !== wd) { hpEl._w = wd; hpEl.style.width = wd; } if (hpEl.className !== cl) hpEl.className = cl;
     var tx = Math.ceil(g.hp) + ' / ' + m; if (hpT.textContent !== tx) hpT.textContent = tx;
-    if (bar) { var on = bar.querySelector('.hb.on em'); var w = WBY[g.wpn]; if (on) on.style.height = (w.cd ? clamp(atk.cd / w.cd, 0, 1) * 100 : 0) + '%'; var lk = bar.querySelector('.hb.on'); if (lk) lk.classList.toggle('enc', atk.lock > 0 && atk.lockW === w.id); }
+    if (bar) { var on = bar.querySelector('.hb.on em'); var w = WBY[g.wpn]; if (on) { var hh = (w.cd ? Math.round(clamp(atk.cd / w.cd, 0, 1) * 100) : 0) + '%'; if (on._h !== hh) { on._h = hh; on.style.height = hh; } } var lk = bar.querySelector('.hb.on'); if (lk) lk.classList.toggle('enc', atk.lock > 0 && atk.lockW === w.id); }
   }
   function equip(id) {
     var g = G(); if (!g || !g.weapons[id]) { A.Audio.play('bad'); A.toast('🔒 Buy the ' + WBY[id].name + ' at the Armoury (press <kbd>B</kbd>).'); return; }

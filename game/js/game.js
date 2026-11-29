@@ -40,7 +40,7 @@
   var SET = { quality: 0.8, sound: true, sens: 1, fps: false, cycle: true };
   try { Object.assign(SET, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { }
   function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SET)); } catch (e) { } Audio.set(SET.sound); applyQuality(); }
-  function applyQuality() { if (!R) return; R.scale = Math.min(SET.quality, 2.5 / Math.min(window.devicePixelRatio || 1, 2)); var maxT = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048; var want = SET.quality <= 0.6 ? 0 : SET.quality < 1 ? 1024 : SET.quality > 1 ? Math.min(4096, maxT) : 2048; R.shadowsOn = !!want; if (want && R.shadowSize !== want) R.setShadowSize(want); R.postOn = SET.quality > 0.6 && !!R.pComp; R.grassOn = SET.quality > 0.6; R.env.fogR = SET.quality <= 0.6 ? [60, 170] : [80, 230]; }
+  function applyQuality() { if (!R) return; R.maxPix = SET.quality <= 0.6 ? 1000000 : SET.quality < 1 ? 1500000 : SET.quality > 1 ? 3700000 : 2300000; R.scale = Math.min(SET.quality, 2.5 / Math.min(window.devicePixelRatio || 1, 2)) * (R.dyn || 1); var maxT = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048; var want = SET.quality <= 0.6 ? 0 : SET.quality < 1 ? 1024 : SET.quality > 1 ? Math.min(4096, maxT) : 2048; R.shadowsOn = !!want; if (want && R.shadowSize !== want) R.setShadowSize(want); R.postOn = SET.quality > 0.6 && !!R.pComp; R.grassOn = SET.quality > 0.6; R.env.fogR = SET.quality <= 0.6 ? [60, 170] : [80, 230]; }
   Audio.set(SET.sound);
 
   // ---------------- state ----------------
@@ -93,6 +93,7 @@
     if (BC.Combat) BC.Combat.init({ R: R, W: W, player: player, cam: cam, FX: FX, Audio: Audio, G: function () { return G; }, mode: function () { return mode; }, T: function () { return T; },
       level: function () { return G ? level(G.xp) : 1; }, npcs: function () { return npcs.filter(function (n) { return npcVisible(n); }); }, toast: toast, banner: banner, burst: burst,
       shake: function (a) { shakeA = Math.max(shakeA, a); }, openPanel: openPanel, save: function () { saveGame(true); }, updateHUD: updateHUD }); }],
+      ['Drawing the map…', function () { updateCamera(0); try { bakeMap(); } catch (e) { } }],
       ['Ready!', function () { titleScreen(); requestAnimationFrame(frame); }]
     ], i = 0;
     (function next() {
@@ -806,11 +807,11 @@
       d(R.meshCache.cyl, M4.trs(0, 4.2, 0.8, 0, 0.12, 5, 0.12), [0.85, 0.85, 0.85, 1], 0, 9);
     }
     function draw(sh) {
-      cars.forEach(function (c) { if (c.x === undefined) return; if (Math.hypot(c.x - cam.eye[0], c.z - cam.eye[2]) < 120) car(c, sh); });
-      boats.forEach(function (b) { boat(b, sh); });
+      cars.forEach(function (c) { if (c.x === undefined) return; var cd = Math.hypot(c.x - cam.eye[0], c.z - cam.eye[2]); if (cd < 120 && (sh ? Math.hypot(c.x - player.x, c.z - player.z) < 50 : R.inView(c.x, 1, c.z, 3))) car(c, sh); });
+      boats.forEach(function (b) { var bx = Math.sin(b.a) * b.r, bz = Math.cos(b.a) * b.r; if (sh ? Math.hypot(bx - player.x, bz - player.z) < 55 : R.inView(bx, 1, bz, 7)) boat(b, sh); });
       if (!sh) birds.forEach(function (b) {
         var x = b.cx + Math.sin(b.a) * b.r, z = b.cz + Math.cos(b.a) * b.r, y = b.h + Math.sin(b.a * 3) * 1.5, ry = b.a + Math.PI / 2, flap = Math.sin(T * 9 + b.a * 5) * 0.6;
-        var W0 = M4.trs(x, y, z, ry), box = R.meshCache.box;
+        if (!R.inView(x, y, z, 1)) return; var W0 = M4.trs(x, y, z, ry), box = R.meshCache.box;
         R.draw(box, M4.mul(W0, M4.trs(0, 0, 0, 0, 0.18, 0.15, 0.5)), [0.15, 0.15, 0.17, 1], 0, 0);
         R.draw(box, M4.mul(W0, M4.trs(-0.45, 0, 0, 0, 0.8, 0.03, 0.25, 0, flap)), [0.2, 0.2, 0.22, 1], 0, 0);
         R.draw(box, M4.mul(W0, M4.trs(0.45, 0, 0, 0, 0.8, 0.03, 0.25, 0, -flap)), [0.2, 0.2, 0.22, 1], 0, 0);
@@ -825,7 +826,7 @@
   // ---------------- particles ----------------
   var FX = (function () {
     var list = [], acc = {};
-    function spawn(o) { if (list.length > 700) return; o.age = 0; list.push(o); }
+    function spawn(o) { if (list.length > 450) return; o.age = 0; list.push(o); }
     function every(key, sec, dt) { acc[key] = (acc[key] || 0) + dt; if (acc[key] >= sec) { acc[key] = 0; return true; } return false; }
     function dust(x, y, z, n) { for (var i = 0; i < n; i++) { var a = Math.random() * 6.28, v = 1.5 + Math.random() * 2.5; spawn({ x: x, y: y + 0.1, z: z, vx: Math.cos(a) * v, vy: 0.6 + Math.random(), vz: Math.sin(a) * v, life: 0.7 + Math.random() * 0.4, size: 0.25, grow: 0.9, col: [0.78, 0.72, 0.62], a: 0.45, drag: 3, g: -0.5 }); } }
     function update(dt) {
@@ -853,6 +854,7 @@
       var sph = R.meshCache.sphere;
       for (var i = 0; i < list.length; i++) {
         var p = list[i], t = p.age / p.life, s = p.size * (1 + p.grow * t), al = p.a * (1 - t) * Math.min(1, p.age * 6);
+        if (!R.inView(p.x, p.y, p.z, s + 0.2)) continue;
         if (p.blink !== undefined) al = 0.5 + 0.5 * Math.sin(T * 3 + p.blink);
         R.draw(sph, M4.trs(p.x, p.y, p.z, 0, s, s, s), [p.col[0], p.col[1], p.col[2], al], p.glow || 0);
       }
@@ -908,7 +910,7 @@
     var box = R.meshCache.box, sph = R.meshCache.sphere, oct = R.meshCache.octa, disc = R.meshCache.disc, tor = R.meshCache.torus;
     // packets
     if (G) W.packets.forEach(function (p) {
-      if (G.packets[p.id]) return; var d = Math.hypot(p.x - cam.eye[0], p.z - cam.eye[2]); if (d > 110) return;
+      if (G.packets[p.id]) return; var d = Math.hypot(p.x - cam.eye[0], p.z - cam.eye[2]); if (d > 110 || (shadowPass ? d > 50 : !R.inView(p.x, p.y, p.z, 1.5))) return;
       var b = Math.sin(T * 2 + p.x) * 0.15;
       R.draw(oct, M4.trs(p.x, p.y + b, p.z, T * 1.6, 0.7, 0.9, 0.7), col(hex('#39ff9e')), 0.9);
       R.draw(tor, M4.trs(p.x, p.y + b, p.z, 0, 1.2, 1.2, 1.2, Math.sin(T) * 0.6), col(hex('#00d2d3')), 1);
@@ -917,8 +919,12 @@
     var all = npcs.concat(citizens);
     for (var i = 0; i < all.length; i++) {
       var n = all[i]; if (!npcVisible(n)) continue;
-      var dd = Math.hypot(n.x - cam.eye[0], n.z - cam.eye[2]); if (dd > 85) continue;
+      var dd = Math.hypot(n.x - cam.eye[0], n.z - cam.eye[2]); if (dd > 72) continue;
       if (n.def && n.def.object) continue;
+      if (shadowPass) {   // distant people only need a simple blob in the shadow map
+        var pd = Math.hypot(n.x - player.x, n.z - player.z); if (pd > 40) continue;
+        if (pd > 14 && n.id !== 'glitch') { R.draw(sph, M4.trs(n.x, n.y + 0.95, n.z, 0, 0.62, 0.95, 0.62), col([1, 1, 1]), 0); continue; }
+      } else if (!R.inView(n.x, n.y + 1.2, n.z, 2.5)) continue;
       if (n.id === 'glitch') { drawGlitch(n); continue; }
       var tk = BC.Char.talking, rel = Math.atan2(player.x - n.x, player.z - n.z) - n.ry;
       BC.Char.draw(R, n.look, { t: T + n.seed, walk: n.walk || 0, seed: n.seed, wave: dd < 7 && pendingFor(n.id) ? 1 : 0, talk: tk === n.id || tk === n, lookX: dd < 10 ? Math.sin(rel) * 1.5 : 0 }, n.x, n.y, n.z, n.ry);
@@ -942,7 +948,7 @@
   function drawStations(sh) {
     var rb = R.meshCache.rbox || R.meshCache.box;
     npcs.forEach(function (n) {
-      if (!n.def.station || Math.abs(n.cx - cam.eye[0]) > 90 || Math.abs(n.cz - cam.eye[2]) > 90) return;
+      if (!n.def.station || Math.abs(n.cx - cam.eye[0]) > 90 || Math.abs(n.cz - cam.eye[2]) > 90 || (sh ? Math.hypot(n.cx - player.x, n.cz - player.z) > 45 : !R.inView(n.cx, 1.5, n.cz, 2.5))) return;
       var c = TOPIC_COL[n.def.station.district] || [0.4, 0.9, 1], W0 = M4.trs(n.cx, 0, n.cz, n.ry), done = G && G.arcade && G.arcade[n.def.station.game] && G.arcade[n.def.station.game].done;
       function d(mesh, m, col, glow, mat) { R.draw(mesh, M4.mul(W0, m), col, glow, mat); }
       d(rb, M4.trs(0, 1.1, 0, 0, 1.3, 2.2, 1.1), [0.13, 0.16, 0.24, 1], 0, 0);
@@ -960,6 +966,7 @@
     var cylM = R.meshCache.cyl, rb = R.meshCache.rbox || R.meshCache.box, tor = R.meshCache.torus, oct = R.meshCache.octa, ex = cam.eye[0], ez = cam.eye[2];
     W.movers.forEach(function (m) {
       if (Math.abs(m.x - ex) > 120 || Math.abs(m.z - ez) > 120) return;
+      if (sh ? Math.hypot(m.x - player.x, m.z - player.z) > 50 : !R.inView(m.x, m.y, m.z, Math.max(m.w, m.d))) return;
       if (m.kind === 'move') {
         R.draw(cylM, M4.trs(m.x, m.y - 0.25, m.z, T, m.w, 0.5, m.d), [0.55, 0.6, 0.68, 1], 0, 9);
         if (!sh) { R.draw(tor, M4.trs(m.x, m.y - 0.05, m.z, 0, m.w * 1.02, m.w * 1.02, m.d * 1.02), [m.col[0], m.col[1], m.col[2], 1], 1); R.draw(R.meshCache.cone, M4.trs(m.x, m.y - 0.75, m.z, 0, 0.8, 0.5, 0.8, Math.PI), [m.col[0], m.col[1], m.col[2], 1], 1); }
@@ -972,13 +979,13 @@
     if (!W.crateCols) W.crateCols = W.crates.map(function (c) { var o = { x: c.x, z: c.z, y: 0, top: 1.2, h: 1.2, w: 1.2, d: 1.2, active: true, crate: c }; c.col = o; return o; });
     W.crates.forEach(function (c) {
       if (G && G.crates[c.id]) { c.alive = false; c.col.active = false; }
-      if (!c.alive || Math.abs(c.x - ex) > 90 || Math.abs(c.z - ez) > 90) return;
+      if (!c.alive || Math.abs(c.x - ex) > 90 || Math.abs(c.z - ez) > 90 || (sh ? Math.hypot(c.x - player.x, c.z - player.z) > 45 : !R.inView(c.x, 0.6, c.z, 1.2))) return;
       R.draw(rb, M4.trs(c.x, 0.6, c.z, 0.3, 1.2, 1.2, 1.2), [0.72, 0.5, 0.3, 1], 0, 6);
       if (!sh) { R.draw(R.meshCache.box, M4.trs(c.x, 0.6, c.z, 0.3, 1.24, 0.18, 1.24), [0.35, 0.9, 0.6, 1], 0.8); R.draw(oct, M4.trs(c.x, 1.28, c.z, T, 0.3, 0.3, 0.3), [0.35, 1, 0.65, 1], 1); }
     });
     if (sh || !G) return;
     W.gems.forEach(function (g) {
-      if (G.gems[g.id] || Math.abs(g.x - ex) > 70 || Math.abs(g.z - ez) > 70) return;
+      if (G.gems[g.id] || Math.abs(g.x - ex) > 70 || Math.abs(g.z - ez) > 70 || !R.inView(g.x, g.y, g.z, 1)) return;
       R.draw(oct, M4.trs(g.x, g.y + Math.sin(T * 3 + g.x) * 0.12, g.z, T * 2.5 + g.z, 0.42, 0.62, 0.42), [g.col[0], g.col[1], g.col[2], 1], 0.75, 10);
     });
     W.cores.forEach(function (c) {
@@ -1026,7 +1033,7 @@
       var c = t.kind === 'binary' ? hex('#39ff9e') : t.kind === 'hearts' ? hex('#ff6b81') : t.kind === 'glitch' ? (Math.random() < 0.5 ? hex('#ff3b3b') : hex('#00d2d3')) : hex('#feca57');
       var s = t.kind === 'binary' ? 0.12 : 0.18; R.draw(t.kind === 'binary' ? box : oct, M4.trs(t.x, t.y, t.z, T * 3, s, s * (t.kind === 'binary' ? 2 : 1), s), [c[0], c[1], c[2], t.life], 1);
     });
-    confetti.forEach(function (c) { R.draw(box, M4.trs(c.x, c.y, c.z, c.r, 0.18, 0.04, 0.12, c.r * 0.7), [c.c[0], c.c[1], c.c[2], Math.min(1, c.life)], 0.6); });
+    confetti.forEach(function (c) { if (!R.inView(c.x, c.y, c.z, 0.3)) return; R.draw(box, M4.trs(c.x, c.y, c.z, c.r, 0.18, 0.04, 0.12, c.r * 0.7), [c.c[0], c.c[1], c.c[2], Math.min(1, c.life)], 0.6); });
     if (BC.Combat && mode !== 'title' && mode !== 'creator') BC.Combat.drawAlpha();
     R.alpha(false);
   }
@@ -1200,7 +1207,7 @@
     env.sun = BC.norm([0.35, 0.9, 0.25]); env.sunCol = [1.5, 1.42, 1.3]; env.sky = [0.4, 0.45, 0.55]; env.ground = [0.2, 0.2, 0.18]; env.fog = [0.8, 0.86, 0.93]; env.zenith = [0.3, 0.5, 0.85]; env.fogR = [5000, 9000]; env.night = 0; env.vig = 0; env.sat = 1.15; env.bloom = 0.2;
     R.shadowsOn = false;
     var H = 2000, bcam = { eye: [0, H, MAPCZ + 0.6], target: [0, 0, MAPCZ], fov: 2 * Math.atan(MAPEXT / H) };
-    R.begin(bcam, T); drawOpaque(false); R.finish();
+    try { R.begin(bcam, T); drawOpaque(false); R.finish(); } catch (err) { }
     var gc = R.canvas, side = Math.min(gc.width, gc.height);
     // vertical field of view covers ±MAPEXT, so a centred square of canvas height is the whole map
     cv.getContext('2d').drawImage(gc, (gc.width - gc.height) / 2, 0, gc.height, gc.height, 0, 0, size, size);
@@ -1385,12 +1392,11 @@
     buildGalleryMesh();
     if (fresh) { G.name = ''; G.flags.seen_plaza = 1; playCine(introShots(), function () { openCreator(true); }); }
     else { $('#hud').hidden = false; mode = 'play'; startNewQuests(); updateHUD(); toast('Welcome back, ' + esc(G.name) + '!'); }
-    setTimeout(function () { MAPIMG = null; }, 0);
     saveGame(true);
   }
 
   // ---------------- loop ----------------
-  var saveT = 0, autoT = 0;
+  var saveT = 0, autoT = 0, dynT = 0;
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
     fpsN++; fpsT += dt; if (fpsT > 0.5) { fpsV = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
@@ -1405,8 +1411,9 @@
     hudFrame();
     if (G && mode === 'play' && (!MAPIMG || mapBakedFor < 0) && T > 1) { bakeMap(); render(); }
     if (G && mode !== 'title') { saveT += dt; if (saveT > 20) { saveT = 0; saveGame(true); } }
+    if (mode === 'play') { dynT += dt; if (dynT > 2) { dynT = 0; var dyn = R.dyn || 1; if (fpsV > 0 && fpsV < 45 && dyn > 0.6) R.dyn = Math.max(0.6, dyn * 0.85); else if (fpsV >= 57 && dyn < 1) R.dyn = Math.min(1, dyn * 1.08); if (R.dyn !== dyn) applyQuality(); } }
     // auto-upgrade to HD on computers that can handle it
-    if (mode === 'play' && !SET.autoDone && SET.quality === 0.8) { autoT += dt; if (autoT > 6) { SET.autoDone = true; if (fpsV >= 50) { SET.quality = 1; toast('✨ HD graphics switched on — this computer can handle it. (Change in Settings.)'); } saveSettings(); } }
+    if (mode === 'play' && !SET.autoDone && SET.quality === 0.8) { autoT += dt; if (autoT > 6) { SET.autoDone = true; if (fpsV >= 58 && (R.dyn || 1) >= 1) { SET.quality = 1; toast('✨ HD graphics switched on — this computer can handle it. (Change in Settings.)'); } saveSettings(); } }
     requestAnimationFrame(frame);
   }
 
