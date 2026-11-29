@@ -1,8 +1,8 @@
 {
-  "version": "mbctf-v61",
-  "date": "2026-11-18",
+  "version": "mbctf-v62",
+  "date": "2026-11-29",
   "notes": [
-    "\u26a1 Faster start-up and flag checks",
-    "\ud83d\udcbe Saving your progress uses less data"
+    "\ud83c\udfae NEW: Byte City \u2014 an open-world 3D game covering the whole GCSE Digital Technology course",
+    "\ud83e\uddd1\u200d\ud83d\ude80 Make your own character, explore 8 districts, 40 quests and 30 learning minigames"
   ]
 }
