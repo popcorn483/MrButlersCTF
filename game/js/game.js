@@ -110,7 +110,7 @@
       var O = BC.Char.OPTIONS, h = homes[i];
       return {
         citizen: true, id: 'cit' + i, name: nm, qi: (i * 7 + 3) % BC.QBANK.length, x: h[0], y: 0, z: h[1], hx: h[0], hz: h[1], ry: rnd() * 6, seed: i, tx: h[0], tz: h[1], wait: rnd() * 3, walk: 0,
-        look: { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'cap', 'beanie', 'tophat', 'headphones'][Math.floor(rnd() * 5)], back: 'none', c1: O.colours[Math.floor(rnd() * 16)], c2: O.colours[Math.floor(rnd() * 16)], c3: O.colours[Math.floor(rnd() * 16)], scale: 0.9 }
+        look: { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'cap', 'beanie', 'tophat', 'headphones', 'quiff', 'spikes', 'bun'][Math.floor(rnd() * 8)], back: 'none', pattern: O.pattern[Math.floor(rnd() * O.pattern.length)].id, iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: O.colours[Math.floor(rnd() * 16)], c2: O.colours[Math.floor(rnd() * 16)], c3: O.colours[Math.floor(rnd() * 16)], scale: 0.9 }
       };
     });
   }
@@ -274,7 +274,7 @@
       function show() {
         while (i < lines.length && lines[i][0] === 'fx') { fx(lines[i][1]); i++; }
         if (i >= lines.length) return finish();
-        var L = lines[i], info = speakerInfo(L[0]);
+        var L = lines[i], info = speakerInfo(L[0]); BC.Char.talking = L[0];
         nm.textContent = info.name; nm.style.background = info.col; nm.style.color = lum(info.col) > 0.6 ? '#16213a' : '#fff';
         full = L[1].replace(/\{name\}/g, esc(G ? G.name : 'Cadet'));
         tx.innerHTML = ''; ch.innerHTML = ''; nx.hidden = true;
@@ -282,7 +282,7 @@
         clearInterval(typing);
         typing = setInterval(function () {
           k += 2; tx.textContent = plain.slice(0, k); if (k % 6 === 0) Audio.play('talk');
-          if (k >= plain.length) { clearInterval(typing); typing = null; tx.innerHTML = full; afterLine(); }
+          if (k >= plain.length) { clearInterval(typing); typing = null; tx.innerHTML = full; afterLine(); setTimeout(function () { if (BC.Char.talking === L[0]) BC.Char.talking = '_'; }, 250); }
         }, 16);
       }
       function afterLine() {
@@ -296,7 +296,7 @@
         if (typing) { clearInterval(typing); typing = null; tx.innerHTML = full; afterLine(); return; }
         i++; show();
       }
-      function finish(k) { clearInterval(typing); box.hidden = true; document.removeEventListener('keydown', onKey, true); box.onclick = null; mode = prev === 'dialog' ? 'play' : prev; if (mode === 'title') mode = 'play'; resolve(k === undefined ? -1 : k); }
+      function finish(k) { BC.Char.talking = null; clearInterval(typing); box.hidden = true; document.removeEventListener('keydown', onKey, true); box.onclick = null; mode = prev === 'dialog' ? 'play' : prev; if (mode === 'title') mode = 'play'; resolve(k === undefined ? -1 : k); }
       function onKey(e) {
         if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') { e.preventDefault(); e.stopPropagation(); next(); }
         else if (/^Digit[1-4]$/.test(e.code) && ch.children.length) { var n = +e.code.slice(5) - 1; if (ch.children[n]) { e.preventDefault(); ch.children[n].click(); } }
@@ -693,11 +693,12 @@
       var dd = Math.hypot(n.x - cam.eye[0], n.z - cam.eye[2]); if (dd > 85) continue;
       if (n.def && n.def.object) continue;
       if (n.id === 'glitch') { drawGlitch(n); continue; }
-      BC.Char.draw(R, n.look, { t: T + n.seed, walk: n.walk || 0, seed: n.seed, wave: dd < 7 && pendingFor(n.id) ? 1 : 0 }, n.x, n.y, n.z, n.ry);
+      var tk = BC.Char.talking, rel = Math.atan2(player.x - n.x, player.z - n.z) - n.ry;
+      BC.Char.draw(R, n.look, { t: T + n.seed, walk: n.walk || 0, seed: n.seed, wave: dd < 7 && pendingFor(n.id) ? 1 : 0, talk: tk === n.id || tk === n, lookX: dd < 10 ? Math.sin(rel) * 1.5 : 0 }, n.x, n.y, n.z, n.ry);
     }
     // player
     if (G) {
-      var pose = { t: T, walk: player.walk, air: player.air, squash: player.squash, seed: 1 };
+      var pose = { t: T, walk: player.walk, air: player.air, squash: player.squash, seed: 1, talk: BC.Char.talking === 'me' };
       var ry = player.ry + (player.spin > 0 ? (1 - player.spin) * Math.PI * 2 : 0);
       BC.Char.draw(R, G.look, pose, player.x, player.y, player.z, ry);
       if (G.flags.pixel && mode !== 'creator') {
@@ -961,7 +962,7 @@
   function itemCost(cat, o) { return o.cost || 0; }
   function owns(cat, o) { return !o.cost && !o.unlock || !!G.owned[cat + ':' + o.id]; }
   function openShop() {
-    var cats = ['hat', 'back', 'trail'], names = { hat: 'Hats', back: 'Back items', trail: 'Trails' };
+    var cats = ['hat', 'eyes', 'back', 'trail'], names = { hat: 'Hats', eyes: 'Eyes', back: 'Back items', trail: 'Trails' };
     var p = openPanel('panel', '<div class="pn-head"><h2>Modz’s Mod Shop</h2><div class="shopbits">🪙 <b id="shopBits">' + G.bits + '</b> bits</div><button class="pn-x" data-close>✕</button></div><div class="pn-body shop">' + cats.map(function (c) {
       return '<h3>' + names[c] + '</h3><div class="shop-row">' + BC.Char.OPTIONS[c].filter(function (o) { return o.cost; }).map(function (o) {
         var own = owns(c, o); return '<button class="shop-i' + (own ? ' own' : '') + '" data-c="' + c + '" data-i="' + o.id + '"><b>' + esc(o.name) + '</b><span>' + (own ? '✅ Owned' : '🪙 ' + o.cost) + '</span></button>';
@@ -991,10 +992,11 @@
         return '<button class="cr-o' + (L[cat] === o.id ? ' on' : '') + (own ? '' : ' locked') + '" data-cat="' + cat + '" data-id="' + o.id + '" title="' + (own ? '' : (o.cost ? 'Buy at the Mod Shop' : 'Earned from a quest')) + '">' + esc(o.name) + (own ? '' : '<small>' + lockTxt + '</small>') + '</button>';
       }).join('') + '</div></div>';
     }
+    function irises() { return '<div class="cr-row"><div class="cr-l">Eye colour</div><div class="cr-cols">' + O.irises.map(function (cc) { return '<button class="cr-c' + (L.iris === cc ? ' on' : '') + '" data-k="iris" data-col="' + cc + '" style="background:' + cc + '"></button>'; }).join('') + '</div></div>'; }
     function colours(k, label) { return '<div class="cr-row"><div class="cr-l">' + label + '</div><div class="cr-cols">' + O.colours.map(function (cc) { return '<button class="cr-c' + (L[k] === cc ? ' on' : '') + '" data-k="' + k + '" data-col="' + cc + '" style="background:' + cc + '"></button>'; }).join('') + '<input type="color" data-k="' + k + '" value="' + L[k] + '" title="Any colour"></div></div>'; }
     c.innerHTML = '<div class="cr-head"><h2>' + (first ? 'Create your Cadet' : 'Wardrobe Mirror') + '</h2>' + (first ? '<p>Every cadet looks different. Pick a body, colours and style — you can change it any time at the Wardrobe Mirror.</p>' : '') + '</div>' +
       '<div class="cr-row"><div class="cr-l">Name</div><input id="crName" maxlength="16" placeholder="Cadet name" value="' + esc(G.name) + '"></div>' +
-      row('body', 'Body') + colours('c1', 'Main colour') + colours('c2', 'Second colour') + colours('c3', 'Accent') + row('eyes', 'Eyes') + row('hat', 'Hat') + row('back', 'Back') + row('trail', 'Trail') +
+      row('body', 'Body') + colours('c1', 'Main colour') + row('pattern', 'Pattern') + colours('c2', 'Pattern colour') + colours('c3', 'Hair, shoes & hat colour') + row('eyes', 'Eyes') + irises() + row('hat', 'Hair & hats') + row('back', 'Back') + row('trail', 'Trail') +
       '<div class="cr-row"><div class="cr-l">Size</div><input type="range" id="crSize" min="0.8" max="1.2" step="0.05" value="' + (L.scale || 1) + '"></div>' +
       '<div class="cr-foot"><button id="crRand">🎲 Random</button><button id="crSpin">↻ Turn</button><button id="crDone" class="go">' + (first ? 'Start the adventure →' : 'Done') + '</button></div>';
     c.querySelectorAll('.cr-o').forEach(function (b) { b.onclick = function () { var cat = b.dataset.cat, o = O[cat].filter(function (x) { return x.id === b.dataset.id; })[0]; if (!owns(cat, o)) { Audio.play('bad'); toast(o.cost ? 'Buy this at Modz’s Mod Shop (east of the fountain)' : 'Earn this by completing quests!'); return; } L[cat] = o.id; Audio.play('click'); openCreator(first); }; });
@@ -1005,7 +1007,7 @@
     $('#crName').oninput = function () { G.name = this.value.replace(/[<>]/g, '').slice(0, 16); };
     $('#crRand').onclick = function () {
       function pk(cat) { var l = O[cat].filter(function (o) { return owns(cat, o); }); return l[Math.floor(Math.random() * l.length)].id; }
-      L.body = pk('body'); L.eyes = pk('eyes'); L.hat = pk('hat'); L.back = pk('back'); ['c1', 'c2', 'c3'].forEach(function (k) { L[k] = UI.pick(O.colours); }); Audio.play('boing'); openCreator(first);
+      L.body = pk('body'); L.eyes = pk('eyes'); L.hat = pk('hat'); L.back = pk('back'); L.pattern = pk('pattern'); L.iris = UI.pick(O.irises); ['c1', 'c2', 'c3'].forEach(function (k) { L[k] = UI.pick(O.colours); }); Audio.play('boing'); openCreator(first);
     };
     $('#crSpin').onclick = function () { creatorSpin += Math.PI / 2; };
     $('#crDone').onclick = function () {
