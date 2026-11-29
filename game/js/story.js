@@ -89,9 +89,11 @@
     title: 'Welcome to Byte City', ch: 0, main: true, spec: 'Getting started',
     steps: [
       { kind: 'talk', npc: 'mrb', hint: 'Talk to Mr Butler outside Portora House (walk with WASD, press E to talk).', say: [
-        ['mrb', 'Ah — you must be our new Cyber Cadet! Welcome to Byte City. I’m Mr Butler, head of the Cyber Academy.'],
-        ['mrb', 'Byte City runs on data. The Performing Arts Wing, the factories, the networks, the courts — everything is connected, and everything is looked after by ADA, our city AI.'],
-        ['mrb', 'Or… it was. Three days ago a hacking crew called NullSec slipped a worm into ADA. Since then something calling itself THE GLITCH has been scrambling every system in the city.'],
+        ['mrb', 'Ah — you must be our new Cyber Cadet! Welcome to Byte City. I’m Mr Butler, Head of Digital Technology.'],
+        ['mrb', 'Byte City is the new school’s digital twin: a giant virtual copy of every room, run by our AI, ADA. When something happens in here, it happens in the real building — doors, heating, bells, even the canteen tills.'],
+        ['mrb', 'Music, Art, Science, the sports hall, the dining hall — every department runs on data now, and ADA looks after all of it.'],
+        ['mrb', 'Or… she did. Three days ago a hacking crew called NullSec slipped a worm into ADA. Since then something calling itself THE GLITCH has been scrambling every system in the school.'],
+        ['mrb', 'Yesterday it set every bell to ring every four minutes. Year 9 have never been happier.'],
         ['fx', 'flicker'],
         ['mrb', 'There! Did you see the lights? That’s the Glitch again. It’s getting stronger.'],
         ['mrb', 'I need a cadet who can learn fast and think like a defender. First things first — let’s get you kitted out. Head over to the Wardrobe Mirror and make yourself look the part.']
@@ -101,13 +103,14 @@
         ['mrb', 'Looking sharp! Now, every cadet gets a companion. Meet PIXEL.'],
         ['fx', 'pixel'],
         ['pix', 'Hello! I’m PIXEL, your Personal Interactive eXploration and Learning drone. I’ll follow you, show you where to go and keep your Journal up to date.'],
+        ['pix', 'I also do jokes. Why did the computer go to the doctor? It had a virus. …I’ll work on it.'],
         ['pix', 'See that glowing arrow at the top of the screen? That’s me pointing you to your next objective.'],
         ['mrb', 'One more thing. The Glitch has shattered data all over the city into lost data packets — little glowing cubes. Collect 3 of them around Portora House so I can see you know how to move. Jump with Space!']
       ] },
       { kind: 'packets', n: 3, hint: 'Collect 3 glowing data packets (some are on top of things — jump!).' },
       { kind: 'talk', npc: 'mrb', hint: 'Return to Mr Butler.', say: [
-        ['mrb', 'Excellent work. Every packet you find helps rebuild the city’s data — keep collecting them as you explore.'],
-        ['mrb', 'Your first assignment: the Performing Arts Wing, just west of here. Ms Downey says every shipping container has had its label scrambled. Without labels, nothing moves.'],
+        ['mrb', 'Excellent work. Every packet you find helps rebuild the school’s data — keep collecting them as you explore.'],
+        ['mrb', 'Your first assignment: the Performing Arts Wing, just west of here. Ms Downey says the Glitch scrambled every storage crate label in the building. Without labels, nothing moves — and the school show is in a week.'],
         ['mrb', 'At the Performing Arts Wing you’ll learn how computers store numbers, text, images and sound — that’s Unit 1 of your GCSE, the digital data topic.'],
         ['pix', 'I’ve opened the firewall around the Performing Arts Wing. Follow my arrow! And press J to read your Journal any time.']
       ] }
@@ -121,13 +124,13 @@
     steps: [
       { kind: 'talk', npc: 'dot', hint: 'Find Ms Downey in the Performing Arts Wing.', say: [
         ['dot', 'A cadet! Thank goodness. Look at this mess — the Glitch wiped every container label.'],
-        ['dot', 'Every label is an 8-bit binary number. If we can’t read them, ships can’t be loaded and the whole city runs out of data.'],
+        ['dot', 'Every label is an 8-bit binary number. If we can’t read them, no one can find the instruments, the costumes or — worst of all — the staffroom biscuits.'],
         ['me', 'I’ll sort them out. How does binary work?'],
         ['dot', 'I’ll show you. Come over to the loading board.']
       ] },
       { kind: 'game', npc: 'dot', game: 'binary', hint: 'Fix the container labels with Ms Downey.' },
       { kind: 'talk', npc: 'dot', hint: 'Talk to Ms Downey.', say: [
-        ['dot', 'The cranes are moving again! You’re a natural.'],
+        ['dot', 'Everything’s labelled again! You’re a natural. Biscuits located.'],
         ['dot', 'Odd thing, though — Ms Donald up at the bell tower says it keeps flashing a strange message on its own. Something about numbers. Would you check it out? It’s on the western shore.']
       ] }
     ],
@@ -188,7 +191,8 @@
         ['dot', 'The Performing Arts Wing are running better than ever! Containers labelled, manifests read, paintings back and the ships are packed.'],
         ['dot', 'Here — a binary trail for your robot. And look up! There are floating sky-islands all over the city with gem trails and a Data Core at the top of each. Double jump, glide and ground-pound your way up!'],
         ['pix', 'Incoming message from Mr Butler: “Great work. the T&D Block is next — the Glitch has scrambled Unit-7, the factory robot. Firewall’s open.”'],
-        ['pix', 'I’ve also logged the bell tower message as a clue. Someone in NullSec is still in the city…']
+        ['pix', 'I’ve also logged the bell tower message as a clue. Someone in NullSec is still in the city…'],
+        ['pix', 'Lossy compression is like my memory of Monday mornings: the general idea survives, the details don’t.']
       ] }
     ],
     reward: { bits: 80, xp: 100, codex: ['compression'], unlock: 2, item: 'trail:binary' }
@@ -241,7 +245,8 @@
       { kind: 'talk', npc: 'ohm', hint: 'Report back to Mr McDevitt.', say: [
         ['ohm', 'Every machine on the line is humming. You’ve earned this — a jet pack for your look. Purely decorative, mind.'],
         ['ohm', 'Unit-7 found something in its logs, too. While it was glitched, it saw data streaming out of the city through the STEAM Block. Someone is sending things out.'],
-        ['pix', 'Firewall around the STEAM Block is open. It’s north, beyond the Courtyards, by Lough Erne.']
+        ['pix', 'Firewall around the STEAM Block is open. It’s north, beyond the Courtyards, by Lough Erne.'],
+        ['pix', 'I tried to install patience.exe. It said three minutes. That was an hour ago.']
       ] }
     ],
     reward: { bits: 80, xp: 100, codex: ['software'], unlock: 3, item: 'back:jet' }
@@ -291,7 +296,8 @@
       { kind: 'game', npc: 'nimbus', game: 'cloud', hint: 'Help Ms Fitzsimmons-Maguire with the cloud.' },
       { kind: 'talk', npc: 'rhea', hint: 'Report to Ms Goodman.', say: [
         ['rhea', 'Network’s fully restored. And now it’s working, we’ve traced NullSec properly: the Classroom Block, north-east of Portora House.'],
-        ['rhea', 'Mr Glass of the Cyber Squad will meet you there. Be careful — NullSec will try every trick in the book.']
+        ['rhea', 'Mr Glass of the Cyber Squad will meet you there. Be careful — NullSec will try every trick in the book.'],
+        ['pix', 'There’s no place like 127.0.0.1. (That’s “home” — ask a network engineer, then back away slowly.)']
       ] }
     ],
     reward: { bits: 80, xp: 100, codex: ['cloud'], unlock: 4 }
@@ -303,7 +309,8 @@
     steps: [
       { kind: 'talk', npc: 'cipher', hint: 'Meet Mr Glass (Digital Technology) at Portora House.', say: [
         ['cipher', 'You’re the cadet Mr Butler told me about. Good. NullSec is attacking the Quarter on every front.'],
-        ['cipher', 'Their favourite weapon isn’t code. It’s people. They send fake emails to trick citizens into handing over passwords.'],
+        ['cipher', 'Their favourite weapon isn’t code. It’s people. They send fake emails to trick pupils and staff into handing over passwords.'],
+        ['cipher', 'And now they get AI chatbots to write them — no more spelling mistakes to give them away. You’ll need to spot the other clues.'],
         ['cipher', 'Ms Gilmore is drowning in suspicious mail. Start there — the red building.']
       ] },
       { kind: 'game', npc: 'penny', game: 'phishing', hint: 'Sort Ms Gilmore’s inbox.' }
@@ -354,7 +361,8 @@
       { kind: 'talk', npc: 'cipher', hint: 'Talk to Mr Glass.', say: [
         ['cipher', 'Got them. The Cyber Squad just caught NullSec’s Byte Bandit at the Assembly Hall.'],
         ['cipher', 'But catching a hacker isn’t enough — the court needs to know which laws were broken. Mr McCallum has asked for you specifically.'],
-        ['pix', 'the Assembly Hall is out west, past the Performing Arts Wing. The firewall is open!']
+        ['pix', 'the Assembly Hall is out west, past the Performing Arts Wing. The firewall is open!'],
+        ['pix', 'Mr Glass says his password is “incorrect”, so when he forgets it the computer reminds him: “Your password is incorrect.”']
       ] }
     ],
     reward: { bits: 80, xp: 100, codex: ['encryption'], unlock: 5 }
@@ -424,7 +432,8 @@
       { kind: 'talk', npc: 'judge', hint: 'Return to Mr McCallum.', say: [
         ['judge', 'the Assembly Hall is in order once more. You have the makings of a fine cyber professional, Cadet.'],
         ['judge', 'Now — the patch. Ms McCordick at the Courtyards, north of Portora House, can teach you to design, write and test it. Programming is Unit 4 of your course.'],
-        ['pix', 'Firewall around the Courtyards: open. Let’s go save ADA!']
+        ['pix', 'Firewall around the Courtyards: open. Let’s go save ADA!'],
+        ['pix', 'The school’s solar panels now help power the servers. The servers are thrilled. They’ve never seen the sun.']
       ] }
     ],
     reward: { bits: 80, xp: 100, codex: ['ethics'], unlock: 6 }
@@ -490,7 +499,8 @@
         ['loop', 'Designed, written, traced, tested and optimised. Your patch is ready, Cadet.'],
         ['loop', 'Take this graduation cap — you’ve earned it. Now, the bridge to Portora Castle is north-west, past the STEAM Block.'],
         ['mrb', '(over PIXEL’s speaker) Cadet, it’s Mr Butler. Be careful up there. The Glitch will throw everything you’ve learned back at you. Trust your training.'],
-        ['pix', 'Climb the platforms spiralling round the tower. Double jump if you need to. I believe in you!']
+        ['pix', 'Climb the platforms spiralling round the tower. Double jump if you need to. I believe in you!'],
+        ['pix', 'A bubble sort walked into a bar. Then it walked into the bar again. And again. And again…']
       ] }
     ],
     reward: { bits: 100, xp: 120, codex: ['searchsort'], unlock: 7, item: 'hat:grad' }
@@ -534,7 +544,8 @@
         ['fx', 'confetti'],
         ['mrb', 'But a real defender never stops learning. The city is yours to explore — there are still lost packets out there, rooftop beacons to reach and citizens with questions.'],
         ['mrb', 'And when you’re ready for the real thing, the notice board links to the practice CTF board. Real flags. Real challenges. Go get them.'],
-        ['pix', 'THE END… of the main story! Everything you learned is saved in your Codex. Press J to revise any time.']
+        ['pix', 'THE END… of the main story! Everything you learned is saved in your Codex. Press J to revise any time.'],
+        ['pix', 'ADA is back, the bells are normal, and Year 9 are devastated.']
       ] }
     ],
     reward: { bits: 300, xp: 300, item: 'hat:crown', title: 'Cyber Guardian' }
@@ -553,6 +564,117 @@
   q('s_gallery', { title: 'Gallery Artist', ch: 1, side: true, giver: 'hue', spec: 'Side quest · Unit 1 bitmaps', after: 'd_bitmap', steps: [{ kind: 'gallery', n: 3, hint: 'Paint and save 3 bitmaps in Ms Brady’s Pixel Studio.' }], reward: { bits: 120, xp: 80, item: 'hat:wizard' } });
   q('s_citizens', { title: 'Ask Around', ch: 1, side: true, giver: 'mrb', spec: 'Side quest · mixed revision', after: 'p_arrive', steps: [{ kind: 'citizens', n: 8, hint: 'Answer 8 citizens’ questions — look for people wandering the city with a “?”.' }], reward: { bits: 150, xp: 100, item: 'back:cape' } });
   q('s_ctf', { title: 'Real Flags', ch: 1, side: true, giver: 'mrb', spec: 'Side quest · CTF practice', after: 'p_arrive', steps: [{ kind: 'ctf', n: 3, hint: 'Solve 3 challenges on the real CTF practice board (use the notice board in Portora House).' }], reward: { bits: 250, xp: 150, item: 'hat:cone' } });
+  // ===== FETCH & ERRAND SIDE QUESTS (funny, up to date and linked to the spec) =====
+  q('s_lanyard', { title: 'The Lost Lanyard', ch: 1, side: true, giver: 'mrb', spec: 'Side quest · Unit 1 · Embedded systems & RFID', after: 'p_arrive', steps: [
+    { kind: 'talk', npc: 'mrb', hint: 'Mr Butler looks worried. Talk to him.', say: [
+      ['mrb', 'Cadet — small emergency. I’ve lost my staff lanyard. The ID card on it has an RFID chip that opens every door in the school.'],
+      ['mrb', 'Without it I’m locked out of my own classroom. Again. Last time I taught a full lesson through the window.'],
+      ['pix', 'Checking the door logs… the card was last tapped at the dining hall till. 10:47am. Two sausage rolls.'],
+      ['mrb', 'That’s… private data, PIXEL.']
+    ] },
+    { kind: 'fetch', item: 'Staff lanyard', icon: '🪪', at: 'recycle', hint: 'Find Mr Butler’s lanyard by the dining hall bins.' },
+    { kind: 'talk', npc: 'mrb', hint: 'Return the lanyard to Mr Butler.', say: [
+      ['mrb', 'My hero! RFID cards are read by radio waves, so you don’t even need to touch the reader. Same idea as contactless payment and your bus pass.'],
+      ['mrb', 'Which is exactly why you shouldn’t leave one beside a bin. Do as I say, not as I do.'],
+      ['pix', 'Also, the door logs are a great example of personal data. Mr Butler’s snack habits are protected by the Data Protection Act.']
+    ] }
+  ], reward: { bits: 60, xp: 60 } });
+  q('s_tour', { title: 'Staffroom Tour', ch: 1, side: true, giver: 'mrb', spec: 'Side quest · Digital Technology across the curriculum', after: 'p_arrive', steps: [
+    { kind: 'links', n: 10, hint: 'Ask 10 teachers how their subject uses Digital Technology (talk to them and choose 💡).' }
+  ], reward: { bits: 150, xp: 150, title: 'Staffroom Regular' } });
+  q('s_charger', { title: 'The Great Charger Hunt', ch: 1, side: true, giver: 'sampla', spec: 'Side quest · Unit 1 · Hardware: ports & standards', after: 'd_sound', steps: [
+    { kind: 'talk', npc: 'sampla', hint: 'Ms Bloomfield needs help — fast.', say: [
+      ['sampla', 'The Christmas concert starts in an hour and my laptop is on 2%. The backing tracks are on it. The ENTIRE concert is on it.'],
+      ['sampla', 'I need a USB-C charger. Mr Johnston keeps spares in the ICT store in the T&D Block.'],
+      ['pix', 'Fun fact: since 2024 the EU has made USB-C the standard charging port for phones and laptops. One cable to rule them all.']
+    ] },
+    { kind: 'fetch', item: 'USB-C charger', icon: '🔌', at: 'softshop', hint: 'Grab a USB-C charger from the ICT store in the T&D Block.' },
+    { kind: 'talk', npc: 'sampla', hint: 'Get the charger back to Ms Bloomfield.', say: [
+      ['sampla', 'You’ve saved Christmas! Well — the Year 8 recorder ensemble. Some would say you’ve doomed it.'],
+      ['sampla', 'A standard connector means less e-waste and fewer drawers full of mystery cables. Every school has that drawer.'],
+      ['pix', 'I scanned the drawer. It contains 41 cables, a Nokia, and a single sock.']
+    ] }
+  ], reward: { bits: 80, xp: 70 } });
+  q('s_till', { title: 'Canteen Chaos', ch: 2, side: true, giver: 'zip', spec: 'Side quest · Unit 1 · Backups & contactless payment', after: 'w_storage', steps: [
+    { kind: 'talk', npc: 'zip', hint: 'Mr Hall has a canteen crisis.', say: [
+      ['zip', 'Code red: the canteen tills have crashed and there are 400 hungry pupils in the queue. It’s chips day.'],
+      ['zip', 'Potato chips, not silicon. Though right now we need both.'],
+      ['zip', 'The till settings are backed up on an SD card in the bursar’s office in the Classroom Block. Go, go, go!']
+    ] },
+    { kind: 'fetch', item: 'Backup SD card', icon: '💾', at: 'bank', hint: 'Fetch the backup SD card from the bursar’s office.' },
+    { kind: 'talk', npc: 'zip', hint: 'Take the backup to Mr Hall.', say: [
+      ['zip', 'Restored from backup in 30 seconds. THIS is why we back up — regularly, and kept somewhere separate.'],
+      ['zip', 'Contactless is back too: the card talks to the till by NFC, a short-range radio signal. Tap, beep, chips.'],
+      ['pix', 'Queue cleared. Morale restored. Ketchup supplies critical.']
+    ] }
+  ], reward: { bits: 100, xp: 80 } });
+  q('s_drone', { title: 'Weather Station Down', ch: 3, side: true, giver: 'nimbus', spec: 'Side quest · Unit 1 · Sensors & data logging', after: 'n_cloud', steps: [
+    { kind: 'talk', npc: 'nimbus', hint: 'Ms Fitzsimmons-Maguire has lost some data.', say: [
+      ['nimbus', 'Storm Bert blew our weather station’s data logger off the roof. It’s somewhere near the solar panels on the south lawn.'],
+      ['nimbus', 'It takes a reading from its sensors every 10 minutes, all by itself — temperature, rainfall, wind speed. That’s data logging.']
+    ] },
+    { kind: 'fetch', item: 'Weather data logger', icon: '🌦️', at: 'solarfarm', hint: 'Find the data logger by the solar panels on the south lawn.' },
+    { kind: 'talk', npc: 'nimbus', hint: 'Return the data logger.', say: [
+      ['nimbus', 'Perfect — not a single reading lost. Automatic logging means no one has to stand in the rain with a clipboard at 3am.'],
+      ['nimbus', 'It recorded 14 mm of rain today. In Fermanagh, that’s a dry day.'],
+      ['pix', 'Uploading to the cloud… the actual cloud is also uploading to us. It’s raining again.']
+    ] }
+  ], reward: { bits: 90, xp: 80 } });
+  q('s_postit', { title: 'The Post-it of Doom', ch: 4, side: true, giver: 'cipher', spec: 'Side quest · Unit 1 · Passwords & social engineering', after: 'c_password', steps: [
+    { kind: 'talk', npc: 'cipher', hint: 'Mr Glass has a security problem.', say: [
+      ['cipher', 'Security sweep. Someone has stuck the Wi-Fi admin password on a Post-it. On the sports hall door. Facing outwards.'],
+      ['cipher', 'Get it before anyone else does. Then we shred it and change the password.']
+    ] },
+    { kind: 'fetch', item: 'Suspicious Post-it', icon: '📝', at: 'sports', hint: 'Retrieve the Post-it from outside the sports hall.' },
+    { kind: 'talk', npc: 'cipher', hint: 'Hand the Post-it to Mr Glass.', say: [
+      ['cipher', 'The password was “Password123!”. Capital letter, number, symbol — gold star for effort, zero for security.'],
+      ['cipher', 'Use a password manager, or three random words. And never write it where shoulder-surfers — or an entire PE class — can see it.'],
+      ['pix', 'Shredded. And I’ve changed it to something long and random. No, I won’t tell you. That’s the point.']
+    ] }
+  ], reward: { bits: 100, xp: 90 } });
+  q('s_deepfake', { title: 'The Principal Never Said That', ch: 5, side: true, giver: 'judge', spec: 'Side quest · Unit 1 · Misinformation & deepfakes', after: 'j_cma', steps: [
+    { kind: 'talk', npc: 'judge', hint: 'Mr McCallum wants to talk about a viral video.', say: [
+      ['judge', 'A video is all over the group chats: the Principal announcing “no homework, ever”. Four thousand shares and counting.'],
+      ['judge', 'The voice is perfect, the lips are slightly out of sync, and the clock behind her says 25 o’clock. Classic deepfake.'],
+      ['judge', 'The original assembly recording is on the server by the STEAM Block. Bring it back and we’ll compare them.']
+    ] },
+    { kind: 'fetch', item: 'Original assembly video', icon: '🎬', at: 'servers', hint: 'Fetch the original assembly video from the server racks by the STEAM Block.' },
+    { kind: 'talk', npc: 'judge', hint: 'Bring the original video to Mr McCallum.', say: [
+      ['judge', 'Side by side, the real one says “homework is changing”. Not quite “abolished”. Sorry, everyone.'],
+      ['judge', 'Deepfakes use AI to fake faces and voices. Check where something came from, look for glitches, and don’t share before you check.'],
+      ['judge', 'Making a deepfake to harass or deceive someone can be a crime — and it can do real harm to real people.'],
+      ['pix', 'Fact-check complete. I’ve also confirmed clocks only go up to 24. Usually.']
+    ] }
+  ], reward: { bits: 120, xp: 100 } });
+  q('s_ai', { title: 'The Suspiciously Perfect Essay', ch: 5, side: true, giver: 'trace', spec: 'Side quest · Unit 1 · Ethics, copyright & AI', after: 'j_copyright', steps: [
+    { kind: 'talk', npc: 'trace', hint: 'Ms Mulligan has a mystery essay.', say: [
+      ['trace', 'Someone handed in a Macbeth essay quoting a book called “Shakespeare: My Life in Tweets”. Published 2023.'],
+      ['trace', 'I think a chatbot wrote it. AI is fine for brainstorming here — but handing in AI work as your own is malpractice.'],
+      ['trace', 'Fetch the draft history from the computing labs, then the plagiarism report from the library.']
+    ] },
+    { kind: 'fetch', item: 'Draft history printout', icon: '📄', at: 'lab', hint: 'Fetch the draft history from the computing labs in the Courtyards.' },
+    { kind: 'fetch', item: 'Plagiarism report', icon: '📑', at: 'library', hint: 'Now grab the plagiarism report from the library.' },
+    { kind: 'talk', npc: 'trace', hint: 'Bring both reports to Ms Mulligan.', say: [
+      ['trace', 'The draft history shows the whole essay pasted in at 11:58pm in one go. Bold.'],
+      ['trace', 'Generative AI can “hallucinate” — make up confident, completely fake facts and sources. Always check, and always say when you’ve used it.'],
+      ['pix', 'Also, Shakespeare definitely didn’t tweet. Too many characters.']
+    ] }
+  ], reward: { bits: 120, xp: 100 } });
+  q('s_ewaste', { title: 'Phone Graveyard', ch: 5, side: true, giver: 'reed', spec: 'Side quest · Unit 1 · Environmental impact (e-waste)', after: 'j_green', steps: [
+    { kind: 'talk', npc: 'reed', hint: 'Mr Holland is on a recycling mission.', say: [
+      ['reed', 'Pupils keep binning old phones. Each one has gold, silver, copper and cobalt inside — plus nasty chemicals that leak into the ground.'],
+      ['reed', 'I’ve spotted three abandoned phones around the grounds. Bring them to the recycling point by the dining hall.'],
+      ['pix', 'One has a cracked screen, one has 3,000 unread emails, and one is a brick from 2009. Respect to that one.']
+    ] },
+    { kind: 'fetch', item: 'Cracked phone', icon: '📱', at: 'pitches', hint: 'Find the cracked phone by the rugby pitches.' },
+    { kind: 'fetch', item: 'Phone with 3,000 unread emails', icon: '📲', at: 'sports', hint: 'Find the next phone outside the sports hall.' },
+    { kind: 'fetch', item: 'Ancient brick phone', icon: '📟', at: 'gate', hint: 'The last one is by the memorial gate at the end of the drive.' },
+    { kind: 'talk', npc: 'reed', hint: 'Take the phones to Mr Holland.', say: [
+      ['reed', 'Brilliant. Recycling recovers those metals so they don’t have to be mined all over again.'],
+      ['reed', 'And the greenest phone is the one you already own — keep it longer, fix it, pass it on.'],
+      ['pix', 'The brick phone still had 60% battery. After 17 years. Modern phones, take notes.']
+    ] }
+  ], reward: { bits: 150, xp: 120 } });
 
   // ---------------- codex (revision notes) ----------------
   var CODEX = {

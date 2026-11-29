@@ -1,9 +1,10 @@
 {
-  "version": "mbctf-v74",
+  "version": "mbctf-v75",
   "date": "2026-11-29",
   "notes": [
-    "🏫 Byte City is now a giant 3D model of the new ERGS, built from the new-build plans: Portora House, Steele Hall, the courtyards, the STEAM block, Technology & Design, the classroom block, the halls, the sports hall, the pitches and Portora Castle across Lough Erne",
-    "💡 Every teacher can explain how their subject uses Digital Technology (sound in Music, pixels in Art, the CPU in Physics…), with a quick spec question for XP",
-    "📱 Phone controls redesigned so nothing overlaps"
+    "🎒 New errand quests full of jokes and current topics: deepfakes, AI-written essays, USB-C chargers, contactless tills, e-waste and a Post-it password",
+    "📖 The story is updated for today: Byte City is the school's AI-run digital twin, hacked by NullSec using AI-written phishing",
+    "🧑‍🏫 Staffroom Tour: ask 10 teachers how their subject uses Digital Technology",
+    "🏫 Byte City is now a giant 3D model of the new ERGS, built from the new-build plans: Portora House, Steele Hall, the courtyards, the STEAM block, Technology & Design, the classroom block, the halls, the sports hall, the pitches and Portora Castle across Lough Erne"
   ]
 }

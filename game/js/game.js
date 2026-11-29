@@ -166,6 +166,14 @@
       });
     });
   }
+  function fetchItems() { var out = []; if (!G) return out; activeQuests().forEach(function (Q) { var s = step(Q); if (s && s.kind === 'fetch') { var p = spotPos(s.at); out.push({ x: p[0], y: p[1], z: p[2], item: s.item, icon: s.icon || '📦', q: Q.id }); } }); return out; }
+  function drawFetch(sh) {
+    if (sh) return; var oct = R.meshCache.octa, tor = R.meshCache.torus, rb = R.meshCache.rbox || R.meshCache.box;
+    fetchItems().forEach(function (f) { if (!R.inView(f.x, f.y + 1, f.z, 2)) return; var b = Math.sin(T * 2.5) * 0.15;
+      R.draw(rb, M4.trs(f.x, f.y + 1 + b, f.z, T * 1.2, 0.7, 0.5, 0.5), [1, 0.85, 0.3, 1], 0.6, 3);
+      R.draw(tor, M4.trs(f.x, f.y + 0.15, f.z, T, 1.4, 1.4, 1.4), [1, 0.85, 0.3, 1], 1);
+      R.draw(oct, M4.trs(f.x, f.y + 2 + b, f.z, T * 2, 0.25, 0.35, 0.25), [1, 1, 1, 1], 1); });
+  }
   function drawDepts(sh) {
     var box = R.meshCache.box, rb = R.meshCache.rbox || box;
     deptHubs.forEach(function (h) {
@@ -403,12 +411,14 @@
     if (kind === 'stations') return stationsDone();
     if (kind === 'gems') return Object.keys(G.gems).length;
     if (kind === 'cores') return Object.keys(G.cores).length;
+    if (kind === 'links') return Object.keys(G.flags).filter(function (k) { return k.indexOf('link_') === 0; }).length;
     return 0;
   }
   function checkPassive() {   // steps that complete by themselves
     activeQuests().forEach(function (Q) {
       var s = step(Q); if (!s) return;
-      if (['packets', 'beacons', 'gallery', 'citizens', 'ctf', 'gems', 'cores', 'stations'].indexOf(s.kind) >= 0 && counterFor(s.kind) >= s.n) advance(Q);
+      if (['packets', 'beacons', 'gallery', 'citizens', 'ctf', 'gems', 'cores', 'stations', 'links'].indexOf(s.kind) >= 0 && counterFor(s.kind) >= s.n) advance(Q);
+      else if (s.kind === 'fetch') { var fp = spotPos(s.at); if (Math.hypot(player.x - fp[0], player.z - fp[2]) < 2.6 && Math.abs(player.y - fp[1]) < 3) { (G.inv = G.inv || {})[s.item] = 1; Audio.play('coin'); burst(fp[0], fp[1] + 1.2, fp[2], 30); toast('🎒 Picked up ' + (s.icon || '') + ' <b>' + esc(s.item) + '</b>'); advance(Q); } }
       else if (s.kind === 'reach') { var p = spotPos(s.spot); if (Math.hypot(player.x - p[0], player.z - p[2]) < (s.r || 4) && Math.abs(player.y - p[1]) < 3) advance(Q); }
     });
   }
@@ -425,6 +435,8 @@
     if (s.kind === 'cores') return nearest(W.cores.filter(function (c) { return !G.cores[c.id] && reachableXZ(c.x, c.z); }), 'Data Core');
     if (s.kind === 'gems') return nearest(W.gems.filter(function (g) { return !G.gems[g.id] && reachableXZ(g.x, g.z); }), 'Gems');
     if (s.kind === 'ctf') { var b = W.spots.board; return [b[0], 0, b[2], 'Notice board']; }
+    if (s.kind === 'fetch') { var fp = spotPos(s.at); return [fp[0], fp[1], fp[2], (s.icon || '') + ' ' + s.item]; }
+    if (s.kind === 'links') return nearest(npcs.filter(function (n) { return S.SUBJECT_LINKS[n.id] && !G.flags['link_' + n.id]; }), 'A teacher');
     return null;
   }
   function reachableXZ(x, z) { return true; }
@@ -1047,7 +1059,7 @@
     });
   }
   function drawPlatforms(sh) {
-    drawStations(sh); drawVaults(sh); drawEvents(sh); drawDepts(sh);
+    drawStations(sh); drawVaults(sh); drawEvents(sh); drawDepts(sh); drawFetch(sh);
     var cylM = R.meshCache.cyl, rb = R.meshCache.rbox || R.meshCache.box, tor = R.meshCache.torus, oct = R.meshCache.octa, ex = cam.eye[0], ez = cam.eye[2];
     W.movers.forEach(function (m) {
       if (Math.abs(m.x - ex) > 120 || Math.abs(m.z - ez) > 120) return;
@@ -1157,6 +1169,12 @@
       var k = 'dept' + i, L = labels[k]; if (!L) { L = labels[k] = el('div', 'lbl dept'); L.innerHTML = '<b>' + esc(h.name) + '</b><span>Department</span>'; L.style.setProperty('--dc', 'rgb(' + h.col.slice(0, 3).map(function (v) { return Math.min(255, Math.round(Math.sqrt(v) * 255)); }).join(',') + ')'); layer.appendChild(L); }
       L.style.transform = 'translate(-50%,-100%) translate(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px)';
       L.style.opacity = d > 30 ? (40 - d) / 10 : 1; L.style.display = ''; seen[k] = 1;
+    });
+    if (G && mode !== 'title' && mode !== 'creator') fetchItems().forEach(function (f) {
+      var d = Math.hypot(f.x - player.x, f.z - player.z); if (d > 45) return; var p = R.project(f.x, f.y + 2.8, f.z); if (!p) return;
+      var k = 'fetch_' + f.q, L = labels[k]; if (!L) { L = labels[k] = el('div', 'lbl'); layer.appendChild(L); }
+      var html = '<i class="mk">' + f.icon + '</i><b>' + esc(f.item) + '</b>'; if (L._h !== html) { L.innerHTML = html; L._h = html; }
+      L.style.transform = 'translate(-50%,-100%) translate(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px)'; L.style.opacity = d > 35 ? (45 - d) / 10 : 1; L.style.display = ''; seen[k] = 1;
     });
     Object.keys(labels).forEach(function (k) { if (!seen[k]) labels[k].style.display = 'none'; });
     // interaction prompt
