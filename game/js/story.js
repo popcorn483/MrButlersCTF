@@ -88,7 +88,9 @@
   q('p_arrive', {
     title: 'Welcome to Byte City', ch: 0, main: true, spec: 'Getting started',
     steps: [
-      { kind: 'talk', npc: 'mrb', hint: 'Talk to Mr Butler in the reception foyer — follow the footpath from the car park to the glazed visitor entrance, left of Portora House (WASD to walk, E to talk).', say: [
+      { kind: 'reach', spot: 'academy', r: 7, hint: 'You’re at the Portora Gates on Lough Shore Road. Walk through the gates and up the hill — follow the tree-lined drive and footpath to the car park, then go left of Portora House to the glazed visitor entrance (WASD to walk, Shift to run).' },
+      { kind: 'talk', npc: 'mrb', hint: 'Go in through the visitor entrance and talk to Mr Butler at reception (E to talk).', say: [
+        ['mrb', 'You walked up from the Portora Gates? Good — the climb up Portora Hill is a tradition. Oscar Wilde and Samuel Beckett both did it, although not with a laptop bag.'],
         ['mrb', 'Ah — you must be our new Cyber Cadet! Welcome to Byte City. I’m Mr Butler, Head of Digital Technology.'],
         ['mrb', 'Byte City is the new school’s digital twin: a giant virtual copy of every room, run by our AI, ADA. When something happens in here, it happens in the real building — doors, heating, bells, even the canteen tills.'],
         ['mrb', 'Music, Art, Science, the sports hall, the dining hall — every department runs on data now, and ADA looks after all of it.'],

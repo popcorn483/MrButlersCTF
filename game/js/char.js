@@ -278,7 +278,7 @@
     var s = (look.scale || 1), shadowPass = R.pass === 'shadow';
     var dist = R.camEye ? Math.hypot(x - R.camEye[0], z - R.camEye[2]) : 0;
     pose.detail = !shadowPass && dist < 30;
-    var lean = Math.min(0.22, (pose.walk || 0) * 0.16) - (pose.air || 0) * 0.04;
+    var lean = Math.min(0.22, (pose.walk || 0) * 0.16) - (pose.air || 0) * 0.04 + Math.max(-0.12, Math.min(0.18, (pose.slope || 0) * 0.35 * Math.min(1, (pose.walk || 0) * 2)));   // lean into hills
     var W = M4.trs(x, y, z, ry, s, s, s, lean);
     var L = parts(look, pose);
     for (var i = 0; i < L.length; i++) {

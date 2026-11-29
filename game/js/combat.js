@@ -86,7 +86,7 @@
     return false;
   }
   function freeSpot(x, z, r) {
-    if (Math.hypot(x, z) > 300 || A.W.inLough(x, z) || BC.UV(x, z)[0] > BC.shoreU(BC.UV(x, z)[1]) - 8 || (A.W.nearRoad && A.W.nearRoad(x, z, 8)) || inTown(x, z, 12) || onRoad(x, z, 3) || nearPeople(x, z, SAFE_NPC + 4)) return false;
+    if (Math.hypot(x, z) > 620 || A.W.inLough(x, z) || A.W.waterDist(x, z) < 8 || (A.W.nearRoad && A.W.nearRoad(x, z, 8)) || inTown(x, z, 12) || onRoad(x, z, 3) || nearPeople(x, z, SAFE_NPC + 4)) return false;
     var cs = A.W.near(x, z);
     for (var i = 0; i < cs.length; i++) { var c = cs[i]; if (x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1 && c.top > 0.6) return false; }
     return true;

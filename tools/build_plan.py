@@ -256,7 +256,12 @@ for pid in ('phm1', 'shm1'):
     p, F = PARTFOOT[pid]; ys, xs = np.nonzero(F)
     for y_, x_ in zip(ys, xs):
         sx, sy = to_site(p, x_, y_); BASE[sy, sx] = True
-BASE &= foot[0]
+COVER = grid()
+for pid in ('ph0', 'sh0'):
+    p, F = PARTFOOT[pid]; ys, xs = np.nonzero(F)
+    for y_, x_ in zip(ys, xs):
+        sx, sy = to_site(p, x_, y_); COVER[sy, sx] = True
+BASE &= COVER
 out['basement'] = []
 for (x0, y0, x1, y1) in rect_cover(ndi.binary_erosion(BASE, iterations=1)):
     a0, b0 = W2(x0, y0); a1, b1 = W2(x1, y1); out['basement'].append([round(a0, 2), round(b0, 2), round(a1, 2), round(b1, 2)])

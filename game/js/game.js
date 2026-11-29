@@ -90,7 +90,7 @@
     var steps = [
       ['Starting the graphics engine…', function () { applyQuality(); BC.Char.init(R); R.prim('beam', P.cyl(16, 1, 1, false)); }],
       ['Building Byte City…', function () { W = new BC.World(); W.build(R); }],
-      ['Waking up the citizens…', function () { setupNPCs(); setupDepts(); setupEggs(); setupStations(); setupVaults(); PEOPLE = npcs.concat(citizens.map(function (c) { return { x: c.hx, z: c.hz }; }), deptHubs); bindInput(); loadPupilNames();
+      ['Waking up the citizens…', function () { setupNPCs(); setupRugby(); setupDepts(); setupEggs(); setupStations(); setupVaults(); PEOPLE = npcs.concat(citizens.map(function (c) { return { x: c.hx, z: c.hz }; }), deptHubs); bindInput(); loadPupilNames();
     if (BC.Combat) BC.Combat.init({ R: R, W: W, player: player, cam: cam, FX: FX, Audio: Audio, G: function () { return G; }, mode: function () { return mode; }, T: function () { return T; },
       level: function () { return G ? level(G.xp) : 1; }, npcs: function () { return npcs.filter(function (n) { return npcVisible(n); }); }, people: function () { return PEOPLE; }, malware: function () { return SET.malware || 'calm'; }, toast: toast, banner: banner, burst: burst,
       shake: function (a) { shakeA = Math.max(shakeA, a); }, openPanel: openPanel, save: function () { saveGame(true); }, updateHUD: updateHUD }); }],
@@ -106,19 +106,52 @@
 
   function spotPos(s) { if (!s) return [0, 0, 0]; if (Array.isArray(s)) return W.remap3(s); var p = W.spots[s]; return p ? p.slice() : [0, 0, 0]; }
   function setupNPCs() {
+    var corr = (W.corridors || []).slice(), ci = 0;
     npcs = S.NPCS.filter(function (n) { return n.id !== 'pix'; }).map(function (n) {
-      var p = spotPos(n.spot);
-      return { def: n, id: n.id, x: p[0], y: p[1], z: p[2], hx: p[0], hz: p[2], ry: 0, seed: Math.random() * 10, look: Object.assign(BC.Char.defaultLook(), n.look || {}) };
+      var patrol = null, p;
+      if (typeof n.spot === 'string' && !W.spots[n.spot] && corr.length && !n.object) {   // no classroom of their own: patrol the corridors
+        var c0 = corr[(ci++ * 37) % corr.length]; patrol = corr.filter(function (c) { return Math.abs(c[1] - c0[1]) < 0.5 && Math.hypot(c[0] - c0[0], c[2] - c0[2]) < 40; }).slice(0, 6);
+        p = c0.slice();
+      } else p = spotPos(n.spot);
+      return { def: n, id: n.id, x: p[0], y: p[1], z: p[2], hx: p[0], hz: p[2], ry: 0, seed: Math.random() * 10, look: Object.assign(BC.Char.defaultLook(), n.look || {}), patrol: patrol && patrol.length > 1 ? patrol : null, pi: 0, walk: 0 };
     });
     var rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(4242);
-    var homes = [[10, 30], [-30, 10], [30, -20], [-20, -30], [-55, 30], [-55, -50], [20, -60], [55, -30], [55, 40], [20, 62], [-25, 70], [40, 10]];
+    var SPx = function (k, dx, dz) { var s = W.spots[k]; return s ? [s[0] + (dx || 0), s[2] + (dz || 0)] : null; };
+    var homes = [[-20, -100], [-5, -168], [-60, -18], [-44, 12], SPx('rm_dining', 2, 1), SPx('rm_library', 1, 2), SPx('cb_corr0'), [-30, -92], [-12, -110], [10, 40], [-158, -80], [-62, -28]].map(function (h, i) { return h || [-20 + i * 3, -95]; });
     citizens = S.CITIZEN_NAMES.map(function (nm, i) {
-      var O = BC.Char.OPTIONS, h = W.remap(homes[i][0], homes[i][1]);
+      var O = BC.Char.OPTIONS, h = homes[i % homes.length];
       return {
         citizen: true, id: 'cit' + i, name: nm, qi: (i * 7 + 3) % BC.QBANK.length, x: h[0], y: W.groundAt(h[0], h[1]), z: h[1], hx: h[0], hz: h[1], ry: rnd() * 6, seed: i, tx: h[0], tz: h[1], wait: rnd() * 3, walk: 0,
         look: { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'cap', 'beanie', 'tophat', 'headphones', 'quiff', 'spikes', 'bun'][Math.floor(rnd() * 8)], back: 'none', pattern: O.pattern[Math.floor(rnd() * O.pattern.length)].id, iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: O.colours[Math.floor(rnd() * 16)], c2: O.colours[Math.floor(rnd() * 16)], c3: O.colours[Math.floor(rnd() * 16)], scale: 0.9 }
       };
     });
+  }
+  // ---------------- the 1st XV training on the Eisenhower Playing Fields ----------------
+  function setupRugby() {
+    var pt = (W.pitchList || [])[0]; if (!pt) return;
+    var kitA = { body: 'round', eyes: 'two', hat: 'none', back: 'none', pattern: 'stripes', c1: '#000000', c2: '#f1c40f' }, kitB = { body: 'round', eyes: 'two', hat: 'none', back: 'none', pattern: 'none', c1: '#c0392b', c2: '#ffffff' };
+    var ca = Math.cos(pt.ang), sa = Math.sin(pt.ang);
+    function wp(lx, lz) { return [pt.x + lx * ca + lz * sa, pt.z - lx * sa + lz * ca]; }
+    for (var i = 0; i < 14; i++) {
+      var lx = (Math.random() - 0.5) * pt.w * 0.7, lz = (i < 7 ? -1 : 1) * (4 + Math.random() * pt.d * 0.3), p = wp(lx, lz);
+      citizens.push({ citizen: true, extra: 'rugby', noTalk: true, id: 'rug' + i, name: i < 7 ? 'ERGS 1st XV' : 'ERGS 2nd XV', x: p[0], y: W.groundAt(p[0], p[1]), z: p[1], hx: p[0], hz: p[1], ry: 0, seed: 50 + i, tx: p[0], tz: p[1], wait: 0, walk: 0,
+        look: Object.assign(BC.Char.defaultLook(), i < 7 ? kitA : kitB), pitch: pt, local: [lx, lz], side: i < 7 ? -1 : 1 });
+    }
+    var cp = wp(pt.w / 2 + 3, 0);
+    citizens.push({ citizen: true, extra: 'coach', noTalk: true, id: 'rugcoach', name: 'Rugby coach', x: cp[0], y: W.groundAt(cp[0], cp[1]), z: cp[1], hx: cp[0], hz: cp[1], ry: pt.ang - Math.PI / 2, seed: 77, tx: cp[0], tz: cp[1], wait: 1e9, walk: 0, look: Object.assign(BC.Char.defaultLook(), { hat: 'cap', c1: '#2c3e50' }) });
+  }
+  function updateRugby(c, dt) {   // phases: drills, then everyone chases the ball carrier
+    var pt = c.pitch, ph = Math.floor(T / 9) % 3, ca = Math.cos(pt.ang), sa = Math.sin(pt.ang);
+    if (c.wait > 0) { c.wait -= dt; c.walk *= 0.9; return; }
+    var dx = c.tx - c.x, dz = c.tz - c.z, dl = Math.hypot(dx, dz);
+    if (dl < 0.6) {
+      var lx, lz;
+      if (ph === 2) { lx = Math.sin(T * 0.7) * pt.w * 0.3 + (Math.random() - 0.5) * 6; lz = Math.cos(T * 0.3) * pt.d * 0.3 + (Math.random() - 0.5) * 6; }
+      else { lx = (Math.random() - 0.5) * pt.w * 0.8; lz = c.side * (2 + Math.random() * pt.d * 0.4); }
+      c.tx = pt.x + lx * ca + lz * sa; c.tz = pt.z - lx * sa + lz * ca; c.wait = ph === 2 ? 0 : Math.random() * 1.2; return;
+    }
+    var sp = ph === 2 ? 6.5 : 4.5; c.x += dx / dl * sp * dt; c.z += dz / dl * sp * dt; c.walk = ph === 2 ? 1 : 0.8; c.ry = turn(c.ry, Math.atan2(dx, dz), dt * 8);
+    c.y = W.groundAt(c.x, c.z);
   }
   // ---------------- ERGS departments: staff stand together in their department's corner of a zone ----------------
   var DEPTS = [
@@ -261,7 +294,7 @@
     vaults.forEach(function (v) {
       var solved = G.vaults && G.vaults[v.id];
       if (solved) { v.open = Math.min(1, v.open + dt); return; }
-      if (!player.onGround || player.y > 0.6) { v.on = -1; return; }
+      if (!player.onGround || player.y > W.groundAt(player.x, player.z) + 0.6) { v.on = -1; return; }
       var hit = -1; for (var k = 0; k < 8; k++) { var p = padPos(v, k); if (Math.abs(player.x - p[0]) < 0.6 && Math.abs(player.z - p[1]) < 0.6) hit = k; }
       if (hit >= 0 && hit !== v.on) { v.bits[hit] ^= 1; Audio.play('click'); FX.dust(padPos(v, hit)[0], 0, padPos(v, hit)[1], 4); }
       v.on = hit;
@@ -303,7 +336,7 @@
     if (kind === 'drone') { e.title = 'Runaway NullSec Drone!'; e.icon = '🛸'; e.dur = 60; e.need = 3; e.text = 'Jump into the drone to tag it'; e.dr = { x: player.x + Math.sin(a) * 12, y: 2.2, z: player.z + Math.cos(a) * 12, tx: 0, tz: 0, cool: 0 }; }
     if (kind === 'breach') { e.title = 'Firewall Breach!'; e.icon = '🔥'; e.dur = 45; e.need = 1; e.text = 'Reach the breached pylon and seal it'; var r2 = 22 + Math.random() * 10; e.py = { x: player.x + Math.sin(a) * r2, z: player.z + Math.cos(a) * r2 }; }
     // keep everything on the island and outside locked districts
-    var okPos = function (x, z) { return Math.hypot(x, z) < 280 && !W.inLough(x, z); };
+    var okPos = function (x, z) { return Math.hypot(x, z) < 520 && !W.inLough(x, z); };
     e.items = e.items.filter(function (it) { return okPos(it.x, it.z); });
     if (kind === 'outbreak') e.need = Math.max(3, e.items.length);
     if (e.py && !okPos(e.py.x, e.py.z)) { e.py.x = player.x * 0.8; e.py.z = player.z * 0.8 + 6; }
@@ -490,7 +523,7 @@
   // ---------------- interaction ----------------
   function interactTarget() {
     var best = null, bd = 3.2;
-    npcs.concat(citizens).forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - player.x, n.z - player.z); if (d < bd && Math.abs(n.y - player.y) < 2.5) { bd = d; best = n; } });
+    npcs.concat(citizens).forEach(function (n) { if (!npcVisible(n) || n.noTalk) return; var d = Math.hypot(n.x - player.x, n.z - player.z); if (d < bd && Math.abs(n.y - player.y) < 2.5) { bd = d; best = n; } });
     return best;
   }
   function pendingFor(id) {
@@ -731,12 +764,19 @@
     var fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), rx = -fz, rz = fx;
     var sprint = keys.ShiftLeft || keys.ShiftRight, sp = sprint ? 12 : 7.5;
     var wx = (fx * iz + rx * ix) * sp, wz = (fz * iz + rz * ix) * sp;
+    // walking on Portora Hill: slower uphill, a touch quicker downhill; body leans into the slope
+    if (player.onGround && (wx || wz)) {
+      var wl = Math.hypot(wx, wz), ux0 = wx / wl, uz0 = wz / wl, gA = W.groundAt(player.x + ux0 * 1.2, player.z + uz0 * 1.2), gB = W.groundAt(player.x - ux0 * 1.2, player.z - uz0 * 1.2);
+      var slope = player.y < gA + 1.5 ? (gA - gB) / 2.4 : 0; slope = Math.max(-0.8, Math.min(0.8, slope));
+      var sf = slope > 0 ? 1 - Math.min(0.38, slope * 0.75) : 1 + Math.min(0.12, -slope * 0.2); wx *= sf; wz *= sf;
+      player.slope = (player.slope || 0) + (slope - (player.slope || 0)) * Math.min(1, 8 * dt);
+    } else player.slope = (player.slope || 0) * Math.max(0, 1 - 8 * dt);
     var acc = player.onGround ? 14 : 5;
     player.vx += (wx - player.vx) * Math.min(1, acc * dt); player.vz += (wz - player.vz) * Math.min(1, acc * dt);
     if (il > 0.1) { var tr = Math.atan2(wx, wz), d = ((tr - player.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI; player.ry += d * Math.min(1, 12 * dt); }
     // Spyro-style camera: drift in behind the player while running forwards
     // (optional, off by default) only on flat ground, never mid-jump or on platforms, so jumps stay predictable
-    if (SET.autocam && moving && player.onGround && !player.onMover && player.y < 0.3 && il > 0.1 && iz > 0.5 && !mouse.down && Math.abs(ix) < 0.3) cam.yaw = turn(cam.yaw, player.ry, dt * 0.6);
+    if (SET.autocam && moving && player.onGround && !player.onMover && Math.abs(player.slope || 0) < 0.15 && il > 0.1 && iz > 0.5 && !mouse.down && Math.abs(ix) < 0.3) cam.yaw = turn(cam.yaw, player.ry, dt * 0.6);
     // glide: hold Space while falling after a double jump
     player.gliding = moving && !player.onGround && !player.pound && player.jumps >= 2 && player.vy < 0 && (keys.Space || (window.TOUCH && TOUCH.glide));
     if (player.gliding) { player.vy = Math.max(player.vy, -2.4); if (Math.random() < 0.4) FX.spawn({ x: player.x, y: player.y + 1, z: player.z, vx: 0, vy: 0.3, vz: 0, life: 0.6, size: 0.08, grow: 0, col: [0.7, 0.95, 1], a: 0.8, g: 0, glow: 1 }); }
@@ -756,9 +796,14 @@
       if (player.onGround && player.onMover && player.onMover.crate && wasAir && vyb < -4) { breakCrate(player.onMover.crate); player.vy = 10; player.onGround = false; }
       if (player.onGround) player.jumps = 0;
     }
+    // stay glued to the hillside when walking downhill (no false "falling" frames, no bouncing camera)
+    if (!player.onGround && player.coyote > 0.06 && player.vy <= 0 && !player.onMover) {
+      var probe = { x: player.x, y: player.y - 1.0, z: player.z, vy: -1 }; W.collide(probe, 0.42, 1.7);
+      if (probe.onGround && probe.y > player.y - 1.0 && probe.y <= player.y + 0.05) { player.y = probe.y; player.vy = 0; player.onGround = true; player.jumps = 0; }
+    }
     player.coyote = player.onGround ? 0.12 : Math.max(0, (player.coyote || 0) - dt);
     // NPC bumping
-    npcs.concat(citizens).forEach(function (n) { if (!npcVisible(n) || n.id === 'wardrobe' || n.id === 'board' || n.id === 'kiosk') return; var dx = player.x - n.x, dz = player.z - n.z, d = Math.hypot(dx, dz); if (d < 0.9 && d > 0.001 && Math.abs(player.y - n.y) < 1.5) { player.x = n.x + dx / d * 0.9; player.z = n.z + dz / d * 0.9; } });
+    npcs.concat(citizens).forEach(function (n) { if (!npcVisible(n) || n.noTalk || n.id === 'wardrobe' || n.id === 'board' || n.id === 'kiosk') return; var dx = player.x - n.x, dz = player.z - n.z, d = Math.hypot(dx, dz); if (d < 0.9 && d > 0.001 && Math.abs(player.y - n.y) < 1.5) { player.x = n.x + dx / d * 0.9; player.z = n.z + dz / d * 0.9; } });
     // locked districts
     if (G && false) BC.DISTRICTS.forEach(function (d) {
       if (d.ch <= G.unlocked || d.id === 'tower') return;
@@ -769,7 +814,7 @@
     W.pads.forEach(function (p) { if (Math.hypot(player.x - p.x, player.z - p.z) < p.r && Math.abs(player.y - p.y) < 0.5 && player.vy <= 0.5) { player.vy = p.power; player.onGround = false; player.jumps = 1; player.squash = -0.35; Audio.play('boing'); burst(p.x, p.y + 0.2, p.z, 12); } });
     // water
     if (player.y < W.groundAt(player.x, player.z) - 1.2) { player.x = player.safe[0]; player.y = player.safe[1] + 0.5; player.z = player.safe[2]; player.vx = player.vz = player.vy = 0; Audio.play('splash'); toast('💦 Splash! PIXEL fished you out of the lough.'); }
-    if (player.onGround && player.y > -0.3) { var dd = W.districtAt(player.x, player.z); if (true) player.safe = [player.x, player.y, player.z]; }
+    if (player.onGround && !W.inLough(player.x, player.z)) player.safe = [player.x, player.y, player.z];
     // anim params
     var hs = Math.hypot(player.vx, player.vz);
     player.walk += ((player.onGround ? Math.min(1, hs / 7) : 0) - player.walk) * Math.min(1, 10 * dt);
@@ -801,6 +846,7 @@
     }
     // citizens wander
     citizens.forEach(function (c) {
+      if (c.extra === 'rugby') { updateRugby(c, dt); return; } if (c.extra) return;
       var dP = Math.hypot(player.x - c.x, player.z - c.z);
       if (dP < 4) { c.walk *= 0.9; c.ry = turn(c.ry, Math.atan2(player.x - c.x, player.z - c.z), dt * 6); return; }
       if (c.wait > 0) { c.wait -= dt; c.walk *= 0.9; return; }
@@ -809,7 +855,15 @@
       c.x += dx / dl * 2 * dt; c.z += dz / dl * 2 * dt; c.walk = 0.5; c.ry = turn(c.ry, Math.atan2(dx, dz), dt * 6);
       var o = { x: c.x, y: W.groundAt(c.x, c.z) - 0.01, z: c.z, vy: -1 }; W.collide(o, 0.4, 1.6); c.x = o.x; c.z = o.z; c.y = o.y;
     });
-    npcs.forEach(function (n) { var dP = Math.hypot(player.x - n.x, player.z - n.z); if (dP < 6 && !n.def.object) n.ry = turn(n.ry, Math.atan2(player.x - n.x, player.z - n.z), dt * 5); else if (n.homeRy !== undefined) n.ry = turn(n.ry, n.homeRy + Math.sin(T * 0.4 + n.seed) * 0.35, dt * 2); });
+    npcs.forEach(function (n) {
+      if (!n.patrol || Math.hypot(player.x - n.x, player.z - n.z) < 5 || BC.Char.talking === n.id) return;
+      var tg = n.patrol[n.pi % n.patrol.length], dx = tg[0] - n.x, dz = tg[2] - n.z, dl = Math.hypot(dx, dz);
+      if (dl < 0.8) { n.pi++; n.walk = 0; return; }
+      var o = { x: n.x + dx / dl * 2.2 * dt, y: n.y, z: n.z + dz / dl * 2.2 * dt, vy: -1 }; W.collide(o, 0.4, 1.6);
+      if (Math.hypot(o.x - n.x, o.z - n.z) < 0.3 * 2.2 * dt) n.pi++;   // blocked: try the next point
+      n.x = o.x; n.z = o.z; n.walk = 0.5; n.ry = turn(n.ry, Math.atan2(dx, dz), dt * 6);
+    });
+    npcs.forEach(function (n) { if (n.patrol && n.walk > 0.1) return; var dP = Math.hypot(player.x - n.x, player.z - n.z); if (dP < 6 && !n.def.object) n.ry = turn(n.ry, Math.atan2(player.x - n.x, player.z - n.z), dt * 5); else if (n.homeRy !== undefined) n.ry = turn(n.ry, n.homeRy + Math.sin(T * 0.4 + n.seed) * 0.35, dt * 2); });
     // gems, Data Cores, vaults, events
     if (G) { updateVaults(dt); updateEvents(dt);
       for (var gi = 0; gi < W.gems.length; gi++) { var gm = W.gems[gi]; if (G.gems[gm.id]) continue; if (Math.abs(gm.x - player.x) < 1.4 && Math.abs(gm.z - player.z) < 1.4 && Math.abs(gm.y - (player.y + 0.9)) < 1.6) { G.gems[gm.id] = 1; G.bits += 1; Audio.play('talk'); FX.spawn({ x: gm.x, y: gm.y, z: gm.z, vx: 0, vy: 3, vz: 0, life: 0.4, size: 0.3, grow: 1.5, col: gm.col, a: 0.8, g: 0, glow: 1 }); gemCount++; } }
@@ -860,11 +914,12 @@
   }
   function lerp3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function introShots() {
+    var gt = W.spots.gate || [0, 0, 0], gy = W.groundAt(gt[0], gt[2]), T0 = BC.TOWER;
     return [
-      { e0: [-290, 120, 290], e1: [-120, 70, 190], t0: [0, 0, 0], t1: [0, 2, 10], dur: 6.5, text: '<b>Byte City</b>A city that runs on data.' },
-      { e0: [-36, 9, 34], e1: [14, 7, 26], t0: [0, 7, -16], t1: [0, 6, -14], dur: 5.5, text: 'Its friendly AI, <b>ADA</b>, ran every system in the school…' },
-      { e0: [BC.TOWER.x * 0.75 + 30, 18, BC.TOWER.z * 0.75 - 10], e1: [BC.TOWER.x * 0.86 + 10, 12, BC.TOWER.z * 0.86], t0: [BC.TOWER.x, 26, BC.TOWER.z], t1: [BC.TOWER.x, 38, BC.TOWER.z], dur: 5.5, fx: 'glitch', text: '…until a hacker’s worm turned her into <b>THE GLITCH</b>.' },
-      { e0: [0, 34, 46], e1: [0, 4.5, 27], t0: [0, 2, 8], t1: [0, 1.6, 18], dur: 4.5, text: 'Byte City needs a new Cyber Cadet.<br><b>That’s you.</b>' }
+      { e0: [gt[0] + 260, 140, gt[2] + 120], e1: [gt[0] + 120, 70, gt[2] - 60], t0: [0, 0, -100], t1: [-10, 4, -60], dur: 6.5, text: '<b>Portora Hill, Enniskillen</b>Above the River Erne stands the new Enniskillen Royal Grammar School.' },
+      { e0: [-30, 22, 70], e1: [10, 8, 40], t0: [-6, 8, -20], t1: [-6, 7, -18], dur: 5.5, text: 'Its digital twin, <b>Byte City</b>, is run by the school’s friendly AI, <b>ADA</b>…' },
+      { e0: [T0.x * 0.75 + 30, 18, T0.z * 0.75 - 10], e1: [T0.x * 0.86 + 10, 12, T0.z * 0.86], t0: [T0.x, 26, T0.z], t1: [T0.x, 38, T0.z], dur: 5.5, fx: 'glitch', text: '…until a hacker’s worm turned her into <b>THE GLITCH</b>.' },
+      { e0: [gt[0] - 26, gy + 14, gt[2] + 30], e1: [gt[0] - 10, gy + 4.5, gt[2] + 14], t0: [gt[0], gy + 6, gt[2]], t1: [gt[0], gy + 3, gt[2] - 4], dur: 5.0, text: 'It all starts at the famous <b>Portora Gates</b>.<br>A new Cyber Cadet walks up the hill. <b>That’s you.</b>' }
     ];
   }
   function districtShots(d) {
@@ -913,7 +968,11 @@
     var RTOT = RL[RL.length - 1];
     function roadAt(s, lane) { s = ((s % RTOT) + RTOT) % RTOT; var k = 1; while (k < RL.length - 1 && RL[k] < s) k++; var a = RD[k - 1], b = RD[k], L = RL[k] - RL[k - 1], t = (s - RL[k - 1]) / L, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L; return [a[0] + (b[0] - a[0]) * t - dz * lane, a[1] + (b[1] - a[1]) * t + dx * lane, dx, dz]; }
     for (var i = 0; i < 14; i++) cars.push({ a: i / 14 * RTOT, dir: i % 2 ? 1 : -1, r: 0, v: 0, top: 9 + (i % 4), col: hex(CC[i % CC.length]), kind: i % 5 === 0 ? 'van' : 'car' });
-    for (i = 0; i < 4; i++) boats.push({ a: -300 + i * 150, r: 40 + i * 12, sp: 3 + i, col: hex(['#ecf0f1', '#c0392b', '#2c3e50', '#f1c40f'][i]) });   // boats on Lough Erne: a = position along the shore, r = distance out
+    var RV = BC.RIVER, RVL = [0]; for (var rv = 1; rv < RV.length; rv++) RVL.push(RVL[rv - 1] + Math.hypot(RV[rv][0] - RV[rv - 1][0], RV[rv][1] - RV[rv - 1][1])); var RVT = RVL[RVL.length - 1];
+    var shells = [];   // Enniskillen Royal Boat Club crews (an eight and a coxless four) training by the boat house
+    function initShells() { if (shells.length || !W || !W.boatWater) return; var bw = W.boatWater, best = 0, bd = 1e9; for (var s = 0; s < RVT; s += 4) { var q = boatPos({ a: s, r: 0 }); var dd = Math.hypot(q[0] - bw[0], q[1] - bw[1]); if (dd < bd) { bd = dd; best = s; } }
+      shells.push({ c: best, amp: 70, ph: 0, sp: 0.09, r: -5, n: 8, cox: true, col: [0.96, 0.96, 0.96] }); shells.push({ c: best + 30, amp: 55, ph: 2, sp: 0.12, r: 6, n: 4, cox: false, col: [0.95, 0.77, 0.06] }); }
+    for (i = 0; i < 4; i++) boats.push({ a: i * RVT / 4, r: (i % 2 ? 1 : -1) * (6 + i * 3), sp: 3 + i, col: hex(['#ecf0f1', '#c0392b', '#2c3e50', '#f1c40f'][i]) });   // cabin cruisers on the River Erne
     for (i = 0; i < 14; i++) birds.push({ cx: (i % 3 - 1) * 105, cz: ((i / 3 | 0) % 3 - 1) * 105, r: 14 + (i % 4) * 5, h: 24 + (i % 5) * 3, a: i, sp: 0.35 + (i % 3) * 0.1 });
     function update(dt) {
       cars.forEach(function (c) {
@@ -927,7 +986,7 @@
         c.x = x; c.z = z; c.ry = Math.atan2(dx, dz);
         if (G) { var px = player.x - x, pz = player.z - z, d = Math.hypot(px, pz); if (d < 1.9 && player.y < 1.6) { player.x = x + px / d * 1.9; player.z = z + pz / d * 1.9; } }
       });
-      boats.forEach(function (b) { b.a += b.sp * dt; if (b.a > 320) b.a = -420; });
+      boats.forEach(function (b) { b.a += b.sp * dt; if (b.a > RVT) b.a = 0; });
       birds.forEach(function (b) { b.a += b.sp * dt; });
     }
     function car(c, sh) {
@@ -941,9 +1000,15 @@
       }
       [[-0.95, 1.35], [0.95, 1.35], [-0.95, -1.35], [0.95, -1.35]].forEach(function (w) { d(cy, M4.trs(w[0], 0.38, w[1], 0, 0.76, 0.3, 0.76, 0, Math.PI / 2), [0.1, 0.1, 0.11, 1], 0, 0); });
     }
-    function boatPos(b) { var v = b.a, u = BC.shoreU(v) + b.r; return [(u + v) * 0.7071, (v - u) * 0.7071]; }
+    function boatPos(b) {   // along the River Erne's centre line, offset to one side
+      var s = ((b.a % RVT) + RVT) % RVT, k = 1; while (k < RVL.length - 1 && RVL[k] < s) k++;
+      var p0 = RV[k - 1], p1 = RV[k], t = (s - RVL[k - 1]) / (RVL[k] - RVL[k - 1]), dx = p1[0] - p0[0], dz = p1[1] - p0[1], l = Math.hypot(dx, dz) || 1;
+      var x = p0[0] + dx * t + dz / l * b.r, z = p0[1] + dz * t - dx / l * b.r;
+      if (W.waterDist(x, z) > -3) { x = p0[0] + dx * t; z = p0[1] + dz * t; }
+      return [x, z, Math.atan2(dx, dz)];
+    }
     function boat(b, sh) {
-      var bp = boatPos(b), x = bp[0], z = bp[1], ry = Math.atan2(0.7071, 0.7071), bob = Math.sin(T * 1.3 + b.r) * 0.12;
+      var bp = boatPos(b), x = bp[0], z = bp[1], ry = bp[2], bob = Math.sin(T * 1.3 + b.r) * 0.12;
       var W0 = M4.trs(x, BC.WATER_Y - 0.05 + bob, z, ry, 1, 1, 1, Math.sin(T + b.a) * 0.03, Math.sin(T * 0.8 + b.a) * 0.04), box = R.meshCache.box;
       function d(mesh, m, colr, glow, mat) { R.draw(mesh, M4.mul(W0, m), colr, glow, mat); }
       d(box, M4.trs(0, 0.5, 0, 0, 2.6, 1.1, 7), [b.col[0], b.col[1], b.col[2], 1], 0, 0);
@@ -956,6 +1021,21 @@
     function draw(sh) {
       cars.forEach(function (c) { if (c.x === undefined) return; var cd = Math.hypot(c.x - cam.eye[0], c.z - cam.eye[2]); if (cd < 120 && (sh ? Math.hypot(c.x - player.x, c.z - player.z) < 50 : R.inView(c.x, 1, c.z, 3))) car(c, sh); });
       boats.forEach(function (b) { var bp = boatPos(b), bx = bp[0], bz = bp[1]; if (sh ? Math.hypot(bx - player.x, bz - player.z) < 55 : R.inView(bx, 1, bz, 7)) boat(b, sh); });
+      initShells();
+      shells.forEach(function (s) {
+        var u = Math.sin(T * s.sp + s.ph), a = s.c + u * s.amp, bp = boatPos({ a: a, r: s.r }), dir = Math.cos(T * s.sp + s.ph) >= 0 ? 0 : Math.PI;
+        if (sh ? Math.hypot(bp[0] - player.x, bp[1] - player.z) > 55 : !R.inView(bp[0], 0, bp[1], 12)) return;
+        var W0 = M4.trs(bp[0], BC.WATER_Y + 0.05, bp[1], bp[2] + dir), bx2 = R.meshCache.box, sph = R.meshCache.sphere, L = s.n * 1.9 + 3, st = T * 2.2 + s.ph;
+        function dd(mesh, m, c, gl) { R.draw(mesh, M4.mul(W0, m), c, gl || 0); }
+        dd(bx2, M4.trs(0, 0.15, 0, 0, 0.55, 0.3, L), [s.col[0], s.col[1], s.col[2], 1]);   // the shell
+        for (var k = 0; k < s.n; k++) {
+          var z = -L / 2 + 2 + k * 1.9, side = k % 2 ? 1 : -1, sw = Math.sin(st) * 0.45, lean = Math.sin(st) * 0.25;
+          dd(bx2, M4.trs(0, 0.75, z, 0, 0.42, 0.75, 0.32, lean), [0.05, 0.05, 0.08, 1]);   // rower in club kit
+          dd(sph, M4.trs(0, 1.3, z + lean * 0.4, 0, 0.32, 0.34, 0.32), [0.93, 0.78, 0.66, 1]);
+          if (!sh) { dd(bx2, M4.trs(side * 2.1, 0.45, z + sw * 1.2, sw * side, 4.2, 0.05, 0.08), [0.95, 0.95, 0.95, 1]); dd(bx2, M4.trs(side * 4.1, 0.2, z + sw * 2.2, sw * side, 0.6, 0.04, 0.18), [0.0, 0.32, 0.6, 1]); }   // oars and blades
+        }
+        if (s.cox) { dd(bx2, M4.trs(0, 0.55, L / 2 - 1, 0, 0.42, 0.5, 0.36), [0.6, 0.1, 0.1, 1]); dd(sph, M4.trs(0, 0.95, L / 2 - 1, 0, 0.3, 0.32, 0.3), [0.93, 0.78, 0.66, 1]); }
+      });
       if (!sh) birds.forEach(function (b) {
         var x = b.cx + Math.sin(b.a) * b.r, z = b.cz + Math.cos(b.a) * b.r, y = b.h + Math.sin(b.a * 3) * 1.5, ry = b.a + Math.PI / 2, flap = Math.sin(T * 9 + b.a * 5) * 0.6;
         if (!R.inView(x, y, z, 1)) return; var W0 = M4.trs(x, y, z, ry), box = R.meshCache.box;
@@ -1079,7 +1159,7 @@
     }
     // player
     if (G) {
-      var pose = { t: T, walk: player.walk, air: player.gliding ? 1.6 : player.air, squash: player.squash, seed: 1, talk: BC.Char.talking === 'me' };
+      var pose = { t: T, walk: player.walk, air: player.gliding ? 1.6 : player.air, squash: player.squash, seed: 1, talk: BC.Char.talking === 'me', slope: player.slope || 0 };
       var ry = player.ry + (player.spin > 0 ? (1 - player.spin) * Math.PI * 2 : 0);
       BC.Char.draw(R, G.look, pose, player.x, player.y, player.z, ry);
       if (G.flags.pixel && mode !== 'creator') {
@@ -1363,7 +1443,7 @@
     }
   }
 
-  var MAPIMG = null, MAPEXT = 300, MAPCZ = -40, mapBakedFor = -1;
+  var MAPIMG = null, MAPEXT = 560, MAPCZ = -120, mapBakedFor = -1;
   function bakeMap() {
     if (!R || !W) return;
     var size = 1400, cv = document.createElement('canvas'); cv.width = size; cv.height = size;
@@ -1546,6 +1626,9 @@
   function startGame(n, data) {
     Audio.unlock();
     slot = n; var fresh = !data; G = data || freshState(n);
+    if (fresh && W.spots.gate) {   // a new cadet arrives at the Portora Gates on Lough Shore Road and walks up the hill
+      var gp = W.spots.gate, up = W.spots.academy || [0, 0, 0]; G.pos = [gp[0], W.groundAt(gp[0], gp[2]) + 0.3, gp[2]]; G.ry = Math.atan2(up[0] - gp[0], up[2] - gp[2]);
+    }
     // fill any missing fields from older saves
     var base = freshState(n); Object.keys(base).forEach(function (k) { if (G[k] === undefined) G[k] = base[k]; }); G.look = Object.assign(BC.Char.defaultLook(), G.look);
     $('#title').hidden = true;
