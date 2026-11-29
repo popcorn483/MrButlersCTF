@@ -5,22 +5,30 @@
 
   // District centres. `ch` = the chapter that opens it (0 = always open).
   var DISTRICTS = [
-    { id: 'plaza', name: 'Portora House', x: 0, z: 0, r: 26, ch: 0, ground: '#c9d3e6', accent: '#c0392b', unit: 'Start here · Main entrance', ox: 0, oz: 0 },
-    { id: 'docks', name: 'Performing Arts Wing', x: -62, z: 8, r: 16, ch: 1, ground: '#d8c9a8', accent: '#ff9f43', unit: 'Unit 1 · Digital data', ox: -78, oz: 52 },
-    { id: 'works', name: 'Technology & Design Block', x: 52, z: -150, r: 15, ch: 2, ground: '#b9c0c9', accent: '#feca57', unit: 'Unit 1 · Hardware & software', ox: -80, oz: -44 },
-    { id: 'port', name: 'STEAM Block', x: -10, z: -151, r: 17, ch: 3, ground: '#a9d6d9', accent: '#1dd1a1', unit: 'Unit 1 · Networks & cloud', ox: 0, oz: -88 },
-    { id: 'cyber', name: 'Classroom Block', x: 63, z: -85, r: 13, ch: 4, ground: '#3b3f58', accent: '#ff4dd2', unit: 'Unit 1 · Cyber security', ox: 80, oz: -44 },
-    { id: 'justice', name: 'Assembly & Dining Halls', x: -94, z: -60, r: 14, ch: 5, ground: '#e6dcc8', accent: '#c8a2ff', unit: 'Unit 1 · Law, ethics & environment', ox: 80, oz: 52 },
-    { id: 'campus', name: 'The Courtyards', x: 1, z: -84, r: 24, ch: 6, ground: '#cfe3c4', accent: '#54a0ff', unit: 'Unit 4 · Digital development concepts', ox: 0, oz: 88 },
+    { id: 'plaza', name: 'Portora House', x: 0, z: 6, r: 28, ch: 0, ground: '#c9d3e6', accent: '#c0392b', unit: 'Start here · Main entrance', ox: 0, oz: 0 },
+    { id: 'docks', name: 'Performing Arts', x: -126, z: -92, r: 12, ch: 1, ground: '#d8c9a8', accent: '#ff9f43', unit: 'Unit 1 · Digital data', ox: -78, oz: 52 },
+    { id: 'works', name: 'Technology & Design', x: 104, z: -214, r: 13, ch: 2, ground: '#b9c0c9', accent: '#feca57', unit: 'Unit 1 · Hardware & software', ox: -80, oz: -44 },
+    { id: 'port', name: 'STEAM Block', x: -95, z: -212, r: 14, ch: 3, ground: '#a9d6d9', accent: '#1dd1a1', unit: 'Unit 1 · Networks & cloud', ox: 0, oz: -88 },
+    { id: 'cyber', name: 'Classroom Range', x: 64, z: -100, r: 10, ch: 4, ground: '#3b3f58', accent: '#ff4dd2', unit: 'Unit 1 · Cyber security', ox: 80, oz: -44 },
+    { id: 'justice', name: 'Assembly Hall', x: -76, z: -61, r: 8, ch: 5, ground: '#e6dcc8', accent: '#c8a2ff', unit: 'Unit 1 · Law, ethics & environment', ox: 80, oz: 52 },
+    { id: 'campus', name: 'The Courtyards', x: -16, z: -118, r: 30, ch: 6, ground: '#cfe3c4', accent: '#54a0ff', unit: 'Unit 4 · Digital development concepts', ox: 0, oz: 88 },
     { id: 'tower', name: 'Portora Castle', x: 0, z: 0, r: 20, ch: 7, ground: '#2a2233', accent: '#ff3b3b', unit: 'Finale · Everything together', ox: 0, oz: 150 }
   ];
   // ---- Byte City is a giant-scale Enniskillen Royal Grammar School, laid out from the new-build plans:
   // Portora House at the front (south-east), the courtyards in the middle, the STEAM block and Technology & Design
   // to the north by Lough Erne, the classroom block to the east, the halls and sports to the west, Portora Castle
   // across the water to the north-west, playing fields to the west and lawns and woodland to the south.
-  var SPREAD = 1.75, ISLAND_R = 262, RING = 246, KS = 1.35;
-  DISTRICTS.forEach(function (d) { if (d.id === 'tower') return; d.x = Math.round(d.x * KS); d.z = Math.round(d.z * KS); d.r = Math.round(d.r * KS); });
-  var TOWER = DISTRICTS[7], TDIR = [-0.58, -0.815]; TOWER.x = Math.round(TDIR[0] * (ISLAND_R + 42)); TOWER.z = Math.round(TDIR[1] * (ISLAND_R + 42));
+  var SPREAD = 1.75, ISLAND_R = 330, RING = 99999, KS = 1;
+  // u runs north-east (towards Lough Erne), v runs south-east (towards Enniskillen town)
+  function UV(x, z) { return [(x - z) * 0.7071, (x + z) * 0.7071]; }
+  function shoreU(v) { return 262 - Math.max(0, -(v + 110)) * 1.3 + Math.sin(v / 37) * 6; }
+  function inLough(x, z) { var q = UV(x, z); return q[0] > shoreU(q[1]); }
+  function outOfBounds(x, z) { return Math.abs(x) > 400 || Math.abs(z) > 400; }
+  // Lough Shore Road (south-west edge, past the Royal Memorial Gate) and Castle Lane (up the west side to the castle)
+  var ROAD = [[-380, -20], [-250, 30], [-120, 150], [20, 196], [140, 214], [260, 262], [380, 300]];
+  var LANE = [[-252, 30], [-236, -20], [-228, -110], [-222, -192]];   // Castle Lane: Lough Shore Road up past the Eisenhower Playing Fields to Portora Castle
+  var PDRIVE = [[-236, -20], [-205, -28], [-222, -46], [-188, -56], [-173, -60]];   // pupils' entrance 2: the switchback drive up to the drop-off
+  var TOWER = DISTRICTS[7], TDIR = [-0.58, -0.815]; TOWER.x = -215; TOWER.z = -209;   // Portora Castle, on the lough shore north-west of the school
   // old (compact) coordinates -> new (spread out): things inside a district move with it, countryside spreads out
   function remap(x, z) {
     var best = null, bq = 1;
@@ -45,6 +53,19 @@
       var k = gx + ',' + gz; (this.grid[k] || (this.grid[k] = [])).push(c);
     }
     return c;
+  };
+  // an oriented box (for the angled north wing and T&D): stored with its bounding box for the grid
+  World.prototype.addColRot = function (cx, cz, hw, hd, ang, top, bottom, tag) {
+    var ca = Math.cos(ang), sa = Math.sin(ang), ex = Math.abs(hw * ca) + Math.abs(hd * sa), ez = Math.abs(hw * sa) + Math.abs(hd * ca);
+    var c = World.prototype.addCol.call(this, cx - ex, cx + ex, cz - ez, cz + ez, top, bottom, tag);
+    c.rot = true; c.cx = cx; c.cz = cz; c.hw = hw; c.hd = hd; c.ca = ca; c.sa = sa;
+    return c;
+  };
+  // is (x,z) inside collider c, grown by m? (handles oriented boxes)
+  World.prototype.inside = function (c, x, z, m) {
+    if (!c.rot) return x > c.x0 - m && x < c.x1 + m && z > c.z0 - m && z < c.z1 + m;
+    var dx = x - c.cx, dz = z - c.cz, lx = dx * c.ca - dz * c.sa, lz = dx * c.sa + dz * c.ca;
+    return Math.abs(lx) < c.hw + m && Math.abs(lz) < c.hd + m;
   };
   World.prototype.near = function (x, z) {
     var out = [], seen = new Set();
@@ -140,25 +161,24 @@
     }
     function bench(x, z, ry) { B.mat = MT.wood; box(x, 0.45, z, 2, 0.15, 0.6, hex('#a0522d'), ry, true); B.mat = MT.metal; box(x - 0.8, 0, z, 0.1, 0.45, 0.5, hex('#2d3436'), ry, false); box(x + 0.8, 0, z, 0.1, 0.45, 0.5, hex('#2d3436'), ry, false); box(x, 0.6, z - 0.28, 2, 0.4, 0.06, hex('#a0522d'), ry, false); B.mat = 0; }
 
-    // ---- the ground: Portora hill, ringed by Lough Erne ----
-    B.add(P.box(), M4.trs(0, -1.2, 0, 0, 1600, 1, 1600), hex('#2f6fb1'), MT.water);       // Lough Erne
-    B.add(P.cyl(72, 1, 1.04), M4.trs(0, -1.15, 0, 0, ISLAND_R * 2 + 6, 2, ISLAND_R * 2 + 6), hex('#cbbf98'), MT.sand);   // shore
-    B.add(P.cyl(72), M4.trs(0, -0.95, 0, 0, ISLAND_R * 2, 1.95, ISLAND_R * 2), hex('#6fae55'), MT.grass);   // grass top at y=0
-    // Castle island
-    B.add(P.cyl(32, 1, 1.05), M4.trs(TOWER.x, -1.0, TOWER.z, 0, 48, 2, 48), hex('#5d6b4f'), MT.grass);
-    // bridge across the water to Portora Castle
-    (function () {
-      var ux = TDIR[0], uz = TDIR[1], a = Math.atan2(ux, uz), s0 = ISLAND_R - 3, s1 = Math.hypot(TOWER.x, TOWER.z) - 21, sm = (s0 + s1) / 2;
-      B.add(P.box(), M4.trs(ux * sm, 0, uz * sm, a, 7, 0.4, s1 - s0), hex('#7a6f63'), MT.rock);
-      for (var s = s0 + 2; s <= s1 - 1; s += 3) [-1, 1].forEach(function (sd) { cyl(ux * s + uz * sd * 3.6, 0, uz * s - ux * sd * 3.6, 0.15, 1.2, hex('#c0392b', 0.6), 6, false); });
-    })();
-    // perimeter drive round the whole site (staff, buses and visitors)
-    var road = hex('#4a4e56'), ring = RING;
-    for (var i = 0; i < 240; i++) {
-      var a0 = i / 240 * Math.PI * 2, a1 = (i + 1) / 240 * Math.PI * 2, mx = Math.sin((a0 + a1) / 2) * ring, mz = Math.cos((a0 + a1) / 2) * ring;
-      B.add(P.box(), M4.trs(mx, 0.03, mz, (a0 + a1) / 2 + Math.PI / 2, 2 * (ring + 2.6) * Math.sin(Math.PI / 240) + 0.08, 0.05, 5.2), road, MT.asphalt);
-      if (i % 3 === 0) B.add(P.box(), M4.trs(mx, 0.07, mz, (a0 + a1) / 2 + Math.PI / 2, 1.6, 0.02, 0.2), hex('#f5f6fa'), MT.paint);
+    // ---- the ground: Portora Hill, with Lough Erne along the north-east and round the north-west ----
+    B.add(P.box(), M4.trs(0, -1.2, 0, 0, 1800, 1, 1800), hex('#2f6fb1'), MT.water);       // Lough Erne
+    for (var sv = -560; sv < 560; sv += 12) {
+      var su = shoreU(sv + 6), u0 = -620, len = su - u0, uc = (u0 + su) / 2, vc = sv + 6;
+      B.add(P.box(), M4.trs((uc + vc) * 0.7071, -0.95, (vc - uc) * 0.7071, Math.PI / 4, len, 1.9, 12.6), hex('#6fae55'), MT.grass);
+      B.add(P.box(), M4.trs((su + 2 + vc) * 0.7071, -1.0, (vc - su - 2) * 0.7071, Math.PI / 4, 8, 1.9, 12.6), hex('#cbbf98'), MT.sand);   // shore
     }
+    for (var rv = -300; rv < 300; rv += 23) { var ru = shoreU(rv) - 1, rx = (ru + rv) * 0.7071, rz = (rv - ru) * 0.7071; if (Math.abs(rx) > 380 || Math.abs(rz) > 380) continue; withMat(MT.leaf, function () { for (var k = 0; k < 5; k++) box(rx + (rand() - 0.5) * 4, 0, rz + (rand() - 0.5) * 4, 0.12, 1 + rand(), 0.12, hex('#4a7a30'), 0, false); }); }
+    (function () { var jv = -40, ju = shoreU(jv); for (var k = 0; k < 6; k++) { var uu = ju - 2 + k * 3; box((uu + jv) * 0.7071, -0.2, (jv - uu) * 0.7071, 3, 0.3, 3, hex('#8d6e63'), 0, true); } self.spots.jetty = [(ju - 4 + jv) * 0.7071, 0, (jv - ju + 4) * 0.7071]; })();
+    var road = hex('#4a4e56');
+    function roadLine(pts, w, lines) {
+      for (var i = 0; i < pts.length - 1; i++) {
+        var a0 = pts[i], a1 = pts[i + 1], dx = a1[0] - a0[0], dz = a1[1] - a0[1], L = Math.hypot(dx, dz), ang = Math.atan2(dx, dz);
+        B.add(P.box(), M4.trs((a0[0] + a1[0]) / 2, 0.035, (a0[1] + a1[1]) / 2, ang, w, 0.05, L + w * 0.6), road, MT.asphalt);
+        if (lines) for (var t = 4; t < L; t += 7) B.add(P.box(), M4.trs(a0[0] + dx * t / L, 0.07, a0[1] + dz * t / L, ang, 0.25, 0.02, 2.6), hex('#f5f6fa'), MT.paint);
+      }
+    }
+    roadLine(ROAD, 8, true); roadLine(LANE, 5, false); roadLine(PDRIVE, 6, false);
 
     // ---- building helpers: a pitched slate roof and a school block ----
     function roof(x, y, z, w, d, alongX, col, pitch) {
@@ -175,6 +195,30 @@
       });
       return y + rise;
     }
+    // a Georgian hipped slate roof; ridge along the longer side
+    function hipRoof(x, y, z, w, d, col, pitch) {
+      var th = pitch || 0.5, W = w + 1, D = d + 1, along = W >= D, L = along ? W : D, S = along ? D : W, rise = S / 2 * Math.tan(th);
+      withMat(MT.tile, function () { B.add(P.hip(S / 2 / L), M4.trs(x, y, z, along ? 0 : Math.PI / 2, L, rise, S), col); });
+      return y + rise;
+    }
+    // a sash window on a wall face: (px,pz) on the face, (nx,nz) the outward normal
+    var sashGlass = hex('#2b3a48'), sashFrame = hex('#fbf8f0');
+    function sash(px, py, pz, nx, nz, ww, wh, panes) {
+      var ry = nz !== 0 ? 0 : Math.PI / 2, o = function (t) { t += WALL_T / 2; return [px + nx * t, pz + nz * t]; }, p;
+      p = o(0.05); B.add(P.box(), M4.trs(p[0], py - 0.12, p[1], ry, ww + 0.36, wh + 0.3, 0.08), sashFrame, MT.plaster);
+      p = o(0.1); B.add(P.box(), M4.trs(p[0], py, p[1], ry, ww, wh, 0.06), sashGlass, MT.glass);
+      p = o(0.15); B.add(P.box(), M4.trs(p[0], py, p[1], ry, 0.09, wh, 0.05), sashFrame, MT.plaster);
+      for (var i = 1; i < (panes || 3); i++) B.add(P.box(), M4.trs(p[0], py + wh * i / (panes || 3), p[1], ry, ww, 0.07, 0.05), sashFrame, MT.plaster);
+      p = o(0.18); B.add(P.box(), M4.trs(p[0], py - 0.2, p[1], ry, ww + 0.5, 0.18, 0.3), hex('#e8e2d4'), MT.concrete);   // stone sill
+    }
+    // a row of sash windows on one face of a block, floor by floor (tops of the upper floor are shorter, as on Georgian fronts)
+    function sashFront(a0, a1, fixed, nx, nz, floors, bays, skip) {
+      for (var f = 0; f < floors; f++) for (var b = 0; b < bays; b++) {
+        if (skip && skip(f, b)) continue;
+        var t = a0 + (a1 - a0) * (b + 0.5) / bays, wh = f === floors - 1 && floors > 2 ? 1.9 : 2.7, y = f * 5.4 + 1.3;
+        if (nz !== 0) sash(t, y, fixed, nx, nz, 1.45, wh, f === floors - 1 && floors > 2 ? 2 : 3); else sash(fixed, y, t, nx, nz, 1.45, wh, 3);
+      }
+    }
     function block(x, z, w, h, d, col, alongX, roofCol, glow, mat) {
       building(x, z, w, h, d, col, 0, glow || [0.75, 0.88, 1, 0.55], hex('#8a8f98'), mat === undefined ? MT.plaster : mat);
       var top = roof(x, h + 0.35, z, w, d, alongX, roofCol || hex('#4b5563'));
@@ -189,127 +233,343 @@
     function columns(x0, x1, z, h, n) { for (var c = 0; c < n; c++) cyl(x0 + (x1 - x0) * c / (n - 1), 0.5, z, 0.42, h, hex('#f5f1e6'), 12, true); }
     var cream = hex('#efe6d2'), stone = hex('#cdbfa6'), render = hex('#e9e6e0'), slate = hex('#4b5563'), brickR = hex('#a5543f');
 
-    // ======== ERGS: the whole new-build as one 3D model (from the Isherwood + Ellis design concept) ========
-    // north is -z. Portora House faces south onto the forecourt; the courtyards sit in the middle; the STEAM block
-    // runs along the north with Technology & Design at its north-east end; the classroom block forms the east
-    // side; the multi-purpose hall, dining, performing arts, sports hall and PE wrap the west side.
-    var _add = B.add, _addCol = self.addCol, SM = M4.trs(0, 0, 0, 0, KS, 1, KS), nL = self.lamps.length, nB = self.beacons.length, nA = self.anim.length;
-    B.add = function (prim, m, col, mat) { return _add.call(B, prim, M4.mul(SM, m), col, mat); };
-    self.addCol = function (x0, x1, z0, z1, top, bottom, tag) { return _addCol.call(self, x0 * KS, x1 * KS, z0 * KS, z1 * KS, top, bottom, tag); };
-    var glass = hex('#9ec5ff', 0.35), glassDark = hex('#3d5a80', 0.5), metalRoof = hex('#5a6570'), trim = hex('#2d3436');
-    function link(x, z, w, h, d) {   // glazed link corridor
-      box(x, 0, z, w, h, d, glass, 0, true); B.mat = MT.metal; box(x, h, z, w + 0.6, 0.35, d + 0.6, trim, 0, false); B.mat = 0;
+    // ======== walk-in buildings: hollow shells, doorways, corridors, stairs and furnished rooms ========
+    var WALL_T = 0.5, DOOR_H = 3.8, floorCol = hex('#d9d2c3'), wallIn = hex('#eef0f2'), corrFloor = hex('#b9c3cc');
+    var ROOMS = {};   // name -> [x, y, z] (unscaled); turned into spots at the end
+    var noBands = false;
+    function wallRun(side, a0, a1, fixed, y0, h, col, gaps, outside) {
+      gaps = (gaps || []).slice().sort(function (p, q) { return p[0] - q[0]; });
+      var cur = a0, segs = [];
+      gaps.forEach(function (g) { if (g[0] > cur) segs.push([cur, g[0]]); var dh = g[2] || DOOR_H; if (h > dh) { var c = (g[0] + g[1]) / 2, L = g[1] - g[0]; if (side === 'N' || side === 'S') box(c, y0 + dh, fixed, L, h - dh, WALL_T, col, 0, true); else box(fixed, y0 + dh, c, WALL_T, h - dh, L, col, 0, true); } cur = Math.max(cur, g[1]); });
+      if (cur < a1) segs.push([cur, a1]);
+      segs.forEach(function (s) {
+        var c = (s[0] + s[1]) / 2, L = s[1] - s[0]; if (L < 0.05) return;
+        if (side === 'N' || side === 'S') box(c, y0, fixed, L, h, WALL_T, col, 0, true); else box(fixed, y0, c, WALL_T, h, L, col, 0, true);
+        if (outside && L > 3 && !noBands) {   // window bands on the outside face, one per storey
+          var o = outside * (WALL_T / 2 + 0.05);
+          for (var k = 0; k * 5.4 + 1.6 < h - 1; k++) { var wy = y0 + 1.6 + k * 5.4; if (k === 0 && y0 === 0 && L < 5) continue;
+            if (side === 'N' || side === 'S') B.add(P.box(), M4.trs(c, wy + 1, fixed + o, 0, L - 1.6, 1.8, 0.08), hex('#9ec5ff', 0.25), MT.glass);
+            else B.add(P.box(), M4.trs(fixed + o, wy + 1, c, 0, 0.08, 1.8, L - 1.6), hex('#9ec5ff', 0.25), MT.glass); }
+        }
+      });
     }
-    function canopy(x, z, w, d, h) {   // covered walkway on slim posts
+    // a rectangular shell. doors: {N|S|E|W: [[centre, width], ...]} (ground floor only)
+    function shell(x0, x1, z0, z1, h, col, doors, mat) {
+      doors = doors || {};
+      function g(side) { return (doors[side] || []).map(function (d) { return [d[0] - d[1] / 2, d[0] + d[1] / 2]; }); }
+      withMat(mat === undefined ? MT.plaster : mat, function () {
+        wallRun('S', x0, x1, z1, 0, h, col, g('S'), 1); wallRun('N', x0, x1, z0, 0, h, col, g('N'), -1);
+        wallRun('W', z0, z1, x0, 0, h, col, g('W'), -1); wallRun('E', z0, z1, x1, 0, h, col, g('E'), 1);
+      });
+      withMat(MT.concrete, function () { box((x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0 + 0.4, 0.5, z1 - z0 + 0.4, [0.62, 0.62, 0.6, 0], 0, false); });
+      B.add(P.box(), M4.trs((x0 + x1) / 2, 0.055, (z0 + z1) / 2, 0, x1 - x0 - 0.4, 0.05, z1 - z0 - 0.4), floorCol, MT.tile);
+    }
+    function slab(x0, x1, z0, z1, y, holes, col) {   // a walkable floor/ceiling with optional rectangular holes
+      var rects = [[x0, x1, z0, z1]];
+      (holes || []).forEach(function (hh) {
+        var out = []; rects.forEach(function (r) {
+          if (hh[0] >= r[1] || hh[1] <= r[0] || hh[2] >= r[3] || hh[3] <= r[2]) { out.push(r); return; }
+          if (hh[2] > r[2]) out.push([r[0], r[1], r[2], hh[2]]); if (hh[3] < r[3]) out.push([r[0], r[1], hh[3], r[3]]);
+          var za = Math.max(r[2], hh[2]), zb = Math.min(r[3], hh[3]);
+          if (hh[0] > r[0]) out.push([r[0], hh[0], za, zb]); if (hh[1] < r[1]) out.push([hh[1], r[1], za, zb]);
+        }); rects = out;
+      });
+      withMat(MT.concrete, function () { rects.forEach(function (r) { if (r[1] - r[0] > 0.1 && r[3] - r[2] > 0.1) box((r[0] + r[1]) / 2, y - 0.35, (r[2] + r[3]) / 2, r[1] - r[0], 0.35, r[3] - r[2], col || [0.82, 0.8, 0.76, 0], 0, true); }); });
+      // ceiling lights underneath
+      for (var lx = x0 + 4; lx < x1 - 2; lx += 8) for (var lz = z0 + 3; lz < z1 - 2; lz += 7) {
+        if ((holes || []).some(function (hh) { return lx > hh[0] && lx < hh[1] && lz > hh[2] && lz < hh[3]; })) continue;
+        B.add(P.box(), M4.trs(lx, y - 0.4, lz, 0, 2.2, 0.06, 0.8), hex('#fffbe6', 1));
+      }
+    }
+    function stairs(xs, zc, dir, y0, rise, n, width, alongZ) {   // a straight flight, each step a solid block
+      withMat(MT.concrete, function () {
+        for (var i = 0; i < n; i++) { var t = (i + 0.5) * 0.95 * dir; if (alongZ) box(zc, y0, xs + t, width, (i + 1) * rise, 0.95, hex('#a4adb5'), 0, true); else box(xs + t, y0, zc, 0.95, (i + 1) * rise, width, hex('#a4adb5'), 0, true); }
+      });
+      return n * 0.95;
+    }
+    // ---- furniture ----
+    var wood = hex('#b07a4a'), dark = hex('#2d3436');
+    function desk(x, z, pc) { withMat(MT.wood, function () { box(x, 0, z, 1.6, 0.78, 0.8, wood, 0, true); }); box(x, 0, z + 0.75, 0.6, 0.46, 0.55, hex('#2f3640'), 0, false); if (pc) { box(x, 0.78, z - 0.15, 0.7, 0.5, 0.06, dark, 0, false); box(x, 0.86, z - 0.11, 0.6, 0.36, 0.02, hex('#54a0ff', 1), 0, false); } }
+    function board(x, y, z, alongX) { if (alongX) { box(x, y + 1.3, z, 5, 1.8, 0.1, hex('#ffffff'), 0, false); box(x, y + 1.2, z, 5.3, 0.12, 0.25, hex('#7f8c8d'), 0, false); } else { box(x, y + 1.3, z, 0.1, 1.8, 5, hex('#ffffff'), 0, false); box(x, y + 1.2, z, 0.25, 0.12, 5.3, hex('#7f8c8d'), 0, false); } }
+    function furnish(type, x0, x1, z0, z1, y, facing) {   // facing: which wall the board is on ('N','S','E','W')
+      var cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, i, k;
+      function at(fx, fz) { return [cx + fx, cz + fz]; }
+      if (type === 'class' || type === 'ict' || type === 'lab') {
+        var rows = Math.max(1, Math.floor((d - 4) / 2.6)), cols = Math.max(1, Math.floor((w - 3) / 2.4));
+        for (i = 0; i < rows; i++) for (k = 0; k < cols; k++) {
+          var px = x0 + 1.8 + k * (w - 3.6) / Math.max(1, cols - 1), pz = z0 + 2.6 + i * (d - 4.4) / Math.max(1, rows - 1);
+          if (facing === 'N' && pz < z0 + 3.2) continue; if (facing === 'S' && pz > z1 - 3.2) continue;
+          if (type === 'lab') { withMat(MT.concrete, function () { box(px, y, pz, 2, 0.95, 1, hex('#2d3436'), 0, true); }); box(px + 0.5, y + 0.95, pz, 0.4, 0.4, 0.1, hex('#b2bec3'), 0, false); }
+          else { var dd = desk; dd(px, pz, type === 'ict'); }
+        }
+        if (facing === 'N') board(cx, y, z0 + 0.35, true); if (facing === 'S') board(cx, y, z1 - 0.35, true);
+        if (facing === 'W') board(x0 + 0.35, y, cz, false); if (facing === 'E') board(x1 - 0.35, y, cz, false);
+      } else if (type === 'music') {
+        box(cx - w / 4, y, cz, 2.2, 1.2, 1.2, hex('#1e1e1e'), 0, true); box(cx - w / 4, y + 1.2, cz - 0.5, 2.2, 0.08, 0.3, hex('#ffffff'), 0, false);   // piano
+        [[1, -1], [1.8, -1.6], [2.4, -0.6]].forEach(function (q) { cyl(cx + w / 5 + q[0], y, cz + q[1], 0.45, 0.7, hex('#c0392b'), 12, true); });   // drum kit
+        for (i = 0; i < 4; i++) box(cx - w / 3 + i * 2.2, y, cz + d / 3, 1.6, 0.85, 0.5, dark, 0, true);   // keyboards
+      } else if (type === 'art') {
+        for (i = 0; i < 6; i++) { var ex = x0 + 2 + (i % 3) * (w - 4) / 2, ez = z0 + 3 + Math.floor(i / 3) * (d - 6); box(ex, y, ez, 0.12, 1.9, 0.12, wood, 0, true); box(ex, y + 1.1, ez + 0.08, 1.2, 0.9, 0.06, hex(['#ff6b81', '#feca57', '#48dbfb', '#1dd1a1', '#a29bfe', '#ff9f43'][i], 0.25), 0, false); }
+        box(cx, y, cz, 3, 0.9, 1.6, wood, 0, true);
+      } else if (type === 'library') {
+        for (i = 0; i < 4; i++) { withMat(MT.wood, function () { box(x0 + 2 + i * (w - 4) / 3, y, z0 + 1, 2.4, 2.6, 0.7, wood, 0, true); }); for (k = 0; k < 3; k++) box(x0 + 2 + i * (w - 4) / 3, y + 0.5 + k * 0.8, z0 + 1.38, 2.2, 0.5, 0.05, hex(['#c0392b', '#2980b9', '#27ae60'][k], 0.1), 0, false); }
+        box(cx, y, cz + 1, 2.4, 0.78, 1.2, wood, 0, true);
+      } else if (type === 'workshop') {
+        for (i = 0; i < 3; i++) for (k = 0; k < 2; k++) withMat(MT.metal, function () { box(x0 + 4 + i * (w - 8) / 2, y, z0 + 4 + k * (d - 8), 2.6, 1, 1.4, hex('#7f8c8d'), 0, true); });
+        box(x1 - 3, y, z0 + 3, 2, 1.8, 1.6, hex('#feca57'), 0, true); box(x1 - 3, y + 1.2, z0 + 3.82, 1.2, 0.4, 0.04, hex('#ff3b3b', 1), 0, false);   // laser cutter
+        box(x1 - 3, y, z1 - 3, 1.4, 1.6, 1.4, hex('#dfe6e9'), 0, true);   // 3D printer
+      } else if (type === 'dining') {
+        for (i = 0; i < 4; i++) for (k = 0; k < 3; k++) withMat(MT.wood, function () { box(x0 + 3 + i * (w - 6) / 3, y, z0 + 4 + k * (d - 8) / 2, 3.4, 0.78, 1.4, wood, 0, true); });
+        box(cx, y, z0 + 1, w - 4, 1.1, 1, hex('#b2bec3'), 0, true);   // serving counter
+      } else if (type === 'assembly') {
+        box(cx, y, z0 + 2.5, w - 2, 1, 4, wood, 0, true); box(cx, y + 1, z0 + 0.5, w - 4, 3.5, 0.15, hex('#c0392b', 0.15), 0, false);   // stage and curtain
+        for (i = 0; i < 5; i++) for (k = 0; k < 6; k++) box(x0 + 3 + k * (w - 6) / 5, y, z0 + 9 + i * 2.6, 1.8, 0.48, 0.6, hex('#2f3640'), 0, false);
+      } else if (type === 'sports') {
+        B.add(P.box(), M4.trs(cx, y + 0.07, cz, 0, w - 4, 0.02, d - 4), hex('#c8a26b'), MT.wood);
+        [[0, -1], [0, 1]].forEach(function (q) { var hz = cz + q[1] * (d / 2 - 1.2); box(cx, y, hz, 0.25, 3.2, 0.25, dark, 0, false); box(cx, y + 3.2, hz - q[1] * 0.5, 1.6, 1, 0.08, hex('#ffffff'), 0, false); cyl(cx, y + 3, hz - q[1] * 1.1, 0.45, 0.05, hex('#ff6b35', 1), 12, false); });
+        B.add(P.box(), M4.trs(cx, y + 0.09, cz, 0, w - 4.4, 0.02, 0.15), hex('#ffffff'), MT.paint);
+      } else if (type === 'office') {
+        desk(cx, cz, true); withMat(MT.wood, function () { box(x0 + 1, y, cz, 0.6, 2, 2, wood, 0, true); });
+      } else if (type === 'foyer') {
+        box(cx, y, cz - d / 4, 5, 1.1, 1.2, wood, 0, true); box(cx, y + 1.1, cz - d / 4, 5.2, 0.08, 1.4, hex('#ffffff'), 0, false);   // reception desk
+        [[-w / 3, 1], [w / 3, 1]].forEach(function (q) { box(cx + q[0], y, cz + q[1], 2.6, 0.5, 1, hex('#5f27cd', 0.1), 0, true); });
+      }
+    }
+    // a two-storey teaching block with a central corridor, rooms either side and stairs at one end.
+    // spec: {x,z,w,d,col,roof,alongX,floors,doors, rooms: [[floor, side(-1|1), name, type, board]...]}
+    function teachingBlock(o) {
+      var FH = 5.4, H = o.floors * FH, x0 = o.x - o.w / 2, x1 = o.x + o.w / 2, z0 = o.z - o.d / 2, z1 = o.z + o.d / 2, cw = 4.4;
+      shell(x0, x1, z0, z1, H, o.col, o.doors, o.mat);
+      // long axis
+      var L0 = o.alongX ? x0 : z0, L1 = o.alongX ? x1 : z1, C = o.alongX ? o.z : o.x, bay = o.floors > 1 ? 14 : 0;
+      var rise = FH / 13;
+      for (var f = 0; f < o.floors; f++) {
+        var y = f * FH, hh = FH - 0.35;
+        // corridor walls (with a door into each room), from the stair bay to the far end
+        [-1, 1].forEach(function (side) {
+          var list = o.rooms.filter(function (r) { return r[0] === f && r[1] === side; }), n = list.length; if (!n) return;
+          var a0 = L0 + bay + WALL_T, seg = (L1 - WALL_T - a0) / n, gaps = [];
+          list.forEach(function (r, i) {
+            var m0 = a0 + i * seg, m1 = m0 + seg, mid = (m0 + m1) / 2; gaps.push([mid - 1.4, mid + 1.4]);
+            var c0 = C + side * cw / 2, c1 = C + side * ((o.alongX ? o.d : o.w) / 2 - WALL_T / 2);
+            if (i > 0) withMat(MT.plaster, function () { if (o.alongX) box(m0, y, (c0 + c1) / 2, WALL_T, hh, Math.abs(c1 - c0), wallIn, 0, true); else box((c0 + c1) / 2, y, m0, Math.abs(c1 - c0), hh, WALL_T, wallIn, 0, true); });
+            var rx0 = o.alongX ? m0 : Math.min(c0, c1), rx1 = o.alongX ? m1 : Math.max(c0, c1), rz0 = o.alongX ? Math.min(c0, c1) : m0, rz1 = o.alongX ? Math.max(c0, c1) : m1;
+            var facing = o.alongX ? (side < 0 ? 'N' : 'S') : (side < 0 ? 'W' : 'E');
+            furnish(r[3], rx0 + 0.3, rx1 - 0.3, rz0 + 0.3, rz1 - 0.3, y, facing);
+            var tx = (rx0 + rx1) / 2, tz = (rz0 + rz1) / 2;   // teacher stands at the front, by the board
+            if (facing === 'N') tz = rz0 + 1.8; if (facing === 'S') tz = rz1 - 1.8; if (facing === 'W') tx = rx0 + 1.8; if (facing === 'E') tx = rx1 - 1.8;
+            ROOMS[r[2]] = [tx, y, tz]; ROOMS[r[2] + '_door'] = o.alongX ? [mid, y, C + side * (cw / 2 - 1)] : [C + side * (cw / 2 - 1), y, mid];
+          });
+          withMat(MT.plaster, function () { wallRun(o.alongX ? (side < 0 ? 'N' : 'S') : (side < 0 ? 'W' : 'E'), a0 - WALL_T, L1, C + side * cw / 2, y, hh, wallIn, gaps, 0); });
+        });
+        B.add(P.box(), M4.trs(o.alongX ? (L0 + L1) / 2 : C, y + 0.07, o.alongX ? C : (L0 + L1) / 2, 0, o.alongX ? L1 - L0 - 1 : cw, 0.03, o.alongX ? cw : L1 - L0 - 1), corrFloor, MT.tile);
+        ROOMS[o.name + '_corr' + f] = o.alongX ? [(L0 + L1) / 2, y, C] : [C, y, (L0 + L1) / 2];
+        if (f < o.floors - 1) {
+          var run = stairs(L0 + WALL_T + 0.3, C, 1, y, rise, 13, cw - 0.4, !o.alongX);
+          var hole = o.alongX ? [L0 + WALL_T, L0 + WALL_T + run + 0.6, C - cw / 2, C + cw / 2] : [C - cw / 2, C + cw / 2, L0 + WALL_T, L0 + WALL_T + run + 0.6];
+          slab(x0 + WALL_T / 2, x1 - WALL_T / 2, z0 + WALL_T / 2, z1 - WALL_T / 2, y + FH, [hole]);
+        }
+      }
+      slab(x0 + WALL_T / 2, x1 - WALL_T / 2, z0 + WALL_T / 2, z1 - WALL_T / 2, H, []);
+      if (o.hip) return hipRoof(o.x, H, o.z, o.w, o.d, o.roof || slate);
+      return roof(o.x, H, o.z, o.w, o.d, o.alongX, o.roof || slate);
+    }
+    // a single big room (hall, studio, workshop...) — optionally split into two
+    function openHall(o) {
+      var x0 = o.x - o.w / 2, x1 = o.x + o.w / 2, z0 = o.z - o.d / 2, z1 = o.z + o.d / 2;
+      shell(x0, x1, z0, z1, o.h, o.col, o.doors, o.mat);
+      if (o.split) {   // a partition across the short side, with a doorway
+        var mid = o.alongX ? o.x : o.z;
+        withMat(MT.plaster, function () { if (o.alongX) wallRun('W', z0, z1, mid, 0, o.h - 0.4, wallIn, [[o.z - 1.5, o.z + 1.5]], 0); else wallRun('N', x0, x1, mid, 0, o.h - 0.4, wallIn, [[o.x - 1.5, o.x + 1.5]], 0); });
+        var A = o.alongX ? [x0, mid, z0, z1] : [x0, x1, z0, mid], Bq = o.alongX ? [mid, x1, z0, z1] : [x0, x1, mid, z1];
+        furnish(o.split[0][1], A[0] + 0.4, A[1] - 0.4, A[2] + 0.4, A[3] - 0.4, 0, 'N'); furnish(o.split[1][1], Bq[0] + 0.4, Bq[1] - 0.4, Bq[2] + 0.4, Bq[3] - 0.4, 0, 'N');
+        ROOMS[o.split[0][0]] = [(A[0] + A[1]) / 2, 0, (A[2] + A[3]) / 2]; ROOMS[o.split[1][0]] = [(Bq[0] + Bq[1]) / 2, 0, (Bq[2] + Bq[3]) / 2];
+      } else { furnish(o.type, x0 + 0.4, x1 - 0.4, z0 + 0.4, z1 - 0.4, 0, 'N'); ROOMS[o.name] = [o.x, 0, o.z + (o.spotOff || 0)]; }
+      slab(x0 + WALL_T / 2, x1 - WALL_T / 2, z0 + WALL_T / 2, z1 - WALL_T / 2, o.h, []);
+      if (o.hip) return hipRoof(o.x, o.h, o.z, o.w, o.d, o.roof || slate);
+      if (o.pitched !== false) return roof(o.x, o.h, o.z, o.w, o.d, o.alongX, o.roof || slate);
+      B.mat = MT.concrete; box(o.x, o.h, o.z, o.w + 0.6, 0.4, o.d + 0.6, o.roof || hex('#8a8f98'), 0, false); B.mat = 0; return o.h + 0.4;
+    }
+    // ======== ERGS new build, modelled from the Isherwood + Ellis floor plans (sheet "Level 00"/"Level 01") ========
+    // Scale: 1 m on the plans = 1.6 units. North is -z. Origin is the forecourt in front of Portora House.
+    var glass = hex('#9ec5ff', 0.35), glassDark = hex('#3d5a80', 0.5), metalRoof = hex('#5a6570'), trim = hex('#2d3436');
+    var nL0 = self.lamps.length, nB0 = self.beacons.length;
+    // build something in a local frame (centre cx,cz, rotated by ang) — used for the angled north wing and T&D
+    function frame(cx, cz, ang, fn) {
+      var F = M4.trs(cx, 0, cz, ang, 1, 1, 1), ca = Math.cos(ang), sa = Math.sin(ang), _add = B.add, _addCol = self.addCol, k0 = Object.keys(ROOMS), nl = self.lamps.length, nb = self.beacons.length;
+      function tp(x, z) { return [cx + x * ca + z * sa, cz - x * sa + z * ca]; }
+      B.add = function (p, m, c, mt) { return _add.call(B, p, M4.mul(F, m), c, mt); };
+      self.addCol = function (x0, x1, z0, z1, top, bottom, tag) { var c = tp((x0 + x1) / 2, (z0 + z1) / 2); return self.addColRot(c[0], c[1], Math.abs(x1 - x0) / 2, Math.abs(z1 - z0) / 2, ang, top, bottom, tag); };
+      try { fn(); } finally { B.add = _add; self.addCol = _addCol; }
+      Object.keys(ROOMS).forEach(function (k) { if (k0.indexOf(k) >= 0) return; var p = tp(ROOMS[k][0], ROOMS[k][2]); ROOMS[k] = [p[0], ROOMS[k][1], p[1]]; });
+      for (var i = nl; i < self.lamps.length; i++) { var p = tp(self.lamps[i][0], self.lamps[i][1]); self.lamps[i][0] = p[0]; self.lamps[i][1] = p[1]; }
+      for (var j = nb; j < self.beacons.length; j++) { var q = tp(self.beacons[j].x, self.beacons[j].z); self.beacons[j].x = q[0]; self.beacons[j].z = q[1]; }
+      return tp;
+    }
+    function canopy(x, z, w, d, h) {
       B.mat = MT.metal; var nx = Math.max(2, Math.round(w / 6)), nz = Math.max(2, Math.round(d / 6));
       for (var i = 0; i < nx; i++) for (var k = 0; k < nz; k++) { if (i > 0 && i < nx - 1 && k > 0 && k < nz - 1) continue; cyl(x - w / 2 + 0.3 + i * (w - 0.6) / (nx - 1), 0, z - d / 2 + 0.3 + k * (d - 0.6) / (nz - 1), 0.12, h, hex('#7f8c8d'), 8, false); }
       box(x, h, z, w, 0.25, d, hex('#dfe6e9'), 0, false); B.mat = 0;
     }
     function clerestory(x, y, z, w, d) { [[0, -d / 2], [0, d / 2]].forEach(function (o) { box(x + o[0], y, z + o[1], w - 0.4, 2.2, 0.15, glassDark, 0, false); }); }
-    function door(x, z, ry) { box(x, 0, z, 3.2, 3.6, 0.25, hex('#2d3436', 0.15), ry || 0, false); }
 
-    // ---- Portora House (listed, Georgian) with its east wing ----
-    var ph = block(0, -20, 40, 15, 14, cream, true, slate, [1, 0.95, 0.8, 0.5], MT.plaster);
-    box(0, 0, -12.2, 14, 0.5, 2.8, hex('#d8d2c4'), 0, true); box(0, 0.5, -12.8, 12, 0.45, 1.5, hex('#d8d2c4'), 0, false);
-    columns(-5, 5, -12.2, 9.5, 4); box(0, 10, -12.2, 12.5, 0.9, 1.8, hex('#f5f1e6'), 0, false); roof(0, 10.9, -12.2, 12.5, 1.8, true, hex('#f5f1e6'), 0.35);
-    door(0, -13.05);
-    [-14, 14].forEach(function (cx) { box(cx, ph - 1.2, -20, 1.2, 2.8, 1.2, hex('#b0a58f'), 0, false); });   // chimneys
-    block(26, -18, 12, 13, 22, cream, false, slate, [1, 0.95, 0.8, 0.5], MT.plaster);
-    self.beacons.push({ id: 'b0', name: 'Portora House roof', x: 0, y: ph + 0.4, z: -20 });
-    // ---- Steele Hall (listed stone hall) and the glazed visitor entrance between them ----
-    var sh = block(-34, -12, 12, 10, 22, stone, false, slate, [1, 0.9, 0.7, 0.4], MT.rock);
-    box(-34, sh - 0.6, -12, 1.6, 2.4, 1.6, stone, 0, false); roof(-34, sh + 1.8, -12, 1.8, 1.8, true, slate, 0.6);
-    link(-24, -18, 8, 6.5, 9); door(-24, -13.4);
-    // ---- reception & admin behind the entrance ----
-    building(-14, -40, 22, 8, 14, render, 0, [0.85, 0.9, 1, 0.55], hex('#8a8f98'), MT.plaster);
-    // ---- performing arts (music, drama) ----
-    var pa = block(-62, -20, 24, 10, 34, render, false, slate, [0.9, 0.8, 1, 0.6]);
-    for (var e = 0; e < 9; e++) box(-73.9, 3 + Math.abs(Math.sin(e * 1.7)) * 0.1, -32 + e * 2.8, 0.15, 1 + Math.abs(Math.sin(e * 1.7)) * 3, 1.4, hex('#a29bfe', 1), 0, false);   // sound-wave fins
-    link(-46, -20, 8, 6, 8);
-    // ---- multi-purpose hall (assembly / exam hall) and school meals (dining) ----
-    var mph = block(-38, -60, 18, 13, 26, render, false, slate, [1, 0.9, 0.75, 0.5]);
-    var din = block(-63, -62, 26, 9, 30, render, true, slate, [1, 0.95, 0.75, 0.5]);
-    box(-77.5, 0, -62, 3, 0.8, 14, hex('#dfe6e9'), 0, true); for (var cc2 = 0; cc2 < 5; cc2++) cyl(-77.2, 0.8, -68 + cc2 * 3, 0.4, 6.5, hex('#f5f1e6'), 12, true);
-    link(-63, -42, 10, 6, 10);
-    // ---- sports hall (glass clerestory band) and PE wing with the pupil entrance canopy ----
-    building(-70, -104, 34, 14, 34, hex('#c9d1d6'), 0, [0.8, 0.9, 1, 0.3], metalRoof, MT.metal); clerestory(-70, 10.5, -104, 34, 34);
-    building(-100, -100, 22, 8, 26, render, 0, [0.85, 0.9, 1, 0.5], hex('#8a8f98'), MT.plaster);
-    canopy(-118, -100, 10, 40, 4.2);
-    // ---- STEAM / STEM block: three storeys along the north, with rooflights and a STEM hub ----
-    var stt = block(-10, -128, 90, 13, 18, render, true, slate, [0.7, 0.95, 1, 0.65]);
-    for (var w = 0; w < 8; w++) box(-48 + w * 11, stt - 1.6, -128, 3.4, 0.4, 3.4, hex('#9ec5ff', 0.6), 0, false);
-    box(-10, 0, -118.6, 14, 9, 0.3, glass, 0, false); door(-10, -118.5);   // glazed STEM hub
-    self.beacons.push({ id: 'b3', name: 'STEAM Block rooflights', x: -10, y: stt + 0.4, z: -128 });
-    // ---- Technology & Design (saw-tooth workshop roof) at the north-east end ----
-    building(52, -126, 26, 9, 22, hex('#9aa5ad'), 0, [1, 0.95, 0.7, 0.6], metalRoof, MT.metal);
-    for (var sw = 0; sw < 4; sw++) { var zz = -134 + sw * 5.5; roof(52, 9.35, zz, 26, 5, true, metalRoof, 0.7); box(52, 9.35, zz + 2.7, 25, 2, 0.15, glassDark, 0, false); }
-    cyl(60, 12, -132, 0.9, 5, hex('#7f8c8d'), 12, false);
-    self.beacons.push({ id: 'b2', name: 'Workshop extraction flue', x: 60, y: 17.4, z: -132 });
-    // ---- classroom block: the long east side ----
-    var ct = block(40, -80, 18, 13, 70, render, false, slate, [0.85, 0.9, 1, 0.6]);
-    link(40, -36, 10, 7, 18);
-    self.beacons.push({ id: 'b4', name: 'Classroom Block ridge', x: 40, y: ct + 0.4, z: -100 });
-    // ---- the courtyards: lower (west) and upper (east), terraces, trees, covered walkway ----
-    B.add(P.box(), M4.trs(1, 0.04, -83, 0, 58, 0.06, 70), hex('#c7c1b2'), MT.paving);
-    for (var s = 0; s < 4; s++) box(-4 + s * 1.3, 0, -83, 1.3, 0.35 * (4 - s), 56, hex('#cfc9bd'), 0, true);   // terrace step between the courtyards
-    canopy(2, -60, 56, 4, 3.6);
-    [[-18, -100], [-18, -75], [18, -100], [18, -72], [6, -108]].forEach(function (q, i) { B.add(P.cyl(20), M4.trs(q[0], 0.4, q[1], 0, 6, 0.8, 6), hex('#9e9789'), MT.concrete); tree(q[0], q[1], 1.1); });
-    for (var bnc = 0; bnc < 4; bnc++) bench(-20 + bnc * 13, -88, 0);
-    // giant { } sculpture and a courtyard clock tower
+    // ---- Portora House (listed, 1778; wings by William Farrell, 1819) — modelled on photos and the architects' render:
+    //      a 7-bay, 3-storey centre block with a hipped slate roof and a columned porch, lower 2-storey wings set back
+    //      either side, and taller gabled end blocks that step forward. Painted render, white sash windows.
+    noBands = true;
+    var phWhite = hex('#f7f3ea'), trimW = hex('#fbf8f0'), plinth = hex('#bdb5a5');
+    var phC = teachingBlock({ name: 'ph', x: 0, z: -19, w: 30, d: 23, floors: 3, alongX: true, col: cream, hip: true, doors: { S: [[0, 3.2]], N: [[-10, 3.6]], W: [[-19, 3]], E: [[-19, 3]] },
+      rooms: [[0, -1, 'rm_reception', 'office'], [0, 1, 'rm_foyer', 'foyer'],
+              [1, -1, 'rm_ph1', 'class'], [1, -1, 'rm_ph2', 'class'], [1, 1, 'rm_ph3', 'class'], [1, 1, 'rm_ph4', 'class'],
+              [2, -1, 'rm_ph5', 'class'], [2, -1, 'rm_ph6', 'ict'], [2, 1, 'rm_ph7', 'class'], [2, 1, 'rm_staff', 'office']] });
+    self.addCol(-15.5, 15.5, -31, -7, phC - 1.6, 16.2);
     [-1, 1].forEach(function (sd) {
-      box(sd * 3 + 1, 0, -70, 0.8, 6, 0.8, hex('#54a0ff', 0.6), 0, true);
-      box(sd * 2.2 + 1, 0, -70, 1.6, 0.8, 0.8, hex('#54a0ff', 0.6), 0, false); box(sd * 2.2 + 1, 5.2, -70, 1.6, 0.8, 0.8, hex('#54a0ff', 0.6), 0, false); box(sd * 3.8 + 1, 2.6, -70, 1.6, 0.8, 0.8, hex('#54a0ff', 0.6), 0, false);
+      var wx = sd * 22, px = sd * 33.75;
+      // Farrell's 1819 wings: two storeys, set back from the centre block
+      openHall({ x: wx, z: -20.25, w: 14, d: 19.5, h: 10.8, col: cream, alongX: true, hip: true, doors: { W: [[-19, 3]], E: [[-19, 3]], N: [[wx, 3]] },
+        split: sd < 0 ? [['rm_sixth', 'library'], ['rm_careers', 'class']] : [['rm_principal', 'office'], ['rm_ph8', 'ict']] });
+      self.addCol(wx - 7.5, wx + 7.5, -30.5, -10, 12, 10.8);
+      // end blocks: three storeys, gable to the front, stepping forward
+      var pd = {}; pd[sd < 0 ? 'E' : 'W'] = [[-19, 3]]; if (sd < 0) pd.W = [[-25, 3]]; else pd.N = [[px, 3]];
+      openHall({ name: sd < 0 ? 'rm_ph9' : 'rm_ph10', x: px, z: -18.5, w: 9.5, d: 27, h: 16.2, col: cream, alongX: false, type: sd < 0 ? 'class' : 'library', doors: pd, spotOff: 3 });
+      self.addCol(px - 4.75, px + 4.75, -32, -5, 18.5, 16.2);
+      // front windows
+      sashFront(wx - 6, wx + 6, -10.5, 0, 1, 2, 3);
+      sashFront(px - 3.6, px + 3.6, -5, 0, 1, 3, 2);
+      sashFront(-30.5, -6, px + sd * 4.75, sd, 0, 3, 4);   // end elevations
+      sashFront(wx - 6, wx + 6, -30, 0, -1, 2, 3);
+      // eaves cornice and plinth on the wing and end block
+      box(wx, 10.55, -10.35, 14.2, 0.35, 0.5, trimW, 0, false); box(px, 16.0, -4.85, 10, 0.35, 0.5, trimW, 0, false);
+      box(wx, 0, -10.4, 14, 0.7, 0.3, plinth, 0, false); box(px, 0, -4.9, 9.5, 0.7, 0.3, plinth, 0, false);
+      // chimney stacks
+      box(px, 16.2, -28, 1.6, 5.2, 1.0, phWhite, 0, false); cyl(px - 0.35, 21.4, -28, 0.22, 0.7, hex('#b5651d'), 8, false); cyl(px + 0.35, 21.4, -28, 0.22, 0.7, hex('#b5651d'), 8, false);
     });
-    [5, 2, 7, 1, 8, 3, 6, 4].forEach(function (h, i) { box(-24 + i * 1.6, 0, -112, 1.2, h * 0.6, 1.2, hex('#54a0ff', 0.25)); });   // sorting pillars
-    // ---- the forecourt in front of Portora House ----
-    B.add(P.box(), M4.trs(0, 0.04, 6, 0, 60, 0.06, 28), hex('#cbbfa4'), MT.paving);
-    B.mat = MT.concrete; cyl(0, 0, 6, 4, 0.8, hex('#b2bec3')); B.mat = MT.water; cyl(0, 0.8, 6, 3.4, 0.05, hex('#74b9ff'), 24, false); B.mat = MT.concrete;
-    cyl(0, 0.8, 6, 0.5, 2.2, hex('#dfe6e9'), 12, false); ball(0, 3.2, 6, 0.7, hex('#81ecec', 0.6)); B.mat = 0;
-    B.mat = MT.metal; cyl(11, 0, -9, 0.12, 12, hex('#dfe6e9'), 8, true); B.mat = 0; box(12.3, 10, -9, 2.4, 1.5, 0.05, hex('#c0392b', 0.4), 0, false);   // flag
-    box(-16, 0, 4, 3, 4, 1.2, hex('#a29bfe')); box(-16, 0.4, 4.62, 2.2, 3, 0.06, hex('#dfe9ff', 0.85), 0, false);                                // wardrobe mirror
-    building(17, 3, 7, 4.5, 6, hex('#ffeaa7'), 0, hex('#fff3b0', 0.6), hex('#c0392b'));                                                        // tuck shop
-    box(7, 0, 16, 1.4, 2.2, 0.8, hex('#2d3436')); box(7, 1.2, 15.58, 1.1, 0.8, 0.05, hex('#39ff9e', 0.9), 0, false);                            // data kiosk
-    box(-7, 0, 14, 4, 2.6, 0.3, hex('#8d6e63')); box(-7, 1.1, 14.17, 3.5, 1.3, 0.05, hex('#fdf6e3', 0.25), 0, false);                           // notice board
-    for (var l = 0; l < 6; l++) lamp(-25 + l * 10, 19);
-    bench(7, 9, 0); bench(-7, 9, 0);
-    [-28, 28].forEach(function (tx) { tree(tx, 8, 1.1); tree(tx, 18, 0.9); });
-    // ---- spots used by the story (outdoor places beside the right buildings) ----
+    // centre block: seven bays, three storeys; the porch takes the middle ground-floor bay
+    sashFront(-14, 14, -7.5, 0, 1, 3, 7, function (f, b) { return f === 0 && b === 3; });
+    sashFront(-14, 14, -30.5, 0, -1, 3, 7, function (f, b) { return f === 0 && (b === 1 || b === 2); });
+    box(0, 16.0, -7.35, 30.4, 0.4, 0.55, trimW, 0, false); box(0, 16.0, -30.65, 30.4, 0.4, 0.55, trimW, 0, false);   // eaves cornice
+    box(0, 5.3, -7.4, 30.2, 0.22, 0.3, trimW, 0, false);   // string course over the ground floor
+    box(0, 0, -7.4, 30, 0.7, 0.3, plinth, 0, false);
+    [-9, 9].forEach(function (cx) { box(cx, 16.2, -19, 1.8, 6.6, 1.1, phWhite, 0, false); for (var p = 0; p < 3; p++) cyl(cx - 0.55 + p * 0.55, 22.8, -19, 0.2, 0.7, hex('#b5651d'), 8, false); });
+    // the porch: four Tuscan columns, plain entablature and a flat roof, up a flight of stone steps
+    for (var st = 0; st < 3; st++) box(0, st * 0.17, -3.6 - st * 0.5 + 0.5, 11.5 - st * 0.6, 0.17, 4.6 - st * 1.0, hex('#d8d2c4'), 0, true);
+    columns(-4.3, 4.3, -4.0, 3.9, 4); columns(-4.3, -4.3, -6.9, 3.9, 1); columns(4.3, 4.3, -6.9, 3.9, 1);
+    box(0, 4.4, -5.6, 10.4, 0.9, 4.0, trimW, 0, false); box(0, 5.3, -5.6, 10.8, 0.25, 4.4, hex('#e8e2d4'), 0, false);
+    box(0, 0.5, -7.42, 2.4, 3.2, 0.1, hex('#1f3a2e'), 0, false); box(0, 3.75, -7.42, 2.6, 0.7, 0.1, sashGlass, 0, false);   // panelled door with fanlight
+    self.addCol(-5.4, 5.4, -7.6, -3.6, 5.6, 4.4);
+    // retained front lawn and railings
+    for (var rl = -1; rl <= 1; rl += 2) { B.add(P.box(), M4.trs(rl * 22, 0.06, -2, 0, 26, 0.08, 6), hex('#6fae55'), MT.grass); box(rl * 22, 0, 1.1, 26, 0.9, 0.08, hex('#2d3436'), 0, false); }
+    noBands = false;
+    self.beacons.push({ id: 'b0', name: 'Portora House chimneys', x: 9, y: 23.4, z: -19 });
+    openHall({ name: 'rm_link', x: -10, z: -40.5, w: 22, d: 19, h: 5.4, col: render, alongX: true, type: 'office', doors: { N: [[-10, 4]], S: [[-10, 3.6]] }, pitched: false });   // rear link to the courtyard
+    // ---- Steele Hall (listed stone hall): the drama studio ----
+    var sh = openHall({ name: 'rm_drama', x: -74.8, z: -31.9, w: 26.5, d: 42, h: 9.6, col: stone, mat: MT.rock, alongX: false, type: 'assembly', doors: { E: [[-25, 3.6]], S: [[-74.8, 3.6]], N: [[-74.8, 3.6]] } });
+    self.addCol(-88, -61.5, -53, -10.9, sh - 0.8, 9.6);
+    box(-74.8, sh - 0.6, -31.9, 2, 2.6, 2, stone, 0, false); roof(-74.8, sh + 2, -31.9, 2.2, 2.2, true, slate, 0.6);
+    withMat(MT.glass, function () { wallRun('N', -61.5, -38.5, -30, 0, 7, glass, [], 0); wallRun('S', -61.5, -38.5, -20, 0, 7, glass, [[-52, -48]], 0); }); slab(-61.5, -38.5, -30, -20, 7, []);   // glazed visitor entrance between Steele Hall and Portora House
+    // ---- the main street: the north–south spine corridor ----
+    openHall({ name: 'spine', x: -55.2, z: -113.8, w: 9.2, d: 126.4, h: 6, col: render, alongX: false, type: 'none', pitched: false,
+      doors: { S: [[-55.2, 4]], N: [[-55.2, 4]], W: [[-160, 3], [-130, 3], [-108, 3], [-85, 3], [-60, 3]], E: [[-160, 3.6], [-120, 4], [-75, 3], [-58, 3]] } });
+    // ---- sports hall (double height, glazed band), store, PE & fitness ----
+    openHall({ name: 'rm_sports', x: -97, z: -159.8, w: 55.2, d: 32.8, h: 14.4, col: hex('#c9d1d6'), mat: MT.metal, alongX: true, type: 'sports', doors: { E: [[-160, 4]], S: [[-80, 3]], W: [[-160, 4]] }, pitched: false, roof: metalRoof });
+    clerestory(-97, 10.5, -159.8, 55.2, 32.8);
+    openHall({ name: 'rm_store', x: -64.6, z: -159.8, w: 9.6, d: 32.8, h: 6, col: render, alongX: false, type: 'office', doors: { E: [[-160, 3]], W: [[-160, 3]] }, pitched: false });
+    teachingBlock({ name: 'pe', x: -88, z: -130.2, w: 56.4, d: 26.5, floors: 1, alongX: true, col: render, doors: { E: [[-130.2, 3]], W: [[-130.2, 3]] },
+      rooms: [[0, -1, 'rm_fitness', 'sports'], [0, -1, 'rm_pe', 'office'], [0, 1, 'rm_change1', 'office'], [0, 1, 'rm_change2', 'office']] });
+    // ---- performing arts (music & art), school meals and the multi-purpose (assembly) hall ----
+    var pa = openHall({ x: -105.1, z: -93.4, w: 22.2, d: 47, h: 8, col: render, alongX: false, doors: { W: [[-80, 3], [-105, 3]], E: [[-75, 3]] }, split: [['rm_music', 'music'], ['rm_art', 'art']] });
+    self.addCol(-116.2, -94, -116.9, -69.9, pa - 0.8, 8);
+    for (var e = 0; e < 9; e++) box(-116.5, 2.6, -110 + e * 4, 0.15, 1 + Math.abs(Math.sin(e * 1.7)) * 3, 2, hex('#a29bfe', 1), 0, false);   // sound-wave fins
+    openHall({ name: 'rm_dining', x: -76.9, z: -108.5, w: 34.2, d: 16.9, h: 6.4, col: render, alongX: true, type: 'dining', doors: { E: [[-108.5, 3]], W: [[-108.5, 3]] }, pitched: false });
+    var mph = openHall({ name: 'rm_hall', x: -75.9, z: -85, w: 32.2, d: 30.1, h: 10.8, col: render, alongX: true, type: 'assembly', doors: { E: [[-85, 3]], S: [[-75.9, 4]], W: [[-85, 3]] } });
+    self.addCol(-92, -59.8, -100, -69.9, mph - 0.8, 10.8);
+    // ---- admin & reception rooms off the courtyard ----
+    openHall({ name: 'rm_admin', x: -44.6, z: -71.1, w: 14.4, d: 41, h: 5.4, col: render, alongX: false, type: 'office', doors: { W: [[-60, 3]], E: [[-71, 3]], S: [[-44.6, 3]] }, pitched: false });
+    // ---- east range: two floors of classrooms ----
+    var ct = teachingBlock({ name: 'cb', x: 36.2, z: -107.8, w: 33.7, d: 114.4, floors: 2, alongX: false, col: render, doors: { W: [[-75, 3.6], [-100, 3], [-130, 3], [-150, 3]], E: [[-80, 3], [-130, 3]], S: [[36.2, 3.6]] },
+      rooms: [[0, -1, 'rm_eng1', 'class'], [0, -1, 'rm_eng2', 'class'], [0, -1, 'rm_eng3', 'class'], [0, -1, 'rm_library', 'library'], [0, -1, 'rm_rel', 'class'],
+              [0, 1, 'rm_mfl', 'class'], [0, 1, 'rm_hist', 'class'], [0, 1, 'rm_pol', 'class'], [0, 1, 'rm_med', 'office'], [0, 1, 'rm_office', 'office'],
+              [1, -1, 'rm_geo1', 'class'], [1, -1, 'rm_geo2', 'ict'], [1, -1, 'rm_geo3', 'class'], [1, -1, 'rm_six2', 'library'], [1, -1, 'rm_hum', 'class'],
+              [1, 1, 'rm_bus1', 'class'], [1, 1, 'rm_bus2', 'ict'], [1, 1, 'rm_lang2', 'class'], [1, 1, 'rm_learn', 'class'], [1, 1, 'rm_exam', 'class']] });
+    self.addCol(19.3, 53, -165, -50.6, ct - 0.8, 10.8);
+    self.beacons.push({ id: 'b4', name: 'Classroom range ridge', x: 36.2, y: ct + 0.4, z: -130 });
+    // the rounded hub where the east range meets the north wing
+    openHall({ name: 'rm_hub2', x: 43, z: -174, w: 13, d: 18, h: 10.8, col: render, alongX: false, type: 'foyer', doors: { S: [[43, 3]], N: [[43, 3]], W: [[-174, 3]], E: [[-174, 3]] }, pitched: false });
+    // ---- north wing (STEAM / STEM), angled ~17° as on the plans: labs, ICT suites, maths ----
+    var stTop = 0;
+    frame(-2, -205, -0.305, function () {
+      stTop = teachingBlock({ name: 'steam', x: 0, z: 0, w: 80, d: 25, floors: 2, alongX: true, col: render, doors: { S: [[-20, 3.6], [10, 4], [30, 3]], N: [[0, 3]], E: [[0, 3.6]], W: [[0, 3]] },
+        rooms: [[0, -1, 'rm_ict1', 'ict'], [0, -1, 'rm_ict2', 'ict'], [0, -1, 'rm_server', 'office'], [0, -1, 'rm_comp', 'ict'],
+                [0, 1, 'rm_phys1', 'lab'], [0, 1, 'rm_hub', 'foyer'], [0, 1, 'rm_phys2', 'lab'], [0, 1, 'rm_lab2', 'lab'],
+                [1, -1, 'rm_maths1', 'class'], [1, -1, 'rm_maths2', 'class'], [1, -1, 'rm_maths3', 'class'], [1, -1, 'rm_dt', 'ict'],
+                [1, 1, 'rm_maths4', 'class'], [1, 1, 'rm_study', 'library'], [1, 1, 'rm_maths5', 'class'], [1, 1, 'rm_stem', 'ict']] });
+      self.addCol(-40, 40, -12.5, 12.5, stTop - 0.8, 10.8);
+      for (var w = 0; w < 7; w++) box(-33 + w * 11, stTop - 1.6, 0, 3.4, 0.4, 3.4, hex('#9ec5ff', 0.6), 0, false);
+      self.beacons.push({ id: 'b3', name: 'STEAM Block rooflights', x: 0, y: stTop + 0.4, z: 0 });
+    });
+    frame(-47, -186, -0.284, function () {   // the shorter science arm running up from the main street
+      teachingBlock({ name: 'sci', x: 0, z: 0, w: 24, d: 30, floors: 1, alongX: false, col: render, doors: { S: [[0, 3.6]], N: [[0, 3]] },
+        rooms: [[0, -1, 'rm_bio', 'lab'], [0, 1, 'rm_chem', 'lab']] });
+    });
+    // ---- Technology & Design (single storey workshop, saw-tooth roof), angled to follow the north wing ----
+    frame(90, -168, -0.31, function () {
+      openHall({ x: 0, z: 0, w: 70, d: 34, h: 7.4, col: hex('#9aa5ad'), mat: MT.metal, alongX: true, doors: { W: [[0, 3.6]], N: [[-10, 4]], S: [[20, 3.6]] }, split: [['rm_td', 'workshop'], ['rm_store2', 'office']], pitched: false, roof: metalRoof });
+      for (var sw = 0; sw < 5; sw++) { var zz = -14 + sw * 7; roof(0, 7.8, zz, 70, 7, true, metalRoof, 0.6); box(0, 7.8, zz + 3.5, 69, 2, 0.15, glassDark, 0, false); }
+      self.addCol(-35, 35, -17, 17, 10.4, 7.8);
+      cyl(25, 10, -10, 0.9, 5, hex('#7f8c8d'), 12, false);
+      self.beacons.push({ id: 'b2', name: 'Workshop extraction flue', x: 25, y: 15.4, z: -10 });
+    });
+    // ---- the courtyards: lower (north) with the curved ramp, upper (south) with seating terraces ----
+    B.add(P.box(), M4.trs(-15.6, 0.04, -118, 0, 70, 0.06, 135), hex('#c7c1b2'), MT.paving);
+    for (var s = 0; s < 5; s++) box(-15.6, 0, -126 + s * 1.3, 60, 0.32 * (5 - s), 1.3, hex('#cfc9bd'), 0, true);   // steps between the two courtyards
+    for (var rp = 0; rp < 10; rp++) { var ra = rp / 9 * 1.4; box(8 + Math.cos(ra) * 14, 0, -150 + Math.sin(ra) * 14, 4, 0.16 * (rp + 1) * 0.5, 3, hex('#bdb6a6'), ra, true); }   // curved ramp
+    canopy(-15, -60, 62, 4, 3.6);
+    [[-35, -100], [-35, -75], [5, -100], [5, -72], [-15, -160], [-35, -150]].forEach(function (q) { B.add(P.cyl(20), M4.trs(q[0], 0.4, q[1], 0, 6, 0.8, 6), hex('#9e9789'), MT.concrete); tree(q[0], q[1], 1.1); });
+    for (var bnc = 0; bnc < 4; bnc++) bench(-35 + bnc * 13, -88, 0);
+    [-1, 1].forEach(function (sd) {
+      box(sd * 3 - 15, 0, -105, 0.8, 6, 0.8, hex('#54a0ff', 0.6), 0, true);
+      box(sd * 2.2 - 15, 0, -105, 1.6, 0.8, 0.8, hex('#54a0ff', 0.6), 0, false); box(sd * 2.2 - 15, 5.2, -105, 1.6, 0.8, 0.8, hex('#54a0ff', 0.6), 0, false); box(sd * 3.8 - 15, 2.6, -105, 1.6, 0.8, 0.8, hex('#54a0ff', 0.6), 0, false);
+    });
+    [5, 2, 7, 1, 8, 3, 6, 4].forEach(function (h, i) { box(-40 + i * 1.6, 0, -170, 1.2, h * 0.6, 1.2, hex('#54a0ff', 0.25)); });   // sorting pillars
+    // ---- forecourt in front of Portora House ----
+    B.add(P.box(), M4.trs(0, 0.04, 10, 0, 70, 0.06, 30), hex('#cbbfa4'), MT.paving);
+    B.mat = MT.concrete; cyl(0, 0, 12, 4, 0.8, hex('#b2bec3')); B.mat = MT.water; cyl(0, 0.8, 12, 3.4, 0.05, hex('#74b9ff'), 24, false); B.mat = MT.concrete;
+    cyl(0, 0.8, 12, 0.5, 2.2, hex('#dfe6e9'), 12, false); ball(0, 3.2, 12, 0.7, hex('#81ecec', 0.6)); B.mat = 0;
+    B.mat = MT.metal; cyl(14, 0, 6, 0.12, 12, hex('#dfe6e9'), 8, true); B.mat = 0; box(15.3, 10, 6, 2.4, 1.5, 0.05, hex('#c0392b', 0.4), 0, false);
+    box(-18, 0, 8, 3, 4, 1.2, hex('#a29bfe')); box(-18, 0.4, 8.62, 2.2, 3, 0.06, hex('#dfe9ff', 0.85), 0, false);
+    box(22, 0, 9, 4, 1.1, 1.2, hex('#8d6e63'), 0, true); B.mat = MT.metal; cyl(22, 0, 9, 0.08, 3.4, hex('#dfe6e9'), 8, false); B.mat = 0; B.add(P.cone(10), M4.trs(22, 3.4, 9, 0, 4.4, 0.9, 4.4), hex('#c0392b'));   // tuck-shop stall and parasol
+    box(7, 0, 20, 1.4, 2.2, 0.8, hex('#2d3436')); box(7, 1.2, 19.58, 1.1, 0.8, 0.05, hex('#39ff9e', 0.9), 0, false);
+    box(-7, 0, 18, 4, 2.6, 0.3, hex('#8d6e63')); box(-7, 1.1, 18.17, 3.5, 1.3, 0.05, hex('#fdf6e3', 0.25), 0, false);
+    for (var l = 0; l < 6; l++) lamp(-25 + l * 10, 24);
+    bench(7, 14, 0); bench(-7, 14, 0);
+    [-30, 30].forEach(function (tx) { tree(tx, 12, 1.1); tree(tx, 22, 0.9); });
+    // ---- outdoor features used by the story ----
+    box(105, 0, -212, 12, 1, 10, hex('#2d3436')); box(105, 1, -212, 7, 0.5, 6, hex('#b2bec3')); box(105, 1.5, -212, 3.5, 0.3, 3, hex('#feca57', 0.8), 0, false);   // giant CPU model (T&D yard)
+    for (var n = 0; n < 6; n++) { var a = n / 6 * Math.PI * 2, nx = -95 + Math.sin(a) * 7, nz = -210 + Math.cos(a) * 7; box(nx, 0, nz, 0.8, 4.5, 0.8, hex('#2d3436')); ball(nx, 5, nz, 0.6, hex('#1dd1a1', 1)); B.add(P.box(), M4.trs(-95 + Math.sin(a) * 3.5, 3.6, -210 + Math.cos(a) * 3.5, a, 0.1, 0.1, 7), hex('#1dd1a1', 1)); }
+    cyl(-95, 0, -210, 1.6, 2.4, hex('#636e72')); ball(-95, 3.2, -210, 1.1, hex('#55efc4', 1));   // network lab
+    for (var rk = 0; rk < 4; rk++) { box(-118, 0, -205 + rk * 3, 2.4, 3.6, 2, hex('#2d3436')); box(-116.75, 1.2, -205 + rk * 3, 0.05, 1.6, 1.4, hex(rk % 2 ? '#1dd1a1' : '#54a0ff', 1), 0, false); }   // outdoor server racks
+    ball(-75, 3.2, -222, 2, hex('#ffffff', 0.4), 1.3); ball(-72, 3.6, -221, 2.4, hex('#ffffff', 0.4), 1.5);   // cloud lab
+    box(60, 0, -150, 1.2, 8, 1.2, hex('#ff793f')); box(68, 0, -150, 1.2, 8, 1.2, hex('#ff793f')); box(64, 8, -150, 9.2, 1.2, 1.2, hex('#ff793f', 0.6), 0, false);
+    self.anim.push({ kind: 'firewall', x: 64, y: 0, z: -150 });
+    [[56, -70], [56, -140], [-58, -45]].forEach(function (q) { B.mat = MT.metal; cyl(q[0], 0, q[1], 0.12, 4.5, hex('#2d3436'), 8, true); B.mat = 0; box(q[0], 4.5, q[1], 0.5, 0.4, 0.9, hex('#dfe6e9'), 0.5, false); ball(q[0] + 0.2, 4.7, q[1] - 0.45, 0.1, hex('#ff3b3b', 1)); });
+    cyl(-78, 0, -61, 1.2, 1.6, hex('#b2bec3')); cyl(-78, 1.6, -61, 0.15, 3.4, hex('#feca57', 0.4), 8, false); box(-78, 5, -61, 3.4, 0.18, 0.18, hex('#feca57', 0.4), 0, false);   // scales of justice
+    ['#0984e3', '#00b894', '#fdcb6e', '#6d4c41'].forEach(function (cc, i) { box(-123 + i * 2.2, 0, -110, 1.6, 1.8, 1.6, hex(cc)); });   // bins by the kitchen
+    self.beacons.push({ id: 'b1', name: 'Steele Hall ridge', x: -74.8, y: sh + 2.4, z: -31.9 });
+    [[-130, -130], [-130, -90], [70, -60], [70, -120], [-95, -230], [100, -230], [-30, -40], [30, -40]].forEach(function (q) { lamp(q[0], q[1]); });
     var SP = {
-      spawn: [0, 0, 22], wardrobe: [-16, 0, 5.6], shop: [17, 0, 6.8], board: [-7, 0, 15.4], academy: [0, 0, -9.5], yt1: [-12, 0, 1], steele: [-34, 0, 2],
-      studio: [-62, 0, 1], gallery: [-48, 0, 6], lighthouse: [-74, 0, 10], warehouse: [-80, 0, -6], dockmaster: [-60, 0, 14],
-      cpu: [52, 0, -146], vault: [66, 0, -140], foreman: [44, 0, -146], robot: [40, 0, -152], softshop: [62, 0, -154],
-      hub: [-10, 0, -144], servers: [-30, 0, -144], cloud: [12, 0, -146], router: [-2, 0, -152], protocol: [-20, 0, -154], yt3: [6, 0, -158],
-      post: [56, 0, -60], bank: [58, 0, -80], clinic: [56, 0, -98], firewall: [62, 0, -112], agent: [64, 0, -70], cipherwall: [68, 0, -90],
-      court: [-80, 0, -62], judge: [-81, 0, -58], bandit: [-81, 0, -66], recycle: [-78, 0, -44], archive: [-88, 0, -60], office: [-84, 0, -72], pete: [-90, 0, -45], sports: [-100, 0, -80],
-      library: [-18, 0, -96], lab: [20, 0, -96], coach: [4, 0, -84], sortyard: [-20, 0, -108], testlab: [20, 0, -108], yt2: [10, 0, -76]
+      spawn: [0, 0, 28], wardrobe: [-18, 0, 9.6], shop: [22, 0, 11.8], board: [-7, 0, 19.4], academy: [0, 0, -3], yt1: [-12, 0, 6], steele: [-74.8, 0, -8],
+      studio: [-125, 0, -98], gallery: [-125, 0, -85], lighthouse: [-124, 0, -72], warehouse: [-132, 0, -105], dockmaster: [-125, 0, -92],
+      cpu: [105, 0, -222], vault: [118, 0, -205], foreman: [96, 0, -205], robot: [92, 0, -214], softshop: [114, 0, -216],
+      hub: [-95, 0, -198], servers: [-112, 0, -200], cloud: [-72, 0, -214], router: [-86, 0, -220], protocol: [-104, 0, -222], yt3: [-80, 0, -228],
+      post: [62, 0, -60], bank: [62, 0, -80], clinic: [62, 0, -100], firewall: [64, 0, -146], agent: [66, 0, -70], cipherwall: [66, 0, -112],
+      court: [0, 0, 0], judge: [0, 0, 0], bandit: [0, 0, 0], recycle: [-120, 0, -114], archive: [-82, 0, -64], office: [-70, 0, -60], pete: [-90, 0, -60], sports: [-130, 0, -150],
+      library: [-30, 0, -96], lab: [0, 0, -96], coach: [-15, 0, -84], sortyard: [-34, 0, -166], testlab: [5, 0, -140], yt2: [-5, 0, -76]
     };
-    Object.keys(SP).forEach(function (k) { self.spots[k] = [SP[k][0] * KS, SP[k][1], SP[k][2] * KS]; });
-    // a giant CPU model in the T&D yard, the network lab, server racks and the cloud lab by the STEAM block
-    box(52, 0, -152, 12, 1, 10, hex('#2d3436')); box(52, 1, -152, 7, 0.5, 6, hex('#b2bec3')); box(52, 1.5, -152, 3.5, 0.3, 3, hex('#feca57', 0.8), 0, false);
-    for (var n = 0; n < 6; n++) { var a = n / 6 * Math.PI * 2, nx = -10 + Math.sin(a) * 7, nz = -150 + Math.cos(a) * 7; box(nx, 0, nz, 0.8, 4.5, 0.8, hex('#2d3436')); ball(nx, 5, nz, 0.6, hex('#1dd1a1', 1)); B.add(P.box(), M4.trs(-10 + Math.sin(a) * 3.5, 3.6, -150 + Math.cos(a) * 3.5, a, 0.1, 0.1, 7), hex('#1dd1a1', 1)); }
-    cyl(-10, 0, -150, 1.6, 2.4, hex('#636e72')); ball(-10, 3.2, -150, 1.1, hex('#55efc4', 1));
-    for (var rk = 0; rk < 4; rk++) { box(-36, 0, -150 + rk * 3, 2.4, 3.6, 2, hex('#2d3436')); box(-34.75, 1.2, -150 + rk * 3, 0.05, 1.6, 1.4, hex(rk % 2 ? '#1dd1a1' : '#54a0ff', 1), 0, false); }
-    ball(14, 3.2, -152, 2, hex('#ffffff', 0.4), 1.3); ball(17, 3.6, -151, 2.4, hex('#ffffff', 0.4), 1.5);
-    // medical-room cross, CCTV and the security gate by the classroom block
-    box(49.2, 7, -98, 0.15, 0.7, 2.4, hex('#00b894', 1), 0, false); box(49.2, 6.6, -98, 0.15, 1.5, 0.7, hex('#00b894', 1), 0, false);
-    box(58, 0, -112, 1.2, 8, 1.2, hex('#ff793f')); box(66, 0, -112, 1.2, 8, 1.2, hex('#ff793f')); box(62, 8, -112, 9.2, 1.2, 1.2, hex('#ff793f', 0.6), 0, false);
-    self.anim.push({ kind: 'firewall', x: 62, y: 0, z: -112 });
-    [[52, -60], [52, -104], [-48, -40]].forEach(function (q) { B.mat = MT.metal; cyl(q[0], 0, q[1], 0.12, 4.5, hex('#2d3436'), 8, true); B.mat = 0; box(q[0], 4.5, q[1], 0.5, 0.4, 0.9, hex('#dfe6e9'), 0.5, false); ball(q[0] + 0.2, 4.7, q[1] - 0.45, 0.1, hex('#ff3b3b', 1)); });
-    // scales-of-justice statue in front of the hall; bins outside dining; bell tower by performing arts; outdoor stage
-    cyl(-92, 0, -50, 1.2, 1.6, hex('#b2bec3')); cyl(-92, 1.6, -50, 0.15, 3.4, hex('#feca57', 0.4), 8, false); box(-92, 5, -50, 0.18, 0.18, 3.4, hex('#feca57', 0.4), 0, false);
-    ['#0984e3', '#00b894', '#fdcb6e', '#6d4c41'].forEach(function (cc, i) { box(-80 + i * 2.2, 0, -46, 1.6, 1.8, 1.6, hex(cc)); });
-    var bt = 16; box(-78, 0, 6, 4, bt, 4, stone); roof(-78, bt, 6, 4, 4, true, slate, 0.9); box(-78, bt - 4, 8.05, 2.2, 2.2, 0.1, hex('#fff6c8', 1), 0, false);
-    self.beacons.push({ id: 'b1', name: 'Bell tower', x: -78, y: bt + 2.6, z: 6 });
-    box(-58, 0, 14, 12, 0.8, 6, hex('#6d4c41'), 0, true); box(-58, 0.8, 16.9, 12, 4, 0.2, hex('#c0392b', 0.2), 0, false);
-    // paths from the forecourt round the outside of the school
-    [[-50, 10, 60, 6], [-95, -40, 6, 80], [-60, -150, 110, 6], [52, -40, 6, 120], [70, -6, 30, 6]].forEach(function (p) { B.add(P.box(), M4.trs(p[0], 0.045, p[1], 0, p[2], 0.05, p[3]), hex('#bdb3a0'), MT.paving); });
-    // lamps around the outside
-    [[-46, 2], [-88, -20], [-88, -70], [-60, -142], [20, -142], [70, -140], [58, -50], [58, -90]].forEach(function (q) { lamp(q[0], q[1]); });
-    self.complex = [-125 * KS, 80 * KS, -175 * KS, 32 * KS];
-    B.add = _add; self.addCol = _addCol;
-    for (var li = nL; li < self.lamps.length; li++) { self.lamps[li][0] *= KS; self.lamps[li][1] *= KS; }
-    for (var bi = nB; bi < self.beacons.length; bi++) { self.beacons[bi].x *= KS; self.beacons[bi].z *= KS; }
-    for (var ai = nA; ai < self.anim.length; ai++) { self.anim[ai].x *= KS; self.anim[ai].z *= KS; }
+    Object.keys(ROOMS).forEach(function (k) { SP[k] = ROOMS[k]; });
+    SP.court = ROOMS.rm_hall; SP.judge = ROOMS.rm_hall; SP.bandit = [ROOMS.rm_hall[0] + 4, 0, ROOMS.rm_hall[2] + 2];
+    Object.keys(SP).forEach(function (k) { self.spots[k] = SP[k]; });
+    self.complex = [-130, 128, -232, 6];
+
 
     // ---- Portora Castle: the Glitch has taken over the old castle across the water ----
     (function (X, Z) {
@@ -331,16 +591,23 @@
       B.add(P.box(), M4.trs(x, 0.05, z, 0, w, 0.04, d), col, MT.grass);
       [[0, -d / 2, w, 0.25], [0, d / 2, w, 0.25], [-w / 2, 0, 0.25, d], [w / 2, 0, 0.25, d], [0, 0, 0.25, d]].forEach(function (l) { B.add(P.box(), M4.trs(x + l[0], 0.09, z + l[1], 0, l[2], 0.02, l[3]), lineCol, MT.paint); });
     }
-    pitch(140, -140, 50, 32, hex('#2e8b57'), hex('#ffffff', 0.4));   // astroturf hockey pitch
-    for (var tc = 0; tc < 3; tc++) { pitch(134, -78 + tc * 15, 22, 12, hex('#3867b5'), hex('#ffffff', 0.4)); box(134, 0, -78 + tc * 15, 0.08, 1, 11, hex('#dfe6e9'), 0, false); }   // tennis courts
-    [[-200, 20], [-170, 90]].forEach(function (q) {   // rugby pitches with posts
-      pitch(q[0], q[1], 46, 30, hex('#5fa04a'), hex('#ffffff', 0.5));
-      [-1, 1].forEach(function (e) { B.mat = MT.paint; box(q[0] + e * 23, 0, q[1] - 2.8, 0.25, 8, 0.25, hex('#ffffff'), 0, false); box(q[0] + e * 23, 0, q[1] + 2.8, 0.25, 8, 0.25, hex('#ffffff'), 0, false); box(q[0] + e * 23, 2.8, q[1], 0.2, 0.2, 5.6, hex('#ffffff'), 0, false); B.mat = 0; });
+    pitch(172, -150, 50, 32, hex('#2e8b57'), hex('#ffffff', 0.4));   // hockey astroturf, between the school and the lough (site plan)
+    for (var hf = 0; hf < 4; hf++) { var hfz = [-166, -134][hf % 2]; B.mat = MT.metal; box(147 + (hf >> 1) * 50, 0, hfz, 0.15, 7, 0.15, hex('#7f8c8d'), 0, false); B.mat = 0; }
+    [-1, 1].forEach(function (e) { box(172 + e * 24.5, 0, -150, 0.6, 2.1, 3.7, hex('#2d3436', 0.1), 0, false); });   // hockey goals
+    for (var tc = 0; tc < 3; tc++) { pitch(140, -125 + tc * 15, 22, 12, hex('#3867b5'), hex('#ffffff', 0.4)); box(140, 0, -125 + tc * 15, 0.08, 1, 11, hex('#dfe6e9'), 0, false); }   // tennis / MUGA courts
+    // Eisenhower Playing Fields, west of Castle Lane: 1st XV, Rugby 2 and Rugby 3 (north to south), with the cricket square between 2 and 3
+    [[-272, -165, '1st XV'], [-272, -112, 'Rugby 2'], [-272, -45, 'Rugby 3']].forEach(function (q) {
+      pitch(q[0], q[1], 30, 46, hex('#5fa04a'), hex('#ffffff', 0.5));
+      [-1, 1].forEach(function (e) { B.mat = MT.paint; box(q[0] - 2.8, 0, q[1] + e * 23, 0.25, 8, 0.25, hex('#ffffff'), 0, false); box(q[0] + 2.8, 0, q[1] + e * 23, 0.25, 8, 0.25, hex('#ffffff'), 0, false); box(q[0], 2.8, q[1] + e * 23, 5.6, 0.2, 0.2, hex('#ffffff'), 0, false); B.mat = 0; });
     });
-    self.spots.pitches = [-185, 0, 55];
-    // bus drop-off loop
-    B.add(P.cyl(40, 1, 1, false), M4.trs(-196, 0.04, -150, 0, 26, 0.05, 26), road, MT.asphalt); B.add(P.cyl(30), M4.trs(-196, 0.06, -150, 0, 14, 0.12, 14), hex('#6fae55'), MT.grass); B.add(P.box(), M4.trs(-174, 0.04, -142, 1.2, 6, 0.05, 30), road, MT.asphalt);
-    box(-181, 0, -150, 0.3, 3.4, 16, hex('#9ec5ff', 0.4), 0, false); box(-180, 3.4, -150, 3, 0.25, 17, hex('#dfe6e9'), 0, false);   // shelter
+    B.add(P.torus(48, 0.03), M4.trs(-272, 0.1, -80, 0, 52, 2, 52), hex('#ffffff', 0.3)); B.add(P.box(), M4.trs(-272, 0.08, -80, 0, 3, 0.03, 20), hex('#c8c08a'), MT.sand);   // cricket boundary and square
+    box(-251, 0, -24, 8, 3.2, 5, hex('#d35400'), 0, true); roof(-251, 3.2, -24, 8, 5, true, slate, 0.4);   // the small pavilion by Rugby 3 (orange on the plan)
+    for (var fp = -190; fp < 22; fp += 3.2) { var lp = laneX(fp); if (Math.abs(fp + 20) < 5) continue; B.mat = MT.wood; box(lp - 4, 0, fp, 0.18, 1.2, 0.18, hex('#7a5a3a'), 0, false); box(lp - 4, 0.95, fp + 1.6, 0.08, 0.12, 3.2, hex('#8d6e63'), 0, false); box(lp - 4, 0.5, fp + 1.6, 0.08, 0.12, 3.2, hex('#8d6e63'), 0, false); B.mat = 0; }   // post-and-rail fence along Castle Lane
+    function laneX(z) { for (var i = 0; i < LANE.length - 1; i++) { var a = LANE[i], b = LANE[i + 1]; if ((z - a[1]) * (z - b[1]) <= 0) return a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]); } return LANE[LANE.length - 1][0]; }
+    self.spots.pitches = [-252, 0, -112];
+    // pupil drop-off (A on the site plan): a bus loop at the top of the switchback drive
+    B.add(P.cyl(40, 1, 1, false), M4.trs(-160, 0.04, -66, 0, 26, 0.05, 26), road, MT.asphalt); B.add(P.cyl(30), M4.trs(-160, 0.06, -66, 0, 14, 0.12, 14), hex('#6fae55'), MT.grass);
+    canopy(-141, -72, 7, 26, 4.2);
     // staff car park
     B.add(P.box(), M4.trs(76, 0.04, 14, 0, 30, 0.05, 22), road, MT.asphalt);
     for (var cp = 0; cp < 9; cp++) [7, 21].forEach(function (rz) { B.add(P.box(), M4.trs(63 + cp * 3.2, 0.08, rz, 0, 0.15, 0.02, 5), hex('#f5f6fa'), MT.paint); });
@@ -353,41 +620,64 @@
       self.spots.gate = [gx - 6, 0, gz - 8];
     })();
 
-    var GROUNDS = [[-125 * KS, 80 * KS, -175 * KS, 32 * KS], [115, 165, -156, -124], [123, 145, -84, -42], [-223, -177, 5, 35], [-193, -147, 75, 105], [-210, -182, -164, -136], [61, 91, 3, 25], [18, 50, 96, 124]];
+    var GROUNDS = [[-132, 130, -234, 8], [-290, -254, -190, -20], [-176, -144, -82, -50], [129, 151, -131, -89], [147, 197, -166, -134], [-256, -246, -28, -20], [61, 91, 3, 25], [18, 50, 96, 124]];
     function onGrounds(x, z, m) {
       m = m || 0; for (var i = 0; i < GROUNDS.length; i++) { var g = GROUNDS[i]; if (x > g[0] - m && x < g[1] + m && z > g[2] - m && z < g[3] + m) return true; }
       var L = Math.hypot(140, 200), t = (x * 140 + z * 200) / (L * L); if (t > 0.15 && t < 1 && Math.hypot(x - 140 * t, z - 200 * t) < 6 + m) return true;   // the drive
       return false;
     }
     self.onGrounds = onGrounds;
+    function nearRoad(x, z, m) { return [ROAD, LANE, PDRIVE].some(function (pts) { for (var i = 0; i < pts.length - 1; i++) { var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2)); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < m) return true; } return false; }); }
+    self.nearRoad = nearRoad;
+    // ---- Portora Boat House (Enniskillen Royal Boat Club) on the lough shore, north-east of the school ----
+    (function () {
+      var nx = 0.7071, nz = -0.7071, sx = 215, sz = -60;
+      for (var k = 0; k < 120 && !inLough(sx, sz); k++) { sx += nx; sz += nz; }
+      var bx = sx - nx * 13, bz = sz - nz * 13, ang = Math.PI / 4;
+      var tp = frame(bx, bz, ang, function () {
+        openHall({ name: 'rm_boathouse', x: 0, z: 0, w: 14, d: 24, h: 7, col: hex('#cdbfa6'), mat: MT.rock, alongX: false, type: 'none', doors: { E: [[-5, 6], [5, 6]], W: [[0, 3]] } });
+        for (var r = 0; r < 3; r++) [-1, 1].forEach(function (sd) { B.mat = MT.metal; box(-5.5, 1 + r * 1.7, sd * 5, 1, 0.12, 0.12, hex('#7f8c8d'), 0, false); B.mat = 0; B.add(P.box(), M4.trs(-5, 1.3 + r * 1.7, sd * 5, 0, 0.55, 0.35, 11), hex(['#ffffff', '#feca57', '#2d3436'][r]), MT.paint); });   // racked rowing shells
+        B.add(P.box(), M4.trs(14, -0.25, 0, 0, 14, 0.4, 9), hex('#9e9789'), MT.concrete);   // slipway
+        B.add(P.box(), M4.trs(26, 0.25, -2, 0, 18, 0.3, 3.4), hex('#a0522d'), MT.wood); self.addCol(17, 35, -3.7, -0.3, 0.4, -1);   // pontoon
+        for (var pp = 0; pp < 4; pp++) [-3.7, -0.3].forEach(function (pz) { B.mat = MT.wood; box(18 + pp * 5.5, -1.5, pz, 0.3, 2.2, 0.3, hex('#5d4037'), 0, false); B.mat = 0; });
+        [[27, 3.5], [30, 7]].forEach(function (q) { B.add(P.box(), M4.trs(q[0], 0.15, q[1], 0, 16, 0.4, 0.6), hex('#ffffff'), MT.paint); for (var o = 0; o < 4; o++) [-1, 1].forEach(function (sd) { B.add(P.box(), M4.trs(q[0] - 6 + o * 4, 0.3, q[1] + sd * 1.6, 0.25 * sd, 0.08, 0.06, 3), hex('#2d3436')); }); });   // an eight and a four out on the water
+        box(-4, 7, 0, 1, 0.5, 6, hex('#2d3436'), 0, false);
+      });
+      var sp = tp(0, 0); self.spots.boathouse = [sp[0], 0, sp[1]];
+    })();
+    // ---- woodland on the slopes down to Lough Erne, around the castle, and lining Castle Lane and Lough Shore Road ----
+    var BOATP = self.spots.boathouse;
+    function nearShore(x, z, r) { for (var a = 0; a < 8; a++) if (inLough(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r)) return true; return false; }
+    function woodOK(x, z) {
+      if (inLough(x, z) || outOfBounds(x, z) || nearShore(x, z, 5) || onGrounds(x, z, 5) || nearRoad(x, z, 6)) return false;
+      if (Math.hypot(x - BOATP[0], z - BOATP[2]) < 26 || Math.hypot(x - TOWER.x, z - TOWER.z) < 16) return false;
+      var cx = self.complex; return !(x > cx[0] - 8 && x < cx[1] + 8 && z > cx[2] - 8 && z < cx[3] + 8);
+    }
+    for (var wd = 0, nWood = 0; wd < 9000 && nWood < 520; wd++) {
+      var wx = -330 + rand() * 660, wz = -330 + rand() * 560;
+      var band = nearShore(wx, wz, 30) || (nearShore(wx, wz, 60) && rand() < 0.45) || (wz > 60 && rand() < 0.12);   // thick by the water, thinning uphill
+      if (!band || !woodOK(wx, wz)) continue; nWood++;
+      if (rand() < 0.85) tree(wx, wz, 0.9 + rand() * 0.8); else bush(wx, wz, 1 + rand() * 0.5);
+    }
+    for (var lt = -180; lt < 20; lt += 8) { var lx = laneX(lt) + 9; if (woodOK(lx, lt)) tree(lx, lt, 1 + rand() * 0.5); }   // trees between Castle Lane and the school
+    for (var ri = 0; ri < ROAD.length - 1; ri++) { var r0 = ROAD[ri], r1 = ROAD[ri + 1], rdx = r1[0] - r0[0], rdz = r1[1] - r0[1], RL = Math.hypot(rdx, rdz);
+      for (var rt = 6; rt < RL; rt += 11) { var qx = r0[0] + rdx * rt / RL + rdz / RL * 11, qz = r0[1] + rdz * rt / RL - rdx / RL * 11; if (woodOK(qx, qz)) tree(qx, qz, 1 + rand() * 0.5); } }   // the school side of Lough Shore Road
     // ---- countryside: trees, rocks, rooftop parkour ----
     for (var tr = 0; tr < 260; tr++) {
       var ang = rand() * Math.PI * 2, rad = 30 + rand() * (ISLAND_R - 34), tx = Math.sin(ang) * rad, tz = Math.cos(ang) * rad;
-      if (self.districtAt(tx, tz) || Math.abs(Math.hypot(tx, tz) - ring) < 5 || onGrounds(tx, tz, 3)) continue;
+      if (self.districtAt(tx, tz) || UV(tx, tz)[0] > shoreU(UV(tx, tz)[1]) - 5 || nearRoad(tx, tz, 7) || onGrounds(tx, tz, 3)) continue;
       var onRoad = DISTRICTS.some(function (d) { if (d.id === 'plaza') return false; var L = Math.hypot(d.x, d.z), ux = d.x / L, uz = d.z / L, proj = tx * ux + tz * uz; if (proj < 0 || proj > L) return false; return Math.abs(-tx * uz + tz * ux) < 5; });
       if (onRoad) continue;
       if (rand() < 0.8) tree(tx, tz, 0.8 + rand() * 0.6); else if (rand() < 0.5) { B.mat = MT.rock; box(tx, -0.3, tz, 1.5 + rand() * 2, 1.1 + rand(), 1.5 + rand() * 2, hex('#8d8f8a'), rand() * 3, true); B.mat = 0; } else bush(tx, tz, 1 + rand() * 0.6);
     }
-    // roadside bushes, lamps and flower beds along the main avenues
-    DISTRICTS.forEach(function (d) {
-      if (d.id === 'plaza' || d.id === 'tower') return;
-      var L = Math.hypot(d.x, d.z), ux = d.x / L, uz = d.z / L;
-      for (var s2 = 30; s2 < L - d.r - 2; s2 += 9) {
-        [-1, 1].forEach(function (side) {
-          var px = ux * s2 + uz * side * 6.2, pz = uz * s2 - ux * side * 6.2;
-          if (Math.abs(Math.hypot(px, pz) - RING) < 5) return;
-          if ((s2 / 9 | 0) % 2) lamp(px, pz); else bush(px, pz, 1.1);
-        });
-      }
-    });
     for (var fl = 0; fl < 140; fl++) {
       var fa = rand() * Math.PI * 2, fr = 30 + rand() * (ISLAND_R - 36), fx = Math.sin(fa) * fr, fz = Math.cos(fa) * fr;
-      if (self.districtAt(fx, fz) || Math.abs(Math.hypot(fx, fz) - RING) < 5 || onGrounds(fx, fz, 2)) continue;
+      if (self.districtAt(fx, fz) || inLough(fx, fz) || nearRoad(fx, fz, 6) || onGrounds(fx, fz, 2)) continue;
       flowers(fx, fz);
     }
     // ---- open countryside between the districts ----
     function clearOf(x, z, m) {   // not on a road, the ring road, a district or the beach
-      var r = Math.hypot(x, z); if (r < 34 || r > ISLAND_R - 6 || Math.abs(r - RING) < 6 + m || onGrounds(x, z, 3 + m)) return false;
+      var r = Math.hypot(x, z); if (r < 34 || outOfBounds(x, z) || UV(x, z)[0] > shoreU(UV(x, z)[1]) - 6 - m || nearRoad(x, z, 8 + m) || onGrounds(x, z, 3 + m)) return false;
       for (var i = 0; i < DISTRICTS.length; i++) { var d = DISTRICTS[i]; if (Math.hypot(x - d.x, z - d.z) < d.r + 6 + m) return false;
         if (i === 0) continue; var L = Math.hypot(d.x, d.z), ux = d.x / L, uz = d.z / L, pr = x * ux + z * uz; if (pr > 0 && pr < Math.min(L, ISLAND_R) && Math.abs(-x * uz + z * ux) < 6 + m) return false; }
       return true;
@@ -452,6 +742,8 @@
     });
 
     this.buildCourses(B, rand);
+    var solidAt = function (x, z, m) { return self.near(x, z).some(function (c) { return c.bottom < 1.2 && c.top > 0.3 && x > c.x0 - m && x < c.x1 + m && z > c.z0 - m && z < c.z1 + m; }) || (self.complex && x > self.complex[0] && x < self.complex[1] && z > self.complex[2] && z < self.complex[3] && !(x > -39 && x < 42 && z > -161 && z < -63)); };
+    self.crates.forEach(function (c) { if (!solidAt(c.x, c.z, 1.2) && !inLough(c.x, c.z)) return; for (var k = 1; k < 60; k++) { var a = k * 2.4, r = 3 + k * 1.5, nx = c.x + Math.sin(a) * r, nz = c.z + Math.cos(a) * r; if (!solidAt(nx, nz, 1.2) && !inLough(nx, nz)) { c.x = nx; c.z = nz; return; } } });
     this.mesh = R.upload(B);
     this.tris = B.count / 3;
     this.buildGrass(R, rand);
@@ -460,17 +752,26 @@
   // ---- Spyro/Mario-style platform courses: sky islands, moving and crumbling platforms, gems, crates, Data Cores ----
   World.prototype.buildCourses = function (B, rand) {
     var self = this, MT = BC.MAT, gid = 0;
-    function island(x, y, z, r, grassCol) {
-      B.add(P.cyl(18), M4.trs(x, y - 0.25, z, rand() * 3, r * 2, 0.5, r * 2), grassCol || hex('#6fae55'), MT.grass);
-      B.add(P.cyl(18, 1, 1.05), M4.trs(x, y - 0.55, z, 0, r * 2.05, 0.2, r * 2.05), hex('#8a6a4a'), MT.rock);
-      B.add(P.cone(9), M4.trs(x, y - 0.65 - r * 0.8, z, rand() * 3, r * 1.9, r * 1.6, r * 1.9, Math.PI), hex('#8d8f8a'), MT.rock);
-      for (var k = 0; k < 3; k++) { var a = rand() * 6.28; B.add(P.cone(6), M4.trs(x + Math.sin(a) * r * 0.5, y - 0.8 - r * 0.4 - rand() * r * 0.4, z + Math.cos(a) * r * 0.5, 0, r * 0.5, r * 0.8, r * 0.5, Math.PI), hex('#7d7f7a'), MT.rock); }
-      if (rand() < 0.5) B.add(P.sphere(9), M4.trs(x + r * 0.4, y + 0.35, z - r * 0.3, 0, 0.9, 0.7, 0.9), hex('#4f8f3a'), MT.leaf);
-      var c = r * 0.72; self.addCol(x - c, x + c, z - c, z + c, y, y - 0.9 - r * 0.6, 'island');
+    // course platforms are building-site scaffolding from the new build: a boarded deck on steel tubes down to the ground
+    var tube = hex('#9aa3a8'), board = hex('#b88a55'), toe = hex('#f6c90e'), netCol = hex('#3a8f5c', 0.55);
+    function island(x, y, z, r) {
+      var h = r * 1.5, ry = Math.round(rand() * 3) * Math.PI / 2;
+      B.add(P.box(), M4.trs(x, y - 0.3, z, ry, h * 2, 0.3, h * 2), board, MT.wood);   // scaffold boards
+      for (var b = -2; b <= 2; b++) B.add(P.box(), M4.trs(x + (ry ? b * h * 0.4 : 0), y - 0.02, z + (ry ? 0 : b * h * 0.4), ry, ry ? 0.05 : h * 2, 0.03, ry ? h * 2 : 0.05), hex('#8d6a42'), MT.wood);   // board joints
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c, k) {
+        var px = x + c[0] * (h - 0.15), pz = z + c[1] * (h - 0.15);
+        if (y > 0.6) B.add(P.cyl(8), M4.trs(px, 0, pz, 0, 0.16, y - 0.3, 0.16), tube, MT.metal);   // standards to the ground
+        B.add(P.box(), M4.trs(px, 0.02, pz, 0, 0.5, 0.06, 0.5), hex('#6b6f72'), MT.metal);   // base plate
+        var n = [[-1, -1], [1, -1], [1, 1], [-1, 1]][(k + 1) % 4], qx = x + n[0] * (h - 0.15), qz = z + n[1] * (h - 0.15);
+        for (var ly = 3.2; ly < y - 0.6; ly += 3.2) B.add(P.box(), M4.trs((px + qx) / 2, ly, (pz + qz) / 2, 0, Math.abs(qx - px) + 0.16, 0.1, Math.abs(qz - pz) + 0.16), tube, MT.metal);   // ledgers
+      });
+      if (y > 1.5) { B.add(P.box(), M4.trs(x, y, z - h + 0.05, 0, h * 2, 0.25, 0.06), toe, MT.paint); B.add(P.box(), M4.trs(x, y, z + h - 0.05, 0, h * 2, 0.25, 0.06), toe, MT.paint); }   // yellow toe boards
+      if (r > 3) { B.add(P.box(), M4.trs(x - h + 0.1, y, z, 0, 0.08, 1.1, h * 2), netCol, MT.paint); B.add(P.box(), M4.trs(x + h - 0.1, y, z, 0, 0.08, 1.1, h * 2), netCol, MT.paint); }   // debris netting on the top lift
+      var c = h - 0.1; self.addCol(x - c, x + c, z - c, z + c, y, y - 0.45, 'island');
     }
     function gem(x, y, z, col) { self.gems.push({ id: 'g' + (gid++), x: x, y: y, z: z, col: col }); }
     function course(name, start, end, n, colHex, opts) {
-      opts = opts || {}; start = remap3(start); end = remap3(end); if (opts.from) opts.from = remap3(opts.from);
+      opts = opts || {}; if (!opts.abs) { start = remap3(start); end = remap3(end); if (opts.from) opts.from = remap3(opts.from); }
       var dx = end[0] - start[0], dz = end[2] - start[2], L = Math.hypot(dx, dz), px = -dz / L, pz = dx / L, prev = null, col = hex(colHex);
       for (var i = 0; i <= n; i++) {
         var t = i / n, wig = Math.sin(i * 1.7) * (opts.wiggle === undefined ? 2.5 : opts.wiggle);
@@ -506,14 +807,14 @@
       }
       self.crates.push({ id: 'c' + self.crates.length, x: cx + Math.sin(a0) * r + 2, y: 0, z: cz + Math.cos(a0) * r + 2, alive: true });
     }
-    spiralCourse('plaza', 0, 4, 15, -0.9, 2.7, 1.3, 22, 12, '#39ff9e', 'Academy Sky Garden');
-    course('docks', [-64, 1.3, 70], [-110, 15, 96], 10, '#ff9f43', { title: 'Lighthouse Isle' });
-    course('works', [-56, 1.3, -20], [-102, 19, -24], 10, '#feca57', { title: 'Factory Skyway' });
-    course('port', [10, 1.3, -70], [30, 20, -116], 10, '#1dd1a1', { title: 'Cloud Harbour' });
-    course('cyber', [98, 1.3, -26], [114, 26, -66], 11, '#ff4dd2', { title: 'Neon Heights' });
-    course('justice', [62, 1.3, 30], [106, 18, 22], 10, '#c8a2ff', { title: 'Scales of Justice' });
-    course('campus', [20, 1.3, 108], [-26, 20, 112], 10, '#54a0ff', { title: 'Campus Clouds' });
-    course('wilds', [-34, 1.3, 26], [-44, 24, 48], 9, '#48dbfb', { title: 'Skyfields', wiggle: 4 });
+    spiralCourse('plaza', -58, 30, 13, -0.9, 2.7, 1.3, 22, 12, '#39ff9e', 'Portora Lawn Scaffold');
+    course('docks', [-70, 1.3, 40], [-120, 15, 66], 10, '#ff9f43', { title: 'Bell Tower Scaffold', abs: true });
+    course('works', [112, 1.3, -186], [150, 19, -218], 10, '#feca57', { title: 'Workshop Skyway', abs: true });
+    course('port', [-60, 1.3, -250], [20, 20, -262], 10, '#1dd1a1', { title: 'Lough Shore Scaffold', abs: true });
+    course('cyber', [125, 1.3, -10], [172, 26, -44], 11, '#ff4dd2', { title: 'Tennis Court Heights', abs: true });
+    course('justice', [-110, 1.3, 40], [-150, 18, 12], 10, '#c8a2ff', { title: 'West Lawn Scaffold', abs: true });
+    course('campus', [20, 1.3, 108], [-26, 20, 112], 10, '#54a0ff', { title: 'Campus Scaffold' });
+    course('wilds', [-34, 1.3, 26], [-44, 24, 48], 9, '#48dbfb', { title: 'Skyfields Scaffold', wiggle: 4 });
     // extra crates scattered around the city
     [[24, 10], [-22, -18], [36, -40], [-40, 40], [44, 70], [-30, -70], [60, 0], [-64, 0], [8, 44], [-8, -44]].forEach(function (p) { p = remap(p[0], p[1]); self.crates.push({ id: 'c' + self.crates.length, x: p[0], y: 0, z: p[1], alive: true }); });
   };
@@ -540,7 +841,7 @@
     }
     function blocked(x, z) {
       var r = Math.hypot(x, z);
-      if (r > BC.ISLAND_R - 4) return true;
+      if (r > BC.ISLAND_R - 4 || UV(x, z)[0] > shoreU(UV(x, z)[1]) - 3 || (self.nearRoad && self.nearRoad(x, z, 5))) return true;
       if (self.districtAt(x, z)) return true;
       if (Math.abs(r - RING) < 3.4 || (self.onGrounds && self.onGrounds(x, z, 1))) return true;
       for (var i = 1; i < DISTRICTS.length - 1; i++) { var d = DISTRICTS[i], L = Math.hypot(d.x, d.z), ux = d.x / L, uz = d.z / L, pr = x * ux + z * uz; if (pr > 0 && pr < L && Math.abs(-x * uz + z * ux) < 4.6) return true; }
@@ -563,13 +864,24 @@
   World.prototype.collide = function (o, r, h) {   // o: {x,y,z,vy, onGround}
     o.onGround = false;
     var floor = -50, d = Math.hypot(o.x, o.z), dt = Math.hypot(o.x - TOWER.x, o.z - TOWER.z);
-    var onIsland = d < ISLAND_R + 2, onTowerIsland = dt < 25, bAlong = o.x * TDIR[0] + o.z * TDIR[1], onBridge = Math.abs(o.x * TDIR[1] - o.z * TDIR[0]) < 3.6 && bAlong > ISLAND_R - 4 && bAlong < Math.hypot(TOWER.x, TOWER.z) - 19;
+    var onIsland = !inLough(o.x, o.z) && !outOfBounds(o.x, o.z), onTowerIsland = dt < 25, onBridge = false;
+    if (outOfBounds(o.x, o.z)) { o.x = Math.max(-399, Math.min(399, o.x)); o.z = Math.max(-399, Math.min(399, o.z)); }
     if (onIsland || onTowerIsland) floor = 0;
     if (onBridge) floor = Math.max(floor, 0.2);
     var cs = this.near(o.x, o.z);
     for (var pass = 0; pass < 2; pass++) for (var i = 0; i < cs.length; i++) {
       var c = cs[i];
       if (o.x + r <= c.x0 || o.x - r >= c.x1 || o.z + r <= c.z0 || o.z - r >= c.z1) continue;
+      if (c.rot) {
+        var rdx = o.x - c.cx, rdz = o.z - c.cz, lx = rdx * c.ca - rdz * c.sa, lz = rdx * c.sa + rdz * c.ca;
+        if (Math.abs(lx) >= c.hw + r || Math.abs(lz) >= c.hd + r) continue;
+        if (o.y >= c.top - 0.45) { if (c.top > floor) floor = c.top; continue; }
+        if (o.y + h <= c.bottom) { if (o.vy > 0 && o.y + h + o.vy * 0.02 > c.bottom) { o.vy = 0; } continue; }
+        var q1 = c.hw + r - lx, q0 = lx + c.hw + r, w1 = c.hd + r - lz, w0 = lz + c.hd + r, mq = Math.min(q1, q0, w1, w0);
+        if (mq === q1) lx += q1; else if (mq === q0) lx -= q0; else if (mq === w1) lz += w1; else lz -= w0;
+        o.x = c.cx + lx * c.ca + lz * c.sa; o.z = c.cz - lx * c.sa + lz * c.ca;
+        continue;
+      }
       if (o.y >= c.top - 0.45) { if (c.top > floor) floor = c.top; continue; }
       if (o.y + h <= c.bottom) { if (o.vy > 0 && o.y + h + o.vy * 0.02 > c.bottom) { o.vy = 0; } continue; }
       // push out horizontally along the shallowest axis
@@ -594,6 +906,6 @@
     if (!onIsland && !onTowerIsland && !onBridge && o.y < -0.5) o.inWater = true; else o.inWater = false;
   };
 
-  World.prototype.remap = remap; World.prototype.remap3 = remap3;
+  World.prototype.remap = remap; World.prototype.remap3 = remap3; World.prototype.inLough = inLough; BC.ROAD = ROAD; BC.LANE = LANE; BC.shoreU = shoreU; BC.UV = UV;
   BC.World = World; BC.DISTRICTS = DISTRICTS; BC.ISLAND_R = ISLAND_R; BC.RING = RING; BC.TOWER = TOWER; BC.SPREAD = SPREAD;
 })();

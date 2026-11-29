@@ -564,5 +564,14 @@
 
   window.BC = window.BC || {};
   BC.M4 = M4; BC.MAT = MAT; BC.Builder = Builder; BC.Renderer = Renderer; BC.hex = hex; BC.norm = norm;
-  BC.P = { box: box, sphere: sphere, cyl: cyl, cone: cone, torus: torus, octa: octa };
+  // a hipped roof on a unit footprint (-0.5..0.5) rising to 1, ridge along x; r = how far the hips run in (0..0.5)
+  function hip(r) {
+    var k = 'hip' + r.toFixed(3); if (cache[k]) return cache[k];
+    var P = new Prim(), a = [-0.5, 0, -0.5], b = [0.5, 0, -0.5], c = [0.5, 0, 0.5], d = [-0.5, 0, 0.5], p = [-0.5 + r, 1, 0], q = [0.5 - r, 1, 0];
+    function both(f) { f(); }
+    P.quad(d, c, q, p, [0, 0.7, 0.7]); P.quad(b, a, p, q, [0, 0.7, -0.7]); P.tri(a, d, p, [-0.7, 0.7, 0]); P.tri(c, b, q, [0.7, 0.7, 0]);
+    P.quad(p, q, c, d, [0, 0.7, 0.7]); P.quad(q, p, a, b, [0, 0.7, -0.7]); P.tri(p, d, a, [-0.7, 0.7, 0]); P.tri(q, b, c, [0.7, 0.7, 0]);   // both windings
+    return (cache[k] = P);
+  }
+  BC.P = { hip: hip, box: box, sphere: sphere, cyl: cyl, cone: cone, torus: torus, octa: octa };
 })();

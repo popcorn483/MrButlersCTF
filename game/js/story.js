@@ -11,53 +11,53 @@
   // and the same text in the dialogue lines further down (search for the surname).
   // spot: a named spot from world.js, or [x, y, z]. wander: radius they stroll in.
   var NPCS = [
-    { id: 'mrb', name: 'Mr Butler', role: 'Digital Technology · Head of the Cyber Academy', spot: 'academy', look: { body: 'bot', eyes: 'two', hat: 'none', back: 'none', c1: '#16213a', c2: '#dfe6e9', c3: '#39ff9e' }, idle: ['Keep at it, Cadet. Every system you fix makes the Glitch weaker.', 'Press J any time to open your Journal — your quests and the Codex revision notes are in there.', 'Real CTF competitions use the same skills you are learning here. The notice board links to the practice flags.'] },
+    { id: 'mrb', name: 'Mr Butler', role: 'Digital Technology · Head of the Cyber Academy', spot: 'rm_foyer', look: { body: 'bot', eyes: 'two', hat: 'none', back: 'none', c1: '#16213a', c2: '#dfe6e9', c3: '#39ff9e' }, idle: ['Keep at it, Cadet. Every system you fix makes the Glitch weaker.', 'Press J any time to open your Journal — your quests and the Codex revision notes are in there.', 'Real CTF competitions use the same skills you are learning here. The notice board links to the practice flags.'] },
     { id: 'pix', name: 'PIXEL', role: 'Your drone companion', spot: null, look: {}, idle: [] },
     { id: 'wardrobe', name: 'Wardrobe Mirror', role: 'Change your look', spot: 'wardrobe', object: true },
     { id: 'shop', name: 'Modz the Shopkeeper', role: 'Mod Shop — spend your bits', spot: 'shop', look: { body: 'cube', eyes: 'happy', hat: 'beanie', back: 'none', c1: '#ff9f43', c2: '#ffeaa7', c3: '#ee5253' }, idle: ['Bits buy style! Hats, capes, trails — the lot.'] },
     { id: 'board', name: 'Notice Board', role: 'Real CTF practice', spot: 'board', object: true },
     { id: 'kiosk', name: 'Data Kiosk', role: 'Daily quiz', spot: [6, 0, 12.5], object: true },
     // Performing Arts Wing
-    { id: 'dot', name: 'Ms Downey', role: 'Maths · Dockmaster', spot: 'dockmaster', look: { body: 'rover', eyes: 'two', hat: 'cap', back: 'none', c1: '#ff9f43', c2: '#222f3e', c3: '#0984e3' }, idle: ['Ships come in from all over the world carrying data. Everything’s in binary, of course!', 'Hex is just a shorter way of writing binary. Saves my clipboard a lot of space.'] },
-    { id: 'morse', name: 'Ms Donald', role: 'Modern Languages · Bell tower', spot: 'bell tower', look: { body: 'mech', eyes: 'sleepy', hat: 'beanie', back: 'none', c1: '#f5f6fa', c2: '#d63031', c3: '#d63031' }, idle: ['Every character is just a number in disguise.', 'ASCII is fine for English, but Unicode lets the whole world talk — emoji too!'] },
-    { id: 'hue', name: 'Ms Brady', role: 'Art · Pixel Gallery curator', spot: 'gallery', look: { body: 'drone', eyes: 'one', hat: 'tophat', back: 'cape', c1: '#ff9ff3', c2: '#ffffff', c3: '#5f27cd' }, idle: ['Art is just a grid of numbers… beautiful numbers.', 'Want to paint? The Pixel Studio is open to all cadets — talk to me.'] },
-    { id: 'sampla', name: 'Ms Bloomfield', role: 'Music · Sound Studio', spot: 'studio', look: { body: 'bot', eyes: 'visor', hat: 'headphones', back: 'none', c1: '#5f27cd', c2: '#1dd1a1', c3: '#ff9ff3' }, idle: ['44,100 samples a second — that’s CD quality, baby!', 'More bits per sample, more detail. More detail, bigger files. Always a trade-off.'] },
-    { id: 'zip', name: 'Mr Hall', role: 'Business Studies · Byte Bank', spot: 'warehouse', look: { body: 'tank', eyes: 'two', hat: 'cap', back: 'pack', c1: '#a0522d', c2: '#feca57', c3: '#222f3e' }, idle: ['Squeeze it small, ship it fast!', 'Never use lossy compression on a program. Trust me.'] },
+    { id: 'dot', name: 'Ms Downey', role: 'Maths · Dockmaster', spot: 'rm_maths1', look: { body: 'rover', eyes: 'two', hat: 'cap', back: 'none', c1: '#ff9f43', c2: '#222f3e', c3: '#0984e3' }, idle: ['Ships come in from all over the world carrying data. Everything’s in binary, of course!', 'Hex is just a shorter way of writing binary. Saves my clipboard a lot of space.'] },
+    { id: 'morse', name: 'Ms Donald', role: 'Modern Languages · Bell tower', spot: 'rm_mfl', look: { body: 'mech', eyes: 'sleepy', hat: 'beanie', back: 'none', c1: '#f5f6fa', c2: '#d63031', c3: '#d63031' }, idle: ['Every character is just a number in disguise.', 'ASCII is fine for English, but Unicode lets the whole world talk — emoji too!'] },
+    { id: 'hue', name: 'Ms Brady', role: 'Art · Pixel Gallery curator', spot: 'rm_art', look: { body: 'drone', eyes: 'one', hat: 'tophat', back: 'cape', c1: '#ff9ff3', c2: '#ffffff', c3: '#5f27cd' }, idle: ['Art is just a grid of numbers… beautiful numbers.', 'Want to paint? The Pixel Studio is open to all cadets — talk to me.'] },
+    { id: 'sampla', name: 'Ms Bloomfield', role: 'Music · Sound Studio', spot: 'rm_music', look: { body: 'bot', eyes: 'visor', hat: 'headphones', back: 'none', c1: '#5f27cd', c2: '#1dd1a1', c3: '#ff9ff3' }, idle: ['44,100 samples a second — that’s CD quality, baby!', 'More bits per sample, more detail. More detail, bigger files. Always a trade-off.'] },
+    { id: 'zip', name: 'Mr Hall', role: 'Business Studies · Byte Bank', spot: 'rm_bus1', look: { body: 'tank', eyes: 'two', hat: 'cap', back: 'pack', c1: '#a0522d', c2: '#feca57', c3: '#222f3e' }, idle: ['Squeeze it small, ship it fast!', 'Never use lossy compression on a program. Trust me.'] },
     // the T&D Block
-    { id: 'ohm', name: 'Mr McDevitt', role: 'Technology & Design · the T&D Block foreman', spot: 'foreman', look: { body: 'tank', eyes: 'two', hat: 'cone', back: 'none', c1: '#feca57', c2: '#222f3e', c3: '#ff9f43' }, idle: ['Input, process, output, storage. Every machine, every time.', 'Safety first: hard hats and anti-static wrist straps!'] },
+    { id: 'ohm', name: 'Mr McDevitt', role: 'Technology & Design · the T&D Block foreman', spot: 'rm_td', look: { body: 'tank', eyes: 'two', hat: 'cone', back: 'none', c1: '#feca57', c2: '#222f3e', c3: '#ff9f43' }, idle: ['Input, process, output, storage. Every machine, every time.', 'Safety first: hard hats and anti-static wrist straps!'] },
     { id: 'unit7', name: 'Unit-7', role: 'Factory robot', spot: 'robot', look: { body: 'bot', eyes: 'visor', hat: 'antenna', back: 'jet', c1: '#8395a7', c2: '#48dbfb', c3: '#ff6b81' }, idle: ['BEEP. SYSTEMS NOMINAL. THANK YOU, CADET.', 'MY RAM IS VOLATILE. I FORGET EVERYTHING WHEN I SLEEP. SAD BEEP.'] },
-    { id: 'chip', name: 'Mr Hutchings', role: 'Physics · CPU engineer', spot: 'cpu', look: { body: 'mech', eyes: 'visor', hat: 'none', back: 'none', c1: '#2d3436', c2: '#b2bec3', c3: '#feca57' }, idle: ['Billions of fetch–decode–execute cycles every second. Magnificent!'] },
-    { id: 'mag', name: 'Mr Wilson', role: 'Chemistry · Storage Vault', spot: 'vault', look: { body: 'cube', eyes: 'sleepy', hat: 'tophat', back: 'none', c1: '#636e72', c2: '#81ecec', c3: '#2d3436' }, idle: ['Capacity, speed, portability, durability, reliability, cost. Weigh them all!'] },
-    { id: 'kernel', name: 'Mr Johnston', role: 'Technology · Software Shop', spot: 'softshop', look: { body: 'rover', eyes: 'happy', hat: 'cap', back: 'none', c1: '#fab1a0', c2: '#ffffff', c3: '#e17055' }, idle: ['The OS is the boss of the computer. I just sell the apps!'] },
+    { id: 'chip', name: 'Mr Hutchings', role: 'Physics · CPU engineer', spot: 'rm_phys1', look: { body: 'mech', eyes: 'visor', hat: 'none', back: 'none', c1: '#2d3436', c2: '#b2bec3', c3: '#feca57' }, idle: ['Billions of fetch–decode–execute cycles every second. Magnificent!'] },
+    { id: 'mag', name: 'Mr Wilson', role: 'Chemistry · Storage Vault', spot: 'rm_chem', look: { body: 'cube', eyes: 'sleepy', hat: 'tophat', back: 'none', c1: '#636e72', c2: '#81ecec', c3: '#2d3436' }, idle: ['Capacity, speed, portability, durability, reliability, cost. Weigh them all!'] },
+    { id: 'kernel', name: 'Mr Johnston', role: 'Technology · Software Shop', spot: 'rm_store', look: { body: 'rover', eyes: 'happy', hat: 'cap', back: 'none', c1: '#fab1a0', c2: '#ffffff', c3: '#e17055' }, idle: ['The OS is the boss of the computer. I just sell the apps!'] },
     // the STEAM Block
-    { id: 'rhea', name: 'Ms Goodman', role: 'Geography · Network manager', spot: 'router', look: { body: 'drone', eyes: 'two', hat: 'antenna', back: 'none', c1: '#1dd1a1', c2: '#f5f6fa', c3: '#00d2d3' }, idle: ['Packets in, packets out. Different routes, same destination.'] },
-    { id: 'tcp', name: 'Mr Elliott', role: 'English · Protocol Post Room', spot: 'protocol', look: { body: 'cube', eyes: 'two', hat: 'cap', back: 'pack', c1: '#00d2d3', c2: '#ffffff', c3: '#e74c3c' }, idle: ['Protocols are just rules. Everyone follows them, so everyone understands each other.'] },
-    { id: 'nimbus', name: 'Ms Fitzsimmons-Maguire', role: 'Geography · Cloud Tower', spot: 'cloud', look: { body: 'drone', eyes: 'happy', hat: 'halo', back: 'wings', c1: '#dff9fb', c2: '#ffffff', c3: '#48dbfb' }, idle: ['The cloud is just someone else’s computer… a very big one.'] },
+    { id: 'rhea', name: 'Ms Goodman', role: 'Geography · Network manager', spot: 'rm_geo1', look: { body: 'drone', eyes: 'two', hat: 'antenna', back: 'none', c1: '#1dd1a1', c2: '#f5f6fa', c3: '#00d2d3' }, idle: ['Packets in, packets out. Different routes, same destination.'] },
+    { id: 'tcp', name: 'Mr Elliott', role: 'English · Protocol Post Room', spot: 'rm_eng1', look: { body: 'cube', eyes: 'two', hat: 'cap', back: 'pack', c1: '#00d2d3', c2: '#ffffff', c3: '#e74c3c' }, idle: ['Protocols are just rules. Everyone follows them, so everyone understands each other.'] },
+    { id: 'nimbus', name: 'Ms Fitzsimmons-Maguire', role: 'Geography · Cloud Tower', spot: 'rm_geo2', look: { body: 'drone', eyes: 'happy', hat: 'halo', back: 'wings', c1: '#dff9fb', c2: '#ffffff', c3: '#48dbfb' }, idle: ['The cloud is just someone else’s computer… a very big one.'] },
     { id: 'hubbot', name: 'Hub-Bot', role: 'Central switch', spot: 'hub', look: { body: 'rover', eyes: 'visor', hat: 'antenna', back: 'none', c1: '#55efc4', c2: '#2d3436', c3: '#1dd1a1' }, idle: ['ALL TRAFFIC PASSES THROUGH ME. STAR TOPOLOGY. VERY IMPORTANT. VERY TIRED.'] },
     // Classroom Block
-    { id: 'cipher', name: 'Mr Glass', role: 'Digital Technology · Cyber Squad', spot: 'agent', look: { body: 'mech', eyes: 'visor', hat: 'none', back: 'cape', c1: '#222f3e', c2: '#2f3542', c3: '#ff4dd2' }, idle: ['Trust, but verify. Then verify again.', 'Most hacks start with a person, not a computer. Social engineering.'] },
-    { id: 'penny', name: 'Ms Gilmore', role: 'English · Post Office', spot: 'post', look: { body: 'rover', eyes: 'two', hat: 'cap', back: 'pack', c1: '#e74c3c', c2: '#ffffff', c3: '#222f3e' }, idle: ['If an email makes you panic, slow down. That’s exactly what the scammer wants.'] },
-    { id: 'bolt', name: 'Mr Gallagher', role: 'Economics & Business · Byte Bank', spot: 'bank', look: { body: 'cube', eyes: 'two', hat: 'tophat', back: 'none', c1: '#fbc531', c2: '#2f3640', c3: '#2f3640' }, idle: ['Length beats complexity. Three random words — that’s my motto.'] },
-    { id: 'patch', name: 'Ms Curran', role: 'Biology · Virus Ward', spot: 'clinic', look: { body: 'bot', eyes: 'two', hat: 'none', back: 'none', c1: '#ffffff', c2: '#55efc4', c3: '#00b894' }, idle: ['An update a day keeps the malware away.'] },
+    { id: 'cipher', name: 'Mr Glass', role: 'Digital Technology · Cyber Squad', spot: 'rm_ict1', look: { body: 'mech', eyes: 'visor', hat: 'none', back: 'cape', c1: '#222f3e', c2: '#2f3542', c3: '#ff4dd2' }, idle: ['Trust, but verify. Then verify again.', 'Most hacks start with a person, not a computer. Social engineering.'] },
+    { id: 'penny', name: 'Ms Gilmore', role: 'English · Post Office', spot: 'cb_corr0', look: { body: 'rover', eyes: 'two', hat: 'cap', back: 'pack', c1: '#e74c3c', c2: '#ffffff', c3: '#222f3e' }, idle: ['If an email makes you panic, slow down. That’s exactly what the scammer wants.'] },
+    { id: 'bolt', name: 'Mr Gallagher', role: 'Economics & Business · Byte Bank', spot: 'rm_bus2', look: { body: 'cube', eyes: 'two', hat: 'tophat', back: 'none', c1: '#fbc531', c2: '#2f3640', c3: '#2f3640' }, idle: ['Length beats complexity. Three random words — that’s my motto.'] },
+    { id: 'patch', name: 'Ms Curran', role: 'Biology · Virus Ward', spot: 'rm_bio', look: { body: 'bot', eyes: 'two', hat: 'none', back: 'none', c1: '#ffffff', c2: '#55efc4', c3: '#00b894' }, idle: ['An update a day keeps the malware away.'] },
     { id: 'warden', name: 'Warden Wall', role: 'Firewall Gate', spot: 'firewall', look: { body: 'tank', eyes: 'visor', hat: 'cone', back: 'none', c1: '#ff793f', c2: '#2d3436', c3: '#ff793f' }, idle: ['NONE SHALL PASS. UNLESS THE RULES SAY SO.'] },
     // the Assembly Hall
-    { id: 'judge', name: 'Mr McCallum', role: 'History, Government & Politics · School Court', spot: 'judge', look: { body: 'mech', eyes: 'sleepy', hat: 'wizard', back: 'cape', c1: '#2d3436', c2: '#f5f6fa', c3: '#c8a2ff' }, idle: ['Ignorance of the law is no defence, Cadet.'] },
+    { id: 'judge', name: 'Mr McCallum', role: 'History, Government & Politics · School Court', spot: 'rm_hist', look: { body: 'mech', eyes: 'sleepy', hat: 'wizard', back: 'cape', c1: '#2d3436', c2: '#f5f6fa', c3: '#c8a2ff' }, idle: ['Ignorance of the law is no defence, Cadet.'] },
     { id: 'bandit', name: 'The Byte Bandit', role: 'NullSec hacker (in custody)', spot: 'bandit', look: { body: 'mech', eyes: 'visor', hat: 'beanie', back: 'none', c1: '#2d3436', c2: '#636e72', c3: '#ff3b3b' }, idle: ['I only wanted to see if I COULD… I never meant for ADA to get hurt.'], hidden: true },
-    { id: 'dpo', name: 'Ms Porter', role: 'Government & Politics · Data Protection Officer', spot: 'archive', look: { body: 'bot', eyes: 'two', hat: 'cap', back: 'none', c1: '#0984e3', c2: '#ffffff', c3: '#222f3e' }, idle: ['Personal data belongs to people, not companies.'] },
+    { id: 'dpo', name: 'Ms Porter', role: 'Government & Politics · Data Protection Officer', spot: 'rm_pol', look: { body: 'bot', eyes: 'two', hat: 'cap', back: 'none', c1: '#0984e3', c2: '#ffffff', c3: '#222f3e' }, idle: ['Personal data belongs to people, not companies.'] },
     { id: 'pete', name: 'Pirate Pete', role: 'Market trader', spot: 'pete', look: { body: 'tank', eyes: 'one', hat: 'tophat', back: 'none', c1: '#a0522d', c2: '#feca57', c3: '#222f3e' }, idle: ['Arr, I’ve gone legit now. Mostly.'] },
     { id: 'owen', name: 'Owen the Office Worker', role: 'Has a sore back', spot: 'office', look: { body: 'rover', eyes: 'sleepy', hat: 'none', back: 'none', c1: '#a4b0be', c2: '#dff9fb', c3: '#576574' }, idle: ['My new chair is amazing. My back thanks you.'] },
-    { id: 'reed', name: 'Mr Holland', role: 'Geography & LLW · Green IT', spot: 'recycle', look: { body: 'tank', eyes: 'happy', hat: 'cap', back: 'pack', c1: '#00b894', c2: '#55efc4', c3: '#fdcb6e' }, idle: ['There’s more gold in a tonne of phones than a tonne of gold ore!'] },
+    { id: 'reed', name: 'Mr Holland', role: 'Geography & LLW · Green IT', spot: 'rm_geo3', look: { body: 'tank', eyes: 'happy', hat: 'cap', back: 'pack', c1: '#00b894', c2: '#55efc4', c3: '#fdcb6e' }, idle: ['There’s more gold in a tonne of phones than a tonne of gold ore!'] },
     // the Courtyards
-    { id: 'loop', name: 'Ms McCordick', role: 'Maths & Further Maths · Head of Department', spot: 'coach', look: { body: 'bot', eyes: 'two', hat: 'grad', back: 'none', c1: '#54a0ff', c2: '#f5f6fa', c3: '#222f3e' }, idle: ['Sequence, selection, iteration. Master those and you can build anything.'] },
-    { id: 'trace', name: 'Ms Mulligan', role: 'English · Library', spot: 'library', look: { body: 'drone', eyes: 'two', hat: 'wizard', back: 'none', c1: '#c8a2ff', c2: '#ffffff', c3: '#5f27cd' }, idle: ['When in doubt, dry run it.'] },
-    { id: 'val', name: 'Mr Sloane', role: 'Physics · Test Lab', spot: 'testlab', look: { body: 'cube', eyes: 'visor', hat: 'none', back: 'pack', c1: '#10ac84', c2: '#ffffff', c3: '#feca57' }, idle: ['Normal, boundary, erroneous. Test all three or it isn’t tested.'] },
+    { id: 'loop', name: 'Ms McCordick', role: 'Maths & Further Maths · Head of Department', spot: 'rm_maths2', look: { body: 'bot', eyes: 'two', hat: 'grad', back: 'none', c1: '#54a0ff', c2: '#f5f6fa', c3: '#222f3e' }, idle: ['Sequence, selection, iteration. Master those and you can build anything.'] },
+    { id: 'trace', name: 'Ms Mulligan', role: 'English · Library', spot: 'rm_library', look: { body: 'drone', eyes: 'two', hat: 'wizard', back: 'none', c1: '#c8a2ff', c2: '#ffffff', c3: '#5f27cd' }, idle: ['When in doubt, dry run it.'] },
+    { id: 'val', name: 'Mr Sloane', role: 'Physics · Test Lab', spot: 'rm_phys2', look: { body: 'cube', eyes: 'visor', hat: 'none', back: 'pack', c1: '#10ac84', c2: '#ffffff', c3: '#feca57' }, idle: ['Normal, boundary, erroneous. Test all three or it isn’t tested.'] },
     { id: 'sorter', name: 'Sorta', role: 'Sorting Yard', spot: 'sortyard', look: { body: 'drone', eyes: 'happy', hat: 'antenna', back: 'none', c1: '#54a0ff', c2: '#feca57', c3: '#ff6b81' }, idle: ['Bubble, bubble, swap and trouble!'] },
     // fictional tech video creators (made-up channels)
     { id: 'yt1', name: 'ByteSizedBen 🎥', role: 'Tech creator · 2M subscribers (fictional)', spot: 'yt1', look: { body: 'rover', eyes: 'happy', hat: 'headphones', back: 'none', c1: '#ee5253', c2: '#ffffff', c3: '#222f3e', iris: '#feca57' }, idle: ['Hey Cadets, ByteSizedBen here! Today’s tip: a strong password is LONG. Three random words beat P@ssw0rd every time. Like and subscribe!', 'In my latest video I built a PC live — RAM in, CPU cooler on, and it booted first time. Well, third time.', 'Pro tip: always back up your files in three places — two different devices, one off-site.'] },
     { id: 'yt2', name: 'CodeWithKira 💻', role: 'Coding creator · 900K subscribers (fictional)', spot: 'yt2', look: { body: 'mech', eyes: 'two', hat: 'bun', back: 'pack', c1: '#5f27cd', c2: '#feca57', c3: '#ff9ff3', iris: '#1dd1a1' }, idle: ['Debugging tip: read the error message! It literally tells you the line number.', 'Today we’re writing a bubble sort live. Spoiler: it’s slow on big lists, and that’s the point.', 'Comment your code. Future you will thank you.'] },
     { id: 'yt3', name: 'NetNinja Nia 🛰️', role: 'Cyber creator · 1.4M subscribers (fictional)', spot: 'yt3', look: { body: 'drone', eyes: 'cool', hat: 'none', back: 'none', c1: '#222f3e', c2: '#48dbfb', c3: '#ff4dd2', iris: '#48dbfb' }, idle: ['Never plug in a USB stick you found in the car park. That’s how half of my “I got hacked” videos start.', 'HTTPS means the connection is encrypted — not that the website is honest!', 'Turn on two-factor authentication. Do it now. I’ll wait.'] },
-    { id: 'hexer', name: 'Ms Ellis', role: 'Maths · Number Systems Lab', spot: [-8, 0, 81], look: { body: 'drone', eyes: 'two', hat: 'none', back: 'none', c1: '#feca57', c2: '#222f3e', c3: '#5f27cd', iris: '#48dbfb' }, idle: ['F is fifteen, FF is two hundred and fifty-five. Hex makes binary readable!', 'Every colour on a web page is a hex code like #39FF9E.'] },
-    { id: 'dojo', name: 'Mr Hodgson', role: 'PE · Data Types Dojo', spot: 'lab', look: { body: 'bot', eyes: 'sleepy', hat: 'none', back: 'cape', c1: '#ee5253', c2: '#f5f6fa', c3: '#222f3e' }, idle: ['A string is not a number, young cadet. Even if it looks like one.'] },
+    { id: 'hexer', name: 'Ms Ellis', role: 'Maths · Number Systems Lab', spot: 'rm_maths3', look: { body: 'drone', eyes: 'two', hat: 'none', back: 'none', c1: '#feca57', c2: '#222f3e', c3: '#5f27cd', iris: '#48dbfb' }, idle: ['F is fifteen, FF is two hundred and fifty-five. Hex makes binary readable!', 'Every colour on a web page is a hex code like #39FF9E.'] },
+    { id: 'dojo', name: 'Mr Hodgson', role: 'PE · Data Types Dojo', spot: 'rm_sports', look: { body: 'bot', eyes: 'sleepy', hat: 'none', back: 'cape', c1: '#ee5253', c2: '#f5f6fa', c3: '#222f3e' }, idle: ['A string is not a number, young cadet. Even if it looks like one.'] },
     // Finale
     { id: 'glitch', name: 'THE GLITCH', role: '???', spot: 'towerTop', boss: true, look: {}, idle: [] },
     { id: 'ada', name: 'ADA', role: 'Byte City’s AI (restored)', spot: 'ada', look: { body: 'drone', eyes: 'one', hat: 'halo', back: 'wings', c1: '#48dbfb', c2: '#ffffff', c3: '#feca57' }, idle: ['Thank you for restoring me, Cadet. I will keep better backups from now on.'], hidden: true }
@@ -88,7 +88,7 @@
   q('p_arrive', {
     title: 'Welcome to Byte City', ch: 0, main: true, spec: 'Getting started',
     steps: [
-      { kind: 'talk', npc: 'mrb', hint: 'Talk to Mr Butler outside Portora House (walk with WASD, press E to talk).', say: [
+      { kind: 'talk', npc: 'mrb', hint: 'Talk to Mr Butler in the Portora House foyer — walk in through the front door (WASD to walk, E to talk).', say: [
         ['mrb', 'Ah — you must be our new Cyber Cadet! Welcome to Byte City. I’m Mr Butler, Head of Digital Technology.'],
         ['mrb', 'Byte City is the new school’s digital twin: a giant virtual copy of every room, run by our AI, ADA. When something happens in here, it happens in the real building — doors, heating, bells, even the canteen tills.'],
         ['mrb', 'Music, Art, Science, the sports hall, the dining hall — every department runs on data now, and ADA looks after all of it.'],
@@ -122,7 +122,7 @@
   q('d_binary', {
     title: 'Container Chaos', ch: 1, main: true, spec: 'Unit 1 · Digital data — binary', after: 'p_arrive',
     steps: [
-      { kind: 'talk', npc: 'dot', hint: 'Find Ms Downey in the Performing Arts Wing.', say: [
+      { kind: 'talk', npc: 'dot', hint: 'Find Ms Downey in Maths Room 1 (STEAM Block, upstairs).', say: [
         ['dot', 'A cadet! Thank goodness. Look at this mess — the Glitch wiped every container label.'],
         ['dot', 'Every label is an 8-bit binary number. If we can’t read them, no one can find the instruments, the costumes or — worst of all — the staffroom biscuits.'],
         ['me', 'I’ll sort them out. How does binary work?'],
@@ -139,7 +139,7 @@
   q('d_ascii', {
     title: 'The Bell tower Signal', ch: 1, main: true, spec: 'Unit 1 · Digital data — characters', after: 'd_binary',
     steps: [
-      { kind: 'talk', npc: 'morse', hint: 'Visit Ms Donald (Modern Languages) in the Performing Arts Wing — look for the bell tower.', say: [
+      { kind: 'talk', npc: 'morse', hint: 'Visit Ms Donald in the Modern Languages room (Classroom Block, ground floor).', say: [
         ['morse', 'Mmm? Oh, a cadet. Good. The lamp’s been flashing numbers all night — 65s and 70s and such.'],
         ['morse', 'I reckon somebody is sending a message in ASCII. Every letter has a number code, you see. Want to have a go at reading it?']
       ] },
@@ -155,7 +155,7 @@
   q('d_bitmap', {
     title: 'Pixel Gallery Restoration', ch: 1, main: true, spec: 'Unit 1 · Digital data — images', after: 'd_ascii',
     steps: [
-      { kind: 'talk', npc: 'hue', hint: 'Talk to Ms Brady (Art) by the pixel mural in the Performing Arts Wing.', say: [
+      { kind: 'talk', npc: 'hue', hint: 'Talk to Ms Brady in the Art studio (Performing Arts Wing).', say: [
         ['hue', 'My paintings! My beautiful paintings! The Glitch has wiped them to pure white.'],
         ['hue', 'Luckily I kept backups — as binary. Every bitmap is just a grid of pixels, and every pixel is just a number. Help me paint them back?']
       ] },
@@ -171,7 +171,7 @@
   q('d_sound', {
     title: 'Drop the Beat', ch: 1, main: true, spec: 'Unit 1 · Digital data — sound', after: 'd_bitmap',
     steps: [
-      { kind: 'talk', npc: 'sampla', hint: 'Visit Ms Bloomfield (Music) in the Performing Arts Wing.', say: [
+      { kind: 'talk', npc: 'sampla', hint: 'Visit Ms Bloomfield in the Music room (Performing Arts Wing).', say: [
         ['sampla', 'Yo, Cadet! Listen to this… *bzzt bzzt bwaaap*. The Glitch dropped my sample settings to the floor!'],
         ['sampla', 'Sound is a wave. To store it, we sample it — measure it thousands of times a second. Too few samples and you get robot noise. Let’s fix it!']
       ] },
@@ -202,7 +202,7 @@
   q('w_build', {
     title: 'Rebuild Unit-7', ch: 2, main: true, spec: 'Unit 1 · Hardware', after: 'd_compress',
     steps: [
-      { kind: 'talk', npc: 'ohm', hint: 'Find Mr McDevitt (Technology & Design) in the T&D Block, north-east by Lough Erne.', say: [
+      { kind: 'talk', npc: 'ohm', hint: 'Find Mr McDevitt in the T&D workshop, north-east by Lough Erne.', say: [
         ['ohm', 'Hard hat on, Cadet! This is a working factory. Well — it WAS a working factory.'],
         ['ohm', 'The Glitch got into Unit-7, our best robot, and now its parts are all in the wrong places. It tried to use its power supply as a hard drive.'],
         ['unit7', 'BZZT. I AM STORING MY FEELINGS IN THE PSU. THIS IS NOT CORRECT.'],
@@ -219,7 +219,7 @@
   q('w_cpu', {
     title: 'Inside the Chip', ch: 2, main: true, spec: 'Unit 1 · Hardware — the CPU', after: 'w_build',
     steps: [
-      { kind: 'talk', npc: 'chip', hint: 'Find Mr Hutchings (Physics) in the T&D Block — the giant CPU model is in the yard.', say: [
+      { kind: 'talk', npc: 'chip', hint: 'Find Mr Hutchings in Physics Lab 1 (STEAM Block, ground floor).', say: [
         ['chip', 'Welcome to the heart of the T&D Block: a CPU you can stand on!'],
         ['chip', 'The Glitch has jumbled the fetch–decode–execute cycle. Instructions are being executed before they’re fetched! Chaos! Help me put it right.']
       ] },
@@ -230,7 +230,7 @@
   q('w_storage', {
     title: 'The Storage Vault', ch: 2, main: true, spec: 'Unit 1 · Hardware — storage', after: 'w_cpu',
     steps: [
-      { kind: 'talk', npc: 'mag', hint: 'Find Mr Wilson (Chemistry) in the T&D Block.', say: [
+      { kind: 'talk', npc: 'mag', hint: 'Find Mr Wilson in the Chemistry lab (STEAM Block, ground floor).', say: [
         ['mag', 'Hmm. Customers keep asking me which storage to buy and the Glitch has eaten my notes.'],
         ['mag', 'Magnetic, optical, solid state… each one is right for different jobs. Help me advise them.']
       ] },
@@ -256,7 +256,7 @@
   q('n_packets', {
     title: 'Lost Packets', ch: 3, main: true, spec: 'Unit 1 · Network technologies — packets', after: 'w_software',
     steps: [
-      { kind: 'talk', npc: 'rhea', hint: 'Find Ms Goodman (Geography) at the STEAM Block, north by the lough.', say: [
+      { kind: 'talk', npc: 'rhea', hint: 'Find Ms Goodman in Geography Room 1 (Classroom Block, upstairs).', say: [
         ['rhea', 'Cadet! Perfect timing. We caught a NullSec message leaving the city — but it was split into packets and they arrived all jumbled.'],
         ['rhea', 'Every packet carries a sequence number in its header. Put them back in order and we can read it.']
       ] },
@@ -278,7 +278,7 @@
   q('n_protocols', {
     title: 'Protocol Post Room', ch: 3, main: true, spec: 'Unit 1 · Network technologies — protocols', after: 'n_topology',
     steps: [
-      { kind: 'talk', npc: 'tcp', hint: 'Visit Mr Elliott (English) in the Courtyards.', say: [
+      { kind: 'talk', npc: 'tcp', hint: 'Visit Mr Elliott in English Room 1 (Classroom Block, ground floor).', say: [
         ['tcp', 'Sacks and sacks of mail and nobody knows which protocol carries what!'],
         ['tcp', 'Protocols are the rules for communicating. HTTP for web pages, SMTP for sending email… help me sort it out.']
       ] },
@@ -289,7 +289,7 @@
   q('n_cloud', {
     title: 'Head in the Cloud', ch: 3, main: true, spec: 'Unit 1 · Cloud technology & network hardware', after: 'n_protocols',
     steps: [
-      { kind: 'talk', npc: 'nimbus', hint: 'Find Ms Fitzsimmons-Maguire (Geography) in the STEAM Block.', say: [
+      { kind: 'talk', npc: 'nimbus', hint: 'Find Ms Fitzsimmons-Maguire in Geography Room 2 (Classroom Block, upstairs).', say: [
         ['nimbus', 'Hello up there— er, down there! I look after all of Byte City’s cloud storage.'],
         ['nimbus', 'Lots of citizens are asking whether to move their files to the cloud. Can you help me explain the good and the bad?']
       ] },
@@ -307,7 +307,7 @@
   q('c_phish', {
     title: 'Something Phishy', ch: 4, main: true, spec: 'Unit 1 · Cyber security — social engineering', after: 'n_cloud',
     steps: [
-      { kind: 'talk', npc: 'cipher', hint: 'Meet Mr Glass (Digital Technology) at Portora House.', say: [
+      { kind: 'talk', npc: 'cipher', hint: 'Meet Mr Glass in ICT Suite 1 (STEAM Block, ground floor).', say: [
         ['cipher', 'You’re the cadet Mr Butler told me about. Good. NullSec is attacking the Quarter on every front.'],
         ['cipher', 'Their favourite weapon isn’t code. It’s people. They send fake emails to trick pupils and staff into handing over passwords.'],
         ['cipher', 'And now they get AI chatbots to write them — no more spelling mistakes to give them away. You’ll need to spot the other clues.'],
@@ -320,7 +320,7 @@
   q('c_password', {
     title: 'The Bank Vault', ch: 4, main: true, spec: 'Unit 1 · Cyber security — passwords & authentication', after: 'c_phish',
     steps: [
-      { kind: 'talk', npc: 'bolt', hint: 'Visit Mr Gallagher (Business & Economics) in the Classroom Block.', say: [
+      { kind: 'talk', npc: 'bolt', hint: 'Visit Mr Gallagher in the Economics room (Classroom Block, upstairs).', say: [
         ['bolt', 'Disaster! NullSec cracked our vault password in four seconds. FOUR. It was “bank123”.'],
         ['bolt', 'I need a password that would take a computer over a million years to brute-force. Can you make one?']
       ] },
@@ -331,7 +331,7 @@
   q('c_malware', {
     title: 'The Virus Ward', ch: 4, main: true, spec: 'Unit 1 · Cyber security — malware', after: 'c_password',
     steps: [
-      { kind: 'talk', npc: 'patch', hint: 'Find Ms Curran (Biology) in the Classroom Block.', say: [
+      { kind: 'talk', npc: 'patch', hint: 'Find Ms Curran in the Biology lab (STEAM Block, ground floor).', say: [
         ['patch', 'Every computer in this ward is infected with something different. I need a diagnosis for each one.'],
         ['patch', 'Viruses, worms, trojans, ransomware… if we know what it is, we know how to treat it.']
       ] },
@@ -372,7 +372,7 @@
   q('j_cma', {
     title: 'The Trial of the Byte Bandit', ch: 5, main: true, spec: 'Unit 1 · Legislation — Computer Misuse Act 1990', after: 'c_cipher',
     steps: [
-      { kind: 'talk', npc: 'judge', hint: 'Find Mr McCallum on the Assembly Hall steps (west side of the school).', say: [
+      { kind: 'talk', npc: 'judge', hint: 'Find Mr McCallum in the History room (Classroom Block, ground floor).', say: [
         ['judge', 'Order! Order. Ah, the cadet. Excellent.'],
         ['judge', 'The Byte Bandit stands accused of many things. But the law is precise: I must know exactly which offence under the Computer Misuse Act applies to each piece of evidence.'],
         ['bandit', 'I want a lawyer! …Or at least a cadet who knows the sections.']
@@ -391,7 +391,7 @@
   q('j_dpa', {
     title: 'The MegaMart Data Leak', ch: 5, main: true, spec: 'Unit 1 · Legislation — Data Protection Act 2018', after: 'j_cma',
     steps: [
-      { kind: 'talk', npc: 'dpo', hint: 'Find Ms Porter (History & Politics) at the Assembly Hall.', say: [
+      { kind: 'talk', npc: 'dpo', hint: 'Find Ms Porter in the Politics room (Classroom Block, ground floor).', say: [
         ['dpo', 'During the chaos, MegaMart’s customer database was leaked. And when we investigated… it turns out they were breaking the rules long before that.'],
         ['dpo', 'Help me work out which data protection principles they broke.']
       ] },
@@ -424,7 +424,7 @@
   q('j_green', {
     title: 'E-Waste Rescue', ch: 5, main: true, spec: 'Unit 1 · Environmental & ethical issues', after: 'j_health',
     steps: [
-      { kind: 'talk', npc: 'reed', hint: 'Find Mr Holland (Geography) in the STEAM Block.', say: [
+      { kind: 'talk', npc: 'reed', hint: 'Find Mr Holland in Geography Room 3 (Classroom Block, upstairs).', say: [
         ['reed', 'The Glitch fried thousands of devices and people are just binning them! Toxic metals in the ground, precious metals wasted.'],
         ['reed', 'Help me teach the city what’s good and bad for the planet.']
       ] },
@@ -443,7 +443,7 @@
   q('k_algo', {
     title: 'Algorithm Academy', ch: 6, main: true, spec: 'Unit 4 · Algorithms, pseudocode & flowcharts', after: 'j_green',
     steps: [
-      { kind: 'talk', npc: 'loop', hint: 'Find Ms McCordick with the Maths department in the Performing Arts Wing.', say: [
+      { kind: 'talk', npc: 'loop', hint: 'Find Ms McCordick in Maths Room 2 (STEAM Block, upstairs).', say: [
         ['loop', 'So YOU’RE the one building the patch. Welcome to the Courtyards!'],
         ['loop', 'A good program starts as a good algorithm. The Glitch has scrambled our example algorithms — rebuild them and I’ll know you’re ready.']
       ] },
@@ -461,7 +461,7 @@
   q('k_hex', {
     title: 'The Hex Lab', ch: 6, main: true, spec: 'Unit 4 · Number systems — hexadecimal', after: 'k_types',
     steps: [
-      { kind: 'talk', npc: 'hexer', hint: 'Find Ms Ellis with the Maths department in the Performing Arts Wing.', say: [
+      { kind: 'talk', npc: 'hexer', hint: 'Find Ms Ellis in Maths Room 3 (STEAM Block, upstairs).', say: [
         ['hexer', 'Welcome to the Number Systems Lab! Your patch program needs memory addresses and colour codes — and programmers write those in hexadecimal.'],
         ['hexer', 'Binary is perfect for computers but long and fiddly for people. Hex squeezes every 4 bits into one digit. Let me show you.']
       ] },
@@ -477,7 +477,7 @@
   q('k_trace', {
     title: 'Trace the Bug', ch: 6, main: true, spec: 'Unit 4 · Trace tables & errors', after: 'k_hex',
     steps: [
-      { kind: 'talk', npc: 'trace', hint: 'Find Ms Mulligan (English) in the Courtyards, by the library.', say: [
+      { kind: 'talk', npc: 'trace', hint: 'Find Ms Mulligan in the library (Classroom Block, ground floor).', say: [
         ['trace', 'Your patch has a loop in it. Before we run anything near ADA, we dry run it with a trace table. No surprises.']
       ] },
       { kind: 'game', npc: 'trace', game: 'trace', hint: 'Complete the trace table with Ms Mulligan.' }
@@ -538,7 +538,7 @@
   q('f_end', {
     title: 'Cyber Guardian', ch: 7, main: true, spec: 'Epilogue', after: 'f_boss',
     steps: [
-      { kind: 'talk', npc: 'mrb', hint: 'Return to Mr Butler at Portora House.', say: [
+      { kind: 'talk', npc: 'mrb', hint: 'Return to Mr Butler in the Portora House foyer.', say: [
         ['mrb', 'Byte City is safe. ADA is back. NullSec is finished. And it was you, Cadet.'],
         ['mrb', 'By the power vested in me by the Cyber Academy, I name you a CYBER GUARDIAN.'],
         ['fx', 'confetti'],
@@ -564,6 +564,9 @@
   q('s_gallery', { title: 'Gallery Artist', ch: 1, side: true, giver: 'hue', spec: 'Side quest · Unit 1 bitmaps', after: 'd_bitmap', steps: [{ kind: 'gallery', n: 3, hint: 'Paint and save 3 bitmaps in Ms Brady’s Pixel Studio.' }], reward: { bits: 120, xp: 80, item: 'hat:wizard' } });
   q('s_citizens', { title: 'Ask Around', ch: 1, side: true, giver: 'mrb', spec: 'Side quest · mixed revision', after: 'p_arrive', steps: [{ kind: 'citizens', n: 8, hint: 'Answer 8 citizens’ questions — look for people wandering the city with a “?”.' }], reward: { bits: 150, xp: 100, item: 'back:cape' } });
   q('s_ctf', { title: 'Real Flags', ch: 1, side: true, giver: 'mrb', spec: 'Side quest · CTF practice', after: 'p_arrive', steps: [{ kind: 'ctf', n: 3, hint: 'Solve 3 challenges on the real CTF practice board (use the notice board in Portora House).' }], reward: { bits: 250, xp: 150, item: 'hat:cone' } });
+  q('s_eggs', { title: 'Easter Egg Hunter', ch: 1, side: true, giver: 'pix', spec: 'Side quest · exploring', after: 'p_arrive', steps: [
+    { kind: 'eggs', n: 8, hint: 'Find 8 Easter eggs hidden around the school — inside the buildings, on the pitches, on a roof and by the castle.' }
+  ], reward: { bits: 200, xp: 150, title: 'Egg Hunter' } });
   // ===== FETCH & ERRAND SIDE QUESTS (funny, up to date and linked to the spec) =====
   q('s_lanyard', { title: 'The Lost Lanyard', ch: 1, side: true, giver: 'mrb', spec: 'Side quest · Unit 1 · Embedded systems & RFID', after: 'p_arrive', steps: [
     { kind: 'talk', npc: 'mrb', hint: 'Mr Butler looks worried. Talk to him.', say: [

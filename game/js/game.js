@@ -90,7 +90,7 @@
     var steps = [
       ['Starting the graphics engine…', function () { applyQuality(); BC.Char.init(R); R.prim('beam', P.cyl(16, 1, 1, false)); }],
       ['Building Byte City…', function () { W = new BC.World(); W.build(R); }],
-      ['Waking up the citizens…', function () { setupNPCs(); setupDepts(); setupStations(); setupVaults(); PEOPLE = npcs.concat(citizens.map(function (c) { return { x: c.hx, z: c.hz }; }), deptHubs); bindInput(); loadPupilNames();
+      ['Waking up the citizens…', function () { setupNPCs(); setupDepts(); setupEggs(); setupStations(); setupVaults(); PEOPLE = npcs.concat(citizens.map(function (c) { return { x: c.hx, z: c.hz }; }), deptHubs); bindInput(); loadPupilNames();
     if (BC.Combat) BC.Combat.init({ R: R, W: W, player: player, cam: cam, FX: FX, Audio: Audio, G: function () { return G; }, mode: function () { return mode; }, T: function () { return T; },
       level: function () { return G ? level(G.xp) : 1; }, npcs: function () { return npcs.filter(function (n) { return npcVisible(n); }); }, people: function () { return PEOPLE; }, malware: function () { return SET.malware || 'calm'; }, toast: toast, banner: banner, burst: burst,
       shake: function (a) { shakeA = Math.max(shakeA, a); }, openPanel: openPanel, save: function () { saveGame(true); }, updateHUD: updateHUD }); }],
@@ -139,7 +139,7 @@
   ];
   var deptHubs = [], PEOPLE = [];
   function setupDepts() {
-    deptHubs = [];
+    deptHubs = []; return;   // teachers now work in their own classrooms (no department signs)
     var free = function (x, z, rr) { return !W.near(x, z).some(function (c) { return x > c.x0 - rr && x < c.x1 + rr && z > c.z0 - rr && z < c.z1 + rr && c.bottom < 2.5; }); };
     BC.DISTRICTS.forEach(function (d) {
       var list = DEPTS.filter(function (x) { return x.zone === d.id; }); if (!list.length) return;
@@ -182,6 +182,48 @@
       R.draw(box, M4.mul(W0, M4.trs(0, 1.1, 0, 0, 0.16, 2.2, 0.16)), [0.25, 0.22, 0.2, 1], 0, 6);
       R.draw(rb, M4.mul(W0, M4.trs(0, 2.35, 0, 0, 2.3, 0.75, 0.14)), [0.12, 0.15, 0.22, 1], 0, 0);
       if (!sh) { R.draw(box, M4.mul(W0, M4.trs(0, 2.35, 0.08, 0, 2.1, 0.55, 0.02)), [c[0], c[1], c[2], 1], 0.7); R.draw(box, M4.mul(W0, M4.trs(0, 0.02, 0, 0, 5.6, 0.03, 5.6)), [c[0] * 0.6, c[1] * 0.6, c[2] * 0.6, 1], 0.05, 3); }
+    });
+  }
+  // ---------------- Easter eggs: Mr Butler's other apps hidden around the school ----------------
+  var EGGS = [
+    { id: 'ergslive', name: '🏉 ERGS Live scoreboard', role: 'Easter egg', kind: 'score', at: function () { return [-200, 0, -1]; }, url: 'https://popcorn483.github.io/ergs-live/', btn: '🏉 Open ERGS Live',
+      lines: ['ERGS 1st XV vs The Glitch: 42 – 0. Full time.', 'This scoreboard runs on ERGS Live — the real rugby app for live scores and Team of the Week at the Eisenhower Playing Fields.'] },
+    { id: 'ctfpc', name: '🚩 Mr B’s CTF terminal', role: 'Easter egg', kind: 'screen', at: function () { var s = W.spots.rm_ict1; return [s[0] + 3.5, s[1], s[2] + 2.5]; }, url: '../index.html', btn: '🚩 Open Mr B’s CTF',
+      lines: ['Someone left this PC logged in to Mr B’s CTF. Flags everywhere. Lovely.', 'The real CTF has hundreds of challenges — and every flag you capture there counts towards Byte City’s “Real Flags” quest.'] },
+    { id: 'dtapp', name: '📘 Digital Technology App', role: 'Easter egg', kind: 'screen', at: function () { var s = W.spots.rm_ict2; return [s[0] + 3.5, s[1], s[2] + 2.5]; }, url: 'https://popcorn483.github.io/ergsDigitalTechnology', btn: '📘 Open the revision app',
+      lines: ['This screen is open on the ERGS Digital Technology App — revision notes, quizzes and past-paper practice for the whole GCSE.', 'Rumour has it pupils who use it regularly get better results. The rumour is called “evidence”.'] },
+    { id: 'byteception', name: '🖥️ A very confusing PC', role: 'Easter egg', kind: 'screen', at: function () { var s = W.spots.rm_comp; return [s[0] + 3.5, s[1], s[2] + 2.5]; },
+      lines: ['This computer is running Byte City. Inside Byte City. On which there is a computer running Byte City.', 'Please do not think about this too hard. PIXEL has already crashed twice.'] },
+    { id: 'newsletter', name: '📰 Staff noticeboard', role: 'Easter egg', kind: 'board', at: function () { var s = W.spots.rm_admin; return [s[0] + 4, s[1], s[2] - 2]; },
+      lines: ['“ERGS Digital Skills & AI — the latest issue is out! This week: 5 ways to save time with AI (that aren’t cheating).”', 'Underneath, in pen: “Who keeps taking the good stapler?”'] },
+    { id: 'mug', name: '☕ Mr Butler’s mug', role: 'Easter egg', kind: 'mug', at: function () { var s = W.spots.rm_foyer; return [s[0] + 2.5, s[1], s[2] - 3.4]; },
+      lines: ['“WORLD’S OKAYEST CODER”. It’s still warm.', 'There’s a sticky note on it: “Do not use the staffroom kettle — it’s on the IoT network and NullSec turned it into a crypto miner.”'] },
+    { id: 'wilde', name: '📜 Old Portora plaque', role: 'Easter egg', kind: 'plaque', at: function () { var s = W.spots.towerBase; return [s[0] + 4, 0, s[2] + 3]; },
+      lines: ['“Oscar Wilde (1854–1900) and Samuel Beckett (1906–1989) were both pupils at Portora Royal School.”', 'Wilde once wrote: “I can resist everything except temptation.” The Glitch says the same about unpatched software.'] },
+    { id: 'goldball', name: '🏆 Golden rugby ball', role: 'Easter egg', kind: 'ball', at: function () { var b = W.beacons.filter(function (x) { return x.id === 'b3'; })[0]; return b ? [b.x + 14, b.y - 0.4, b.z] : [0, 0, 0]; },
+      lines: ['A golden rugby ball, balanced on the STEAM Block roof. Nobody knows how it got here.', 'Engraved on it: “ERGS 1st XV — still undefeated (against robots)”.'] }
+  ];
+  function setupEggs() {
+    EGGS.forEach(function (e) { var p = e.at(); npcs.push({ def: { id: 'egg_' + e.id, name: e.name, role: e.role, object: true, egg: e }, id: 'egg_' + e.id, x: p[0], y: p[1], z: p[2], hx: p[0], hz: p[2], ry: 0, seed: 0, look: BC.Char.defaultLook() }); });
+  }
+  async function openEgg(n) {
+    var e = n.def.egg, first = !G.flags['egg_' + e.id];
+    if (first) { G.flags['egg_' + e.id] = 1; G.xp += 30; G.bits += 25; Audio.play('quest'); toast('🥚 Easter egg found! (' + Object.keys(G.flags).filter(function (k) { return k.indexOf('egg_') === 0; }).length + ' / ' + EGGS.length + ') · +30 XP +25 bits'); updateHUD(); saveGame(true); }
+    var c = await dialog(e.lines.map(function (t) { return ['pix', t]; }), e.url ? [e.btn, 'Maybe later'] : null);
+    if (e.url && c === 0) { try { window.open(e.url, '_blank', 'noopener'); } catch (err) { } }
+    checkPassive();
+  }
+  function drawEggs(sh) {
+    var box = R.meshCache.box, sph = R.meshCache.sphere, cyl = R.meshCache.cyl;
+    npcs.forEach(function (n) {
+      var e = n.def.egg; if (!e || (sh ? Math.hypot(n.x - player.x, n.z - player.z) > 30 : !R.inView(n.x, n.y + 1, n.z, 3))) return;
+      var x = n.x, y = n.y, z = n.z, glow = G && !G.flags['egg_' + e.id] ? 0.5 + 0.5 * Math.sin(T * 4) : 0.2;
+      if (e.kind === 'score') { R.draw(box, M4.trs(x - 3, y + 2, z, 0, 0.3, 4, 0.3), [0.2, 0.2, 0.22, 1], 0); R.draw(box, M4.trs(x + 3, y + 2, z, 0, 0.3, 4, 0.3), [0.2, 0.2, 0.22, 1], 0); R.draw(box, M4.trs(x, y + 4.5, z, 0, 7, 2.6, 0.4), [0.05, 0.08, 0.12, 1], 0); if (!sh) R.draw(box, M4.trs(x, y + 4.5, z + 0.22, 0, 6.4, 2, 0.05), [0.9, 0.12, 0.12, 1], 0.6 + glow * 0.4); }
+      else if (e.kind === 'screen') { R.draw(box, M4.trs(x, y + 0.85, z, 0, 0.9, 0.6, 0.06), [0.08, 0.08, 0.1, 1], 0); if (!sh) R.draw(box, M4.trs(x, y + 0.85, z + 0.04, 0, 0.8, 0.5, 0.02), e.id === 'ctfpc' ? [0.22, 1, 0.62, 1] : [0.33, 0.63, 1, 1], 0.8 + glow * 0.2); R.draw(box, M4.trs(x, y + 0.39, z, 0, 1.2, 0.78, 0.8), [0.69, 0.48, 0.29, 1], 0); }
+      else if (e.kind === 'board') { R.draw(box, M4.trs(x, y + 1.6, z, 0, 2.4, 1.6, 0.1), [0.55, 0.43, 0.39, 1], 0); if (!sh) R.draw(box, M4.trs(x, y + 1.6, z + 0.06, 0, 2.1, 1.3, 0.02), [0.99, 0.96, 0.89, 1], glow * 0.4); }
+      else if (e.kind === 'mug') { R.draw(cyl, M4.trs(x, y + 1.25, z, 0, 0.26, 0.32, 0.26), [1, 1, 1, 1], glow * 0.5, 9); }
+      else if (e.kind === 'plaque') { R.draw(box, M4.trs(x, y + 1.2, z, 0, 1.6, 1.1, 0.15), [0.55, 0.42, 0.18, 1], glow * 0.5, 9); R.draw(box, M4.trs(x, y + 0.3, z, 0, 0.3, 0.6, 0.3), [0.4, 0.4, 0.4, 1], 0); }
+      else if (e.kind === 'ball') { R.draw(sph, M4.trs(x, y + 0.5, z, T, 0.5, 0.36, 0.36), [1, 0.82, 0.25, 1], 0.6 + glow * 0.4, 9); }
     });
   }
   function setupStations() {
@@ -261,7 +303,7 @@
     if (kind === 'drone') { e.title = 'Runaway NullSec Drone!'; e.icon = '🛸'; e.dur = 60; e.need = 3; e.text = 'Jump into the drone to tag it'; e.dr = { x: player.x + Math.sin(a) * 12, y: 2.2, z: player.z + Math.cos(a) * 12, tx: 0, tz: 0, cool: 0 }; }
     if (kind === 'breach') { e.title = 'Firewall Breach!'; e.icon = '🔥'; e.dur = 45; e.need = 1; e.text = 'Reach the breached pylon and seal it'; var r2 = 22 + Math.random() * 10; e.py = { x: player.x + Math.sin(a) * r2, z: player.z + Math.cos(a) * r2 }; }
     // keep everything on the island and outside locked districts
-    var okPos = function (x, z) { return Math.hypot(x, z) < BC.ISLAND_R - 6 && reachableXZ(x, z); };
+    var okPos = function (x, z) { return Math.hypot(x, z) < 280 && !W.inLough(x, z); };
     e.items = e.items.filter(function (it) { return okPos(it.x, it.z); });
     if (kind === 'outbreak') e.need = Math.max(3, e.items.length);
     if (e.py && !okPos(e.py.x, e.py.z)) { e.py.x = player.x * 0.8; e.py.z = player.z * 0.8 + 6; }
@@ -411,13 +453,14 @@
     if (kind === 'stations') return stationsDone();
     if (kind === 'gems') return Object.keys(G.gems).length;
     if (kind === 'cores') return Object.keys(G.cores).length;
+    if (kind === 'eggs') return Object.keys(G.flags).filter(function (k) { return k.indexOf('egg_') === 0; }).length;
     if (kind === 'links') return Object.keys(G.flags).filter(function (k) { return k.indexOf('link_') === 0; }).length;
     return 0;
   }
   function checkPassive() {   // steps that complete by themselves
     activeQuests().forEach(function (Q) {
       var s = step(Q); if (!s) return;
-      if (['packets', 'beacons', 'gallery', 'citizens', 'ctf', 'gems', 'cores', 'stations', 'links'].indexOf(s.kind) >= 0 && counterFor(s.kind) >= s.n) advance(Q);
+      if (['packets', 'beacons', 'gallery', 'citizens', 'ctf', 'gems', 'cores', 'stations', 'links', 'eggs'].indexOf(s.kind) >= 0 && counterFor(s.kind) >= s.n) advance(Q);
       else if (s.kind === 'fetch') { var fp = spotPos(s.at); if (Math.hypot(player.x - fp[0], player.z - fp[2]) < 2.6 && Math.abs(player.y - fp[1]) < 3) { (G.inv = G.inv || {})[s.item] = 1; Audio.play('coin'); burst(fp[0], fp[1] + 1.2, fp[2], 30); toast('🎒 Picked up ' + (s.icon || '') + ' <b>' + esc(s.item) + '</b>'); advance(Q); } }
       else if (s.kind === 'reach') { var p = spotPos(s.spot); if (Math.hypot(player.x - p[0], player.z - p[2]) < (s.r || 4) && Math.abs(player.y - p[1]) < 3) advance(Q); }
     });
@@ -436,6 +479,7 @@
     if (s.kind === 'gems') return nearest(W.gems.filter(function (g) { return !G.gems[g.id] && reachableXZ(g.x, g.z); }), 'Gems');
     if (s.kind === 'ctf') { var b = W.spots.board; return [b[0], 0, b[2], 'Notice board']; }
     if (s.kind === 'fetch') { var fp = spotPos(s.at); return [fp[0], fp[1], fp[2], (s.icon || '') + ' ' + s.item]; }
+    if (s.kind === 'eggs') return nearest(npcs.filter(function (n) { return n.def.egg && !G.flags['egg_' + n.def.egg.id]; }), 'Easter egg');
     if (s.kind === 'links') return nearest(npcs.filter(function (n) { return S.SUBJECT_LINKS[n.id] && !G.flags['link_' + n.id]; }), 'A teacher');
     return null;
   }
@@ -468,6 +512,7 @@
         return;
       }
     }
+    if (n.def.egg) return openEgg(n);
     if (n.def.station) return playStation(n);
     if (id === 'wardrobe') return openCreator(false);
     if (id === 'shop') return openShop();
@@ -847,7 +892,7 @@
     for (var s = 1; s <= 14; s++) {
       var f = s / 14 * cam.dist, px = tx + dx * f, py = ty + dy * f, pz = tz + dz * f, hit = false;
       var cs = W.near(px, pz);
-      for (var i = 0; i < cs.length; i++) { var c = cs[i]; if (px > c.x0 - 0.2 && px < c.x1 + 0.2 && pz > c.z0 - 0.2 && pz < c.z1 + 0.2 && py < c.top + 0.2 && py > c.bottom - 0.2) { hit = true; break; } }
+      for (var i = 0; i < cs.length; i++) { var c = cs[i]; if (W.inside(c, px, pz, 0.2) && py < c.top + 0.2 && py > c.bottom - 0.2) { hit = true; break; } }
       if (hit) { dist = Math.max(1.5, f - 0.6); break; }
     }
     cam.cur = cam.cur === undefined ? dist : cam.cur + (dist - cam.cur) * Math.min(1, dt * (dist < cam.cur ? 14 : 3));
@@ -862,22 +907,26 @@
   var Life = (function () {
     var cars = [], boats = [], birds = [];
     var CC = ['#c0392b', '#2c3e50', '#ecf0f1', '#2980b9', '#16a085', '#f39c12', '#7f8c8d', '#8e44ad', '#1e272e', '#d35400'];
-    for (var i = 0; i < 16; i++) cars.push({ a: i / 16 * Math.PI * 2 + (i % 2) * 0.13, dir: i % 2 ? 1 : -1, r: i % 2 ? BC.RING - 1.3 : BC.RING + 1.3, v: 0, top: 8 + (i % 4), col: hex(CC[i % CC.length]), kind: i % 5 === 0 ? 'van' : 'car' });
-    for (i = 0; i < 4; i++) boats.push({ a: i * 1.6, r: BC.ISLAND_R + 22 + i * 10, sp: 0.018 + i * 0.004, col: hex(['#ecf0f1', '#c0392b', '#2c3e50', '#f1c40f'][i]) });
+    // traffic drives along Lough Shore Road (a polyline): s = distance along it, lane offset by direction
+    var RD = BC.ROAD, RL = [0]; for (var ri = 1; ri < RD.length; ri++) RL.push(RL[ri - 1] + Math.hypot(RD[ri][0] - RD[ri - 1][0], RD[ri][1] - RD[ri - 1][1]));
+    var RTOT = RL[RL.length - 1];
+    function roadAt(s, lane) { s = ((s % RTOT) + RTOT) % RTOT; var k = 1; while (k < RL.length - 1 && RL[k] < s) k++; var a = RD[k - 1], b = RD[k], L = RL[k] - RL[k - 1], t = (s - RL[k - 1]) / L, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L; return [a[0] + (b[0] - a[0]) * t - dz * lane, a[1] + (b[1] - a[1]) * t + dx * lane, dx, dz]; }
+    for (var i = 0; i < 14; i++) cars.push({ a: i / 14 * RTOT, dir: i % 2 ? 1 : -1, r: 0, v: 0, top: 9 + (i % 4), col: hex(CC[i % CC.length]), kind: i % 5 === 0 ? 'van' : 'car' });
+    for (i = 0; i < 4; i++) boats.push({ a: -300 + i * 150, r: 40 + i * 12, sp: 3 + i, col: hex(['#ecf0f1', '#c0392b', '#2c3e50', '#f1c40f'][i]) });   // boats on Lough Erne: a = position along the shore, r = distance out
     for (i = 0; i < 14; i++) birds.push({ cx: (i % 3 - 1) * 105, cz: ((i / 3 | 0) % 3 - 1) * 105, r: 14 + (i % 4) * 5, h: 24 + (i % 5) * 3, a: i, sp: 0.35 + (i % 3) * 0.1 });
     function update(dt) {
       cars.forEach(function (c) {
-        var x = Math.sin(c.a) * c.r, z = Math.cos(c.a) * c.r, dx = Math.cos(c.a) * c.dir, dz = -Math.sin(c.a) * c.dir;
+        var rp = roadAt(c.a, c.dir * 2), x = rp[0], z = rp[1], dx = rp[2] * c.dir, dz = rp[3] * c.dir;
         var target = c.top;
         // brake for the player and for the car in front
         if (G && Math.hypot(player.x - (x + dx * 4.5), player.z - (z + dz * 4.5)) < 3.6 && player.y < 2) target = 0;
-        cars.forEach(function (o) { if (o === c || o.dir !== c.dir) return; var ox = Math.sin(o.a) * o.r, oz = Math.cos(o.a) * o.r; if (Math.hypot(ox - (x + dx * 6), oz - (z + dz * 6)) < 4) target = Math.min(target, o.v * 0.8); });
+        cars.forEach(function (o) { if (o === c || o.dir !== c.dir) return; var op = roadAt(o.a, o.dir * 2), ox = op[0], oz = op[1]; if (Math.hypot(ox - (x + dx * 6), oz - (z + dz * 6)) < 4) target = Math.min(target, o.v * 0.8); });
         c.v += (target - c.v) * Math.min(1, dt * (target < c.v ? 4 : 1));
-        c.a += c.v * dt / c.r * c.dir;
+        c.a += c.v * dt * c.dir;
         c.x = x; c.z = z; c.ry = Math.atan2(dx, dz);
         if (G) { var px = player.x - x, pz = player.z - z, d = Math.hypot(px, pz); if (d < 1.9 && player.y < 1.6) { player.x = x + px / d * 1.9; player.z = z + pz / d * 1.9; } }
       });
-      boats.forEach(function (b) { b.a += b.sp * dt; });
+      boats.forEach(function (b) { b.a += b.sp * dt; if (b.a > 320) b.a = -420; });
       birds.forEach(function (b) { b.a += b.sp * dt; });
     }
     function car(c, sh) {
@@ -891,8 +940,9 @@
       }
       [[-0.95, 1.35], [0.95, 1.35], [-0.95, -1.35], [0.95, -1.35]].forEach(function (w) { d(cy, M4.trs(w[0], 0.38, w[1], 0, 0.76, 0.3, 0.76, 0, Math.PI / 2), [0.1, 0.1, 0.11, 1], 0, 0); });
     }
+    function boatPos(b) { var v = b.a, u = BC.shoreU(v) + b.r; return [(u + v) * 0.7071, (v - u) * 0.7071]; }
     function boat(b, sh) {
-      var x = Math.sin(b.a) * b.r, z = Math.cos(b.a) * b.r, ry = Math.atan2(Math.cos(b.a), -Math.sin(b.a)), bob = Math.sin(T * 1.3 + b.a * 7) * 0.12;
+      var bp = boatPos(b), x = bp[0], z = bp[1], ry = Math.atan2(0.7071, 0.7071), bob = Math.sin(T * 1.3 + b.r) * 0.12;
       var W0 = M4.trs(x, -0.75 + bob, z, ry, 1, 1, 1, Math.sin(T + b.a) * 0.03, Math.sin(T * 0.8 + b.a) * 0.04), box = R.meshCache.box;
       function d(mesh, m, colr, glow, mat) { R.draw(mesh, M4.mul(W0, m), colr, glow, mat); }
       d(box, M4.trs(0, 0.5, 0, 0, 2.6, 1.1, 7), [b.col[0], b.col[1], b.col[2], 1], 0, 0);
@@ -904,7 +954,7 @@
     }
     function draw(sh) {
       cars.forEach(function (c) { if (c.x === undefined) return; var cd = Math.hypot(c.x - cam.eye[0], c.z - cam.eye[2]); if (cd < 120 && (sh ? Math.hypot(c.x - player.x, c.z - player.z) < 50 : R.inView(c.x, 1, c.z, 3))) car(c, sh); });
-      boats.forEach(function (b) { var bx = Math.sin(b.a) * b.r, bz = Math.cos(b.a) * b.r; if (sh ? Math.hypot(bx - player.x, bz - player.z) < 55 : R.inView(bx, 1, bz, 7)) boat(b, sh); });
+      boats.forEach(function (b) { var bp = boatPos(b), bx = bp[0], bz = bp[1]; if (sh ? Math.hypot(bx - player.x, bz - player.z) < 55 : R.inView(bx, 1, bz, 7)) boat(b, sh); });
       if (!sh) birds.forEach(function (b) {
         var x = b.cx + Math.sin(b.a) * b.r, z = b.cz + Math.cos(b.a) * b.r, y = b.h + Math.sin(b.a * 3) * 1.5, ry = b.a + Math.PI / 2, flap = Math.sin(T * 9 + b.a * 5) * 0.6;
         if (!R.inView(x, y, z, 1)) return; var W0 = M4.trs(x, y, z, ry), box = R.meshCache.box;
@@ -1059,18 +1109,23 @@
     });
   }
   function drawPlatforms(sh) {
-    drawStations(sh); drawVaults(sh); drawEvents(sh); drawDepts(sh); drawFetch(sh);
+    drawStations(sh); drawVaults(sh); drawEvents(sh); drawDepts(sh); drawFetch(sh); drawEggs(sh);
     var cylM = R.meshCache.cyl, rb = R.meshCache.rbox || R.meshCache.box, tor = R.meshCache.torus, oct = R.meshCache.octa, ex = cam.eye[0], ez = cam.eye[2];
     W.movers.forEach(function (m) {
       if (Math.abs(m.x - ex) > 120 || Math.abs(m.z - ez) > 120) return;
       if (sh ? Math.hypot(m.x - player.x, m.z - player.z) > 50 : !R.inView(m.x, m.y, m.z, Math.max(m.w, m.d))) return;
-      if (m.kind === 'move') {
-        R.draw(cylM, M4.trs(m.x, m.y - 0.25, m.z, T, m.w, 0.5, m.d), [0.55, 0.6, 0.68, 1], 0, 9);
-        if (!sh) { R.draw(tor, M4.trs(m.x, m.y - 0.05, m.z, 0, m.w * 1.02, m.w * 1.02, m.d * 1.02), [m.col[0], m.col[1], m.col[2], 1], 1); R.draw(R.meshCache.cone, M4.trs(m.x, m.y - 0.75, m.z, 0, 0.8, 0.5, 0.8, Math.PI), [m.col[0], m.col[1], m.col[2], 1], 1); }
-      } else if (m.y > -20) {
+      if (m.kind === 'move') {   // a pallet of building materials swinging on a crane hook
+        R.draw(rb, M4.trs(m.x, m.y - 0.3, m.z, 0, m.w, 0.3, m.d), [0.62, 0.45, 0.28, 1], 0, 9);
+        if (!sh) {
+          R.draw(R.meshCache.box, M4.trs(m.x, m.y - 0.02, m.z, 0, m.w * 0.9, 0.05, m.d * 0.1), [m.col[0], m.col[1], m.col[2], 1], 0.7);
+          [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) { R.draw(R.meshCache.box, M4.trs(m.x + c[0] * m.w * 0.42, m.y + 1.4, m.z + c[1] * m.d * 0.42, 0, 0.04, 2.8, 0.04), [0.2, 0.2, 0.22, 1], 0); });   // lifting slings
+          R.draw(R.meshCache.box, M4.trs(m.x, m.y + 2.8, m.z, 0, 0.6, 0.4, 0.3), [0.96, 0.78, 0.06, 1], 0);   // hook block
+          R.draw(R.meshCache.box, M4.trs(m.x, m.y + 13, m.z, 0, 0.06, 20, 0.06), [0.15, 0.15, 0.17, 1], 0);   // crane cable
+        }
+      } else if (m.y > -20) {   // a loose stack of plasterboard: it gives way!
         var shake = m.timer > 0 && m.timer < 0.75 ? Math.sin(T * 60) * 0.07 : 0;
-        R.draw(rb, M4.trs(m.x + shake, m.y - 0.25, m.z, 0, m.w, 0.5, m.d), [0.86, 0.52, 0.28, 1], m.timer > 0 ? 0.3 : 0, 12);
-        if (!sh) R.draw(rb, M4.trs(m.x + shake, m.y - 0.01, m.z, 0.785, 0.9, 0.04, 0.9), [1, 0.75, 0.3, 1], 0.6);
+        R.draw(rb, M4.trs(m.x + shake, m.y - 0.25, m.z, 0, m.w, 0.5, m.d), [0.85, 0.85, 0.82, 1], m.timer > 0 ? 0.3 : 0, 12);
+        if (!sh) { R.draw(rb, M4.trs(m.x + shake, m.y - 0.55, m.z, 0, m.w * 0.9, 0.12, m.d * 0.9), [0.62, 0.45, 0.28, 1], 0); R.draw(R.meshCache.box, M4.trs(m.x + shake, m.y - 0.01, m.z, 0, m.w * 0.95, 0.04, 0.35), [1, 0.82, 0.1, 1], 0.5); }
       }
     });
     if (!W.crateCols) W.crateCols = W.crates.map(function (c) { var o = { x: c.x, z: c.z, y: 0, top: 1.2, h: 1.2, w: 1.2, d: 1.2, active: true, crate: c }; c.col = o; return o; });
@@ -1226,7 +1281,7 @@
     var ti = P2(BC.TOWER.x, BC.TOWER.z); g.fillStyle = '#3a3346'; g.beginPath(); g.arc(ti[0], ti[1], 24 * sc, 0, 7); g.fill();
     g.strokeStyle = '#59606e'; g.lineWidth = 5 * sc;
     BC.DISTRICTS.forEach(function (d) { if (d.id === 'plaza') return; var a = P2(0, 0), b = P2(d.x, d.z); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); });
-    var rr = P2(0, 0); g.beginPath(); g.arc(rr[0], rr[1], BC.RING * sc, 0, 7); g.stroke();
+
     BC.DISTRICTS.forEach(function (d) { var p = P2(d.x, d.z); g.fillStyle = d.ground; g.beginPath(); g.arc(p[0], p[1], d.r * sc, 0, 7); g.fill(); g.strokeStyle = d.accent; g.lineWidth = 2; g.stroke(); });
     } else BC.DISTRICTS.forEach(function (d) { if (true) return; var p = P2(d.x, d.z); g.fillStyle = 'rgba(60,10,25,.55)'; g.beginPath(); g.arc(p[0], p[1], (d.r + 1.5) * sc, 0, 7); g.fill(); g.strokeStyle = '#ff5252'; g.lineWidth = 2; g.stroke(); });
     W.packets.forEach(function (p) { if (G.packets[p.id]) return; var q = P2(p.x, p.z); g.fillStyle = '#39ff9e'; g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); });
@@ -1307,7 +1362,7 @@
     }
   }
 
-  var MAPIMG = null, MAPEXT = Math.max(BC.ISLAND_R + 8, Math.max(Math.abs(BC.TOWER.x), Math.abs(BC.TOWER.z)) + 26), MAPCZ = 0, mapBakedFor = -1;
+  var MAPIMG = null, MAPEXT = 300, MAPCZ = -40, mapBakedFor = -1;
   function bakeMap() {
     if (!R || !W) return;
     var size = 1400, cv = document.createElement('canvas'); cv.width = size; cv.height = size;
@@ -1321,10 +1376,6 @@
     var gc = R.canvas, side = Math.min(gc.width, gc.height);
     // vertical field of view covers ±MAPEXT, so a centred square of canvas height is the whole map
     cv.getContext('2d').drawImage(gc, (gc.width - gc.height) / 2, 0, gc.height, gc.height, 0, 0, size, size);
-    var x2 = cv.getContext('2d'), k = size / (MAPEXT * 2), ox = size / 2, oz = size / 2 - MAPCZ * k, ir = (BC.ISLAND_R + 7) * k;
-    x2.save(); x2.beginPath(); x2.rect(0, 0, size, size); x2.moveTo(ox + ir, oz); x2.arc(ox, oz, ir, 0, Math.PI * 2, true); x2.clip("evenodd");
-    var wg = x2.createRadialGradient(ox, oz, ir, ox, oz, size * 0.75); wg.addColorStop(0, 'rgba(40,150,200,.55)'); wg.addColorStop(1, 'rgba(20,70,150,.8)');
-    x2.fillStyle = wg; x2.fillRect(0, 0, size, size); x2.restore();
     Object.assign(env, JSON.parse(save)); R.shadowsOn = shOn; R.scale = sc; R.maxPix = mp;
     MAPIMG = cv; mapBakedFor = G ? G.unlocked : 0;
   }
