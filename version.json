@@ -1,9 +1,9 @@
 {
-  "version": "mbctf-v63",
+  "version": "mbctf-v64",
   "date": "2026-11-29",
   "notes": [
-    "\ud83c\udfae Byte City graphics upgrade: real-time sun shadows, textured brick, paving, roads, grass and water, a sky with moving clouds",
-    "\ud83d\ude97 The city has traffic, boats and birds now",
-    "\u2699\ufe0f Graphics quality setting: Low (no shadows) for older PCs, Medium, High"
+    "\ud83c\udfac Byte City: cinematic opening and camera fly-ins for every district",
+    "\ud83c\udf05 Full day & night cycle \u2014 sunsets, stars, lit windows and glowing street lamps",
+    "\u2728 Bloom glow, smoother edges, colour grading, swaying grass, shoreline foam, fountain spray, chimney smoke and fireflies"
   ]
 }

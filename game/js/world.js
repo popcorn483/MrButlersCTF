@@ -20,7 +20,7 @@
 
   function World() {
     this.colliders = []; this.grid = {}; this.spots = {}; this.packets = []; this.beacons = []; this.pads = []; this.signs = [];
-    this.anim = [];   // animated decorations {kind, x,y,z, ...}
+    this.anim = []; this.lamps = [];   // animated decorations {kind, x,y,z, ...}
     this.districts = DISTRICTS;
   }
   World.prototype.addCol = function (x0, x1, z0, z1, top, bottom, tag) {
@@ -119,6 +119,7 @@
     function bush(x, z, s) { withMat(MT.leaf, function () { var g = hex(['#3f7d35', '#4a8a3a', '#356b30'][Math.floor(rand() * 3)]); for (var k = 0; k < 3; k++) ball(x + (rand() - 0.5) * s, 0.45 * s, z + (rand() - 0.5) * s, 0.6 * s, shade(g, 0.9 + rand() * 0.2), 0.5 * s); }); }
     function flowers(x, z) { var cs = ['#ff6b81', '#feca57', '#ffffff', '#c8a2ff', '#ff9f43']; for (var k = 0; k < 7; k++) { var fx = x + (rand() - 0.5) * 2.4, fz = z + (rand() - 0.5) * 2.4; B.add(P.octa(), M4.trs(fx, 0.25, fz, rand() * 3, 0.22, 0.18, 0.22), hex(cs[Math.floor(rand() * cs.length)]), MT.paint); B.add(P.cyl(4), M4.trs(fx, 0.1, fz, 0, 0.03, 0.2, 0.03), hex('#3d7a34'), MT.leaf); } }
     function lamp(x, z, col) {
+      self.lamps.push([x, z, col ? 1 : 0, col ? [col[0], col[1], col[2]] : [1, 0.8, 0.5]]);
       withMat(MT.metal, function () { cyl(x, 0, z, 0.2, 0.5, hex('#2d3436'), 8, true); cyl(x, 0.5, z, 0.1, 3.8, hex('#2d3436'), 8, true); box(x, 4.25, z, 0.5, 0.08, 0.5, hex('#2d3436'), 0, false); });
       ball(x, 4.1, z, 0.28, col || hex('#fff6c8', 1));
     }
@@ -126,7 +127,7 @@
 
     // ---- island, water, ground ----
     B.add(P.box(), M4.trs(0, -1.2, 0, 0, 1400, 1, 1400), hex('#2f7fd1'), MT.water);       // sea
-    B.add(P.cyl(64, 1, 1.04), M4.trs(0, -1.0, 0, 0, ISLAND_R * 2 + 6, 2, ISLAND_R * 2 + 6), hex('#d9c9a0'), MT.sand);   // beach
+    B.add(P.cyl(64, 1, 1.04), M4.trs(0, -1.15, 0, 0, ISLAND_R * 2 + 6, 2, ISLAND_R * 2 + 6), hex('#d9c9a0'), MT.sand);   // beach
     B.add(P.cyl(64), M4.trs(0, -0.95, 0, 0, ISLAND_R * 2, 1.95, ISLAND_R * 2), hex('#6fae55'), MT.grass);   // grass top at y=0
     // tower island
     B.add(P.cyl(32, 1, 1.05), M4.trs(0, -1.0, 150, 0, 48, 2, 48), hex('#3a3346'), MT.rock);
@@ -408,6 +409,38 @@
 
     this.mesh = R.upload(B);
     this.tris = B.count / 3;
+    this.buildGrass(R, rand);
+  };
+
+  // ---- a separate mesh of swaying grass tufts (drawn on Medium/High only, no shadows cast) ----
+  World.prototype.buildGrass = function (R, rand) {
+    var self = this, G = new BC.Builder(), P0 = new (function () { this.p = []; this.n = []; })();
+    var tuft = { p: [], n: [] }, up = [0, 1, 0];
+    for (var b = 0; b < 5; b++) {
+      var a = b / 5 * Math.PI * 2 + 0.4, h = 0.45 + (b % 3) * 0.14, lean = 0.12 + (b % 2) * 0.1, ox = Math.cos(a) * 0.09, oz = Math.sin(a) * 0.09;
+      var px = -Math.sin(a) * 0.045, pz = Math.cos(a) * 0.045;
+      var A = [ox - px, 0, oz - pz], Bv = [ox + px, 0, oz + pz], C = [ox * 2 + Math.cos(a) * lean, h, oz * 2 + Math.sin(a) * lean];
+      tuft.p.push(A, Bv, C, Bv, A, C); tuft.n.push(up, up, up, up, up, up);
+    }
+    function blocked(x, z) {
+      var r = Math.hypot(x, z);
+      if (r > BC.ISLAND_R - 4) return true;
+      if (self.districtAt(x, z)) return true;
+      if (Math.abs(r - 60) < 3.4) return true;
+      for (var i = 1; i < DISTRICTS.length - 1; i++) { var d = DISTRICTS[i], L = Math.hypot(d.x, d.z), ux = d.x / L, uz = d.z / L, pr = x * ux + z * uz; if (pr > 0 && pr < L && Math.abs(-x * uz + z * ux) < 4.6) return true; }
+      var cs = self.near(x, z); for (var k = 0; k < cs.length; k++) { var c = cs[k]; if (x > c.x0 - 0.3 && x < c.x1 + 0.3 && z > c.z0 - 0.3 && z < c.z1 + 0.3 && c.bottom < 0.5) return true; }
+      return false;
+    }
+    var placed = 0;
+    for (var i = 0; i < 26000 && placed < 7500; i++) {
+      var x = (rand() * 2 - 1) * BC.ISLAND_R, z = (rand() * 2 - 1) * BC.ISLAND_R;
+      if (blocked(x, z)) continue;
+      var shade = 0.75 + rand() * 0.45, s = 0.7 + rand() * 0.8;
+      G.add(tuft, M4.trs(x, 0, z, rand() * 6.3, s, s * (0.8 + rand() * 0.5), s), [0.36 * shade, 0.62 * shade, 0.27 * shade, 0], 17);
+      placed++;
+    }
+    this.grassMesh = R.upload(G);
+    this.grassTris = G.count / 3;
   };
 
   // ---- physics query used by the player ----

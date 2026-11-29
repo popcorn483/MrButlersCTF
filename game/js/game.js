@@ -36,10 +36,10 @@
   BC.Audio = Audio;
 
   // ---------------- settings ----------------
-  var SET = { quality: 0.8, sound: true, sens: 1, fps: false };
+  var SET = { quality: 0.8, sound: true, sens: 1, fps: false, cycle: true };
   try { Object.assign(SET, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { }
   function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SET)); } catch (e) { } Audio.set(SET.sound); applyQuality(); }
-  function applyQuality() { if (!R) return; R.scale = SET.quality; var want = SET.quality <= 0.6 ? 0 : SET.quality < 1 ? 1024 : 2048; R.shadowsOn = !!want; if (want && R.shadowSize !== want) R.setShadowSize(want); R.env.fogR = SET.quality <= 0.6 ? [60, 170] : [80, 230]; }
+  function applyQuality() { if (!R) return; R.scale = SET.quality; var want = SET.quality <= 0.6 ? 0 : SET.quality < 1 ? 1024 : 2048; R.shadowsOn = !!want; if (want && R.shadowSize !== want) R.setShadowSize(want); R.postOn = SET.quality > 0.6 && !!R.pComp; R.grassOn = SET.quality > 0.6; R.env.fogR = SET.quality <= 0.6 ? [60, 170] : [80, 230]; }
   Audio.set(SET.sound);
 
   // ---------------- state ----------------
@@ -47,7 +47,7 @@
     return {
       v: 1, slot: slot, name: '', look: BC.Char.defaultLook(), created: Date.now(), played: 0,
       pos: [0, 0, 18], ry: Math.PI, q: {}, track: null, unlocked: 0, bits: 0, xp: 0,
-      packets: {}, beacons: {}, citizens: {}, codex: {}, gallery: [], owned: {}, flags: {}, kiosk: '', title: ''
+      packets: {}, beacons: {}, citizens: {}, codex: {}, gallery: [], owned: {}, flags: {}, kiosk: '', title: '', tod: 0.36
     };
   }
   var G = null, slot = 0, R = null, W = null;
@@ -81,16 +81,21 @@
 
   // ---------------- boot ----------------
   function boot() {
-    var cv = $('#gl');
-    try { R = new BC.Renderer(cv); } catch (e) { $('#nogl').hidden = false; return; }
-    applyQuality();
-    BC.Char.init(R);
-    R.prim('beam', P.cyl(16, 1, 1, false));
-    W = new BC.World(); W.build(R);
-    setupNPCs();
-    bindInput();
-    titleScreen();
-    requestAnimationFrame(frame);
+    var cv = $('#gl'), bar = $('#loadBar'), msg = $('#loadMsg');
+    try { R = new BC.Renderer(cv); } catch (e) { $('#loading').hidden = true; $('#nogl').hidden = false; return; }
+    var tips = ['Tip: pink pads bounce you onto rooftops.', 'Tip: press J for your Journal and Codex revision notes.', 'Tip: every quest is linked to the CCEA GCSE specification.', 'Tip: lost data packets glow green — 50 are hidden in the city.', 'Tip: Graphics settings are in the pause menu (Esc).'];
+    $('#loadTip').textContent = tips[Math.floor(Math.random() * tips.length)];
+    var steps = [
+      ['Starting the graphics engine…', function () { applyQuality(); BC.Char.init(R); R.prim('beam', P.cyl(16, 1, 1, false)); }],
+      ['Building Byte City…', function () { W = new BC.World(); W.build(R); }],
+      ['Waking up the citizens…', function () { setupNPCs(); bindInput(); }],
+      ['Ready!', function () { titleScreen(); requestAnimationFrame(frame); }]
+    ], i = 0;
+    (function next() {
+      if (i >= steps.length) { var L = $('#loading'); L.classList.add('done'); setTimeout(function () { L.hidden = true; }, 700); return; }
+      msg.textContent = steps[i][0]; bar.style.width = ((i + 1) / steps.length * 100) + '%';
+      setTimeout(function () { steps[i][1](); i++; next(); }, 60);
+    })();
   }
 
   function spotPos(s) { if (!s) return [0, 0, 0]; if (Array.isArray(s)) return s.slice(); var p = W.spots[s]; return p ? p.slice() : [0, 0, 0]; }
@@ -322,6 +327,7 @@
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
       Audio.unlock();
       keys[e.code] = true;
+      if (mode === 'cine' && ['Space', 'Escape', 'Enter'].indexOf(e.code) >= 0) { e.preventDefault(); endCine(); return; }
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.code) >= 0 && mode === 'play') e.preventDefault();
       if (mode === 'play') {
         if (e.code === 'Space' && !e.repeat) jump();
@@ -363,6 +369,7 @@
     $('#tJump').addEventListener('touchstart', function (e) { e.preventDefault(); if (mode === 'play') jump(); }, { passive: false });
     $('#tAct').addEventListener('touchstart', function (e) { e.preventDefault(); if (mode === 'play') { var n = interactTarget(); if (n) interact(n); } }, { passive: false });
     // HUD buttons
+    $('#cineSkip').onclick = function () { endCine(); };
     $('#hudJournal').onclick = function () { if (mode === 'play') openJournal('quests'); };
     $('#hudMap').onclick = function () { if (mode === 'play') openMap(); };
     $('#hudMenu').onclick = function () { if (mode === 'play') openMenu(); };
@@ -398,7 +405,7 @@
       player.x += player.vx * dt / sub; player.z += player.vz * dt / sub; player.y += player.vy * dt / sub;
       var wasAir = !player.onGround, vyb = player.vy;
       W.collide(player, 0.42, 1.7);
-      if (player.onGround && wasAir && vyb < -6) { player.squash = 0.25; }
+      if (player.onGround && wasAir && vyb < -6) { player.squash = 0.25; FX.dust(player.x, player.y, player.z, vyb < -14 ? 14 : 7); }
       if (player.onGround) player.jumps = 0;
     }
     player.coyote = player.onGround ? 0.12 : Math.max(0, (player.coyote || 0) - dt);
@@ -441,6 +448,7 @@
       // reach steps / district name
       if ((T * 4 | 0) % 2 === 0) checkPassive();
       var d = W.districtAt(player.x, player.z), dn = d ? d.name : 'Byte City outskirts';
+      if (d && d.ch >= 1 && d.ch <= G.unlocked && !G.flags['seen_' + d.id] && mode === 'play' && Math.hypot(player.x - d.x, player.z - d.z) < d.r) { G.flags['seen_' + d.id] = 1; playCine(districtShots(d)); }
       if (dn !== curDistrict) { curDistrict = dn; $('#hudDistrict').innerHTML = '<b>' + esc(dn) + '</b><span>' + (d ? esc(d.unit) : 'Explore!') + '</span>'; if (d && mode === 'play') { var e = $('#areaName'); e.innerHTML = esc(dn) + '<small>' + esc(d.unit) + '</small>'; e.style.setProperty('--ac', d.accent); e.className = 'show'; clearTimeout(areaT); areaT = setTimeout(function () { e.className = ''; }, 2800); } }
       G.played += dt;
     }
@@ -469,8 +477,45 @@
   function lockedMsg(d) { if (T - lockT < 3) return; lockT = T; Audio.play('bad'); var prevQ = S.CHAPTERS[d.ch - 1]; toast('🔥 Firewall: ' + esc(d.name) + ' opens in ' + esc(S.CHAPTERS[d.ch].title.split('·')[0].trim()) + '. Finish ' + esc(prevQ ? prevQ.title.split('·')[1].trim() : 'the story') + ' first.'); }
   function turn(a, b, k) { var d = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; return a + d * Math.min(1, k); }
 
+  // ---------------- cinematics ----------------
+  var cine = null;
+  function playCine(shots, done) {
+    mode = 'cine'; keys = {}; cine = { shots: shots, i: 0, t: 0, done: done };
+    document.body.classList.add('in-cine'); $('#cine').hidden = false; cineCaption();
+  }
+  function cineCaption() {
+    var sh = cine.shots[cine.i], c = $('#cineText');
+    c.classList.remove('show'); void c.offsetWidth;
+    c.innerHTML = sh.text || ''; if (sh.text) c.classList.add('show');
+    if (sh.fx === 'glitch') { glitchFx = 1.8; Audio.play('glitch'); document.body.classList.add('glitching'); setTimeout(function () { document.body.classList.remove('glitching'); }, 1500); }
+  }
+  function cineStep(dt) {
+    if (!cine) return;
+    cine.t += dt;
+    if (cine.t >= cine.shots[cine.i].dur) { cine.i++; cine.t = 0; if (cine.i >= cine.shots.length) return endCine(); cineCaption(); }
+  }
+  function endCine() {
+    if (!cine) return; var d = cine.done; cine = null;
+    $('#cine').hidden = true; document.body.classList.remove('in-cine'); mode = 'play'; cam.cur = undefined;
+    if (d) d();
+  }
+  function lerp3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function introShots() {
+    return [
+      { e0: [-170, 80, 170], e1: [-75, 48, 120], t0: [0, 0, 0], t1: [0, 2, 10], dur: 6.5, text: '<b>Byte City</b>A city that runs on data.' },
+      { e0: [-36, 9, 34], e1: [14, 7, 26], t0: [0, 7, -16], t1: [0, 6, -14], dur: 5.5, text: 'Its friendly AI, <b>ADA</b>, kept every system running…' },
+      { e0: [34, 18, 92], e1: [12, 12, 116], t0: [0, 26, 150], t1: [0, 38, 150], dur: 5.5, fx: 'glitch', text: '…until a hacker’s worm turned her into <b>THE GLITCH</b>.' },
+      { e0: [0, 34, 46], e1: [0, 4.5, 27], t0: [0, 2, 8], t1: [0, 1.6, 18], dur: 4.5, text: 'Byte City needs a new Cyber Cadet.<br><b>That’s you.</b>' }
+    ];
+  }
+  function districtShots(d) {
+    var a0 = Math.atan2(player.x - d.x, player.z - d.z) + 0.9, R0 = d.r + 20;
+    return [{ e0: [d.x + Math.sin(a0) * R0, 26, d.z + Math.cos(a0) * R0], e1: [d.x + Math.sin(a0 - 1.1) * (R0 - 6), 13, d.z + Math.cos(a0 - 1.1) * (R0 - 6)], t0: [d.x, 3, d.z], t1: [d.x, 2, d.z], dur: 5, text: '<b>' + esc(d.name) + '</b>' + esc(d.unit) }];
+  }
+
   // ---------------- camera ----------------
   function updateCamera(dt) {
+    if (mode === 'cine' && cine) { var sh = cine.shots[cine.i], u = Math.min(1, cine.t / sh.dur); u = u * u * (3 - 2 * u); cam.eye = lerp3(sh.e0, sh.e1, u); cam.target = lerp3(sh.t0, sh.t1, u); return; }
     var tx = player.x, ty = player.y + 1.6, tz = player.z;
     if (mode === 'title') { var a = T * 0.05; cam.target = [0, 4, -2]; cam.eye = [Math.sin(a) * 46, 22, Math.cos(a) * 46]; return; }
     if (mode === 'creator') { var ca = player.ry + creatorSpin; tx = player.x; tz = player.z; cam.target = [tx + Math.sin(player.ry + Math.PI / 2) * 0.9, player.y + 1.1, tz + Math.cos(player.ry + Math.PI / 2) * 0.9]; cam.eye = [tx + Math.sin(ca) * 4.6, player.y + 1.8, tz + Math.cos(ca) * 4.6]; return; }
@@ -545,7 +590,48 @@
         R.draw(box, M4.mul(W0, M4.trs(0.45, 0, 0, 0, 0.8, 0.03, 0.25, 0, -flap)), [0.2, 0.2, 0.22, 1], 0, 0);
       });
     }
-    return { update: update, draw: draw };
+    function lights(disc, nt) {
+      cars.forEach(function (c) { if (c.x === undefined || Math.hypot(c.x - cam.eye[0], c.z - cam.eye[2]) > 90) return; var fx = Math.sin(c.ry), fz = Math.cos(c.ry); [[5, 0.16], [3, 0.2]].forEach(function (r) { R.draw(disc, M4.trs(c.x + fx * (2.6 + r[0] * 0.6), 0.1, c.z + fz * (2.6 + r[0] * 0.6), c.ry, r[0] * 0.8, 0.01, r[0] * 1.3), [r[1] * nt, r[1] * 0.95 * nt, r[1] * 0.8 * nt, 1], 1); }); });
+    }
+    return { update: update, draw: draw, lights: lights };
+  })();
+
+  // ---------------- particles ----------------
+  var FX = (function () {
+    var list = [], acc = {};
+    function spawn(o) { if (list.length > 700) return; o.age = 0; list.push(o); }
+    function every(key, sec, dt) { acc[key] = (acc[key] || 0) + dt; if (acc[key] >= sec) { acc[key] = 0; return true; } return false; }
+    function dust(x, y, z, n) { for (var i = 0; i < n; i++) { var a = Math.random() * 6.28, v = 1.5 + Math.random() * 2.5; spawn({ x: x, y: y + 0.1, z: z, vx: Math.cos(a) * v, vy: 0.6 + Math.random(), vz: Math.sin(a) * v, life: 0.7 + Math.random() * 0.4, size: 0.25, grow: 0.9, col: [0.78, 0.72, 0.62], a: 0.45, drag: 3, g: -0.5 }); } }
+    function update(dt) {
+      var near = function (x, z, r) { return Math.hypot(x - cam.eye[0], z - cam.eye[2]) < r; };
+      // fountain spray
+      if (near(0, 4, 70)) for (var i = 0; i < 3; i++) { var a = Math.random() * 6.28, r = Math.random() * 0.25; spawn({ x: Math.cos(a) * r, y: 3.4, z: 4 + Math.sin(a) * r, vx: Math.cos(a) * (1 + Math.random()), vy: 4.5 + Math.random() * 1.5, vz: Math.sin(a) * (1 + Math.random()), life: 1.1, size: 0.09, grow: 0, col: [0.75, 0.9, 1], a: 0.75, g: 9.8, glow: 0.3, floor: 0.85 }); }
+      // factory chimney smoke
+      if (near(-93, -56, 120) && every('smoke', 0.12, dt)) [[-95, 16.2, -56], [-91, 14.2, -56]].forEach(function (c) { spawn({ x: c[0] + (Math.random() - 0.5) * 0.6, y: c[1], z: c[2] + (Math.random() - 0.5) * 0.6, vx: 0.6 + Math.random() * 0.4, vy: 1.4 + Math.random() * 0.6, vz: (Math.random() - 0.5) * 0.4, life: 5, size: 0.7, grow: 1.6, col: [0.62, 0.62, 0.64], a: 0.32, drag: 0.2, g: 0 }); });
+      // Glitch Tower sparks
+      if (G && !G.flags.restored && near(0, 150, 160) && every('spark', 0.05, dt)) { var sa = Math.random() * 6.28; spawn({ x: Math.sin(sa) * 6, y: 40.5 + Math.random() * 1.5, z: 150 + Math.cos(sa) * 6, vx: Math.sin(sa) * 3, vy: 2 + Math.random() * 3, vz: Math.cos(sa) * 3, life: 1.2, size: 0.12, grow: 0, col: Math.random() < 0.5 ? [1, 0.25, 0.2] : [0.2, 0.9, 1], a: 1, g: 6, glow: 1 }); }
+      // fireflies at night
+      if (R.env.night > 0.4 && G && every('fly', 0.25, dt)) { var fa = Math.random() * 6.28, fr = 4 + Math.random() * 18; var fxp = player.x + Math.cos(fa) * fr, fzp = player.z + Math.sin(fa) * fr; if (!W.districtAt(fxp, fzp)) spawn({ x: fxp, y: 0.4 + Math.random() * 2, z: fzp, vx: 0, vy: 0, vz: 0, life: 6, size: 0.07, grow: 0, col: [0.85, 1, 0.45], a: 1, g: 0, glow: 1, wander: 1, blink: Math.random() * 6 }); }
+      // sprint dust
+      if (G && mode === 'play' && player.onGround && Math.hypot(player.vx, player.vz) > 10 && every('run', 0.09, dt)) dust(player.x, player.y, player.z, 1);
+      for (var j = list.length - 1; j >= 0; j--) {
+        var p = list[j]; p.age += dt;
+        if (p.age >= p.life) { list.splice(j, 1); continue; }
+        if (p.drag) { var dk = Math.max(0, 1 - p.drag * dt); p.vx *= dk; p.vz *= dk; }
+        if (p.wander) { p.vx += (Math.random() - 0.5) * 3 * dt; p.vy += (Math.random() - 0.5) * 2 * dt; p.vz += (Math.random() - 0.5) * 3 * dt; }
+        p.vy -= (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        if (p.floor !== undefined && p.y < p.floor && Math.hypot(p.x, p.z - 4) < 3.4) { list.splice(j, 1); continue; }
+      }
+    }
+    function draw() {
+      var sph = R.meshCache.sphere;
+      for (var i = 0; i < list.length; i++) {
+        var p = list[i], t = p.age / p.life, s = p.size * (1 + p.grow * t), al = p.a * (1 - t) * Math.min(1, p.age * 6);
+        if (p.blink !== undefined) al = 0.5 + 0.5 * Math.sin(T * 3 + p.blink);
+        R.draw(sph, M4.trs(p.x, p.y, p.z, 0, s, s, s), [p.col[0], p.col[1], p.col[2], al], p.glow || 0);
+      }
+    }
+    return { update: update, draw: draw, dust: dust, spawn: spawn };
   })();
 
   // ---------------- render ----------------
@@ -553,11 +639,22 @@
   function col(c, a) { TMPC[0] = c[0]; TMPC[1] = c[1]; TMPC[2] = c[2]; TMPC[3] = a === undefined ? 1 : a; return TMPC; }
   function render() {
     var env = R.env, prog = G ? G.unlocked : 0, restored = G && G.flags.restored;
-    // sky gets clearer as you progress; stormy purple before the finale
-    var k = restored ? 1 : Math.min(0.85, prog / 8);
-    // early chapters: hazy, cloudy, faintly purple (the Glitch); later: clear blue sky
-    env.fog = mix3([0.74, 0.7, 0.8], [0.8, 0.86, 0.93], k); env.zenith = mix3([0.36, 0.38, 0.6], [0.24, 0.46, 0.82], k);
-    env.sky = mix3([0.27, 0.27, 0.35], [0.27, 0.34, 0.47], k); env.ground = [0.17, 0.16, 0.14]; env.sunCol = mix3([1.3, 1.2, 1.2], [1.6, 1.46, 1.26], k); env.cloud = 0.95 - 0.6 * k;
+    var k = restored ? 1 : Math.min(0.85, prog / 8);   // the sky clears as the city is restored
+    var tod = timeOfDay(), ang = (tod - 0.25) * Math.PI * 2, sunH = Math.sin(ang);
+    var night = smooth(0.06, -0.14, sunH), dusk = (1 - night) * smooth(0.42, 0.04, sunH);
+    var sun = BC.norm([Math.cos(ang) * 0.8, Math.max(sunH, 0.1), 0.42]), moon = BC.norm([-Math.cos(ang) * 0.6, Math.max(-sunH, 0.3), -0.35]);
+    env.sun = night > 0.5 ? moon : sun; env.night = night;
+    function tri(d, du, n) { return mix3(mix3(d, du, dusk), n, night); }
+    env.sunCol = tri([1.6, 1.46, 1.26], [1.75, 0.95, 0.5], [0.28, 0.36, 0.6]);
+    env.zenith = tri([0.24, 0.46, 0.82], [0.27, 0.3, 0.56], [0.012, 0.02, 0.06]);
+    env.fog = tri([0.8, 0.86, 0.93], [0.98, 0.66, 0.45], [0.05, 0.07, 0.13]);
+    env.sky = tri([0.27, 0.34, 0.47], [0.32, 0.26, 0.32], [0.08, 0.1, 0.17]);
+    env.ground = tri([0.17, 0.16, 0.14], [0.18, 0.13, 0.1], [0.04, 0.04, 0.06]);
+    // the Glitch's haze in early chapters: purple-grey and cloudy
+    var haze = (1 - k) * 0.45 * (1 - night);
+    env.fog = mix3(env.fog, [0.7, 0.64, 0.78], haze); env.zenith = mix3(env.zenith, [0.38, 0.36, 0.56], haze); env.cloud = 0.95 - 0.6 * k;
+    env.sat = 1.12 - night * 0.18; env.vig = 0.9 + night * 0.3;
+    var hi = Math.max(0, cam.eye[1] - 12) / 35, fr = SET.quality <= 0.6 ? [60, 170] : [80, 230]; env.fogR = [fr[0] * (1 + hi), fr[1] * (1 + hi * 1.4)];
     if (glitchFx > 0 && Math.random() < 0.5) { env.fog = [0.55, 0.12, 0.22]; env.zenith = [0.2, 0.02, 0.1]; }
     var fx = G ? player.x : 0, fz = G ? player.z : 0, fy = G ? player.y : 0;
     if (mode === 'title') { fx = cam.target[0]; fz = cam.target[2]; }
@@ -566,11 +663,20 @@
     drawOpaque(false);
     var box = R.meshCache.box, disc = R.meshCache.disc, all = npcs.concat(citizens), i, n;
     transparents(box, disc, all);
+    R.finish();
     labelsUpdate();
   }
+  function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+  function timeOfDay() {
+    if (mode === 'title' || !G) return 0.71;   // golden sunset behind the title
+    if (SET.cycle === false) return 0.42;
+    return G.tod;
+  }
+  var DAY_SECONDS = 1080;   // one full day = 18 minutes (about 6 minutes of night)
   function mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function drawOpaque(shadowPass) {
     R.draw(W.mesh, M4.ident(), [1, 1, 1, 1], 0);
+    if (!shadowPass && R.grassOn && W.grassMesh) R.draw(W.grassMesh, M4.ident(), [1, 1, 1, 1], 0);
     if (galleryMesh) R.draw(galleryMesh, M4.ident(), [1, 1, 1, 1], 0);
     var box = R.meshCache.box, sph = R.meshCache.sphere, oct = R.meshCache.octa, disc = R.meshCache.disc, tor = R.meshCache.torus;
     // packets
@@ -605,6 +711,17 @@
   function transparents(box, disc, all) {
     var i, n, oct = R.meshCache.octa;
     R.alpha(true);
+    if (R.env.night > 0.03) {   // pools of light under street lamps and in front of cars
+      var gl = R.gl, nt = R.env.night; gl.blendFunc(gl.ONE, gl.ONE);
+      W.lamps.forEach(function (l) {
+        if (Math.hypot(l[0] - cam.eye[0], l[1] - cam.eye[2]) > 95) return;
+        var c = l[3];
+        [[7, 0.14], [4.4, 0.16], [2.2, 0.2]].forEach(function (r) { R.draw(disc, M4.trs(l[0], 0.09, l[1], 0, r[0], 0.01, r[0]), [c[0] * r[1] * nt, c[1] * r[1] * nt, c[2] * r[1] * nt, 1], 1); });
+      });
+      Life.lights(disc, nt);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    }
+    FX.draw();
     // blob shadows
     if (G) { var sh = Math.max(0.15, 0.5 - (player.y - (player.floor || 0)) * 0.05); R.draw(disc, M4.trs(player.x, (player.floor || 0) + 0.04, player.z, 0, 1.3, 0.02, 1.3), [0, 0, 0, sh * (R.shadowsOn ? 0.45 : 1)], 0); }
     for (i = 0; i < all.length; i++) { n = all[i]; if (!npcVisible(n) || (n.def && n.def.object)) continue; if (Math.hypot(n.x - cam.eye[0], n.z - cam.eye[2]) > 60) continue; R.draw(disc, M4.trs(n.x, n.y + 0.04, n.z, 0, 1.2, 0.02, 1.2), [0, 0, 0, R.shadowsOn ? 0.16 : 0.35], 0); }
@@ -687,6 +804,8 @@
       arrow.querySelector('span').textContent = esc(t[3]) + ' · ' + Math.round(dist) + 'm' + (t[1] - player.y > 4 ? ' ↑' : '');
     } else arrow.hidden = true;
     drawMinimap(t);
+    var tod = timeOfDay(), hh = Math.floor(tod * 24), mm = Math.floor((tod * 24 - hh) * 60 / 10) * 10, ck = $('#hudClock');
+    var ctext = (hh >= 6 && hh < 20 ? '☀️ ' : '🌙 ') + (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm; if (ck.textContent !== ctext) ck.textContent = ctext;
     if (SET.fps) { $('#fps').hidden = false; $('#fps').textContent = fpsV + ' fps'; } else $('#fps').hidden = true;
   }
   function worldToMap(x, z, cx, cz, scale, W2, H2) { return [W2 / 2 + (x - cx) * scale, H2 / 2 + (z - cz) * scale]; }
@@ -834,8 +953,8 @@
     var p = openPanel('menu', '<div class="pn-head"><h2>Settings</h2><button class="pn-x" data-close>✕</button></div><div class="pn-body set">' +
       '<label>Graphics quality <select id="sQ"><option value="0.6">Low — no shadows (older PCs)</option><option value="0.8">Medium — soft shadows</option><option value="1">High — sharp shadows, full resolution</option></select></label>' +
       '<label>Camera sensitivity <input type="range" id="sS" min="0.3" max="2" step="0.1"></label>' +
-      '<label><input type="checkbox" id="sA"> Sound effects</label><label><input type="checkbox" id="sF"> Show FPS</label><button data-close class="big">Done</button></div>');
-    $('#sQ').value = String(SET.quality); $('#sS').value = SET.sens; $('#sA').checked = SET.sound; $('#sF').checked = SET.fps;
+      '<label><input type="checkbox" id="sD"> Day &amp; night cycle (off = always afternoon)</label><label><input type="checkbox" id="sA"> Sound effects</label><label><input type="checkbox" id="sF"> Show FPS</label><button data-close class="big">Done</button></div>');
+    $('#sQ').value = String(SET.quality); $('#sS').value = SET.sens; $('#sA').checked = SET.sound; $('#sD').checked = SET.cycle !== false; $('#sD').onchange = function () { SET.cycle = this.checked; saveSettings(); }; $('#sF').checked = SET.fps;
     $('#sQ').onchange = function () { SET.quality = +this.value; saveSettings(); }; $('#sS').oninput = function () { SET.sens = +this.value; saveSettings(); };
     $('#sA').onchange = function () { SET.sound = this.checked; saveSettings(); }; $('#sF').onchange = function () { SET.fps = this.checked; saveSettings(); };
   }
@@ -935,7 +1054,7 @@
     cam.yaw = player.ry; cam.cur = undefined; curDistrict = '';
     if (G.flags.pixel) { pix.x = player.x; pix.y = player.y + 3; pix.z = player.z; }
     buildGalleryMesh();
-    if (fresh) { G.name = ''; openCreator(true); }
+    if (fresh) { G.name = ''; G.flags.seen_plaza = 1; playCine(introShots(), function () { openCreator(true); }); }
     else { $('#hud').hidden = false; mode = 'play'; startNewQuests(); updateHUD(); toast('Welcome back, ' + esc(G.name) + '!'); }
     saveGame(true);
   }
@@ -946,8 +1065,11 @@
     var dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
     fpsN++; fpsT += dt; if (fpsT > 0.5) { fpsV = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
     if (mode === 'creator') creatorSpin += dt * 0.3;
+    if (mode === 'cine') cineStep(dt);
     if (mode !== 'title') update(dt);
     Life.update(dt);
+    FX.update(dt);
+    if (G && mode !== 'title' && SET.cycle !== false) G.tod = (G.tod + dt / DAY_SECONDS) % 1;
     updateCamera(dt);
     render();
     hudFrame();
@@ -955,6 +1077,6 @@
     requestAnimationFrame(frame);
   }
 
-  BC.Game = { boot: boot, debug: function () { return { G: G, player: player, W: W, mode: mode, cam: cam, complete: completeQuest, advance: advance, tracked: tracked, step: step, interact: interact, npc: npcById, target: targetOf, citizens: citizens, save: saveGame }; } };
+  BC.Game = { boot: boot, debug: function () { return { G: G, player: player, W: W, mode: mode, cam: cam, complete: completeQuest, advance: advance, tracked: tracked, step: step, interact: interact, npc: npcById, target: targetOf, citizens: citizens, save: saveGame, cine: function () { return cine; }, endCine: endCine, SET: SET, apply: applyQuality }; } };
   window.addEventListener('DOMContentLoaded', boot);
 })();

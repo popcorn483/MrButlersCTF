@@ -88,10 +88,12 @@
         var sy = look.eyes === 'sleepy' ? 0.12 : 0.26 * blink;
         add('sphere', M4.trs(ex, eyeY, faceZ - 0.02, 0, 0.22, sy, 0.12), WHITE);
         add('sphere', M4.trs(ex + lookX * 0.03, eyeY - (look.eyes === 'sleepy' ? 0.01 : 0.02), faceZ + 0.03, 0, 0.11, sy * 0.5, 0.08), BLACK);
+        if (look.eyes !== 'sleepy') add('sphere', M4.trs(ex + 0.035, eyeY + 0.045, faceZ + 0.07, 0, 0.045, 0.045 * blink, 0.03), [1, 1, 1, 1], 1);
       });
     } else if (look.eyes === 'one') {
       add('sphere', M4.trs(0, eyeY, faceZ - 0.04, 0, 0.42, 0.42 * blink, 0.18), WHITE);
       add('sphere', M4.trs(lookX * 0.04, eyeY, faceZ + 0.04, 0, 0.18, 0.18 * blink, 0.1), BLACK);
+      add('sphere', M4.trs(0.07, eyeY + 0.07, faceZ + 0.09, 0, 0.07, 0.07 * blink, 0.04), [1, 1, 1, 1], 1);
       add('torus', M4.trs(0, eyeY, faceZ - 0.02, 0, 0.52, 0.52, 0.52, Math.PI / 2), c3);
     } else if (look.eyes === 'visor') {
       add('box', M4.trs(0, eyeY, faceZ - 0.03, 0, 0.62, 0.18, 0.08), c3, 1);

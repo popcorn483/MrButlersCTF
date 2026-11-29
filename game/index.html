@@ -19,6 +19,7 @@
   <div class="hud-tl">
     <div class="who"><b id="hudName">Cadet</b><span id="hudLevel">Lv 1</span><div class="xp"><i id="hudXp"></i></div></div>
     <div id="hudDistrict"></div>
+    <div id="hudClock"></div>
   </div>
   <div class="hud-tc">
     <div id="compass" hidden><i>▲</i><span></span></div>
@@ -55,6 +56,19 @@
 <div id="veil" hidden></div>
 <div id="panel" hidden></div>
 <div id="title" hidden></div>
+
+<div id="cine" hidden><i class="cbar top"></i><i class="cbar bot"></i><div id="cineText"></div><button id="cineSkip">Skip ▸ <kbd>Space</kbd></button></div>
+
+<div id="loading">
+  <div class="ld-in">
+    <span class="t-small">Mr B’s CTF presents</span>
+    <h1>BYTE CITY</h1>
+    <span class="t-sub">The Glitch Protocol</span>
+    <div class="ld-bar"><i id="loadBar"></i></div>
+    <div id="loadMsg">Loading…</div>
+    <p id="loadTip"></p>
+  </div>
+</div>
 
 <div id="nogl" hidden>
   <div><h1>Byte City needs WebGL</h1><p>This computer’s browser couldn’t start 3D graphics. Try Google Chrome or Microsoft Edge, and make sure “Use graphics acceleration when available” is switched on in the browser’s settings.</p><p><a href="../index.html">← Back to the CTF site</a></p></div>
