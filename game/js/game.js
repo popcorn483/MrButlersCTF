@@ -83,6 +83,7 @@
   // ---------------- boot ----------------
   function boot() {
     var cv = $('#gl'), bar = $('#loadBar'), msg = $('#loadMsg');
+    try { if (window.matchMedia && matchMedia('(pointer: coarse)').matches && 'ontouchstart' in window) document.body.classList.add('touch'); } catch (e) { }
     try { R = new BC.Renderer(cv); } catch (e) { $('#loading').hidden = true; $('#nogl').hidden = false; return; }
     var tips = ['Tip: pink pads bounce you onto rooftops.', 'Tip: press J for your Journal and Codex revision notes.', 'Tip: every quest is linked to the CCEA GCSE specification.', 'Tip: lost data packets glow green — 50 are hidden in the city.', 'Tip: Graphics settings are in the pause menu (Esc).'];
     $('#loadTip').textContent = tips[Math.floor(Math.random() * tips.length)];
@@ -134,7 +135,7 @@
     { name: 'Biology', zone: 'cyber', col: '#78e08f', staff: ['patch'] },
     { name: 'History & Politics', zone: 'justice', col: '#c8a2ff', staff: ['judge', 'dpo'] },
     { name: 'English', zone: 'campus', col: '#e55039', staff: ['tcp', 'penny', 'trace'] },
-    { name: 'PE', zone: 'campus', col: '#ff9ff3', staff: ['dojo'] }
+    { name: 'PE', zone: 'justice', col: '#ff9ff3', staff: ['dojo'] }
   ];
   var deptHubs = [], PEOPLE = [];
   function setupDepts() {
@@ -466,6 +467,20 @@
       else if (c === 1) openJournal('gallery');
       return;
     }
+    var LK = S.SUBJECT_LINKS && S.SUBJECT_LINKS[id];
+    if (LK) {
+      var seen = G.flags['link_' + id];
+      var pick = await dialog([[id, n.def.idle && n.def.idle.length ? UI.pick(n.def.idle) : 'Hello, Cadet!']], ['💡 How does ' + LK[0] + ' use Digital Technology?' + (seen ? '' : ' (+XP)'), 'Just saying hi']);
+      if (pick !== 0) return;
+      await dialog(LK[2].map(function (t) { return [id, t]; }));
+      var q = LK[3], ans = await dialog([[id, '<b>Quick check:</b> ' + q[0]]], q[1]);
+      if (ans === q[2]) {
+        Audio.play('good');
+        if (!seen) { G.flags['link_' + id] = 1; G.xp += 25; G.bits += 10; toast('💡 Spec link — ' + esc(LK[1]) + ' · +25 XP +10 bits'); updateHUD(); saveGame(true); }
+        await dialog([[id, 'Spot on! ' + q[3]]]);
+      } else { Audio.play('bad'); await dialog([[id, 'Not quite. ' + q[3] + ' Come back and try again any time.']]); }
+      return;
+    }
     if (id === 'glitch' || !n.def.idle || !n.def.idle.length) return;
     await dialog([[id, UI.pick(n.def.idle)]]);
   }
@@ -613,6 +628,8 @@
     }, { passive: false });
     stick.addEventListener('touchend', function () { TOUCH.x = TOUCH.y = 0; sk.style.transform = ''; });
     $('#tJump').addEventListener('touchstart', function (e) { e.preventDefault(); if (mode === 'play') jump(); }, { passive: false });
+    $('#tWpn').addEventListener('touchstart', function (e) { e.preventDefault(); if (mode === 'play' && BC.Combat) BC.Combat.key('Tab'); }, { passive: false });
+    $('#compass').addEventListener('click', function () { $('#hudQuest').classList.toggle('open'); });
     $('#tAtk').addEventListener('touchstart', function (e) { e.preventDefault(); if (mode === 'play' && BC.Combat) BC.Combat.down(); }, { passive: false });
     $('#tAtk').addEventListener('touchend', function () { if (BC.Combat) BC.Combat.up(); });
     $('#tAct').addEventListener('touchstart', function (e) { e.preventDefault(); if (mode === 'play') { var n = interactTarget(); if (n) interact(n); } }, { passive: false });
@@ -788,8 +805,8 @@
   function introShots() {
     return [
       { e0: [-290, 120, 290], e1: [-120, 70, 190], t0: [0, 0, 0], t1: [0, 2, 10], dur: 6.5, text: '<b>Byte City</b>A city that runs on data.' },
-      { e0: [-36, 9, 34], e1: [14, 7, 26], t0: [0, 7, -16], t1: [0, 6, -14], dur: 5.5, text: 'Its friendly AI, <b>ADA</b>, kept every system running…' },
-      { e0: [34, 18, BC.TOWER.z - 58], e1: [12, 12, BC.TOWER.z - 34], t0: [0, 26, BC.TOWER.z], t1: [0, 38, BC.TOWER.z], dur: 5.5, fx: 'glitch', text: '…until a hacker’s worm turned her into <b>THE GLITCH</b>.' },
+      { e0: [-36, 9, 34], e1: [14, 7, 26], t0: [0, 7, -16], t1: [0, 6, -14], dur: 5.5, text: 'Its friendly AI, <b>ADA</b>, ran every system in the school…' },
+      { e0: [BC.TOWER.x * 0.75 + 30, 18, BC.TOWER.z * 0.75 - 10], e1: [BC.TOWER.x * 0.86 + 10, 12, BC.TOWER.z * 0.86], t0: [BC.TOWER.x, 26, BC.TOWER.z], t1: [BC.TOWER.x, 38, BC.TOWER.z], dur: 5.5, fx: 'glitch', text: '…until a hacker’s worm turned her into <b>THE GLITCH</b>.' },
       { e0: [0, 34, 46], e1: [0, 4.5, 27], t0: [0, 2, 8], t1: [0, 1.6, 18], dur: 4.5, text: 'Byte City needs a new Cyber Cadet.<br><b>That’s you.</b>' }
     ];
   }
@@ -1272,7 +1289,7 @@
     }
   }
 
-  var MAPIMG = null, MAPEXT = (BC.TOWER.z + 26 + BC.ISLAND_R + 6) / 2, MAPCZ = (BC.TOWER.z + 26 - BC.ISLAND_R - 6) / 2, mapBakedFor = -1;
+  var MAPIMG = null, MAPEXT = Math.max(BC.ISLAND_R + 8, Math.max(Math.abs(BC.TOWER.x), Math.abs(BC.TOWER.z)) + 26), MAPCZ = 0, mapBakedFor = -1;
   function bakeMap() {
     if (!R || !W) return;
     var size = 1400, cv = document.createElement('canvas'); cv.width = size; cv.height = size;
@@ -1341,13 +1358,14 @@
 
   function openMenu() {
     var p = openPanel('menu', '<div class="pn-head"><h2>Paused</h2><button class="pn-x" data-close>✕</button></div><div class="pn-body menu">' +
-      '<button data-a="resume" class="big">▶ Resume</button><button data-a="save">💾 Save now</button><button data-a="look">👕 Change my look</button><button data-a="code">🔑 Save code (move to another PC)</button><button data-a="file">⬇️ Download save file</button><button data-a="settings">⚙️ Settings</button><button data-a="help">🎮 Controls</button><button data-a="ctf">🚩 Open the CTF board</button><button data-a="title">🏠 Save & quit to title</button></div>');
+      '<button data-a="resume" class="big">▶ Resume</button><button data-a="save">💾 Save now</button><button data-a="look">👕 Change my look</button><button data-a="arm">🛠️ Armoury &amp; Malware-dex</button><button data-a="code">🔑 Save code (move to another PC)</button><button data-a="file">⬇️ Download save file</button><button data-a="settings">⚙️ Settings</button><button data-a="help">🎮 Controls</button><button data-a="ctf">🚩 Open the CTF board</button><button data-a="title">🏠 Save & quit to title</button></div>');
     p.querySelectorAll('[data-a]').forEach(function (b) {
       b.onclick = function () {
         var a = b.dataset.a;
         if (a === 'resume') closePanel();
         if (a === 'save') { saveGame(); closePanel(); }
         if (a === 'look') { closePanel(); openCreator(false); }
+        if (a === 'arm' && BC.Combat) { closePanel(); BC.Combat.armoury(); }
         if (a === 'code') { saveGame(true); var code = encodeSave(G); openPanel('menu', '<div class="pn-head"><h2>Your save code</h2><button class="pn-x" data-close>✕</button></div><div class="pn-body"><p>Copy this code and keep it somewhere safe (e.g. email it to yourself or paste it in OneNote). On another computer, choose <b>Load a save code</b> on the title screen.</p><textarea class="code" readonly>' + code + '</textarea><button id="cpy" class="big">📋 Copy code</button></div>'); $('#panel textarea').select(); $('#cpy').onclick = function () { $('#panel textarea').select(); try { navigator.clipboard.writeText(code); } catch (e) { document.execCommand('copy'); } toast('Copied!'); }; }
         if (a === 'file') { saveGame(true); var blob = new Blob([JSON.stringify(G)], { type: 'application/json' }), u = URL.createObjectURL(blob), l = el('a'); l.href = u; l.download = 'ByteCity-' + (G.name || 'cadet').replace(/[^a-z0-9]+/gi, '-') + '.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 2000); toast('Save file downloaded'); }
         if (a === 'settings') openSettings();
@@ -1427,7 +1445,7 @@
       else { startNewQuests(); setTimeout(function () { banner('Prologue', 'Boot Up', '#39ff9e'); }, 300); setTimeout(showControlsHint, 900); }
     };
   }
-  function showControlsHint() { var h = $('#hint'); h.innerHTML = '<b>Welcome, ' + esc(G.name) + '!</b> Walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, drag the mouse to look, <kbd>Space</kbd> to jump (twice to double jump, hold to glide), <kbd>X</kbd> in the air to ground-pound, <kbd>E</kbd> to talk, <b>left click</b> to attack malware (<kbd>1</kbd>–<kbd>6</kbd> switch weapon, <kbd>B</kbd> Armoury). Follow the green arrow at the top to Mr B. <button>Got it</button>'; h.hidden = false; h.querySelector('button').onclick = function () { h.hidden = true; }; setTimeout(function () { h.hidden = true; }, 15000); }
+  function showControlsHint() { var h = $('#hint'); if (document.body.classList.contains('touch')) { h.innerHTML = '<b>Welcome, ' + esc(G.name) + '!</b> Left stick to move · drag to look · ⤒ jump (twice to double jump) · E talk · ⚔️ attack · 🗡️ switch weapon. Tap the green arrow to see your quest. <button>Got it</button>'; h.hidden = false; h.querySelector('button').onclick = function () { h.hidden = true; }; setTimeout(function () { h.hidden = true; }, 12000); return; } h.innerHTML = '<b>Welcome, ' + esc(G.name) + '!</b> Walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, drag the mouse to look, <kbd>Space</kbd> to jump (twice to double jump, hold to glide), <kbd>X</kbd> in the air to ground-pound, <kbd>E</kbd> to talk, <b>left click</b> to attack malware (<kbd>1</kbd>–<kbd>6</kbd> switch weapon, <kbd>B</kbd> Armoury). Follow the green arrow at the top to Mr B. <button>Got it</button>'; h.hidden = false; h.querySelector('button').onclick = function () { h.hidden = true; }; setTimeout(function () { h.hidden = true; }, 15000); }
 
   // ---------------- title screen ----------------
   function titleScreen() {

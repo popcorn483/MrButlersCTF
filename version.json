@@ -1,9 +1,9 @@
 {
-  "version": "mbctf-v73",
+  "version": "mbctf-v74",
   "date": "2026-11-29",
   "notes": [
-    "🌍 Byte City is much bigger and more open: districts are spread out across countryside with forests, ponds, a wind farm, a solar farm, standing stones and a campsite",
-    "👩‍🏫 Teachers now stand together in department groups (Maths, English, Science…), each with its own sign",
-    "🦠 Malware only roams the open countryside: every district, teacher and citizen is a safe zone. There are far fewer enemies, plus a setting to turn them off"
+    "🏫 Byte City is now a giant 3D model of the new ERGS, built from the new-build plans: Portora House, Steele Hall, the courtyards, the STEAM block, Technology & Design, the classroom block, the halls, the sports hall, the pitches and Portora Castle across Lough Erne",
+    "💡 Every teacher can explain how their subject uses Digital Technology (sound in Music, pixels in Art, the CPU in Physics…), with a quick spec question for XP",
+    "📱 Phone controls redesigned so nothing overlaps"
   ]
 }

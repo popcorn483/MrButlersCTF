@@ -586,3 +586,53 @@ body.touch #tAtk { display: block; position: absolute; right: 24px; bottom: 210p
 .lbl.dept { background: rgba(10,16,32,.85); border: 1.5px solid var(--dc, #fff); border-radius: 10px; padding: 3px 10px; }
 .lbl.dept b { color: var(--dc, #fff); letter-spacing: .02em; }
 .lbl.dept span { font-size: 10px; opacity: .75; text-transform: uppercase; letter-spacing: .08em; }
+
+/* ---------- touch / phone layout: nothing overlaps ---------- */
+#tWpn { display: none; }
+body.touch #minimap { width: 96px; height: 96px; right: auto; left: 12px; top: auto; bottom: auto; }
+body.touch .hud-tl { left: 10px; top: 8px; }
+body.touch #minimap { top: 118px; }
+body.touch #stick { left: 16px; bottom: 16px; width: 120px; height: 120px; }
+body.touch #tAtk { right: 16px; bottom: 16px; width: 82px; height: 82px; font-size: 32px; }
+body.touch #tJump { right: 110px; bottom: 12px; width: 64px; height: 64px; font-size: 26px; }
+body.touch #tAct { right: 22px; bottom: 110px; width: 60px; height: 60px; }
+body.touch #tWpn { display: block; position: absolute; right: 96px; bottom: 92px; width: 50px; height: 50px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); background: rgba(10,16,32,.75); font-size: 22px; color: #fff; }
+body.touch #prompt { bottom: 150px; max-width: 56vw; font-size: 13px; text-align: center; white-space: normal; }
+body.touch #hotwrap { bottom: 8px; transform: translateX(-50%) scale(.78); transform-origin: bottom center; }
+body.touch #hotwrap #hbName { display: none; }
+body.touch #hint { max-width: 80vw; }
+@media (max-width: 760px), (max-height: 460px) {
+  body.touch #hotwrap { display: none; }
+}
+@media (max-width: 760px) {
+  body.touch #hudDistrict, body.touch #hudClock { display: none; }
+  body.touch .who { padding: 6px 10px; min-width: 0; }
+  body.touch .hud-tr { right: 8px; top: 8px; gap: 4px; }
+  body.touch .hud-tr .pill:nth-child(2), body.touch .hud-tr .pill:nth-child(3), body.touch .hud-tr .pill:nth-child(4) { display: none; }
+  body.touch .hud-tr .pill { padding: 5px 8px; font-size: 12px; }
+  body.touch .hud-tc { top: 62px; }
+  body.touch #compass { cursor: pointer; }
+  body.touch #compass span { font-size: 11px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.touch #hudQuest { display: none; top: 104px; width: 70vw; right: 10px; }
+  body.touch #hudQuest.open { display: block; }
+  body.touch #minimap { top: 112px; width: 84px; height: 84px; }
+}
+@media (max-height: 460px) {   /* phone held sideways */
+  body.touch #hudQuest { width: 34vw; font-size: 12px; }
+  body.touch #minimap { top: 96px; width: 80px; height: 80px; }
+  body.touch #stick { width: 104px; height: 104px; }
+  body.touch #prompt { bottom: 112px; }
+}
+body.touch .hud-tc, body.touch #compass { pointer-events: auto; }
+
+body.touch #hint { top: 160px; bottom: auto; left: 50%; transform: translateX(-50%); max-width: 86vw; font-size: 13px; line-height: 1.5; padding: 10px 14px; }
+@media (max-height: 460px) {
+  body.touch #hudDistrict, body.touch #hudClock { display: none; }
+  body.touch .hud-tr .pill:nth-child(2), body.touch .hud-tr .pill:nth-child(3), body.touch .hud-tr .pill:nth-child(4) { display: none; }
+  body.touch .hud-tr .pill { padding: 5px 9px; font-size: 12px; }
+  body.touch .who { padding: 6px 10px; }
+  body.touch #hudQuest { top: 54px; }
+  body.touch #compass { padding: 4px 10px 4px 6px; } body.touch #compass i { width: 24px; height: 24px; }
+  body.touch #hint { top: 70px; max-width: 60vw; }
+}
+@media (max-height: 460px) { body.touch #hint { left: 44%; max-width: 46vw; } }

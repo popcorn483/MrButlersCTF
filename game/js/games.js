@@ -569,7 +569,7 @@
 
   // ---- Networks: packets ----
   G.packets = function () {
-    var msg = pick([['MEET', 'AT', 'THE', 'CYBER', 'QUARTER'], ['NULLSEC', 'HIDE', 'IN', 'NEON', 'TOWERS'], ['TRACE', 'LEADS', 'TO', 'CYBER', 'QUARTER']]);
+    var msg = pick([['MEET', 'AT', 'THE', 'CLASSROOM', 'BLOCK'], ['NULLSEC', 'HIDE', 'IN', 'STEAM', 'BLOCK'], ['TRACE', 'LEADS', 'TO', 'CYBER', 'QUARTER']]);
     return run('Lost Packets', 'Packet switching', '#1dd1a1', [
       function (m) { return info(m, '<h3>Packet switching</h3><p>Data sent across a network is split into small <b>packets</b>. Each packet can take a <b>different route</b> and they may arrive out of order. At the destination they are put back together using their <b>sequence numbers</b>.</p><p>A packet has:</p><ul><li>a <b>header</b> — source IP address, destination IP address, sequence number (packet 3 of 5)</li><li>the <b>payload</b> — the actual piece of data</li><li>a <b>trailer</b> — a checksum to detect errors, and an end-of-packet marker</li></ul><p>If a packet is lost or damaged, only that packet needs to be resent.</p>'); },
       function (m) { return order(m, 'Packets from a NullSec message have arrived out of order! Reassemble them by sequence number.', msg.map(function (w, i) { return '[' + (i + 1) + '/' + msg.length + '] ' + w; }), true); },
@@ -641,7 +641,7 @@
       { from: 'prize-team@free-giveaways.win', subj: 'You WON a games console!!!', body: 'Congratulations Winner! You have been randomly selected. Pay £1.99 postage with your card details to claim.', phish: true, flags: 'Too good to be true, generic greeting, asks for card details.' },
       { from: 'it-support@byte-academy.sch', subj: 'Password reminder', body: 'Remember: IT staff will NEVER ask for your password. Report anything suspicious to the IT office.', phish: false, flags: 'A genuine safety reminder — no link, no request.' },
       { from: 'parcels@royal-deliverys.info', subj: 'Missed delivery', body: 'We tried to deliver your parcel. Download the attached form (parcel_form.exe) to rearrange.', phish: true, flags: 'Misspelled domain, unexpected attachment that is a program (.exe).' },
-      { from: 'Ms Downey <w.downey@datadocks.city>', subj: 'Thanks for fixing the containers!', body: 'Cadet, the docks are running again thanks to you. Pop by for a cuppa sometime!', phish: false, flags: 'Someone you know, about something you did, no requests.' }
+      { from: 'Ms Downey <w.downey@datadocks.city>', subj: 'Thanks for fixing the containers!', body: 'Cadet, the Performing Arts Wing is running again thanks to you. Pop by for a cuppa sometime!', phish: false, flags: 'Someone you know, about something you did, no requests.' }
     ];
     return run('Something Phishy', 'Phishing & social engineering', '#ff4dd2', [
       function (m) { return info(m, '<h3>Phishing</h3><p><b>Phishing</b> is when criminals send fake emails or messages pretending to be a trusted organisation, to trick you into giving personal details or clicking a harmful link.</p><p>Red flags: 🚩 a sender address that doesn’t quite match, 🚩 generic greetings (“Dear customer”), 🚩 urgency or threats, 🚩 spelling mistakes, 🚩 requests for passwords, PINs or bank details, 🚩 unexpected links or attachments, 🚩 offers too good to be true.</p><p>Phishing is a type of <b>social engineering</b> — attacking the person rather than the computer. Others include <b>shoulder surfing</b>, <b>blagging</b> (inventing a scenario to get information) and <b>pharming</b> (redirecting you to a fake website).</p>'); },
@@ -768,7 +768,7 @@
 
   // ---- Caesar cipher & encryption ----
   G.caesar = function () {
-    var plain = pick(['MEET AT THE COURTHOUSE', 'THE BANDIT IS IN JUSTICE SQUARE', 'HIDE THE KEY AT THE COURTHOUSE']), shift = ri(3, 9);
+    var plain = pick(['MEET AT THE ASSEMBLY HALL', 'THE BANDIT IS IN THE DINING HALL', 'HIDE THE KEY IN THE LIBRARY']), shift = ri(3, 9);
     var cipher = plain.replace(/[A-Z]/g, function (c) { return String.fromCharCode((c.charCodeAt(0) - 65 + shift) % 26 + 65); });
     return run('Crack NullSec’s Code', 'Encryption', '#ff4dd2', [
       function (m) { return info(m, '<h3>Encryption</h3><p><b>Encryption</b> scrambles data (plaintext) into <b>ciphertext</b> using an algorithm and a <b>key</b>, so anyone who intercepts it can’t understand it. Only someone with the right key can <b>decrypt</b> it.</p><ul><li><b>Symmetric</b> encryption uses the <b>same key</b> to encrypt and decrypt — fast, but the key must be shared safely.</li><li><b>Asymmetric</b> encryption uses a <b>public key</b> to encrypt and a matching <b>private key</b> to decrypt — used by HTTPS.</li></ul><p>The <b>Caesar cipher</b> is a very old symmetric cipher: every letter is shifted along the alphabet by the key. With only 25 possible keys it is easy to brute-force!</p>'); },

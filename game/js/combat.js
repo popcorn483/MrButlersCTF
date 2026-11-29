@@ -46,8 +46,8 @@
   // Malware only roams the open countryside between the districts. Every district, teacher, citizen and
   // ICT station is a safe zone. Tougher malware lives further from the Academy.
   var WEDGES = [
-    { a: -0.49, name: 'Lighthouse Meadows', off: 0 }, { a: 0.52, name: 'Campus Fields', off: 3 }, { a: 1.55, name: 'Justice Downs', off: 4 },
-    { a: 2.6, name: 'Neon Badlands', off: 5 }, { a: -2.6, name: 'Harbour Heath', off: 2 }, { a: -1.53, name: 'Turbine Plains', off: 1 }
+    { a: -0.49, name: 'Castle Lane Meadows', off: 0 }, { a: 0.52, name: 'South Lawns', off: 1 }, { a: 1.55, name: 'Lough Shore Woods', off: 3 },
+    { a: 2.6, name: 'Astro Fields', off: 4 }, { a: -2.6, name: 'Castle Shore', off: 5 }, { a: -1.53, name: 'Eisenhower Fields', off: 2 }
   ];
   function typesFor(l) { return l <= 4 ? ['virus', 'adware', 'worm'] : l <= 8 ? ['worm', 'trojan', 'spyware', 'virus'] : l <= 12 ? ['trojan', 'spyware', 'botnet', 'rootkit'] : ['ransomware', 'rootkit', 'botnet', 'spyware']; }
   var A = null;   // API from game.js
@@ -78,7 +78,7 @@
 
   // ---------------- spawning ----------------
   var SAFE_NPC = 22;
-  function inTown(x, z, m) { return BC.DISTRICTS.some(function (d) { return Math.hypot(x - d.x, z - d.z) < d.r + (m || 0); }) || Math.hypot(x, z) < 34 + (m || 0) || Math.hypot(x - BC.TOWER.x, z - BC.TOWER.z) < 30; }
+  function inTown(x, z, m) { var cx = A.W.complex; if (cx && x > cx[0] - (m || 0) && x < cx[1] + (m || 0) && z > cx[2] - (m || 0) && z < cx[3] + (m || 0)) return true; return BC.DISTRICTS.some(function (d) { return Math.hypot(x - d.x, z - d.z) < d.r + (m || 0); }) || Math.hypot(x, z) < 34 + (m || 0) || Math.hypot(x - BC.TOWER.x, z - BC.TOWER.z) < 30; }
   function nearPeople(x, z, r) { var ps = A.people(); for (var i = 0; i < ps.length; i++) if (Math.abs(ps[i].x - x) < r && Math.abs(ps[i].z - z) < r && Math.hypot(ps[i].x - x, ps[i].z - z) < r) return true; return false; }
   function onRoad(x, z, m) {
     if (Math.abs(Math.hypot(x, z) - BC.RING) < 4 + m) return true;
@@ -130,7 +130,7 @@
     });
     zones.forEach(function (z) { for (var i = 0; i < z.n; i++) spawnIn(z, z.types[i % z.types.length]); z.respawn = 0; });
     // the tower boss
-    var tz = zones.filter(function (z) { return z.name === 'Outer Neon Badlands'; })[0];
+    var tz = zones.filter(function (z) { return z.name === 'Outer Castle Shore'; })[0];
     if (tz) { var bp = zonePoint(tz); if (bp) make('megaware', 22, bp[0], bp[1], tz); }
   }
   function zoneAlive(z) { return enemies.filter(function (e) { return e.zone === z && e.alive && !e.t.minion; }).length; }
@@ -372,7 +372,7 @@
       enemies = enemies.filter(function (e) { return e.alive || e.deadT < 3; });
       if (zoneAlive(z) < z.n * 0.7) { var tp = pick(z.types); var pz = zonePoint(z); if (pz && Math.hypot(pz[0] - p.x, pz[1] - p.z) > 35) spawnIn(z, tp); }
     });
-    if (atk.bossT !== undefined) { atk.bossT += dt; if (atk.bossT > 300) { var tz = zones.filter(function (z) { return z.name === 'Outer Neon Badlands'; })[0], bp = tz && zonePoint(tz); if (bp && Math.hypot(p.x - bp[0], p.z - bp[1]) > 60) { make('megaware', 22 + Math.min(10, g.dex.megaware || 0), bp[0], bp[1], tz); atk.bossT = undefined; } } }
+    if (atk.bossT !== undefined) { atk.bossT += dt; if (atk.bossT > 300) { var tz = zones.filter(function (z) { return z.name === 'Outer Castle Shore'; })[0], bp = tz && zonePoint(tz); if (bp && Math.hypot(p.x - bp[0], p.z - bp[1]) > 60) { make('megaware', 22 + Math.min(10, g.dex.megaware || 0), bp[0], bp[1], tz); atk.bossT = undefined; } } }
     // shots
     for (var si = shots.length - 1; si >= 0; si--) {
       var s = shots[si]; s.life -= dt; s.vy -= s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
@@ -671,7 +671,7 @@
     }).join('') + '<button class="hb arm" data-arm title="Armoury & Malware-dex (B)"><kbd>B</kbd><i>🛠️</i></button>';
     bar.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { equip(b.dataset.w); }; });
     bar.querySelector('[data-arm]').onclick = openArmoury;
-    var nm = document.getElementById('hbName'); if (nm) nm.textContent = WBY[g.wpn].name;
+    var nm = document.getElementById('hbName'); if (nm) nm.textContent = WBY[g.wpn].name; var tw = document.getElementById('tWpn'); if (tw) tw.textContent = WBY[g.wpn].icon;
   }
   function updateBar() {
     var g = G(); if (!g || !hpEl) return;
