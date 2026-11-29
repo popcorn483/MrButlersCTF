@@ -1,9 +1,8 @@
 {
-  "version": "mbctf-v65",
+  "version": "mbctf-v66",
   "date": "2026-11-29",
   "notes": [
-    "\ud83e\uddd1\u200d\ud83c\udfa8 Byte City: brand-new characters \u2014 smooth bodies, expressive faces with coloured eyes, eyebrows, cheeks and a mouth that moves when talking",
-    "\ud83d\udc5f Real hands and shoes, jointed arms and legs, leaning into runs",
-    "\ud83c\udfa8 New options: eye colour, patterns (stripes, spots, dungarees) and hairstyles"
+    "\ud83e\udd16 Byte City: every character is now a robot \u2014 six models to choose from (Bolt, Rover, Hover Drone, Tank Tracks, Tall Mech, Cube Bot)",
+    "\ud83d\udc69\u200d\ud83c\udfeb ERGS staff now run the city's districts, matched to their departments"
   ]
 }

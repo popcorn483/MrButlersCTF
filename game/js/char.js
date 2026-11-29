@@ -9,10 +9,10 @@
 
   var OPTIONS = {
     body: [
-      { id: 'bean', name: 'Jelly Bean' }, { id: 'bot', name: 'Robot' }, { id: 'cube', name: 'Cube Buddy' }, { id: 'blob', name: 'Blob' }, { id: 'pill', name: 'Tall Pill' }
+      { id: 'bot', name: 'Bolt (classic)' }, { id: 'rover', name: 'Rover (wheels)' }, { id: 'drone', name: 'Hover Drone' }, { id: 'tank', name: 'Tank Tracks' }, { id: 'mech', name: 'Tall Mech' }, { id: 'cube', name: 'Cube Bot' }
     ],
-    eyes: [{ id: 'two', name: 'Big eyes' }, { id: 'one', name: 'One big eye' }, { id: 'visor', name: 'Visor' }, { id: 'sleepy', name: 'Sleepy' }, { id: 'happy', name: 'Happy ^^' }, { id: 'cool', name: 'Cool shades', cost: 120 }],
-    pattern: [{ id: 'belly', name: 'Belly patch' }, { id: 'none', name: 'Plain' }, { id: 'stripes', name: 'Stripes' }, { id: 'spots', name: 'Spots' }, { id: 'overalls', name: 'Dungarees' }],
+    eyes: [{ id: 'two', name: 'Screen eyes' }, { id: 'one', name: 'Big lens' }, { id: 'visor', name: 'Scanner bar' }, { id: 'sleepy', name: 'Sleepy' }, { id: 'happy', name: 'Happy ^^' }, { id: 'cool', name: 'Cool shades', cost: 120 }],
+    pattern: [{ id: 'belly', name: 'Chest screen' }, { id: 'none', name: 'Plain' }, { id: 'stripes', name: 'Go-faster stripes' }, { id: 'spots', name: 'Rivets' }, { id: 'overalls', name: 'Power core' }],
     hat: [
       { id: 'none', name: 'No hat' }, { id: 'quiff', name: 'Quiff hair' }, { id: 'spikes', name: 'Spiky hair' }, { id: 'bun', name: 'Hair bun' }, { id: 'cap', name: 'Cap' }, { id: 'beanie', name: 'Beanie' }, { id: 'tophat', name: 'Top hat' }, { id: 'antenna', name: 'Antenna' },
       { id: 'headphones', name: 'Headphones' }, { id: 'crown', name: 'Crown', cost: 300 }, { id: 'cone', name: 'Traffic cone', cost: 150 }, { id: 'propeller', name: 'Propeller', cost: 200 },
@@ -23,7 +23,7 @@
     colours: ['#ff6b81', '#ff9f43', '#feca57', '#1dd1a1', '#48dbfb', '#54a0ff', '#5f27cd', '#c8a2ff', '#ff9ff3', '#f5f6fa', '#8395a7', '#222f3e', '#10ac84', '#ee5253', '#00d2d3', '#a0522d'],
     irises: ['#4b2e1e', '#2e86de', '#10ac84', '#8e44ad', '#e67e22', '#576574', '#c0392b', '#1e272e']
   };
-  function defaultLook() { return { body: 'bean', eyes: 'two', pattern: 'belly', hat: 'none', back: 'none', trail: 'none', c1: '#54a0ff', c2: '#f5f6fa', c3: '#feca57', iris: '#2e86de', scale: 1 }; }
+  function defaultLook() { return { body: 'bot', eyes: 'two', pattern: 'belly', hat: 'none', back: 'none', trail: 'none', c1: '#54a0ff', c2: '#f5f6fa', c3: '#feca57', iris: '#2e86de', scale: 1 }; }
 
   // ---------- extra smooth meshes ----------
   function capsule(ratio) {   // radius 0.5, total height = ratio (>= 1), centred
@@ -86,7 +86,7 @@
     }
     function at(m, x, y, z, ry, sx, sy2, sz, rx, rz) { return mul(m, M4.trs(x, y, z, ry || 0, sx, sy2, sz, rx || 0, rz || 0)); }
 
-    var b = look.body, faceZ, eyeY, head, eyeGap = 0.19, eyeSize = 1, bodyR = 0.5, shoulderY, hipY, armLen = 0.5, legLen = 0.34;
+    var b = look.body, faceZ = 0.36, eyeY = 1.7, head = 2, bodyR = 0.5, midY = 1, legLen = 0.34;
     var legCol = c1, shoeCol = c3, handCol = c1;
 
     // ---------- legs ----------
@@ -109,127 +109,143 @@
       });
     }
 
-    var y0 = bob;
-    if (b === 'bean') {
-      hipY = 0.36 + y0; legsAndShoes(hipY, 0.21);
-      var bodyM = M4.trs(0, 0.98 + y0, 0, 0, 1.04 * sxz * breathe, 1.04 * sy, 0.96 * sxz * breathe);
-      add('cap1.5', bodyM, c1);
-      shoulderY = 1.12 + y0; armsAndHands(shoulderY, 0.47, armLen, 0.19);
-      head = 1.74 + y0 + squash * 0.6; eyeY = 1.36 + y0; faceZ = 0.43; bodyR = 0.52;
-    } else if (b === 'pill') {
-      hipY = 0.32 + y0; legCol = c2; legsAndShoes(hipY, 0.2);
-      add('cap2', M4.trs(0, 1.1 + y0, 0, 0, 0.98 * sxz * breathe, 0.98 * sy, 0.98 * sxz * breathe), c1);
-      add('cap1.25', M4.trs(0, 0.66 + y0, 0, 0, 1.0 * sxz, 0.82 * sy, 1.0 * sxz), c2);
-      if (detail) add('torus', M4.trs(0, 0.98 + y0, 0, 0, 1.02, 1.02, 1.02), shade(c2, 0.8));
-      shoulderY = 1.2 + y0; armsAndHands(shoulderY, 0.46, armLen, 0.18);
-      head = 2.1 + y0 + squash * 0.6; eyeY = 1.62 + y0; faceZ = 0.43; bodyR = 0.5;
-    } else if (b === 'cube') {
-      hipY = 0.3 + y0; legCol = c2; legsAndShoes(hipY, 0.28);
-      add('rbox', M4.trs(0, 0.98 + y0, 0, 0, 1.16 * sxz * breathe, 1.12 * sy, 1.06 * sxz * breathe), c1);
-      shoulderY = 1.12 + y0; armsAndHands(shoulderY, 0.6, 0.45, 0.17);
-      head = 1.55 + y0 + squash * 0.5; eyeY = 1.2 + y0; faceZ = 0.53; bodyR = 0.58; eyeGap = 0.22;
-    } else if (b === 'blob') {
-      var j = 1 + Math.sin(t * 3.6) * 0.04 + walk * Math.abs(Math.sin(step)) * 0.08;
-      hipY = 0.2 + y0; legLen = 0.2; legsAndShoes(hipY, 0.3);
-      add('sph', M4.trs(0, 0.72 + y0, 0, 0, 1.36 / j * sxz, 1.22 * j * sy, 1.3 / j * sxz), c1);
-      shoulderY = 0.85 + y0; armsAndHands(shoulderY, 0.62, 0.36, 0.17);
-      head = 1.36 + y0 + squash * 0.5; eyeY = 0.98 + y0; faceZ = 0.56; bodyR = 0.66; eyeGap = 0.22;
-    } else {   // robot
-      [-1, 1].forEach(function (s) {
-        var swing = (s < 0 ? sw : -sw) * 0.7 + air * 0.5;
-        var piv = M4.trs(s * 0.22, 0.6 + y0, 0, 0, 1, 1, 1, swing, 0);
-        add('cyl', mul(piv, M4.trs(0, -0.22, 0, 0, 0.14, 0.42, 0.14)), hex('#8395a7'), 0, 9);
-        add('sph', mul(piv, M4.trs(0, 0, 0, 0, 0.2, 0.2, 0.2)), hex('#576574'), 0, 9);
-        add('rbox', mul(piv, M4.trs(0, -0.48, 0.06, 0, 0.3, 0.16, 0.42)), c3, 0, 0);
-      });
-      add('rbox', M4.trs(0, 0.95 + y0, 0, 0, 0.96 * sxz, 0.78 * sy, 0.66 * sxz), c1, 0, 0);
-      if (detail) {
-        add('rbox', M4.trs(0, 1.0 + y0, 0.32, 0, 0.52, 0.34, 0.04), hex('#0e1a2b'), 0, 10);
-        add('rbox', M4.trs(-0.12, 1.02 + y0, 0.345, 0, 0.12, 0.05 + Math.abs(Math.sin(t * 3)) * 0.12, 0.02), c3, 1);
-        add('rbox', M4.trs(0.04, 1.0 + y0, 0.345, 0, 0.1, 0.05 + Math.abs(Math.sin(t * 3.7 + 1)) * 0.12, 0.02), c3, 1);
-        add('rbox', M4.trs(0.17, 1.01 + y0, 0.345, 0, 0.08, 0.04 + Math.abs(Math.sin(t * 2.3 + 2)) * 0.1, 0.02), c3, 1);
-      }
-      add('cyl', M4.trs(0, 1.4 + y0, 0, 0, 0.22, 0.16, 0.22), hex('#576574'), 0, 9);
-      var hd = M4.trs(0, 1.72 + y0, 0, Math.sin(t * 1.1) * 0.12, 0.86, 0.62, 0.72);
-      add('rbox', hd, c1, 0, 0);
-      add('rbox', M4.trs(Math.sin(t * 1.1) * 0.12 * 0.36, 1.72 + y0, 0.36, Math.sin(t * 1.1) * 0.12, 0.72, 0.44, 0.04), hex('#0b1220'), 0, 10);
-      [-1, 1].forEach(function (s) { add('cyl', M4.trs(s * 0.45, 1.72 + y0, 0, 0, 0.16, 0.1, 0.16, 0, Math.PI / 2), hex('#576574'), 0, 9); });
+    var y0 = bob, METAL = hex('#8395a7'), DARK = hex('#3b4652'), JOINT = hex('#576574'), GLASS = hex('#0b1220');
+    var hover = 0, eyeW = 0.15, faceW = 0.7, faceH = 0.42, eyeGap = 0.17, by = 1.0, bz = -0.36;
+    // a dark glass screen with glowing eyes (the face of every robot)
+    function screen(cx, cy, cz, w, hgt, round) {
+      faceZ = cz + (round ? 0.04 : 0); eyeY = cy; faceW = w; faceH = hgt;
+      add(round ? 'sph' : 'rbox', M4.trs(cx, cy, cz, 0, w, hgt, round ? 0.16 : 0.05), GLASS, 0, 10);
+    }
+    function armsBot(shX, shY, upper, lower, claw) {
       [-1, 1].forEach(function (s) {
         var waving = wave && s > 0;
-        var rx = waving ? -2.6 : (s < 0 ? -sw : sw) * 0.9 - air * 0.6, rz = waving ? -(0.35 + Math.sin(t * 9) * 0.35) * s : (0.18 + air * 0.9) * -s;
-        add('sph', M4.trs(s * 0.55, 1.18 + y0, 0, 0, 0.24, 0.24, 0.24), hex('#576574'), 0, 9);
-        var piv = M4.trs(s * 0.55, 1.18 + y0, 0, 0, 1, 1, 1, rx, rz);
-        add('cyl', mul(piv, M4.trs(0, -0.28, 0, 0, 0.13, 0.5, 0.13)), hex('#8395a7'), 0, 9);
-        add('rbox', mul(piv, M4.trs(0, -0.6, 0, 0, 0.24, 0.2, 0.2)), c3, 0, 0);
+        var rx = waving ? -2.6 : (s < 0 ? -sw : sw) * 0.9 - air * 0.6, rz = waving ? -(0.35 + Math.sin(t * 9) * 0.35) * s : (0.16 + air * 0.9) * -s;
+        add('sph', M4.trs(s * shX, shY, 0, 0, 0.26, 0.26, 0.26), JOINT, 0, 9);
+        var piv = M4.trs(s * shX, shY, 0, 0, 1, 1, 1, rx, rz);
+        add('cyl', mul(piv, M4.trs(0, -upper / 2, 0, 0, 0.13, upper, 0.13)), METAL, 0, 9);
+        var elbow = mul(piv, M4.trs(0, -upper, 0, 0, 1, 1, 1, -0.35 - walk * 0.2, 0));
+        add('sph', mul(elbow, M4.trs(0, 0, 0, 0, 0.17, 0.17, 0.17)), JOINT, 0, 9);
+        add('rbox', mul(elbow, M4.trs(0, -lower / 2, 0, 0, 0.2, lower, 0.2)), c1, 0, 0);
+        if (claw) [-1, 1].forEach(function (k) { add('rbox', mul(elbow, M4.trs(k * 0.07, -lower - 0.08, 0.02, 0, 0.06, 0.2, 0.12, 0, k * 0.25)), c3, 0, 0); });
+        else add('sph', mul(elbow, M4.trs(0, -lower - 0.06, 0, 0, 0.2, 0.2, 0.2)), c3, 0, 0);
       });
-      head = 2.03 + y0; eyeY = 1.74 + y0; faceZ = 0.38; bodyR = 0.43;
+    }
+    function legsBot(hx, hy, upper, lower, foot) {
+      [-1, 1].forEach(function (s) {
+        var swing = (s < 0 ? sw : -sw) * 0.7 + air * 0.5;
+        var piv = M4.trs(s * hx, hy, 0, 0, 1, 1, 1, swing, 0);
+        add('sph', mul(piv, M4.trs(0, 0, 0, 0, 0.22, 0.22, 0.22)), JOINT, 0, 9);
+        add('cyl', mul(piv, M4.trs(0, -upper / 2, 0, 0, 0.15, upper, 0.15)), METAL, 0, 9);
+        var knee = mul(piv, M4.trs(0, -upper, 0, 0, 1, 1, 1, Math.max(0, -swing) * 0.6 + air * 0.4, 0));
+        add('sph', mul(knee, M4.trs(0, 0, 0, 0, 0.19, 0.19, 0.19)), JOINT, 0, 9);
+        add('cyl', mul(knee, M4.trs(0, -lower / 2, 0, 0, 0.17, lower, 0.17)), c2, 0, 0);
+        add('rbox', mul(knee, M4.trs(0, -lower - 0.04, 0.07, 0, foot[0], foot[1], foot[2])), c3, 0, 0);
+        if (detail) add('rbox', mul(knee, M4.trs(0, -lower - 0.04 - foot[1] / 2, 0.07, 0, foot[0] + 0.01, 0.04, foot[2] + 0.01)), SOLE, 0, 0);
+      });
+    }
+    var bodyType = { bean: 'bot', pill: 'mech', blob: 'drone' }[b] || b;
+    if (bodyType === 'rover') {
+      var spin = (pose.dist || t * walk * 8);
+      add('rbox', M4.trs(0, 0.42 + y0 * 0.3, 0, 0, 1.0, 0.32, 1.15), DARK, 0, 9);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (w) {
+        add('cyl', M4.trs(w[0] * 0.56, 0.3, w[1] * 0.4, 0, 0.52, 0.2, 0.52, spin * w[0], Math.PI / 2), hex('#1e272e'), 0, 0);
+        add('cyl', M4.trs(w[0] * 0.67, 0.3, w[1] * 0.4, 0, 0.26, 0.04, 0.26, 0, Math.PI / 2), c3, 0, 9);
+      });
+      add('rbox', M4.trs(0, 0.98 + y0, 0, 0, 0.84 * breathe, 0.76 * sy, 0.64), c1, 0, 0);
+      add('cyl', M4.trs(0, 1.45 + y0, 0, 0, 0.16, 0.24, 0.16), METAL, 0, 9);
+      add('rbox', M4.trs(0, 1.78 + y0, 0, 0, 0.8, 0.52, 0.62), c1, 0, 0);
+      screen(0, 1.78 + y0, 0.31, 0.66, 0.36);
+      armsBot(0.5, 1.2 + y0, 0.28, 0.26, true);
+      head = 2.04 + y0; midY = 0.98 + y0; by = 1.0 + y0; bz = -0.33; bodyR = 0.42;
+    } else if (bodyType === 'drone') {
+      hover = 0.55 + Math.sin(t * 2.4) * 0.12; var hy = 1.15 + hover;
+      add('sph', M4.trs(0, hy, 0, 0, 1.12 * breathe, 1.02 * sy, 1.1 * breathe), c1, 0, 0);
+      add('torus', M4.trs(0, hy - 0.05, 0, 0, 1.25, 1.25, 1.25), c2, 0, 9);
+      screen(0, hy + 0.05, 0.5, 0.66, 0.4, true);
+      [0, 1, 2, 3].forEach(function (k) {
+        var a = k * Math.PI / 2 + Math.PI / 4, ax = Math.sin(a) * 0.62, az = Math.cos(a) * 0.62;
+        add('rbox', M4.trs(ax * 0.75, hy + 0.48, az * 0.75, a, 0.1, 0.08, 0.5), METAL, 0, 9);
+        add('cyl', M4.trs(ax, hy + 0.52, az, 0, 0.14, 0.12, 0.14), DARK, 0, 9);
+        add('rbox', M4.trs(ax, hy + 0.6, az, t * 30 + k, 0.6, 0.02, 0.08), hex('#dfe6e9', 0.2), 0, 9);
+      });
+      add('cone', M4.trs(0, hy - 0.72, 0, 0, 0.4, 0.3, 0.4, Math.PI), DARK, 0, 9);
+      add('sph', M4.trs(0, hy - 0.88, 0, 0, 0.22, 0.12, 0.22), hex('#48dbfb', 1), 1);
+      [-1, 1].forEach(function (s) {
+        var piv = M4.trs(s * 0.52, hy - 0.2, 0.1, 0, 1, 1, 1, wave && s > 0 ? -2.4 : -0.3 + Math.sin(t * 3 + s) * 0.15, s * -0.4);
+        add('cyl', mul(piv, M4.trs(0, -0.18, 0, 0, 0.08, 0.36, 0.08)), METAL, 0, 9);
+        [-1, 1].forEach(function (k) { add('rbox', mul(piv, M4.trs(k * 0.05, -0.42, 0, 0, 0.05, 0.16, 0.08, 0, k * 0.3)), c3, 0, 0); });
+      });
+      head = hy + 0.62; midY = hy; by = hy; bz = -0.5; bodyR = 0.55;
+    } else if (bodyType === 'tank') {
+      var tr = (t * walk * 3) % 0.2;
+      [-1, 1].forEach(function (s) {
+        add('rbox', M4.trs(s * 0.58, 0.32, 0, 0, 0.34, 0.6, 1.25), hex('#2d3436'), 0, 9);
+        if (detail) for (var q = 0; q < 6; q++) add('box', M4.trs(s * 0.58, 0.63, -0.5 + q * 0.2 + tr, 0, 0.36, 0.04, 0.08), hex('#1e272e'), 0, 9);
+        [-0.42, 0, 0.42].forEach(function (z) { add('cyl', M4.trs(s * 0.76, 0.3, z, 0, 0.3, 0.04, 0.3, 0, Math.PI / 2), c3, 0, 9); });
+      });
+      add('rbox', M4.trs(0, 1.0 + y0, 0, 0, 1.24 * breathe, 0.82 * sy, 0.96), c1, 0, 0);
+      add('sph', M4.trs(0, 1.55 + y0, 0, 0, 0.86, 0.62, 0.8), c2, 0, 0);
+      screen(0, 1.6 + y0, 0.33, 0.6, 0.3);
+      armsBot(0.74, 1.22 + y0, 0.3, 0.32, true);
+      head = 1.86 + y0; midY = 1.0 + y0; by = 1.05 + y0; bz = -0.5; bodyR = 0.6;
+    } else if (bodyType === 'mech') {
+      legsBot(0.2, 0.98 + y0, 0.44, 0.44, [0.26, 0.12, 0.42]);
+      add('rbox', M4.trs(0, 1.0 + y0, 0, 0, 0.62, 0.18, 0.44), JOINT, 0, 9);
+      add('cap1.5', M4.trs(0, 1.45 + y0, 0, 0, 0.72 * breathe, 0.7 * sy, 0.6 * breathe), c1, 0, 0);
+      add('cyl', M4.trs(0, 1.88 + y0, 0, 0, 0.14, 0.16, 0.14), METAL, 0, 9);
+      add('sph', M4.trs(0, 2.18 + y0, 0, Math.sin(t * 1.1) * 0.15, 0.7, 0.58, 0.64), c1, 0, 0);
+      screen(0, 2.18 + y0, 0.28, 0.46, 0.32, true);
+      [-1, 1].forEach(function (s) { add('cyl', M4.trs(s * 0.36, 2.2 + y0, 0, 0, 0.14, 0.1, 0.14, 0, Math.PI / 2), c3, 0, 9); add('cyl', M4.trs(s * 0.38, 2.42 + y0, 0, 0, 0.03, 0.4, 0.03, 0, -s * 0.2), METAL, 0, 9); add('sph', M4.trs(s * 0.42, 2.63 + y0, 0, 0, 0.08, 0.08, 0.08), c3, 1); });
+      armsBot(0.42, 1.68 + y0, 0.32, 0.3, false);
+      head = 2.47 + y0; midY = 1.45 + y0; by = 1.5 + y0; bz = -0.3; bodyR = 0.36;
+    } else if (bodyType === 'cube') {
+      legsBot(0.27, 0.5 + y0, 0.2, 0.2, [0.3, 0.14, 0.4]);
+      add('rbox', M4.trs(0, 1.08 + y0, 0, 0, 1.12 * breathe, 1.08 * sy, 1.02 * breathe), c1, 0, 0);
+      screen(0, 1.2 + y0, 0.515, 0.82, 0.5);
+      armsBot(0.64, 1.08 + y0, 0.22, 0.22, false);
+      head = 1.62 + y0; midY = 0.82 + y0; by = 1.05 + y0; bz = -0.55; bodyR = 0.56; eyeGap = 0.2;
+    } else {   // 'bot' — classic humanoid
+      legsBot(0.22, 0.66 + y0, 0.28, 0.28, [0.3, 0.14, 0.42]);
+      add('rbox', M4.trs(0, 1.0 + y0, 0, 0, 0.96 * breathe, 0.78 * sy, 0.66 * breathe), c1, 0, 0);
+      add('cyl', M4.trs(0, 1.45 + y0, 0, 0, 0.22, 0.16, 0.22), METAL, 0, 9);
+      var hd = Math.sin(t * 1.1) * 0.12;
+      add('rbox', M4.trs(0, 1.76 + y0, 0, hd, 0.86, 0.62, 0.72), c1, 0, 0);
+      screen(Math.sin(hd) * 0.36, 1.76 + y0, 0.36, 0.72, 0.44);
+      [-1, 1].forEach(function (s) { add('cyl', M4.trs(s * 0.45, 1.76 + y0, 0, 0, 0.16, 0.1, 0.16, 0, Math.PI / 2), c3, 0, 9); });
+      armsBot(0.55, 1.22 + y0, 0.28, 0.28, false);
+      head = 2.07 + y0; midY = 1.0 + y0; by = 1.0 + y0; bz = -0.34; bodyR = 0.48;
     }
 
-    // ---------- patterns ----------
-    var pat = look.pattern || 'belly';
-    if (b !== 'bot') {
-      var midY = b === 'blob' ? 0.6 + y0 : b === 'cube' ? 0.85 + y0 : b === 'pill' ? 1.0 + y0 : 0.86 + y0;
-      if (pat === 'belly') {
-        if (b === 'cube') add('rbox', M4.trs(0, midY, faceZ + 0.005, 0, 0.66, 0.5, 0.04), c2);
-        else add('sph', M4.trs(0, midY - 0.04, bodyR * 0.62, 0, bodyR * 1.35, bodyR * (b === 'blob' ? 1.1 : 1.45), bodyR * 0.75), c2);
-      } else if (pat === 'stripes') {
-        [0, 1].forEach(function (k) {
-          var yy = midY - 0.12 + k * 0.3;
-          if (b === 'cube') add('rbox', M4.trs(0, yy, 0, 0, 1.18, 0.12, 1.08), c2);
-          else add('cyl', M4.trs(0, yy, 0, 0, bodyR * 2.05, 0.11, bodyR * 1.95), c2);
-        });
-      } else if (pat === 'spots' && detail) {
-        [[0.6, 0.15, 0.13], [-0.9, -0.1, 0.1], [2.2, 0.25, 0.12], [3.5, -0.05, 0.14], [-2.4, 0.3, 0.09], [1.3, -0.25, 0.11]].forEach(function (s) {
-          var a = s[0], r = bodyR * (b === 'cube' ? 1.02 : 0.98);
-          add('sph', M4.trs(Math.sin(a) * r, midY + s[1], Math.cos(a) * r, a, s[2] * 2, s[2] * 2, 0.06), c2);
-        });
-      } else if (pat === 'overalls') {
-        if (b === 'cube') add('rbox', M4.trs(0, midY - 0.15, 0, 0, 1.19, 0.5, 1.09), c2);
-        else add('cyl', M4.trs(0, midY - 0.18, 0, 0, bodyR * 2.04, 0.42, bodyR * 1.95), c2);
-        add('rbox', M4.trs(0, midY + 0.12, faceZ - (b === 'cube' ? 0 : 0.05), 0, 0.36, 0.3, 0.06), c2);
-        [-1, 1].forEach(function (s) { add('rbox', M4.trs(s * 0.17, midY + 0.33, faceZ - (b === 'cube' ? 0 : 0.12), 0, 0.07, 0.32, 0.05, -0.15), c2); add('sph', M4.trs(s * 0.17, midY + 0.24, faceZ + 0.01, 0, 0.06, 0.06, 0.03), hex('#feca57')); });
-      }
+    // ---------- patterns (chest designs) ----------
+    var pat = look.pattern || 'belly', front = bodyType === 'drone' ? 0.5 : bodyType === 'mech' ? 0.3 : bodyType === 'cube' ? 0.52 : bodyType === 'tank' ? 0.48 : bodyType === 'rover' ? 0.32 : 0.33;
+    var chestY = bodyType === 'cube' ? midY : midY + (bodyType === 'drone' ? -0.3 : -0.02);
+    if (pat === 'belly' && detail) {   // chest screen with a live equaliser
+      add('rbox', M4.trs(0, chestY, front, 0, 0.46, 0.3, 0.04), GLASS, 0, 10);
+      for (var e = 0; e < 4; e++) add('rbox', M4.trs(-0.15 + e * 0.1, chestY - 0.08 + (0.04 + Math.abs(Math.sin(t * (2.3 + e) + e)) * 0.1) / 2, front + 0.025, 0, 0.06, 0.04 + Math.abs(Math.sin(t * (2.3 + e) + e)) * 0.1, 0.02), c2, 1);
+    } else if (pat === 'stripes') {
+      [-1, 0, 1].forEach(function (k) { add('rbox', M4.trs(k * 0.14, chestY, front + 0.01, 0, 0.07, 0.36, 0.03, 0, 0.5), c2, 0, 0); });
+    } else if (pat === 'spots' && detail) {
+      [[-0.18, 0.12], [0.18, 0.12], [-0.18, -0.12], [0.18, -0.12], [0, 0]].forEach(function (r) { add('sph', M4.trs(r[0], chestY + r[1], front + 0.005, 0, 0.08, 0.08, 0.05), c2, 0, 9); });
+    } else if (pat === 'overalls') {
+      add('rbox', M4.trs(0, chestY - 0.05, front - 0.01, 0, 0.5, 0.42, 0.06), c2, 0, 0);
+      add('sph', M4.trs(0, chestY + 0.02, front + 0.03, 0, 0.12, 0.12, 0.06), c3, 0.6);
     }
 
-    // ---------- face ----------
-    var blink = (Math.sin(t * 0.83 + (pose.seed || 0) * 2.1) > 0.975) ? 0.08 : 1;
-    var lookX = Math.max(-1, Math.min(1, pose.lookX || 0)), eyes = look.eyes;
-    if (b === 'bot') {
-      // glowing screen eyes on the visor
-      if (eyes === 'happy') [-1, 1].forEach(function (s) { add('arc', M4.trs(s * 0.17, eyeY - 0.03, faceZ + 0.02, 0, 0.18, 0.18, 0.18), iris, 1); });
-      else if (eyes === 'one') add('rbox', M4.trs(lookX * 0.04, eyeY, faceZ + 0.02, 0, 0.3, 0.2 * blink, 0.03), iris, 1);
-      else if (eyes === 'visor' || eyes === 'cool') add('rbox', M4.trs(0, eyeY, faceZ + 0.02, 0, 0.6, 0.1, 0.03), iris, 1);
-      else [-1, 1].forEach(function (s) { add('rbox', M4.trs(s * 0.17 + lookX * 0.03, eyeY, faceZ + 0.02, 0, 0.14, (eyes === 'sleepy' ? 0.05 : 0.16) * blink, 0.03), iris, 1); });
-      if (pose.talk && detail) add('rbox', M4.trs(0, eyeY - 0.17, faceZ + 0.02, 0, 0.22, 0.03 + Math.abs(Math.sin(t * 14)) * 0.06, 0.02), iris, 1);
-    } else if (detail) {
-      var es = eyeSize;
-      function eye(x, big) {
-        var s = big ? 1.75 : 1, m = M4.trs(x, eyeY, faceZ, 0, 1, 1, 1);
-        add('sph', at(m, 0, 0, -0.02, 0, 0.23 * s * es, 0.27 * s * es * blink, 0.14), WHITE);
-        if (blink > 0.5) {
-          add('sph', at(m, lookX * 0.03 * s, -0.01, 0.035, 0, 0.15 * s, 0.17 * s, 0.07), iris);
-          add('sph', at(m, lookX * 0.035 * s, -0.012, 0.055, 0, 0.08 * s, 0.095 * s, 0.05), BLACK);
-          add('sph', at(m, 0.04 * s + lookX * 0.02, 0.045 * s, 0.075, 0, 0.05 * s, 0.05 * s, 0.03), [1, 1, 1, 1], 1);
-          add('sph', at(m, -0.03 * s, -0.045 * s, 0.072, 0, 0.022 * s, 0.022 * s, 0.02), [1, 1, 1, 1], 1);
-        }
-        if (eyes === 'sleepy') add('sph', at(m, 0, 0.06 * s, -0.005, 0, 0.245 * s, 0.17 * s, 0.15), c1);   // heavy eyelid
-        // eyebrow
-        var brow = pose.talk ? Math.sin(t * 5) * 0.02 : 0;
-        add('rbox', at(m, 0, 0.2 * s + brow, 0.0, 0, 0.16 * s, 0.04, 0.05, 0, x > 0 ? 0.14 : -0.14), shade(c1, 0.45));
-      }
-      if (eyes === 'one') eye(0, true);
-      else if (eyes === 'happy') [-1, 1].forEach(function (s) { add('arc', M4.trs(s * eyeGap, eyeY - 0.04, faceZ + 0.01, 0, 0.2, 0.2, 0.2), BLACK); });
-      else if (eyes === 'cool' || eyes === 'visor') {
-        if (eyes === 'cool') { [-1, 1].forEach(function (s) { add('rbox', M4.trs(s * eyeGap, eyeY, faceZ + 0.02, 0, 0.3, 0.2, 0.06), hex('#111418'), 0, 10); }); add('rbox', M4.trs(0, eyeY + 0.04, faceZ + 0.03, 0, 0.18, 0.04, 0.04), hex('#111418'), 0, 9); }
-        else add('rbox', M4.trs(0, eyeY, faceZ - 0.01, 0, 0.66, 0.2, 0.1), iris, 0.6, 10);
-      } else [-1, 1].forEach(function (s) { eye(s * eyeGap, false); });
-      // cheeks and mouth
-      [-1, 1].forEach(function (s) { add('sph', M4.trs(s * (eyeGap + 0.12), eyeY - 0.2, faceZ - 0.035, 0, 0.13, 0.07, 0.04), BLUSH); });
-      if (pose.talk) add('sph', M4.trs(0, eyeY - 0.27, faceZ + 0.02, 0, 0.14, 0.05 + Math.abs(Math.sin(t * 13)) * 0.09, 0.05), hex('#4a1520'));
-      else add('arc', M4.trs(0, eyeY - 0.21, faceZ + 0.035, 0, 0.22, 0.17, 0.22, -0.15), hex('#3d1f24'));
-    } else {
-      // far away / shadow pass: simple eyes only
-      if (eyes !== 'happy') [-1, 1].forEach(function (s) { add('sph', M4.trs(s * eyeGap, eyeY, faceZ, 0, 0.22, 0.26, 0.12), WHITE); });
+    // ---------- face (glowing screen eyes) ----------
+    var blink = (Math.sin(t * 0.83 + (pose.seed || 0) * 2.1) > 0.975) ? 0.1 : 1;
+    var lookX = Math.max(-1, Math.min(1, pose.lookX || 0)) * faceW * 0.1, eyes = look.eyes, ez = faceZ + 0.035, glow = [iris[0], iris[1], iris[2], 1];
+    if (eyes === 'happy') [-1, 1].forEach(function (s) { add('arc', M4.trs(s * eyeGap * faceW / 0.7 + lookX, eyeY - 0.06, ez, 0, 0.16, 0.16, 0.16, 0, Math.PI), glow, 1); });
+    else if (eyes === 'one') { add('sph', M4.trs(lookX, eyeY, ez, 0, 0.24, 0.24 * blink, 0.05), glow, 1); if (detail) add('torus', M4.trs(lookX, eyeY, ez, 0, 0.32, 0.32, 0.32, Math.PI / 2), METAL, 0, 9); }
+    else if (eyes === 'visor') add('rbox', M4.trs(0, eyeY, ez, 0, faceW * 0.8, 0.1 * blink, 0.03), glow, 1);
+    else if (eyes === 'cool') { [-1, 1].forEach(function (s) { add('rbox', M4.trs(s * eyeGap * faceW / 0.7, eyeY + 0.02, ez + 0.02, 0, 0.22, 0.12, 0.04), hex('#111418'), 0, 10); add('rbox', M4.trs(s * eyeGap * faceW / 0.7 + 0.05, eyeY + 0.05, ez + 0.045, 0, 0.05, 0.02, 0.01), [1, 1, 1, 1], 1); }); }
+    else [-1, 1].forEach(function (s) {
+      var eh = (eyes === 'sleepy' ? 0.05 : 0.16) * blink;
+      add('rbox', M4.trs(s * eyeGap * faceW / 0.7 + lookX, eyeY + (eyes === 'sleepy' ? -0.03 : 0), ez, 0, 0.12, eh, 0.03), glow, 1);
+      if (detail && blink > 0.5 && eyes !== 'sleepy') add('rbox', M4.trs(s * eyeGap * faceW / 0.7 + lookX + 0.025, eyeY + 0.04, ez + 0.012, 0, 0.035, 0.035, 0.01), [1, 1, 1, 1], 1);
+    });
+    if (detail && faceH > 0.3) {
+      if (pose.talk) add('rbox', M4.trs(0, eyeY - faceH * 0.32, ez, 0, 0.2, 0.03 + Math.abs(Math.sin(t * 14)) * 0.07, 0.02), glow, 1);
+      else if (eyes !== 'visor') add('arc', M4.trs(0, eyeY - faceH * 0.27, ez, 0, 0.14, 0.1, 0.14), glow, 0.8);
     }
 
     // ---------- hats & hair ----------
@@ -250,7 +266,7 @@
     else if (h === 'grad') { add('sph', M4.trs(0, hy - 0.08, 0, 0, 0.64, 0.36, 0.64), BLACK); add('rbox', M4.trs(0, hy + 0.06, 0, Math.PI / 4, 0.86, 0.05, 0.86), BLACK); add('cyl', M4.trs(0.35, hy - 0.08, 0.1, 0, 0.03, 0.3, 0.03), hex('#feca57', 0.5)); }
 
     // ---------- back items ----------
-    var bk = look.back, by = (b === 'blob' ? 0.75 : b === 'pill' ? 1.12 : b === 'bot' ? 1.0 : 1.0) + y0, bz = b === 'bot' ? -0.34 : (b === 'cube' ? -0.56 : -bodyR * 0.9);
+    var bk = look.back;
     if (bk === 'pack') { add('rbox', M4.trs(0, by, bz - 0.12, 0, 0.58, 0.68, 0.32), c3); add('rbox', M4.trs(0, by - 0.12, bz - 0.29, 0, 0.42, 0.26, 0.08), shade(c3, 0.8)); }
     else if (bk === 'cape') add('rbox', M4.trs(0, by - 0.1, bz - 0.05 - walk * 0.15, 0, 0.86, 1.15, 0.05, 0.15 + walk * 0.5 + air * 0.4), c3);
     else if (bk === 'wings') { [-1, 1].forEach(function (s) { add('sph', M4.trs(s * 0.48, by + 0.2, bz - 0.1, 0, 0.85, 0.45, 0.08, 0, s * (0.4 + Math.sin(t * (air ? 20 : 3)) * 0.25)), hex('#ffffff', 0.4)); }); }

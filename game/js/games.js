@@ -395,7 +395,7 @@
       function (m) {
         return new Promise(function (resolve) {
           m.clear();
-          m.body.appendChild(el('div', 'mg-q', 'DJ Sampla’s track sounds like a robot! Raise the sample rate and bit depth until the <b style="color:#1dd1a1">sampled wave</b> matches the <b style="color:#ff9ff3">original</b> closely (match score ≥ 90%) — but keep the file as small as you can.'));
+          m.body.appendChild(el('div', 'mg-q', 'Ann Bloomfield’s track sounds like a robot! Raise the sample rate and bit depth until the <b style="color:#1dd1a1">sampled wave</b> matches the <b style="color:#ff9ff3">original</b> closely (match score ≥ 90%) — but keep the file as small as you can.'));
           var cv = el('canvas', 'wave'); cv.width = 640; cv.height = 220;
           var ctl = el('div', 'wave-ctl');
           ctl.innerHTML = '<label>Sample rate <input type="range" min="2" max="40" value="5" id="sr"> <span id="srv"></span></label><label>Bit depth <input type="range" min="1" max="8" value="1" id="bd"> <span id="bdv"></span></label><div id="ws"></div>';
@@ -508,7 +508,7 @@
 
   // ---- Software ----
   G.software = function () {
-    return run('Kernel’s Software Shop', 'Types of software', '#feca57', [
+    return run('Dale Johnston’s Software Shop', 'Types of software', '#feca57', [
       function (m) { return info(m, '<h3>Software</h3><p><b>System software</b> runs the computer itself:</p><ul><li>The <b>operating system</b> manages the hardware, memory, files, users and security, and provides a user interface (e.g. Windows, macOS, Android, Linux).</li><li><b>Utility software</b> helps maintain the computer: antivirus, backup, disk defragmenter, compression, file managers.</li></ul><p><b>Application software</b> lets users do tasks: word processors, spreadsheets, web browsers, games, photo editors.</p>'); },
       function (m) { return bins(m, 'Stock the shelves.', [
         { t: 'Windows 11', bin: 'Operating system' }, { t: 'Android', bin: 'Operating system' }, { t: 'Linux', bin: 'Operating system' },
@@ -593,11 +593,11 @@
   G.phishing = function () {
     var mails = [
       { from: 'security@byte-bank.co.uk.verify-login.ru', subj: 'URGENT: account locked!!', body: 'Dear customer, your account will be DELETED in 2 hours. Click here and enter your password and PIN to unlock it.', phish: true, flags: 'Odd sender address, urgency, threats, asks for your password and PIN.' },
-      { from: 'mrb@byte-academy.sch', subj: 'Cadet timetable for next week', body: 'Hi Cadet, the timetable for next week is now on the Academy noticeboard. See you there. — Mr B', phish: false, flags: 'Expected sender, no links or requests for personal details.' },
+      { from: 'mrb@byte-academy.sch', subj: 'Cadet timetable for next week', body: 'Hi Cadet, the timetable for next week is now on the Academy noticeboard. See you there. — Mr Butlerutler', phish: false, flags: 'Expected sender, no links or requests for personal details.' },
       { from: 'prize-team@free-giveaways.win', subj: 'You WON a games console!!!', body: 'Congratulations Winner! You have been randomly selected. Pay £1.99 postage with your card details to claim.', phish: true, flags: 'Too good to be true, generic greeting, asks for card details.' },
       { from: 'it-support@byte-academy.sch', subj: 'Password reminder', body: 'Remember: IT staff will NEVER ask for your password. Report anything suspicious to the IT office.', phish: false, flags: 'A genuine safety reminder — no link, no request.' },
       { from: 'parcels@royal-deliverys.info', subj: 'Missed delivery', body: 'We tried to deliver your parcel. Download the attached form (parcel_form.exe) to rearrange.', phish: true, flags: 'Misspelled domain, unexpected attachment that is a program (.exe).' },
-      { from: 'Dot <dot@datadocks.city>', subj: 'Thanks for fixing the containers!', body: 'Cadet, the docks are running again thanks to you. Pop by for a cuppa sometime!', phish: false, flags: 'Someone you know, about something you did, no requests.' }
+      { from: 'Wendy Downey <w.downey@datadocks.city>', subj: 'Thanks for fixing the containers!', body: 'Cadet, the docks are running again thanks to you. Pop by for a cuppa sometime!', phish: false, flags: 'Someone you know, about something you did, no requests.' }
     ];
     return run('Something Phishy', 'Phishing & social engineering', '#ff4dd2', [
       function (m) { return info(m, '<h3>Phishing</h3><p><b>Phishing</b> is when criminals send fake emails or messages pretending to be a trusted organisation, to trick you into giving personal details or clicking a harmful link.</p><p>Red flags: 🚩 a sender address that doesn’t quite match, 🚩 generic greetings (“Dear customer”), 🚩 urgency or threats, 🚩 spelling mistakes, 🚩 requests for passwords, PINs or bank details, 🚩 unexpected links or attachments, 🚩 offers too good to be true.</p><p>Phishing is a type of <b>social engineering</b> — attacking the person rather than the computer. Others include <b>shoulder surfing</b>, <b>blagging</b> (inventing a scenario to get information) and <b>pharming</b> (redirecting you to a fake website).</p>'); },
@@ -633,7 +633,7 @@
       function (m) {
         return new Promise(function (resolve) {
           m.clear();
-          m.body.appendChild(el('div', 'mg-q', 'Banker Bolt needs a new vault password that would take a brute-force attack <b>over a million years</b>. Try some! (Don’t use a real password of yours.)'));
+          m.body.appendChild(el('div', 'mg-q', 'Michael Gallagher needs a new vault password that would take a brute-force attack <b>over a million years</b>. Try some! (Don’t use a real password of yours.)'));
           var inp = el('input', 'mg-in mono'); inp.placeholder = 'Type a password…'; inp.autocomplete = 'off'; inp.spellcheck = false;
           var meter = el('div', 'pw-meter', '<i></i>'), out = el('div', 'pw-out');
           m.body.append(inp, meter, out);
@@ -670,7 +670,7 @@
   // ---- Malware ----
   G.malware = function () {
     return run('The Virus Ward', 'Malware', '#ff4dd2', [
-      function (m) { return info(m, '<h3>Malware = malicious software</h3><p>Dr Patch’s ward is full of infected computers. Each patient has a different kind of malware. To diagnose them you need to know the symptoms.</p><p>Protect against malware with <b>anti-malware software</b> kept up to date, <b>software updates/patches</b>, a <b>firewall</b>, <b>backups</b>, not opening unknown attachments, and only downloading from trusted sources.</p>'); },
+      function (m) { return info(m, '<h3>Malware = malicious software</h3><p>Joanne Curran’s ward is full of infected computers. Each patient has a different kind of malware. To diagnose them you need to know the symptoms.</p><p>Protect against malware with <b>anti-malware software</b> kept up to date, <b>software updates/patches</b>, a <b>firewall</b>, <b>backups</b>, not opening unknown attachments, and only downloading from trusted sources.</p>'); },
       function (m) { return match(m, 'Diagnose each patient.', [
         ['Virus', 'Attaches itself to a file and spreads when that file is run or shared'], ['Worm', 'Copies itself across a network on its own, without a host file'], ['Trojan', 'Pretends to be useful software but does harm once installed'],
         ['Ransomware', 'Encrypts your files and demands payment for the key'], ['Spyware', 'Secretly watches what you do and sends it to someone else'], ['Keylogger', 'Records every key you press to steal passwords'], ['Adware', 'Floods you with unwanted adverts']
@@ -731,7 +731,7 @@
       function (m) {
         return new Promise(function (resolve) {
           m.clear();
-          m.body.appendChild(el('div', 'mg-q', 'Agent Cipher intercepted a NullSec message. Turn the wheel to find the key.'));
+          m.body.appendChild(el('div', 'mg-q', 'Christopher Glass intercepted a NullSec message. Turn the wheel to find the key.'));
           m.body.appendChild(el('div', 'cz-c mono', esc(cipher)));
           var row = el('div', 'cz-row'), k = 0, out = el('div', 'cz-p mono');
           var dn = btn('◀', 'chip'), up = btn('▶', 'chip'), lab = el('span', 'cz-k');
@@ -742,7 +742,7 @@
             out.textContent = cipher.replace(/[A-Z]/g, function (c) { return String.fromCharCode((c.charCodeAt(0) - 65 - k + 26) % 26 + 65); });
             alpha.innerHTML = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>' + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(function (c) { return String.fromCharCode((c.charCodeAt(0) - 65 + k) % 26 + 65); }).join('');
             m.foot.innerHTML = '';
-            if (k === shift) { m.say('✅ It reads as English! The key was ' + shift + '.', 'good'); m.foot.appendChild(btn('Report to Agent Cipher →', 'go', function () { resolve(true); })); } else m.fb.className = 'mg-fb';
+            if (k === shift) { m.say('✅ It reads as English! The key was ' + shift + '.', 'good'); m.foot.appendChild(btn('Report to Christopher Glass →', 'go', function () { resolve(true); })); } else m.fb.className = 'mg-fb';
           }
           dn.onclick = function () { k = (k + 25) % 26; sfx('click'); upd(); }; up.onclick = function () { k = (k + 1) % 26; sfx('click'); upd(); };
           m.body.append(row, alpha, el('div', 'mg-hint', 'Decrypted:'), out); upd();
@@ -807,7 +807,7 @@
   G.green = function () {
     return run('E-Waste Rescue', 'Environmental & ethical issues', '#c8a2ff', [
       function (m) { return info(m, '<h3>Technology and the planet</h3><p><b>E-waste</b> — old devices often end up in landfill or are shipped abroad, where toxic metals (lead, mercury) leak into soil and water. They also contain valuable metals that can be recovered by <b>recycling</b>.</p><p>Making devices uses <b>raw materials</b> and lots of energy; <b>data centres</b> use huge amounts of electricity. Positives: video calls reduce travel, smart systems save energy, paperless working.</p><p><b>Ethical issues</b> include the <b>digital divide</b> (people without access to technology or the internet), privacy and surveillance, and the effects of automation on jobs.</p>'); },
-      function (m) { return bins(m, 'Reed at the recycling centre wants to know: good or bad for the environment?', [
+      function (m) { return bins(m, 'Derek Holland at the recycling centre wants to know: good or bad for the environment?', [
         { t: 'Recycling old phones to recover gold and copper', bin: 'Good' }, { t: 'Video meetings instead of flights', bin: 'Good' }, { t: 'Smart thermostats', bin: 'Good' }, { t: 'Donating a working old laptop', bin: 'Good' },
         { t: 'Throwing a laptop in the bin', bin: 'Bad' }, { t: 'Replacing your phone every year', bin: 'Bad' }, { t: 'Leaving computers on standby all night', bin: 'Bad' }, { t: 'Shipping e-waste abroad to be burned', bin: 'Bad' }
       ], ['Good', 'Bad']); },
@@ -871,7 +871,7 @@
   };
   G.testdata = function () {
     return run('The Test Lab', 'Testing & validation', '#54a0ff', [
-      function (m) { return info(m, '<h3>Testing with the right data</h3><p>Tester Val’s program accepts a cadet’s <b>age</b> as a whole number from <b>11 to 18</b>. To test it properly, use:</p><ul><li><b>Normal</b> data — sensible values inside the range that should be accepted (e.g. 14).</li><li><b>Boundary</b> (extreme) data — values at the very edges of the range (11 and 18), and just outside (10 and 19).</li><li><b>Erroneous</b> data — data of the wrong type or obviously invalid that should be rejected (e.g. “twelve”, -5, 3.7).</li></ul><p><b>Validation</b> checks that data is sensible before it is accepted. It can’t check it is <i>correct</i> — that’s <b>verification</b> (e.g. double entry of a password).</p>'); },
+      function (m) { return info(m, '<h3>Testing with the right data</h3><p>Mark Gallagher’s program accepts a cadet’s <b>age</b> as a whole number from <b>11 to 18</b>. To test it properly, use:</p><ul><li><b>Normal</b> data — sensible values inside the range that should be accepted (e.g. 14).</li><li><b>Boundary</b> (extreme) data — values at the very edges of the range (11 and 18), and just outside (10 and 19).</li><li><b>Erroneous</b> data — data of the wrong type or obviously invalid that should be rejected (e.g. “twelve”, -5, 3.7).</li></ul><p><b>Validation</b> checks that data is sensible before it is accepted. It can’t check it is <i>correct</i> — that’s <b>verification</b> (e.g. double entry of a password).</p>'); },
       function (m) { return bins(m, 'Age must be a whole number 11–18. Classify the test data.', [
         { t: '14', bin: 'Normal' }, { t: '16', bin: 'Normal' }, { t: '12', bin: 'Normal' },
         { t: '11', bin: 'Boundary', why: 'The edges of the range count as boundary data.' }, { t: '18', bin: 'Boundary' },
@@ -997,4 +997,5 @@
 
   BC.Games = G;
   BC.UI = { el: el, esc: esc, shuffle: shuffle, pick: pick, btn: btn, Modal: Modal, fmt: fmt, pad: pad };
+  BC.Kit = { el: el, esc: esc, shuffle: shuffle, pick: pick, ri: ri, btn: btn, Modal: Modal, fmt: fmt, pad: pad, sfx: sfx, info: info, quiz: quiz, order: order, bins: bins, match: match, ask: ask, run: run, waitBtn: waitBtn };
 })();
