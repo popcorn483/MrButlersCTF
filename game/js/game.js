@@ -272,12 +272,28 @@
   }
   // Citizens are named after pupils on the Mr B's CTF leaderboard (first name + initial, exactly as the
   // leaderboard already shows them). Falls back to famous computing pioneers if it can't be read.
-  function loadPupilNames() {   // names saved on this computer by the CTF leaderboard (first name + initial); no network needed
-    try {
-      var d = JSON.parse(localStorage.getItem('mbctf-board-names') || 'null'); if (!d || !d.n || !d.n.length) return;
-      var names = UI.shuffle(d.n.map(function (x) { return String(x).replace(/[<>]/g, '').slice(0, 24); }).filter(Boolean));
-      citizens.forEach(function (c, i) { if (names[i]) { c.name = names[i]; c.pupil = true; } });
-    } catch (e) { }
+  // Citizens are named after pupils on the CTF leaderboard (first name + initial). The Teacher tab keeps a small
+  // public copy up to date in Firestore; the game reads it with one tiny request (no Firebase library) and keeps a
+  // copy on the computer, so it works offline and never slows the game down.
+  var NAMES_KEY = 'bytecity-citizens-v1';
+  function applyNames(list) {
+    var names = UI.shuffle((list || []).map(function (x) { return String(x).replace(/[<>]/g, '').slice(0, 24); }).filter(Boolean));
+    citizens.forEach(function (c, i) { if (names[i]) { c.name = names[i]; c.pupil = true; } });
+    Object.keys(labels).forEach(function (k) { if (labels[k]) labels[k]._h = ''; });
+  }
+  function loadPupilNames() {
+    var cached = null; try { cached = JSON.parse(localStorage.getItem(NAMES_KEY) || 'null'); } catch (e) { }
+    if (cached && cached.n && cached.n.length) applyNames(cached.n);
+    if (cached && Date.now() - cached.got < 6 * 3600000) return;   // refresh at most every 6 hours
+    setTimeout(function () {
+      var url = 'https://firestore.googleapis.com/v1/projects/ergs-ctf/databases/(default)/documents/public/citizens?key=AIzaSyBJsg2mmHPhc2-U8IPkxczOaTcgjRAHGOU';
+      fetch(url, { cache: 'no-store', credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        var v = j && j.fields && j.fields.n && j.fields.n.arrayValue && j.fields.n.arrayValue.values; if (!v || !v.length) return;
+        var n = v.map(function (x) { return x.stringValue; }).filter(Boolean);
+        try { localStorage.setItem(NAMES_KEY, JSON.stringify({ got: Date.now(), n: n })); } catch (e) { }
+        if (!cached || !cached.n || !cached.n.length) applyNames(n);   // new names show next visit if some were already showing
+      }).catch(function () { });
+    }, 4000);
   }
   function npcVisible(n) {
     if (!G) return !n.def || !n.def.hidden;

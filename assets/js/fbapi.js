@@ -674,6 +674,9 @@
     FB.then(function (o) {
       if (!teacherUser(o)) return;
       BOARD.at = now();
+      // Byte City's citizens: just first name + initial, in a small public document the game can read without signing in
+      var names = rows.map(function (r) { return String(r.n || '').slice(0, 24); }).filter(Boolean).slice(0, 120);
+      o.FS.setDoc(d(o, 'public/citizens'), { at: now(), n: names }).catch(function () { });
       return o.FS.setDoc(d(o, 'board/current'), { at: now(), rows: rows }).then(function () { BOARD.last = s; });
     }).catch(function () { });
   }

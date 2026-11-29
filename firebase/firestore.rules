@@ -100,6 +100,11 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list, write: if isTeacher();
     }
+    // ---------- Byte City game: citizens' names (first name + initial only), readable without signing in ----------
+    match /public/{d} {
+      allow get: if true;
+      allow list, write: if isTeacher();
+    }
     // ---------- other staff who may use the Teacher tab (document id = their Google email) ----------
     match /staff/{email} {
       allow read, write: if isTeacher();

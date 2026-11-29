@@ -1,9 +1,9 @@
 {
-  "version": "mbctf-v70",
+  "version": "mbctf-v71",
   "date": "2026-11-29",
   "notes": [
+    "🧑‍🎓 Byte City citizens are named after CTF pupils (first name + initial). The Teacher tab keeps the list up to date automatically, and the game reads it with one tiny request.",
     "⚡ Byte City lag fix: the game no longer loads the CTF site's live Firebase connection in the background. This was heaviest on teacher-signed-in PCs.",
-    "🎮 Frame rate capped at 60 fps, the city pauses behind minigames and menus, and the blur effects that slowed things down are gone",
-    "⚙️ Graphics settings reset to Medium once; if a PC struggles the game drops to smoother graphics by itself, and never flips back and forth"
+    "🎮 Frame rate capped at 60 fps, the city pauses behind minigames and menus, and the blur effects that slowed things down are gone"
   ]
 }
