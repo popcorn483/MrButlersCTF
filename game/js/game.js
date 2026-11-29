@@ -34,12 +34,13 @@
     return { play: function (n) { if (lib[n]) try { lib[n](); } catch (e) { } }, set: function (v) { on = v; }, unlock: ac };
   })();
   BC.Audio = Audio;
+  BC.qbankNow = function () { var u = (BC.Game && BC.Game.unlocked) ? BC.Game.unlocked() : 0; return BC.QBANK.filter(function (q) { return !q.unit4 || u >= 6; }); };
 
   // ---------------- settings ----------------
   var SET = { quality: 0.8, sound: true, sens: 1, fps: false, cycle: true };
   try { Object.assign(SET, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { }
   function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SET)); } catch (e) { } Audio.set(SET.sound); applyQuality(); }
-  function applyQuality() { if (!R) return; R.scale = SET.quality; var want = SET.quality <= 0.6 ? 0 : SET.quality < 1 ? 1024 : 2048; R.shadowsOn = !!want; if (want && R.shadowSize !== want) R.setShadowSize(want); R.postOn = SET.quality > 0.6 && !!R.pComp; R.grassOn = SET.quality > 0.6; R.env.fogR = SET.quality <= 0.6 ? [60, 170] : [80, 230]; }
+  function applyQuality() { if (!R) return; R.scale = Math.min(SET.quality, 2.5 / Math.min(window.devicePixelRatio || 1, 2)); var maxT = R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048; var want = SET.quality <= 0.6 ? 0 : SET.quality < 1 ? 1024 : SET.quality > 1 ? Math.min(4096, maxT) : 2048; R.shadowsOn = !!want; if (want && R.shadowSize !== want) R.setShadowSize(want); R.postOn = SET.quality > 0.6 && !!R.pComp; R.grassOn = SET.quality > 0.6; R.env.fogR = SET.quality <= 0.6 ? [60, 170] : [80, 230]; }
   Audio.set(SET.sound);
 
   // ---------------- state ----------------
@@ -47,7 +48,7 @@
     return {
       v: 1, slot: slot, name: '', look: BC.Char.defaultLook(), created: Date.now(), played: 0,
       pos: [0, 0, 18], ry: Math.PI, q: {}, track: null, unlocked: 0, bits: 0, xp: 0,
-      packets: {}, beacons: {}, citizens: {}, codex: {}, gallery: [], owned: {}, flags: {}, kiosk: '', title: '', tod: 0.36
+      arcade: {}, gems: {}, cores: {}, crates: {}, packets: {}, beacons: {}, citizens: {}, codex: {}, gallery: [], owned: {}, flags: {}, kiosk: '', title: '', tod: 0.36
     };
   }
   var G = null, slot = 0, R = null, W = null;
@@ -88,7 +89,7 @@
     var steps = [
       ['Starting the graphics engine…', function () { applyQuality(); BC.Char.init(R); R.prim('beam', P.cyl(16, 1, 1, false)); }],
       ['Building Byte City…', function () { W = new BC.World(); W.build(R); }],
-      ['Waking up the citizens…', function () { setupNPCs(); bindInput(); }],
+      ['Waking up the citizens…', function () { setupNPCs(); setupStations(); setupVaults(); bindInput(); loadPupilNames(); }],
       ['Ready!', function () { titleScreen(); requestAnimationFrame(frame); }]
     ], i = 0;
     (function next() {
@@ -113,6 +114,171 @@
         look: { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'cap', 'beanie', 'tophat', 'headphones', 'quiff', 'spikes', 'bun'][Math.floor(rnd() * 8)], back: 'none', pattern: O.pattern[Math.floor(rnd() * O.pattern.length)].id, iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: O.colours[Math.floor(rnd() * 16)], c2: O.colours[Math.floor(rnd() * 16)], c3: O.colours[Math.floor(rnd() * 16)], scale: 0.9 }
       };
     });
+  }
+  function setupStations() {
+    var used = npcs.map(function (n) { return [n.x, n.z]; });
+    S.STATIONS.forEach(function (st, i) {
+      var d = BC.DISTRICTS.filter(function (x) { return x.id === st[3]; })[0], spot = null;
+      for (var tries = 0; tries < 80 && !spot; tries++) {
+        var a = (i * 2.399 + tries * 0.61) % (Math.PI * 2), r = d.r - 5 - (tries % 4) * 2.2, x = d.x + Math.sin(a) * r, z = d.z + Math.cos(a) * r;
+        if (Math.hypot(x, z) < 14) continue;
+        var blocked = W.near(x, z).some(function (c) { return x > c.x0 - 2 && x < c.x1 + 2 && z > c.z0 - 2 && z < c.z1 + 2 && c.bottom < 2; });
+        if (blocked || used.some(function (u) { return Math.hypot(u[0] - x, u[1] - z) < 4.5; })) continue;
+        spot = [x, z];
+      }
+      if (!spot) spot = [d.x + 4 + i, d.z + 4];
+      used.push(spot);
+      var ry = Math.atan2(d.x - spot[0], d.z - spot[1]);
+      W.addCol(spot[0] - 0.7, spot[0] + 0.7, spot[1] - 0.7, spot[1] + 0.7, 2.6, 0);
+      npcs.push({ def: { id: 'st_' + st[0], name: '🕹️ ' + st[1], role: st[2], object: true, station: { game: st[0], pass: st[4], title: st[1], topic: st[2], district: st[3] } }, id: 'st_' + st[0], x: spot[0] + Math.sin(ry) * 1.1, y: 0, z: spot[1] + Math.cos(ry) * 1.1, cx: spot[0], cz: spot[1], ry: ry, look: {} });
+    });
+  }
+  // ---------------- Binary Vaults: in-world floor-switch puzzles ----------------
+  var vaults = [];
+  function setupVaults() {
+    [['plaza', 'Academy Vault', 0.4], ['docks', 'Dockside Vault', 2.2], ['port', 'Harbour Vault', 4.1], ['campus', 'Campus Vault', 5.3], [null, 'Meadow Vault', 0, -48, -8]].forEach(function (v, i) {
+      var d = v[0] ? BC.DISTRICTS.filter(function (x) { return x.id === v[0]; })[0] : null, cx, cz, ry;
+      if (d) { var found = false; for (var t = 0; t < 60 && !found; t++) { var a = v[2] + t * 0.37, r = d.r - 9 - (t % 3) * 2; cx = d.x + Math.sin(a) * r; cz = d.z + Math.cos(a) * r; ry = a; var ok = true; for (var k = -5; k <= 5; k++) { var px = cx + Math.cos(ry) * k * 1.1, pz = cz - Math.sin(ry) * k * 1.1; if (W.near(px, pz).some(function (c) { return px > c.x0 - 1 && px < c.x1 + 1 && pz > c.z0 - 1 && pz < c.z1 + 1 && c.bottom < 2; }) || npcs.some(function (n) { return Math.hypot(n.x - px, n.z - pz) < 2.5; })) ok = false; } found = ok; } }
+      else { cx = v[3]; cz = v[4]; ry = 0.3; }
+      var target = [173, 90, 201, 57, 146][i];
+      vaults.push({ id: 'vault' + i, name: v[1], x: cx, z: cz, ry: ry, target: target, bits: [0, 0, 0, 0, 0, 0, 0, 0], on: -1, open: 0, district: v[0] });
+      W.addCol(cx - Math.sin(ry) * 2.2 - 0.8, cx - Math.sin(ry) * 2.2 + 0.8, cz - Math.cos(ry) * 2.2 - 0.8, cz - Math.cos(ry) * 2.2 + 0.8, 1.0, 0);
+    });
+  }
+  function padPos(v, k) { var o = (k - 3.5) * 1.25; return [v.x + Math.cos(v.ry) * o, v.z - Math.sin(v.ry) * o]; }
+  function updateVaults(dt) {
+    vaults.forEach(function (v) {
+      var solved = G.vaults && G.vaults[v.id];
+      if (solved) { v.open = Math.min(1, v.open + dt); return; }
+      if (!player.onGround || player.y > 0.6) { v.on = -1; return; }
+      var hit = -1; for (var k = 0; k < 8; k++) { var p = padPos(v, k); if (Math.abs(player.x - p[0]) < 0.6 && Math.abs(player.z - p[1]) < 0.6) hit = k; }
+      if (hit >= 0 && hit !== v.on) { v.bits[hit] ^= 1; Audio.play('click'); FX.dust(padPos(v, hit)[0], 0, padPos(v, hit)[1], 4); }
+      v.on = hit;
+      var val = parseInt(v.bits.join(''), 2);
+      if (val === v.target) { (G.vaults = G.vaults || {})[v.id] = 1; G.bits += 60; G.xp += 50; Audio.play('quest'); burst(v.x - Math.sin(v.ry) * 2.2, 1.5, v.z - Math.cos(v.ry) * 2.2, 90); banner('Vault cracked!', v.name + '<small>' + v.target + ' = ' + v.bits.join('') + ' · +60 bits +50 XP</small>', '#feca57'); updateHUD(); saveGame(true); }
+    });
+  }
+  function vaultPrompt() {
+    for (var i = 0; i < vaults.length; i++) { var v = vaults[i]; if (Math.hypot(player.x - v.x, player.z - v.z) < 7 && !(G.vaults && G.vaults[v.id])) { var val = parseInt(v.bits.join(''), 2); return '🔐 <b>' + esc(v.name) + '</b>: step on the switches to make <b>' + v.target + '</b> · now <span class="mono">' + v.bits.join('') + '</span> = <b>' + val + '</b>'; } }
+    return null;
+  }
+  function drawVaults(sh) {
+    var rb = R.meshCache.rbox || R.meshCache.box, box = R.meshCache.box;
+    vaults.forEach(function (v) {
+      if (Math.abs(v.x - cam.eye[0]) > 90 || Math.abs(v.z - cam.eye[2]) > 90) return;
+      var solved = G && G.vaults && G.vaults[v.id];
+      R.draw(rb, M4.trs(v.x, 0.05, v.z, v.ry, 10.6, 0.12, 1.8), [0.22, 0.25, 0.32, 1], 0, 16);
+      for (var k = 0; k < 8; k++) {
+        var p = padPos(v, k), on = solved || v.bits[k];
+        R.draw(rb, M4.trs(p[0], on ? 0.1 : 0.16, p[1], v.ry, 1.05, 0.14, 1.05), on ? [0.25, 1, 0.6, 1] : [0.55, 0.6, 0.7, 1], on ? 1 : 0.1);
+        if (!sh) { var hgt = 0.25 + Math.log2(128 / Math.pow(2, k) * 2) * 0.2; R.draw(box, M4.trs(p[0] - Math.sin(v.ry) * 0.85, hgt / 2, p[1] - Math.cos(v.ry) * 0.85, v.ry, 0.16, hgt, 0.16), [1, 0.8, 0.3, 1], 0.6); }
+      }
+      // treasure vault with a lid that opens
+      var cx = v.x - Math.sin(v.ry) * 2.2, cz = v.z - Math.cos(v.ry) * 2.2;
+      R.draw(rb, M4.trs(cx, 0.45, cz, v.ry, 1.5, 0.9, 1.1), [0.85, 0.65, 0.2, 1], 0, 9);
+      var lid = M4.mul(M4.trs(cx - Math.sin(v.ry) * -0.55, 0.92, cz - Math.cos(v.ry) * -0.55, v.ry, 1, 1, 1, -v.open * 1.6), M4.trs(0, 0.12, 0.55, 0, 1.55, 0.25, 1.15));
+      R.draw(rb, lid, [0.95, 0.75, 0.25, 1], solved ? 0.3 : 0, 9);
+      if (!sh && !solved) R.draw(R.meshCache.sphere, M4.trs(cx, 0.6, cz + 0, 0, 0.25, 0.25, 0.25), [0.3, 0.9, 1, 1], 1);
+      if (!sh && solved) R.draw(R.meshCache.octa, M4.trs(cx, 1.6 + Math.sin(T * 2) * 0.1, cz, T, 0.4, 0.5, 0.4), [1, 0.85, 0.3, 1], 1);
+    });
+  }
+
+  // ---------------- random city events ----------------
+  var EV = { cur: null, next: 150 };
+  function startEvent(kind) {
+    var a = Math.random() * 6.28, e = { kind: kind, t: 0, got: 0, items: [] };
+    if (kind === 'outbreak') { e.title = 'Glitch Outbreak!'; e.icon = '👾'; e.dur = 60; e.need = 8; e.text = 'Purge the corrupted data cubes — touch or ground-pound them'; for (var i = 0; i < 8; i++) { var aa = a + i * 0.78, r = 8 + Math.random() * 16; e.items.push({ x: player.x + Math.sin(aa) * r, y: 0.8 + Math.random() * 2.5, z: player.z + Math.cos(aa) * r, alive: true }); } }
+    if (kind === 'storm') { e.title = 'Packet Storm!'; e.icon = '🌧️'; e.dur = 35; e.need = 15; e.text = 'Catch the falling data packets'; e.spawn = 0; }
+    if (kind === 'drone') { e.title = 'Runaway NullSec Drone!'; e.icon = '🛸'; e.dur = 60; e.need = 3; e.text = 'Jump into the drone to tag it'; e.dr = { x: player.x + Math.sin(a) * 12, y: 2.2, z: player.z + Math.cos(a) * 12, tx: 0, tz: 0, cool: 0 }; }
+    if (kind === 'breach') { e.title = 'Firewall Breach!'; e.icon = '🔥'; e.dur = 45; e.need = 1; e.text = 'Reach the breached pylon and seal it'; var r2 = 22 + Math.random() * 10; e.py = { x: player.x + Math.sin(a) * r2, z: player.z + Math.cos(a) * r2 }; }
+    // keep everything on the island and outside locked districts
+    var okPos = function (x, z) { return Math.hypot(x, z) < BC.ISLAND_R - 6 && reachableXZ(x, z); };
+    e.items = e.items.filter(function (it) { return okPos(it.x, it.z); });
+    if (kind === 'outbreak') e.need = Math.max(3, e.items.length);
+    if (e.py && !okPos(e.py.x, e.py.z)) { e.py.x = player.x * 0.8; e.py.z = player.z * 0.8 + 6; }
+    EV.cur = e; Audio.play('glitch'); glitchFx = 0.6;
+    var box = $('#event'); box.hidden = false; box.className = 'ev-in ev-' + kind; renderEvent();
+  }
+  function renderEvent() {
+    var e = EV.cur, box = $('#event'); if (!e) return;
+    var left = Math.max(0, e.dur - e.t);
+    box.innerHTML = '<i>' + e.icon + '</i><div><b>' + e.title + '</b><span>' + e.text + ' · <b>' + e.got + '/' + e.need + '</b></span><div class="ev-bar"><em style="width:' + (left / e.dur * 100) + '%"></em></div></div><small>' + Math.ceil(left) + 's</small>';
+  }
+  function endEvent(win) {
+    var e = EV.cur; EV.cur = null; EV.next = 150 + Math.random() * 120;
+    var box = $('#event'); box.className = 'ev-out'; setTimeout(function () { box.hidden = true; }, 500);
+    if (win) { var bits = { outbreak: 60, storm: 40, drone: 70, breach: 60 }[e.kind]; G.bits += bits; G.xp += 40; (G.events = G.events || {})[e.kind] = (G.events[e.kind] || 0) + 1; Audio.play('quest'); banner('Event complete!', e.title.replace('!', '') + '<small>+' + bits + ' bits · +40 XP</small>', '#ff9f43'); burst(player.x, player.y + 2, player.z, 60); updateHUD(); saveGame(true); }
+    else toast('⏱️ ' + esc(e.title.replace('!', '')) + ' — out of time. Another event will come along soon.');
+  }
+  async function updateEvents(dt) {
+    if (!G || mode !== 'play') return;
+    var e = EV.cur;
+    if (!e) {
+      EV.next -= dt;
+      if (EV.next <= 0 && G.unlocked >= 1 && !cine) startEvent(UI.pick(['outbreak', 'storm', 'drone', 'breach']));
+      return;
+    }
+    e.t += dt;
+    if (e.kind === 'outbreak') e.items.forEach(function (it) { if (it.alive && Math.hypot(it.x - player.x, it.z - player.z) < 1.6 && Math.abs(it.y - (player.y + 0.9)) < 1.8) { it.alive = false; e.got++; Audio.play('hit'); burst(it.x, it.y, it.z, 20); } });
+    if (e.kind === 'storm') {
+      e.spawn -= dt; if (e.spawn <= 0) { e.spawn = 0.35; var a = Math.random() * 6.28, r = Math.random() * 14; e.items.push({ x: player.x + Math.sin(a) * r, y: 22, z: player.z + Math.cos(a) * r, alive: true, vy: -4 - Math.random() * 2 }); }
+      e.items.forEach(function (it) { if (!it.alive) return; it.y += it.vy * dt; if (it.y < 0.3) { it.alive = false; return; } if (Math.hypot(it.x - player.x, it.z - player.z) < 1.5 && Math.abs(it.y - (player.y + 1)) < 1.8) { it.alive = false; e.got++; G.bits += 1; Audio.play('coin'); } });
+      e.items = e.items.filter(function (it) { return it.alive; });
+    }
+    if (e.kind === 'drone') {
+      var d = e.dr; d.cool -= dt;
+      if (Math.hypot(d.tx - d.x, d.tz - d.z) < 1 || !d.tx) { var a2 = Math.random() * 6.28, r2 = 6 + Math.random() * 10; d.tx = player.x + Math.sin(a2) * r2; d.tz = player.z + Math.cos(a2) * r2; if (!reachableXZ(d.tx, d.tz) || Math.hypot(d.tx, d.tz) > BC.ISLAND_R - 6) { d.tx = player.x; d.tz = player.z + 4; } }
+      var dx = d.tx - d.x, dz = d.tz - d.z, dl = Math.hypot(dx, dz) || 1, sp = 6.5; d.x += dx / dl * sp * dt; d.z += dz / dl * sp * dt; d.y = 2.2 + Math.sin(T * 3) * 0.6;
+      if (d.cool <= 0 && Math.hypot(d.x - player.x, d.z - player.z) < 1.7 && Math.abs(d.y - (player.y + 1)) < 1.6) { e.got++; d.cool = 1.2; Audio.play('hit'); burst(d.x, d.y, d.z, 30); d.tx = 0; }
+    }
+    if (e.kind === 'breach' && !e.busy && Math.hypot(e.py.x - player.x, e.py.z - player.z) < 2.6) {
+      e.busy = true; mode = 'game'; var bank = BC.qbankNow(); var ok = await BC.Games.single(UI.pick(bank)); mode = 'play'; e.busy = false;
+      if (ok) e.got = 1; else { e.py.x += 4; }
+    }
+    if (EV.cur !== e) return;
+    renderEvent();
+    if (e.got >= e.need) endEvent(true); else if (e.t >= e.dur) endEvent(false);
+  }
+  function drawEvents(sh) {
+    var e = EV.cur; if (!e || sh) return;
+    var box = R.meshCache.box, oct = R.meshCache.octa;
+    if (e.kind === 'outbreak') e.items.forEach(function (it) { if (!it.alive) return; var j = (Math.random() - 0.5) * 0.15; R.draw(box, M4.trs(it.x + j, it.y + Math.sin(T * 4 + it.x) * 0.2, it.z, T * 2 + it.x, 0.9, 0.9, 0.9, T), Math.random() < 0.5 ? [1, 0.2, 0.25, 1] : [0.1, 0.9, 1, 1], 1); });
+    if (e.kind === 'storm') e.items.forEach(function (it) { R.draw(oct, M4.trs(it.x, it.y, it.z, T * 3, 0.6, 0.8, 0.6), [0.25, 1, 0.6, 1], 1); });
+    if (e.kind === 'drone') { var d = e.dr, W0 = M4.trs(d.x, d.y, d.z, T * 2); R.draw(R.meshCache.sphere, M4.mul(W0, M4.trs(0, 0, 0, 0, 0.9, 0.5, 0.9)), [0.15, 0.12, 0.18, 1], 0, 9); R.draw(R.meshCache.sphere, M4.mul(W0, M4.trs(0, 0, 0.4, 0, 0.3, 0.2, 0.15)), [1, 0.2, 0.2, 1], 1); [0, 1, 2, 3].forEach(function (k) { var a = k * Math.PI / 2; R.draw(box, M4.mul(W0, M4.trs(Math.sin(a) * 0.6, 0.25, Math.cos(a) * 0.6, T * 25, 0.55, 0.02, 0.08)), [1, 0.3, 0.3, 1], 0.8); }); }
+    if (e.kind === 'breach') { R.draw(R.meshCache.cyl, M4.trs(e.py.x, 1.5, e.py.z, 0, 0.7, 3, 0.7), [0.3, 0.3, 0.35, 1], 0, 9); R.draw(R.meshCache.sphere, M4.trs(e.py.x, 3.3 + Math.sin(T * 5) * 0.1, e.py.z, 0, 0.8, 0.8, 0.8), [1, 0.45, 0.15, 1], 1); }
+  }
+  function drawEventBeams() {
+    var e = EV.cur; if (!e) return;
+    if (e.kind === 'breach') R.draw(R.meshCache.beam, M4.trs(e.py.x, 25, e.py.z, 0, 2, 50, 2), [1, 0.45, 0.15, 0.25 + Math.sin(T * 6) * 0.08], 1);
+    if (e.kind === 'outbreak') e.items.forEach(function (it) { if (it.alive) R.draw(R.meshCache.beam, M4.trs(it.x, 15, it.z, 0, 0.6, 30, 0.6), [1, 0.2, 0.3, 0.15], 1); });
+  }
+
+  function stationsDone() { return Object.keys(G.arcade || {}).filter(function (k) { return G.arcade[k].done; }).length; }
+  async function playStation(n) {
+    var st = n.def.station, rec = (G.arcade = G.arcade || {})[st.game] || { best: 0, done: false };
+    var c = await dialog([[n.id, '<b>' + esc(st.title) + '</b> · ' + esc(st.topic) + '<br>' + (rec.done ? '✅ Complete · ' : '') + 'Best score: <b>' + (rec.best || 0) + '</b> · Score ' + st.pass + ' to complete it.']], ['▶ Play', 'Not now']);
+    if (c !== 0) return;
+    mode = 'game'; var sc = await BC.Arcade[st.game](); mode = 'play';
+    if (sc === null || sc === undefined) return;
+    var first = !rec.done && sc >= st.pass, better = sc > (rec.best || 0);
+    rec.best = Math.max(rec.best || 0, sc); if (sc >= st.pass) rec.done = true; G.arcade[st.game] = rec;
+    if (first) { G.bits += 40; G.xp += 40; Audio.play('quest'); banner('Station complete!', st.title + '<small>+40 bits · +40 XP · ' + stationsDone() + ' of ' + S.STATIONS.length + ' stations</small>', '#48dbfb'); }
+    else if (better) toast('🏆 New best on ' + esc(st.title) + ': ' + sc);
+    checkPassive(); updateHUD(); saveGame(true);
+  }
+  // Citizens are named after pupils on the Mr B's CTF leaderboard (first name + initial, exactly as the
+  // leaderboard already shows them). Falls back to famous computing pioneers if it can't be read.
+  function loadPupilNames() {
+    var url = window.CTF_CONFIG && (window.CTF_CONFIG.apiUrl || window.CTF_CONFIG.syncUrl);
+    if (!url || !window.fetch) return;
+    var done = false; setTimeout(function () { done = true; }, 8000);
+    fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'action=board&t=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
+      .then(function (r) { return r.json(); }).then(function (j) {
+        if (done || !j || !j.ok || !j.rows || !j.rows.length) return;
+        var names = UI.shuffle(j.rows.map(function (r) { return String(r.n || '').replace(/[<>]/g, '').slice(0, 24); }).filter(Boolean));
+        citizens.forEach(function (c, i) { if (names[i]) { c.name = names[i]; c.pupil = true; } });
+        Object.keys(labels).forEach(function (k) { if (labels[k]) labels[k]._h = ''; });
+      }).catch(function () { });
   }
   function npcVisible(n) {
     if (!G) return !n.def || !n.def.hidden;
@@ -162,12 +328,15 @@
     if (kind === 'gallery') return G.gallery.length;
     if (kind === 'citizens') return Object.keys(G.citizens).length;
     if (kind === 'ctf') return ctfSolved();
+    if (kind === 'stations') return stationsDone();
+    if (kind === 'gems') return Object.keys(G.gems).length;
+    if (kind === 'cores') return Object.keys(G.cores).length;
     return 0;
   }
   function checkPassive() {   // steps that complete by themselves
     activeQuests().forEach(function (Q) {
       var s = step(Q); if (!s) return;
-      if (['packets', 'beacons', 'gallery', 'citizens', 'ctf'].indexOf(s.kind) >= 0 && counterFor(s.kind) >= s.n) advance(Q);
+      if (['packets', 'beacons', 'gallery', 'citizens', 'ctf', 'gems', 'cores', 'stations'].indexOf(s.kind) >= 0 && counterFor(s.kind) >= s.n) advance(Q);
       else if (s.kind === 'reach') { var p = spotPos(s.spot); if (Math.hypot(player.x - p[0], player.z - p[2]) < (s.r || 4) && Math.abs(player.y - p[1]) < 3) advance(Q); }
     });
   }
@@ -180,6 +349,9 @@
     if (s.kind === 'beacons') return nearest(W.beacons.filter(function (b) { return !G.beacons[b.id]; }), 'Beacon');
     if (s.kind === 'citizens') return nearest(citizens.filter(function (c) { return !G.citizens[c.id] && reachableXZ(c.x, c.z); }), 'Citizen');
     if (s.kind === 'gallery') { var h = npcById('hue'); return [h.x, 0, h.z, 'Curator Hue']; }
+    if (s.kind === 'stations') { var ns = npcs.filter(function (n) { return n.def.station && !(G.arcade && G.arcade[n.def.station.game] && G.arcade[n.def.station.game].done) && reachableXZ(n.x, n.z); }); return nearest(ns, 'ICT station'); }
+    if (s.kind === 'cores') return nearest(W.cores.filter(function (c) { return !G.cores[c.id] && reachableXZ(c.x, c.z); }), 'Data Core');
+    if (s.kind === 'gems') return nearest(W.gems.filter(function (g) { return !G.gems[g.id] && reachableXZ(g.x, g.z); }), 'Gems');
     if (s.kind === 'ctf') { var b = W.spots.board; return [b[0], 0, b[2], 'Notice board']; }
     return null;
   }
@@ -212,6 +384,7 @@
         return;
       }
     }
+    if (n.def.station) return playStation(n);
     if (id === 'wardrobe') return openCreator(false);
     if (id === 'shop') return openShop();
     if (id === 'board') return noticeBoard();
@@ -232,7 +405,7 @@
     if (G.citizens[c.id]) { await dialog([[c, UI.pick(['Thanks again for the chat, Cadet!', 'Byte City feels safer already.', 'Have you found all the data packets yet?', 'I heard the Glitch lives in that big dark tower…'])]]); return; }
     var ch = await dialog([[c, 'Hello, Cadet! I’ve been wondering about something — can you help me with a question?']], ['Sure, ask away', 'Maybe later']);
     if (ch !== 0) return;
-    mode = 'game'; var ok = await BC.Games.single(BC.QBANK[c.qi]); mode = 'play';
+    mode = 'game'; var bank = BC.qbankNow(); var ok = await BC.Games.single(bank[c.qi % bank.length]); mode = 'play';
     if (ok) { G.citizens[c.id] = 1; G.bits += 15; G.xp += 15; toast('🙂 ' + esc(c.name) + ' thanks you · +15 bits +15 XP'); Audio.play('coin'); checkPassive(); updateHUD(); saveGame(true); }
   }
   async function noticeBoard() {
@@ -377,8 +550,19 @@
     window.addEventListener('beforeunload', function () { if (G && mode !== 'title') saveGame(true); });
   }
   function jump() {
-    if (player.onGround || player.coyote > 0) { player.vy = 11.5; player.onGround = false; player.coyote = 0; player.jumps = 1; player.squash = -0.25; Audio.play('jump'); }
-    else if (G.flags.double && player.jumps < 2) { player.vy = 10.5; player.jumps = 2; player.spin = 1; Audio.play('jump'); burst(player.x, player.y + 0.3, player.z, 8); }
+    if (player.onGround || player.coyote > 0) { player.vy = 11.5; player.onGround = false; player.coyote = 0; player.jumps = 1; player.squash = -0.25; player.pound = false; Audio.play('jump'); }
+    else if (player.jumps < 2) { player.vy = 10.8; player.jumps = 2; player.spin = 1; player.pound = false; Audio.play('jump'); burst(player.x, player.y + 0.3, player.z, 8); }
+  }
+  function groundPound() {
+    if (player.onGround || player.pound) return;
+    player.pound = true; player.vy = -30; player.vx *= 0.2; player.vz *= 0.2; player.spin = 1; Audio.play('glitch');
+  }
+  function breakCrate(c) {
+    if (!c.alive) return; c.alive = false; G.crates[c.id] = 1; if (c.col) c.col.active = false;
+    G.bits += 5; Audio.play('hit'); Audio.play('coin');
+    for (var i = 0; i < 14; i++) FX.spawn({ x: c.x, y: 0.7, z: c.z, vx: (Math.random() - 0.5) * 9, vy: 4 + Math.random() * 6, vz: (Math.random() - 0.5) * 9, life: 0.9, size: 0.22, grow: 0, col: [0.65, 0.45, 0.25], a: 1, g: 18 });
+    for (var j = 0; j < 8; j++) FX.spawn({ x: c.x, y: 1, z: c.z, vx: (Math.random() - 0.5) * 6, vy: 6 + Math.random() * 4, vz: (Math.random() - 0.5) * 6, life: 0.8, size: 0.16, grow: 0, col: [0.25, 1, 0.6], a: 1, g: 14, glow: 1 });
+    toast('📦 Data crate smashed · +5 bits'); updateHUD();
   }
 
   // ---------------- update ----------------
@@ -390,6 +574,7 @@
       if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
       if (window.TOUCH && (TOUCH.x || TOUCH.y)) { ix += TOUCH.x; iz -= TOUCH.y; }
       if (keys.KeyQ) cam.yaw += 2.2 * dt;
+      if (keys.KeyX || keys.ControlLeft) groundPound();
       if (keys.KeyR) cam.yaw -= 2.2 * dt;
     }
     var il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; il = 1; }
@@ -399,13 +584,25 @@
     var acc = player.onGround ? 14 : 5;
     player.vx += (wx - player.vx) * Math.min(1, acc * dt); player.vz += (wz - player.vz) * Math.min(1, acc * dt);
     if (il > 0.1) { var tr = Math.atan2(wx, wz), d = ((tr - player.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI; player.ry += d * Math.min(1, 12 * dt); }
+    // Spyro-style camera: drift in behind the player while running forwards
+    if (moving && il > 0.1 && iz > -0.2 && !mouse.down && Math.abs(ix) < 0.9) cam.yaw = turn(cam.yaw, player.ry, dt * 1.1);
+    // glide: hold Space while falling after a double jump
+    player.gliding = moving && !player.onGround && !player.pound && player.jumps >= 2 && player.vy < 0 && (keys.Space || (window.TOUCH && TOUCH.glide));
+    if (player.gliding) { player.vy = Math.max(player.vy, -2.4); if (Math.random() < 0.4) FX.spawn({ x: player.x, y: player.y + 1, z: player.z, vx: 0, vy: 0.3, vz: 0, life: 0.6, size: 0.08, grow: 0, col: [0.7, 0.95, 1], a: 0.8, g: 0, glow: 1 }); }
+    // ride moving platforms; crumbling ones start to fall when you land on them
+    W.updateMovers(T, dt, player);
+    if (player.onMover) { var mv0 = player.onMover; player.x += mv0.dx; player.z += mv0.dz; player.y += Math.max(0, mv0.dy); if (mv0.kind === 'crumble' && mv0.timer === 0) { mv0.timer = 0.001; Audio.play('bad'); } }
     player.vy -= 32 * dt; if (player.vy < -40) player.vy = -40;
     var sub = 3;
     for (var s = 0; s < sub; s++) {
       player.x += player.vx * dt / sub; player.z += player.vz * dt / sub; player.y += player.vy * dt / sub;
       var wasAir = !player.onGround, vyb = player.vy;
       W.collide(player, 0.42, 1.7);
-      if (player.onGround && wasAir && vyb < -6) { player.squash = 0.25; FX.dust(player.x, player.y, player.z, vyb < -14 ? 14 : 7); }
+      if (player.onGround && wasAir && vyb < -6) {
+        player.squash = 0.25; FX.dust(player.x, player.y, player.z, vyb < -14 ? 14 : 7);
+        if (player.pound) { player.pound = false; glitchFx = 0.25; Audio.play('hit'); FX.dust(player.x, player.y, player.z, 24); W.crates.forEach(function (c) { if (c.alive && Math.hypot(c.x - player.x, c.z - player.z) < 3.4) breakCrate(c); }); }
+      }
+      if (player.onGround && player.onMover && player.onMover.crate && wasAir && vyb < -4) { breakCrate(player.onMover.crate); player.vy = 10; player.onGround = false; }
       if (player.onGround) player.jumps = 0;
     }
     player.coyote = player.onGround ? 0.12 : Math.max(0, (player.coyote || 0) - dt);
@@ -463,6 +660,18 @@
       var o = { x: c.x, y: 0, z: c.z, vy: -1 }; W.collide(o, 0.4, 1.6); c.x = o.x; c.z = o.z; c.y = o.y;
     });
     npcs.forEach(function (n) { var dP = Math.hypot(player.x - n.x, player.z - n.z); if (dP < 6 && !n.def.object) n.ry = turn(n.ry, Math.atan2(player.x - n.x, player.z - n.z), dt * 5); });
+    // gems, Data Cores, vaults, events
+    if (G) { updateVaults(dt); updateEvents(dt);
+      for (var gi = 0; gi < W.gems.length; gi++) { var gm = W.gems[gi]; if (G.gems[gm.id]) continue; if (Math.abs(gm.x - player.x) < 1.4 && Math.abs(gm.z - player.z) < 1.4 && Math.abs(gm.y - (player.y + 0.9)) < 1.6) { G.gems[gm.id] = 1; G.bits += 1; Audio.play('talk'); FX.spawn({ x: gm.x, y: gm.y, z: gm.z, vx: 0, vy: 3, vz: 0, life: 0.4, size: 0.3, grow: 1.5, col: gm.col, a: 0.8, g: 0, glow: 1 }); gemCount++; } }
+      W.cores.forEach(function (c) {
+        if (G.cores[c.id]) return;
+        if (Math.hypot(c.x - player.x, c.z - player.z) < 2.2 && Math.abs(c.y - (player.y + 1)) < 2.5) {
+          G.cores[c.id] = 1; G.bits += 100; G.xp += 80; Audio.play('quest'); burst(c.x, c.y, c.z, 120); flashWhite();
+          banner('Data Core collected!', c.name + '<small>' + Object.keys(G.cores).length + ' of ' + W.cores.length + ' · +100 bits +80 XP</small>', '#48dbfb'); checkPassive(); updateHUD(); saveGame(true);
+        }
+      });
+      if (gemCount && (T * 2 | 0) !== gemTick) { gemTick = T * 2 | 0; updateHUD(); checkPassive(); gemCount = 0; }
+    }
     // pixel follows
     if (G && G.flags.pixel) {
       var tx = player.x - Math.sin(player.ry + 0.9) * 1.6, tz = player.z - Math.cos(player.ry + 0.9) * 1.6, ty = player.y + 2.4 + Math.sin(T * 2) * 0.2;
@@ -473,7 +682,7 @@
     confetti = confetti.filter(function (c) { return c.life > 0; });
     glitchFx = Math.max(0, glitchFx - dt);
   }
-  var curDistrict = '', areaT = 0, lockT = 0;
+  var curDistrict = '', areaT = 0, lockT = 0, gemCount = 0, gemTick = 0;
   function lockedMsg(d) { if (T - lockT < 3) return; lockT = T; Audio.play('bad'); var prevQ = S.CHAPTERS[d.ch - 1]; toast('🔥 Firewall: ' + esc(d.name) + ' opens in ' + esc(S.CHAPTERS[d.ch].title.split('·')[0].trim()) + '. Finish ' + esc(prevQ ? prevQ.title.split('·')[1].trim() : 'the story') + ' first.'); }
   function turn(a, b, k) { var d = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; return a + d * Math.min(1, k); }
 
@@ -698,7 +907,7 @@
     }
     // player
     if (G) {
-      var pose = { t: T, walk: player.walk, air: player.air, squash: player.squash, seed: 1, talk: BC.Char.talking === 'me' };
+      var pose = { t: T, walk: player.walk, air: player.gliding ? 1.6 : player.air, squash: player.squash, seed: 1, talk: BC.Char.talking === 'me' };
       var ry = player.ry + (player.spin > 0 ? (1 - player.spin) * Math.PI * 2 : 0);
       BC.Char.draw(R, G.look, pose, player.x, player.y, player.z, ry);
       if (G.flags.pixel && mode !== 'creator') {
@@ -708,6 +917,58 @@
       }
     }
     Life.draw(shadowPass);
+    drawPlatforms(shadowPass);
+  }
+  var TOPIC_COL = { plaza: [0.36, 0.55, 1], docks: [1, 0.62, 0.26], works: [1, 0.79, 0.34], port: [0.11, 0.82, 0.63], cyber: [1, 0.3, 0.82], justice: [0.78, 0.64, 1], campus: [0.33, 0.63, 1] };
+  function drawStations(sh) {
+    var rb = R.meshCache.rbox || R.meshCache.box;
+    npcs.forEach(function (n) {
+      if (!n.def.station || Math.abs(n.cx - cam.eye[0]) > 90 || Math.abs(n.cz - cam.eye[2]) > 90) return;
+      var c = TOPIC_COL[n.def.station.district] || [0.4, 0.9, 1], W0 = M4.trs(n.cx, 0, n.cz, n.ry), done = G && G.arcade && G.arcade[n.def.station.game] && G.arcade[n.def.station.game].done;
+      function d(mesh, m, col, glow, mat) { R.draw(mesh, M4.mul(W0, m), col, glow, mat); }
+      d(rb, M4.trs(0, 1.1, 0, 0, 1.3, 2.2, 1.1), [0.13, 0.16, 0.24, 1], 0, 0);
+      d(rb, M4.trs(0, 2.35, 0.05, 0, 1.36, 0.42, 1.2), [c[0], c[1], c[2], 1], 0.9);
+      if (sh) return;
+      d(rb, M4.trs(0, 1.55, 0.53, 0, 1.0, 0.75, 0.06, -0.12), [0.05, 0.07, 0.12, 1], 0, 10);
+      d(rb, M4.trs(0, 1.55, 0.565, 0, 0.86, 0.6, 0.02, -0.12), [c[0] * 0.6 + Math.sin(T * 3 + n.cx) * 0.1, c[1] * 0.6, c[2] * 0.7, 1], 0.9);
+      d(rb, M4.trs(0, 1.02, 0.6, 0, 1.2, 0.12, 0.4, 0.3), [0.25, 0.28, 0.36, 1], 0, 9);
+      [-0.3, 0, 0.3].forEach(function (x, k) { d(R.meshCache.sphere, M4.trs(x, 1.1, 0.68, 0, 0.13, 0.08, 0.13), [[1, 0.3, 0.3], [0.3, 1, 0.5], [0.3, 0.6, 1]][k].concat([1]), 1); });
+      if (done) d(R.meshCache.octa, M4.trs(0, 2.85 + Math.sin(T * 2) * 0.1, 0, T, 0.35, 0.45, 0.35), [1, 0.85, 0.3, 1], 1);
+    });
+  }
+  function drawPlatforms(sh) {
+    drawStations(sh); drawVaults(sh); drawEvents(sh);
+    var cylM = R.meshCache.cyl, rb = R.meshCache.rbox || R.meshCache.box, tor = R.meshCache.torus, oct = R.meshCache.octa, ex = cam.eye[0], ez = cam.eye[2];
+    W.movers.forEach(function (m) {
+      if (Math.abs(m.x - ex) > 120 || Math.abs(m.z - ez) > 120) return;
+      if (m.kind === 'move') {
+        R.draw(cylM, M4.trs(m.x, m.y - 0.25, m.z, T, m.w, 0.5, m.d), [0.55, 0.6, 0.68, 1], 0, 9);
+        if (!sh) { R.draw(tor, M4.trs(m.x, m.y - 0.05, m.z, 0, m.w * 1.02, m.w * 1.02, m.d * 1.02), [m.col[0], m.col[1], m.col[2], 1], 1); R.draw(R.meshCache.cone, M4.trs(m.x, m.y - 0.75, m.z, 0, 0.8, 0.5, 0.8, Math.PI), [m.col[0], m.col[1], m.col[2], 1], 1); }
+      } else if (m.y > -20) {
+        var shake = m.timer > 0 && m.timer < 0.75 ? Math.sin(T * 60) * 0.07 : 0;
+        R.draw(rb, M4.trs(m.x + shake, m.y - 0.25, m.z, 0, m.w, 0.5, m.d), [0.86, 0.52, 0.28, 1], m.timer > 0 ? 0.3 : 0, 12);
+        if (!sh) R.draw(rb, M4.trs(m.x + shake, m.y - 0.01, m.z, 0.785, 0.9, 0.04, 0.9), [1, 0.75, 0.3, 1], 0.6);
+      }
+    });
+    if (!W.crateCols) W.crateCols = W.crates.map(function (c) { var o = { x: c.x, z: c.z, y: 0, top: 1.2, h: 1.2, w: 1.2, d: 1.2, active: true, crate: c }; c.col = o; return o; });
+    W.crates.forEach(function (c) {
+      if (G && G.crates[c.id]) { c.alive = false; c.col.active = false; }
+      if (!c.alive || Math.abs(c.x - ex) > 90 || Math.abs(c.z - ez) > 90) return;
+      R.draw(rb, M4.trs(c.x, 0.6, c.z, 0.3, 1.2, 1.2, 1.2), [0.72, 0.5, 0.3, 1], 0, 6);
+      if (!sh) { R.draw(R.meshCache.box, M4.trs(c.x, 0.6, c.z, 0.3, 1.24, 0.18, 1.24), [0.35, 0.9, 0.6, 1], 0.8); R.draw(oct, M4.trs(c.x, 1.28, c.z, T, 0.3, 0.3, 0.3), [0.35, 1, 0.65, 1], 1); }
+    });
+    if (sh || !G) return;
+    W.gems.forEach(function (g) {
+      if (G.gems[g.id] || Math.abs(g.x - ex) > 70 || Math.abs(g.z - ez) > 70) return;
+      R.draw(oct, M4.trs(g.x, g.y + Math.sin(T * 3 + g.x) * 0.12, g.z, T * 2.5 + g.z, 0.42, 0.62, 0.42), [g.col[0], g.col[1], g.col[2], 1], 0.75, 10);
+    });
+    W.cores.forEach(function (c) {
+      if (G.cores[c.id]) return;
+      var b = Math.sin(T * 2) * 0.25;
+      R.draw(oct, M4.trs(c.x, c.y + b, c.z, T * 1.4, 1.3, 1.8, 1.3), [0.3, 0.9, 1, 1], 1, 10);
+      R.draw(tor, M4.trs(c.x, c.y + b, c.z, T * 2, 2.4, 2.4, 2.4, 1.1), [1, 0.85, 0.3, 1], 1);
+      R.draw(tor, M4.trs(c.x, c.y + b, c.z, -T * 1.7, 2.0, 2.0, 2.0, -0.6, 0.8), [1, 1, 1, 1], 1);
+    });
   }
   function transparents(box, disc, all) {
     var i, n, oct = R.meshCache.octa;
@@ -737,6 +998,8 @@
     W.anim.forEach(function (a) { if (a.kind === 'firewall') R.draw(box, M4.trs(a.x, 4, a.z, 0, 6.8, 7.8, 0.2), [1, 0.47, 0.25, 0.25 + Math.sin(T * 4) * 0.08], 1); });
     // beacons
     if (G) W.beacons.forEach(function (b) { var lit = G.beacons[b.id]; R.draw(R.meshCache.beam, M4.trs(b.x, b.y + 15, b.z, 0, 1.6, 30, 1.6), lit ? [0.2, 1, 0.6, 0.28] : [1, 0.85, 0.3, 0.22 + Math.sin(T * 4) * 0.06], 1); });
+    if (G) W.cores.forEach(function (c) { if (!G.cores[c.id]) R.draw(R.meshCache.beam, M4.trs(c.x, c.y + 30, c.z, 0, 1.2, 60, 1.2), [0.3, 0.9, 1, 0.12 + Math.sin(T * 3) * 0.04], 1); });
+    drawEventBeams();
     // objective beam
     if (G) { var tq = tracked(), tg = tq && targetOf(tq); if (tg) R.draw(R.meshCache.beam, M4.trs(tg[0], tg[1] + 12, tg[2], 0, 0.8, 24, 0.8), [0.23, 1, 0.62, 0.16 + Math.sin(T * 5) * 0.05], 1); }
     // trail & confetti
@@ -779,7 +1042,8 @@
     Object.keys(labels).forEach(function (k) { if (!seen[k]) labels[k].style.display = 'none'; });
     // interaction prompt
     var pr = $('#prompt');
-    if (mode === 'play' && G) { var it = interactTarget(); if (it) { pr.innerHTML = '<kbd>E</kbd> ' + (it.citizen ? 'Talk to ' + esc(it.name) : (it.def.object ? 'Use ' : 'Talk to ') + esc(it.def.name)); pr.hidden = false; } else pr.hidden = true; } else pr.hidden = true;
+    var vp = mode === 'play' && G ? vaultPrompt() : null;
+    if (vp) { pr.innerHTML = vp; pr.hidden = false; } else if (mode === 'play' && G) { var it = interactTarget(); if (it) { pr.innerHTML = '<kbd>E</kbd> ' + (it.citizen ? 'Talk to ' + esc(it.name) : (it.def.object ? 'Use ' : 'Talk to ') + esc(it.def.name)); pr.hidden = false; } else pr.hidden = true; } else pr.hidden = true;
   }
 
   // ---------------- HUD ----------------
@@ -790,6 +1054,7 @@
     $('#hudLevel').textContent = 'Lv ' + l + ' · ' + (G.title || rank(l));
     $('#hudXp').style.width = Math.min(100, (G.xp - x0) / (x1 - x0) * 100) + '%';
     $('#hudPackets').textContent = Object.keys(G.packets).length + '/' + W.packets.length;
+    $('#hudGems').textContent = Object.keys(G.gems).length; $('#hudCores').textContent = Object.keys(G.cores).length + '/' + W.cores.length;
     $('#hudName').textContent = G.name || 'Cadet';
     var Q = tracked();
     if (Q) { var s = step(Q), extra = ''; if (s && s.n) extra = ' (' + Math.min(counterFor(s.kind), s.n) + '/' + s.n + ')'; $('#hudQuest').innerHTML = '<span>' + (Q.side ? 'Side quest' : esc(S.CHAPTERS[Q.ch].title)) + '</span><b>' + esc(Q.title) + '</b><em>' + esc(s ? s.hint : '') + extra + '</em>'; }
@@ -818,13 +1083,17 @@
     g.translate(Wd / 2, H / 2); g.rotate(cam.yaw + Math.PI); g.translate(-Wd / 2, -H / 2);
     var cx = player.x, cz = player.z;
     function P2(x, z) { return worldToMap(x, z, cx, cz, sc, Wd, H); }
-    var o = P2(0, 0); g.fillStyle = '#7cc86b'; g.beginPath(); g.arc(o[0], o[1], BC.ISLAND_R * sc, 0, 7); g.fill();
+    var o = P2(0, 0);
+    if (MAPIMG) { var tl = P2(-MAPEXT, MAPCZ - MAPEXT); g.drawImage(MAPIMG, tl[0], tl[1], MAPEXT * 2 * sc, MAPEXT * 2 * sc); } else { g.fillStyle = '#7cc86b'; g.beginPath(); g.arc(o[0], o[1], BC.ISLAND_R * sc, 0, 7); g.fill(); }
+    if (!MAPIMG) {
     var ti = P2(0, 150); g.fillStyle = '#3a3346'; g.beginPath(); g.arc(ti[0], ti[1], 24 * sc, 0, 7); g.fill();
     g.strokeStyle = '#59606e'; g.lineWidth = 5 * sc;
     BC.DISTRICTS.forEach(function (d) { if (d.id === 'plaza') return; var a = P2(0, 0), b = P2(d.x, d.z); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); });
     var rr = P2(0, 0); g.beginPath(); g.arc(rr[0], rr[1], 60 * sc, 0, 7); g.stroke();
     BC.DISTRICTS.forEach(function (d) { var p = P2(d.x, d.z); g.fillStyle = d.ch <= G.unlocked ? d.ground : '#6d5160'; g.beginPath(); g.arc(p[0], p[1], d.r * sc, 0, 7); g.fill(); g.strokeStyle = d.ch <= G.unlocked ? d.accent : '#ff5252'; g.lineWidth = 2; g.stroke(); });
+    } else BC.DISTRICTS.forEach(function (d) { if (d.ch <= G.unlocked) return; var p = P2(d.x, d.z); g.fillStyle = 'rgba(60,10,25,.55)'; g.beginPath(); g.arc(p[0], p[1], (d.r + 1.5) * sc, 0, 7); g.fill(); g.strokeStyle = '#ff5252'; g.lineWidth = 2; g.stroke(); });
     W.packets.forEach(function (p) { if (G.packets[p.id]) return; var q = P2(p.x, p.z); g.fillStyle = '#39ff9e'; g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); });
+    npcs.forEach(function (n) { if (!n.def.station) return; var q = P2(n.cx, n.cz); g.fillStyle = (G.arcade && G.arcade[n.def.station.game] && G.arcade[n.def.station.game].done) ? '#feca57' : '#48dbfb'; g.fillRect(q[0] - 3, q[1] - 3, 6, 6); });
     npcs.forEach(function (n) { if (!npcVisible(n) || !pendingFor(n.id)) return; var q = P2(n.x, n.z); g.fillStyle = '#feca57'; g.beginPath(); g.arc(q[0], q[1], 4, 0, 7); g.fill(); });
     if (t) { var q2 = P2(t[0], t[2]); g.strokeStyle = '#39ff9e'; g.lineWidth = 3; g.beginPath(); g.arc(q2[0], q2[1], 6, 0, 7); g.stroke(); }
     g.restore();
@@ -860,7 +1129,7 @@
 
   function openJournal(tab) {
     tab = tab || 'quests';
-    var tabs = [['quests', '📜 Quests'], ['codex', '📘 Codex'], ['spec', '🎓 Spec map'], ['gallery', '🖼️ Gallery'], ['stats', '📊 Stats']];
+    var tabs = [['quests', '📜 Quests'], ['stations', '🕹️ ICT Stations'], ['codex', '📘 Codex'], ['spec', '🎓 Spec map'], ['gallery', '🖼️ Gallery'], ['stats', '📊 Stats']];
     var p = openPanel('journal', '<div class="pn-head"><h2>Journal</h2><div class="pn-tabs">' + tabs.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><button class="pn-x" data-close>✕</button></div><div class="pn-body" id="jBody"></div>', true);
     p.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { openJournal(b.dataset.tab); }; });
     var B = $('#jBody');
@@ -876,6 +1145,12 @@
         '<h3>Side quests</h3>' + (side.length ? side.map(qcard).join('') : '<p class="muted">No side quests right now.</p>') +
         '<h3>Completed (' + doneList.length + ')</h3><div class="qdone">' + doneList.map(function (Q) { return '<span>✅ ' + esc(Q.title) + '</span>'; }).join('') + '</div>';
       B.querySelectorAll('[data-track]').forEach(function (b) { b.onclick = function () { G.track = b.dataset.track; openJournal('quests'); }; });
+    } else if (tab === 'stations') {
+      var byD = {}; S.STATIONS.forEach(function (st) { (byD[st[3]] = byD[st[3]] || []).push(st); });
+      B.innerHTML = '<p class="muted">Arcade cabinets around Byte City. Each teaches a different part of ICT — play them as often as you like to beat your best score. Completed: <b>' + stationsDone() + ' / ' + S.STATIONS.length + '</b></p>' + Object.keys(byD).map(function (dk) {
+        var d = BC.DISTRICTS.filter(function (x) { return x.id === dk; })[0], open = d.ch <= G.unlocked;
+        return '<h3>' + esc(d.name) + (open ? '' : ' 🔒') + '</h3><div class="st-list">' + byD[dk].map(function (st) { var r = (G.arcade || {})[st[0]] || {}; return '<div class="st-i' + (r.done ? ' done' : '') + '"><b>' + (r.done ? '✅ ' : '🕹️ ') + esc(st[1]) + '</b><span>' + esc(st[2]) + '</span><em>Best ' + (r.best || 0) + ' · complete at ' + st[4] + '</em></div>'; }).join('') + '</div>';
+      }).join('');
     } else if (tab === 'codex') {
       var keysC = Object.keys(S.CODEX), have = keysC.filter(function (k) { return G.codex[k]; });
       B.innerHTML = '<p class="muted">Revision notes you have unlocked: <b>' + have.length + ' / ' + keysC.length + '</b>. Complete quests to unlock more.</p><div class="codex">' + keysC.map(function (k) {
@@ -895,20 +1170,51 @@
     }
   }
 
+  var MAPIMG = null, MAPEXT = 161.7, MAPCZ = 10, mapBakedFor = -1;
+  function bakeMap() {
+    if (!R || !W) return;
+    var size = 1024, cv = document.createElement('canvas'); cv.width = size; cv.height = size;
+    var env = R.env, save = JSON.stringify({ sun: env.sun, sunCol: env.sunCol, sky: env.sky, ground: env.ground, fog: env.fog, zenith: env.zenith, fogR: env.fogR, night: env.night, cloud: env.cloud, bloom: env.bloom, vig: env.vig, sat: env.sat });
+    var shOn = R.shadowsOn, sc = R.scale;
+    var ch = R.canvas.clientHeight * Math.min(window.devicePixelRatio || 1, 2); if (ch > 0) R.scale = Math.min(3, Math.max(sc, 1200 / ch));
+    env.sun = BC.norm([0.35, 0.9, 0.25]); env.sunCol = [1.5, 1.42, 1.3]; env.sky = [0.4, 0.45, 0.55]; env.ground = [0.2, 0.2, 0.18]; env.fog = [0.8, 0.86, 0.93]; env.zenith = [0.3, 0.5, 0.85]; env.fogR = [5000, 9000]; env.night = 0; env.vig = 0; env.sat = 1.15; env.bloom = 0.2;
+    R.shadowsOn = false;
+    var H = 2000, bcam = { eye: [0, H, MAPCZ + 0.6], target: [0, 0, MAPCZ], fov: 2 * Math.atan(MAPEXT / H) };
+    R.begin(bcam, T); drawOpaque(false); R.finish();
+    var gc = R.canvas, side = Math.min(gc.width, gc.height);
+    // vertical field of view covers ±MAPEXT, so a centred square of canvas height is the whole map
+    cv.getContext('2d').drawImage(gc, (gc.width - gc.height) / 2, 0, gc.height, gc.height, 0, 0, size, size);
+    var x2 = cv.getContext('2d'), k = size / (MAPEXT * 2), ox = size / 2, oz = size / 2 - MAPCZ * k, ir = (BC.ISLAND_R + 7) * k;
+    x2.save(); x2.beginPath(); x2.rect(0, 0, size, size); x2.moveTo(ox + ir, oz); x2.arc(ox, oz, ir, 0, Math.PI * 2, true); x2.clip("evenodd");
+    var wg = x2.createRadialGradient(ox, oz, ir, ox, oz, size * 0.75); wg.addColorStop(0, 'rgba(40,150,200,.55)'); wg.addColorStop(1, 'rgba(20,70,150,.8)');
+    x2.fillStyle = wg; x2.fillRect(0, 0, size, size); x2.restore();
+    Object.assign(env, JSON.parse(save)); R.shadowsOn = shOn; R.scale = sc;
+    MAPIMG = cv; mapBakedFor = G ? G.unlocked : 0;
+  }
   function openMap() {
-    var p = openPanel('map', '<div class="pn-head"><h2>Map of Byte City</h2><button class="pn-x" data-close>✕</button></div><div class="pn-body map-body"><canvas id="bigmap" width="760" height="760"></canvas><div class="map-side"><p class="muted">Click an <b>unlocked district</b> to fast-travel there.</p><div id="mapList"></div><p class="legend"><i style="background:#39ff9e"></i>Data packet <i style="background:#feca57"></i>Quest person <i style="background:#ffd32a"></i>Beacon</p></div></div>', true);
-    var c = $('#bigmap'), g = c.getContext('2d'), sc = 2.35, cx = 0, cz = 10;
+    if (!MAPIMG) bakeMap();
+    var p = openPanel('map', '<div class="pn-head"><h2>Map of Byte City</h2><button class="pn-x" data-close>✕</button></div><div class="pn-body map-body"><canvas id="bigmap" width="1000" height="1000"></canvas><div class="map-side"><p class="muted">Click an <b>unlocked district</b> to fast-travel there.</p><div id="mapList"></div><p class="legend"><i style="background:#39ff9e"></i>Data packet <i style="background:#feca57"></i>Quest person <i style="background:#ffd32a"></i>Beacon <i style="background:#48dbfb"></i>Data Core / ICT station</p></div></div>', true);
+    var c = $('#bigmap'), g = c.getContext('2d'), sc = c.width / (MAPEXT * 2), cx = 0, cz = MAPCZ;
     function P2(x, z) { return [c.width / 2 + (x - cx) * sc, c.height / 2 + (z - cz) * sc]; }
     g.fillStyle = '#2f7fd1'; g.fillRect(0, 0, c.width, c.height);
-    var o = P2(0, 0); g.fillStyle = '#e9d8a6'; g.beginPath(); g.arc(o[0], o[1], (BC.ISLAND_R + 3) * sc, 0, 7); g.fill(); g.fillStyle = '#7cc86b'; g.beginPath(); g.arc(o[0], o[1], BC.ISLAND_R * sc, 0, 7); g.fill();
-    var ti = P2(0, 150); g.fillStyle = '#3a3346'; g.beginPath(); g.arc(ti[0], ti[1], 24 * sc, 0, 7); g.fill();
-    g.strokeStyle = '#59606e'; g.lineWidth = 6 * sc / 2;
-    BC.DISTRICTS.forEach(function (d) { if (d.id === 'plaza') return; var a = P2(0, 0), b = P2(d.x, d.z); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); });
-    g.beginPath(); g.arc(o[0], o[1], 60 * sc, 0, 7); g.stroke();
+    if (MAPIMG) { g.drawImage(MAPIMG, 0, 0, c.width, c.height); g.fillStyle = 'rgba(10,20,40,.12)'; g.fillRect(0, 0, c.width, c.height); }
+    if (!MAPIMG) {
+      var o = P2(0, 0); g.fillStyle = '#7cc86b'; g.beginPath(); g.arc(o[0], o[1], BC.ISLAND_R * sc, 0, 7); g.fill();
+    }
+    function pill(x, y, text, col) {
+      g.font = '700 19px Atkinson Hyperlegible, sans-serif'; var w = g.measureText(text).width + 32, h = 32;
+      g.fillStyle = 'rgba(14,20,38,.86)'; g.beginPath(); if (g.roundRect) g.roundRect(x - w / 2, y - h / 2, w, h, 16); else g.rect(x - w / 2, y - h / 2, w, h); g.fill();
+      g.strokeStyle = col; g.lineWidth = 2; g.stroke(); g.fillStyle = col; g.beginPath(); g.arc(x - w / 2 + 15, y, 5, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text, x - w / 2 + 25, y + 1);
+    }
     BC.DISTRICTS.forEach(function (d) {
-      var q = P2(d.x, d.z), open = d.ch <= G.unlocked; g.fillStyle = open ? d.ground : '#6d5160'; g.beginPath(); g.arc(q[0], q[1], d.r * sc, 0, 7); g.fill(); g.lineWidth = 3; g.strokeStyle = open ? d.accent : '#ff5252'; g.stroke();
-      g.fillStyle = '#fff'; g.strokeStyle = '#16213a'; g.lineWidth = 4; g.font = 'bold 15px Atkinson Hyperlegible, sans-serif'; g.textAlign = 'center'; g.strokeText((open ? '' : '🔒 ') + d.name, q[0], q[1] - d.r * sc + 18); g.fillText((open ? '' : '🔒 ') + d.name, q[0], q[1] - d.r * sc + 18);
+      var q = P2(d.x, d.z), open = d.ch <= G.unlocked;
+      if (!open) { g.fillStyle = 'rgba(60,10,25,.55)'; g.beginPath(); g.arc(q[0], q[1], (d.r + 1.5) * sc, 0, 7); g.fill(); g.setLineDash([8, 6]); g.strokeStyle = '#ff5252'; g.lineWidth = 3; g.stroke(); g.setLineDash([]); }
+      else { g.strokeStyle = d.accent; g.globalAlpha = 0.7; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], d.r * sc, 0, 7); g.stroke(); g.globalAlpha = 1; }
+      pill(q[0], q[1] - d.r * sc * 0.55, (open ? '' : '🔒 ') + d.name, open ? d.accent : '#ff5252');
     });
+    W.cores.forEach(function (cc) { var q = P2(cc.x, cc.z); g.fillStyle = G.cores[cc.id] ? 'rgba(255,255,255,.35)' : '#48dbfb'; g.beginPath(); g.moveTo(q[0], q[1] - 8); g.lineTo(q[0] + 6, q[1]); g.lineTo(q[0], q[1] + 8); g.lineTo(q[0] - 6, q[1]); g.closePath(); g.fill(); g.strokeStyle = '#0b1222'; g.lineWidth = 1.5; g.stroke(); });
+    npcs.forEach(function (n) { if (!n.def.station) return; var q = P2(n.cx, n.cz), dn = G.arcade && G.arcade[n.def.station.game] && G.arcade[n.def.station.game].done; g.fillStyle = dn ? '#feca57' : '#48dbfb'; g.fillRect(q[0] - 4, q[1] - 4, 8, 8); g.strokeStyle = '#0b1222'; g.strokeRect(q[0] - 4, q[1] - 4, 8, 8); });
     W.packets.forEach(function (pk) { if (G.packets[pk.id]) return; var q = P2(pk.x, pk.z); g.fillStyle = '#39ff9e'; g.fillRect(q[0] - 2.5, q[1] - 2.5, 5, 5); });
     W.beacons.forEach(function (b) { var q = P2(b.x, b.z); g.fillStyle = G.beacons[b.id] ? '#1dd1a1' : '#ffd32a'; g.beginPath(); g.moveTo(q[0], q[1] - 7); g.lineTo(q[0] + 6, q[1] + 5); g.lineTo(q[0] - 6, q[1] + 5); g.fill(); });
     npcs.forEach(function (n) { if (!npcVisible(n) || !pendingFor(n.id)) return; var q = P2(n.x, n.z); g.fillStyle = '#feca57'; g.beginPath(); g.arc(q[0], q[1], 6, 0, 7); g.fill(); g.fillStyle = '#16213a'; g.font = 'bold 10px sans-serif'; g.fillText('!', q[0], q[1] + 4); });
@@ -949,10 +1255,10 @@
       };
     });
   }
-  function controlsHTML() { return '<table class="keys"><tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</td><td>Move</td></tr><tr><td><kbd>Shift</kbd></td><td>Sprint</td></tr><tr><td><kbd>Space</kbd></td><td>Jump (press again in the air to double jump, once unlocked)</td></tr><tr><td>Drag mouse · <kbd>Q</kbd> <kbd>R</kbd></td><td>Turn the camera</td></tr><tr><td>Mouse wheel</td><td>Zoom</td></tr><tr><td><kbd>E</kbd></td><td>Talk / use</td></tr><tr><td><kbd>J</kbd></td><td>Journal (quests, codex, spec map)</td></tr><tr><td><kbd>C</kbd></td><td>Codex revision notes</td></tr><tr><td><kbd>M</kbd></td><td>Map & fast travel</td></tr><tr><td><kbd>Esc</kbd></td><td>Pause menu / close</td></tr><tr><td>Pink pads</td><td>Bounce you up high!</td></tr></table>'; }
+  function controlsHTML() { return '<table class="keys"><tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</td><td>Move</td></tr><tr><td><kbd>Shift</kbd></td><td>Sprint</td></tr><tr><td><kbd>Space</kbd></td><td>Jump · press again in the air to <b>double jump</b> · hold after a double jump to <b>glide</b></td></tr><tr><td><kbd>X</kbd> (in the air)</td><td><b>Ground pound</b> — smashes data crates</td></tr><tr><td>Drag mouse · <kbd>Q</kbd> <kbd>R</kbd></td><td>Turn the camera</td></tr><tr><td>Mouse wheel</td><td>Zoom</td></tr><tr><td><kbd>E</kbd></td><td>Talk / use</td></tr><tr><td><kbd>J</kbd></td><td>Journal (quests, codex, spec map)</td></tr><tr><td><kbd>C</kbd></td><td>Codex revision notes</td></tr><tr><td><kbd>M</kbd></td><td>Map & fast travel</td></tr><tr><td><kbd>Esc</kbd></td><td>Pause menu / close</td></tr><tr><td>Pink pads</td><td>Bounce you up high!</td></tr></table>'; }
   function openSettings() {
     var p = openPanel('menu', '<div class="pn-head"><h2>Settings</h2><button class="pn-x" data-close>✕</button></div><div class="pn-body set">' +
-      '<label>Graphics quality <select id="sQ"><option value="0.6">Low — no shadows (older PCs)</option><option value="0.8">Medium — soft shadows</option><option value="1">High — sharp shadows, full resolution</option></select></label>' +
+      '<label>Graphics quality <select id="sQ"><option value="0.6">Low — no shadows (older PCs)</option><option value="0.8">Medium — soft shadows</option><option value="1">High — sharp shadows, full resolution</option><option value="1.35">Ultra HD — supersampled, crisp 4K shadows</option></select></label>' +
       '<label>Camera sensitivity <input type="range" id="sS" min="0.3" max="2" step="0.1"></label>' +
       '<label><input type="checkbox" id="sD"> Day &amp; night cycle (off = always afternoon)</label><label><input type="checkbox" id="sA"> Sound effects</label><label><input type="checkbox" id="sF"> Show FPS</label><button data-close class="big">Done</button></div>');
     $('#sQ').value = String(SET.quality); $('#sS').value = SET.sens; $('#sA').checked = SET.sound; $('#sD').checked = SET.cycle !== false; $('#sD').onchange = function () { SET.cycle = this.checked; saveSettings(); }; $('#sF').checked = SET.fps;
@@ -1018,7 +1324,7 @@
       else { startNewQuests(); setTimeout(function () { banner('Prologue', 'Boot Up', '#39ff9e'); }, 300); setTimeout(showControlsHint, 900); }
     };
   }
-  function showControlsHint() { var h = $('#hint'); h.innerHTML = '<b>Welcome, ' + esc(G.name) + '!</b> Walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, drag the mouse to look, <kbd>Space</kbd> to jump, <kbd>E</kbd> to talk. Follow the green arrow at the top to Mr B. <button>Got it</button>'; h.hidden = false; h.querySelector('button').onclick = function () { h.hidden = true; }; setTimeout(function () { h.hidden = true; }, 15000); }
+  function showControlsHint() { var h = $('#hint'); h.innerHTML = '<b>Welcome, ' + esc(G.name) + '!</b> Walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, drag the mouse to look, <kbd>Space</kbd> to jump (twice to double jump, hold to glide), <kbd>X</kbd> in the air to ground-pound, <kbd>E</kbd> to talk. Follow the green arrow at the top to Mr B. <button>Got it</button>'; h.hidden = false; h.querySelector('button').onclick = function () { h.hidden = true; }; setTimeout(function () { h.hidden = true; }, 15000); }
 
   // ---------------- title screen ----------------
   function titleScreen() {
@@ -1044,7 +1350,7 @@
     $('#tLoad').onclick = function () { var c = prompt('Paste your Byte City save code:'); if (c) importData(decodeSave(c)); };
     $('#tFile').onclick = function () { $('#tFileIn').click(); };
     $('#tFileIn').onchange = function () { var f = this.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { try { var d = JSON.parse(r.result); importData(d && d.v ? d : null); } catch (e) { importData(null); } }; r.readAsText(f); };
-    $('#tHelp').onclick = function () { alert('Move: WASD / arrows · Sprint: Shift · Jump: Space · Camera: drag mouse, Q/R, wheel · Talk: E · Journal: J · Codex: C · Map: M · Pause: Esc'); };
+    $('#tHelp').onclick = function () { alert('Move: WASD / arrows · Sprint: Shift · Jump: Space (twice = double jump, hold = glide) · Ground pound: X in the air · Camera: drag mouse, Q/R, wheel · Talk: E · Journal: J · Codex: C · Map: M · Pause: Esc'); };
   }
   function startGame(n, data) {
     Audio.unlock();
@@ -1058,11 +1364,12 @@
     buildGalleryMesh();
     if (fresh) { G.name = ''; G.flags.seen_plaza = 1; playCine(introShots(), function () { openCreator(true); }); }
     else { $('#hud').hidden = false; mode = 'play'; startNewQuests(); updateHUD(); toast('Welcome back, ' + esc(G.name) + '!'); }
+    setTimeout(function () { MAPIMG = null; }, 0);
     saveGame(true);
   }
 
   // ---------------- loop ----------------
-  var saveT = 0;
+  var saveT = 0, autoT = 0;
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
     fpsN++; fpsT += dt; if (fpsT > 0.5) { fpsV = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
@@ -1075,10 +1382,13 @@
     updateCamera(dt);
     render();
     hudFrame();
+    if (G && mode === 'play' && (!MAPIMG || mapBakedFor !== G.unlocked) && T > 1) { bakeMap(); render(); }
     if (G && mode !== 'title') { saveT += dt; if (saveT > 20) { saveT = 0; saveGame(true); } }
+    // auto-upgrade to HD on computers that can handle it
+    if (mode === 'play' && !SET.autoDone && SET.quality === 0.8) { autoT += dt; if (autoT > 6) { SET.autoDone = true; if (fpsV >= 50) { SET.quality = 1; toast('✨ HD graphics switched on — this computer can handle it. (Change in Settings.)'); } saveSettings(); } }
     requestAnimationFrame(frame);
   }
 
-  BC.Game = { boot: boot, debug: function () { return { G: G, player: player, W: W, mode: mode, cam: cam, complete: completeQuest, advance: advance, tracked: tracked, step: step, interact: interact, npc: npcById, target: targetOf, citizens: citizens, save: saveGame, cine: function () { return cine; }, endCine: endCine, SET: SET, apply: applyQuality }; } };
+  BC.Game = { boot: boot, unlocked: function () { return G ? G.unlocked : 0; }, debug: function () { return { G: G, player: player, W: W, mode: mode, cam: cam, complete: completeQuest, advance: advance, tracked: tracked, step: step, interact: interact, npc: npcById, target: targetOf, citizens: citizens, save: saveGame, vaults: vaults, startEvent: startEvent, EV: EV, cine: function () { return cine; }, endCine: endCine, SET: SET, apply: applyQuality }; } };
   window.addEventListener('DOMContentLoaded', boot);
 })();

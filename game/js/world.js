@@ -20,7 +20,7 @@
 
   function World() {
     this.colliders = []; this.grid = {}; this.spots = {}; this.packets = []; this.beacons = []; this.pads = []; this.signs = [];
-    this.anim = []; this.lamps = [];   // animated decorations {kind, x,y,z, ...}
+    this.anim = []; this.lamps = []; this.movers = []; this.gems = []; this.cores = []; this.crates = [];   // animated decorations {kind, x,y,z, ...}
     this.districts = DISTRICTS;
   }
   World.prototype.addCol = function (x0, x1, z0, z1, top, bottom, tag) {
@@ -407,9 +407,81 @@
       self.packets.push({ id: 'p' + i, x: x, y: best + 1.1, z: z });
     });
 
+    this.buildCourses(B, rand);
     this.mesh = R.upload(B);
     this.tris = B.count / 3;
     this.buildGrass(R, rand);
+  };
+
+  // ---- Spyro/Mario-style platform courses: sky islands, moving and crumbling platforms, gems, crates, Data Cores ----
+  World.prototype.buildCourses = function (B, rand) {
+    var self = this, MT = BC.MAT, gid = 0;
+    function island(x, y, z, r, grassCol) {
+      B.add(P.cyl(18), M4.trs(x, y - 0.25, z, rand() * 3, r * 2, 0.5, r * 2), grassCol || hex('#6fae55'), MT.grass);
+      B.add(P.cyl(18, 1, 1.05), M4.trs(x, y - 0.55, z, 0, r * 2.05, 0.2, r * 2.05), hex('#8a6a4a'), MT.rock);
+      B.add(P.cone(9), M4.trs(x, y - 0.65 - r * 0.8, z, rand() * 3, r * 1.9, r * 1.6, r * 1.9, Math.PI), hex('#8d8f8a'), MT.rock);
+      for (var k = 0; k < 3; k++) { var a = rand() * 6.28; B.add(P.cone(6), M4.trs(x + Math.sin(a) * r * 0.5, y - 0.8 - r * 0.4 - rand() * r * 0.4, z + Math.cos(a) * r * 0.5, 0, r * 0.5, r * 0.8, r * 0.5, Math.PI), hex('#7d7f7a'), MT.rock); }
+      if (rand() < 0.5) B.add(P.sphere(9), M4.trs(x + r * 0.4, y + 0.35, z - r * 0.3, 0, 0.9, 0.7, 0.9), hex('#4f8f3a'), MT.leaf);
+      var c = r * 0.72; self.addCol(x - c, x + c, z - c, z + c, y, y - 0.9 - r * 0.6, 'island');
+    }
+    function gem(x, y, z, col) { self.gems.push({ id: 'g' + (gid++), x: x, y: y, z: z, col: col }); }
+    function course(name, start, end, n, colHex, opts) {
+      opts = opts || {};
+      var dx = end[0] - start[0], dz = end[2] - start[2], L = Math.hypot(dx, dz), px = -dz / L, pz = dx / L, prev = null, col = hex(colHex);
+      for (var i = 0; i <= n; i++) {
+        var t = i / n, wig = Math.sin(i * 1.7) * (opts.wiggle === undefined ? 2.5 : opts.wiggle);
+        var x = start[0] + dx * t + px * wig, z = start[2] + dz * t + pz * wig, y = start[1] + (end[1] - start[1]) * t;
+        if (opts.spiral) { var a = opts.spiral[2] + t * opts.spiral[3]; x = opts.spiral[0] + Math.sin(a) * opts.spiral[1]; z = opts.spiral[0 + 1] === undefined ? z : opts.spiralZ + Math.cos(a) * opts.spiral[1]; }
+        var kind = i === n ? 'core' : i === 0 ? 'island' : (i % 4 === 1 ? 'move' : i % 4 === 3 ? 'crumble' : 'island');
+        if (opts.allStatic && kind !== 'core') kind = 'island';
+        if (kind === 'island' || kind === 'core') island(x, y, z, kind === 'core' ? 3.6 : 1.9 + rand() * 0.5);
+        else self.movers.push({ kind: kind, bx: x, by: y, bz: z, x: x, y: y, z: z, w: kind === 'move' ? 3 : 2.6, d: kind === 'move' ? 3 : 2.6, h: 0.5, ax: px, az: pz, ay: 0, amp: kind === 'move' ? 2.2 : 0, sp: 0.9 + rand() * 0.5, ph: rand() * 6, active: true, timer: 0, fall: 0, col: col });
+        gem(x, y + 1.2, z, col);
+        if (prev) for (var k = 1; k <= 2; k++) { var u = k / 3; gem(prev[0] + (x - prev[0]) * u, prev[1] + (y - prev[1]) * u + 1.4 + Math.sin(u * Math.PI) * 1.6, prev[2] + (z - prev[2]) * u, col); }
+        if (kind === 'core') self.cores.push({ id: 'core_' + name, name: opts.title || name, x: x, y: y + 1.6, z: z });
+        prev = [x, y, z];
+      }
+      // gem trail on the ground leading to the course
+      var d = opts.from || [start[0] - dx / L * 14, 0, start[2] - dz / L * 14];
+      for (var g = 0; g < 6; g++) { var tt = g / 6; gem(d[0] + (start[0] - d[0]) * tt, 1.0, d[2] + (start[2] - d[2]) * tt, col); }
+      // breakable data crates near the start
+      [[-3, 2], [3, 3.5]].forEach(function (o) { self.crates.push({ id: 'c' + self.crates.length, x: start[0] - dx / L * 4 + px * o[0], y: 0, z: start[2] - dz / L * 4 + pz * o[0] + o[1] * 0.2, alive: true }); });
+    }
+    // spiral helper: build an explicit point list
+    function spiralCourse(name, cx, cz, r, a0, a1, y0, y1, n, colHex, title) {
+      var prev = null, col = hex(colHex);
+      for (var i = 0; i <= n; i++) {
+        var t = i / n, a = a0 + (a1 - a0) * t, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r, y = y0 + (y1 - y0) * t;
+        var kind = i === n ? 'core' : i === 0 ? 'island' : (i % 4 === 1 ? 'move' : i % 4 === 3 ? 'crumble' : 'island');
+        if (kind === 'island' || kind === 'core') island(x, y, z, kind === 'core' ? 3.4 : 1.9);
+        else self.movers.push({ kind: kind, bx: x, by: y, bz: z, x: x, y: y, z: z, w: kind === 'move' ? 3 : 2.6, d: kind === 'move' ? 3 : 2.6, h: 0.5, ax: Math.cos(a), az: -Math.sin(a), ay: 0, amp: kind === 'move' ? 2 : 0, sp: 1.1, ph: i, active: true, timer: 0, fall: 0, col: col });
+        gem(x, y + 1.2, z, col);
+        if (prev) { var u = 0.5; gem((prev[0] + x) / 2, (prev[1] + y) / 2 + 2.2, (prev[2] + z) / 2, col); }
+        if (kind === 'core') self.cores.push({ id: 'core_' + name, name: title, x: x, y: y + 1.6, z: z });
+        prev = [x, y, z];
+      }
+      self.crates.push({ id: 'c' + self.crates.length, x: cx + Math.sin(a0) * r + 2, y: 0, z: cz + Math.cos(a0) * r + 2, alive: true });
+    }
+    spiralCourse('plaza', 0, 4, 15, -0.9, 2.7, 1.3, 22, 12, '#39ff9e', 'Academy Sky Garden');
+    course('docks', [-64, 1.3, 70], [-110, 15, 96], 10, '#ff9f43', { title: 'Lighthouse Isle' });
+    course('works', [-56, 1.3, -20], [-102, 19, -24], 10, '#feca57', { title: 'Factory Skyway' });
+    course('port', [10, 1.3, -70], [30, 20, -116], 10, '#1dd1a1', { title: 'Cloud Harbour' });
+    course('cyber', [98, 1.3, -26], [114, 26, -66], 11, '#ff4dd2', { title: 'Neon Heights' });
+    course('justice', [62, 1.3, 30], [106, 18, 22], 10, '#c8a2ff', { title: 'Scales of Justice' });
+    course('campus', [20, 1.3, 108], [-26, 20, 112], 10, '#54a0ff', { title: 'Campus Clouds' });
+    course('wilds', [-34, 1.3, 26], [-44, 24, 48], 9, '#48dbfb', { title: 'Skyfields', wiggle: 4 });
+    // extra crates scattered around the city
+    [[24, 10], [-22, -18], [36, -40], [-40, 40], [44, 70], [-30, -70], [60, 0], [-64, 0], [8, 44], [-8, -44]].forEach(function (p) { self.crates.push({ id: 'c' + self.crates.length, x: p[0], y: 0, z: p[1], alive: true }); });
+  };
+  World.prototype.updateMovers = function (t, dt, player) {
+    this.movers.forEach(function (m) {
+      var ox = m.x, oy = m.y, oz = m.z;
+      if (m.kind === 'move') { var s = Math.sin(t * m.sp + m.ph) * m.amp; m.x = m.bx + m.ax * s; m.z = m.bz + m.az * s; m.y = m.by + Math.sin(t * m.sp * 0.7 + m.ph) * 0.4; }
+      if (m.kind === 'crumble') {
+        if (m.timer > 0) { m.timer += dt; if (m.timer > 0.75) { m.active = false; m.fall += dt; m.y = m.by - m.fall * m.fall * 9; } if (m.timer > 3.8) { m.timer = 0; m.fall = 0; m.active = true; m.y = m.by; } }
+      }
+      m.dx = m.x - ox; m.dy = m.y - oy; m.dz = m.z - oz;
+    });
   };
 
   // ---- a separate mesh of swaying grass tufts (drawn on Medium/High only, no shadows cast) ----
@@ -461,7 +533,18 @@
       var m = Math.min(px1, px0, pz1, pz0);
       if (m === px1) o.x += px1; else if (m === px0) o.x -= px0; else if (m === pz1) o.z += pz1; else o.z -= pz0;
     }
-    if (o.y <= floor) { o.y = floor; if (o.vy < 0) o.vy = 0; o.onGround = true; }
+    o.onMover = null;
+    var dyn = this.movers.concat(this.crateCols || []);
+    for (var di = 0; di < dyn.length; di++) {
+      var mv = dyn[di]; if (!mv.active) continue;
+      var hx = mv.w / 2, hz = mv.d / 2, top = mv.y + (mv.top || 0), bot = top - mv.h;
+      if (o.x + r <= mv.x - hx || o.x - r >= mv.x + hx || o.z + r <= mv.z - hz || o.z - r >= mv.z + hz) continue;
+      if (o.y >= top - 0.5 && o.vy <= 0.5) { if (top >= floor) { floor = top; o.onMover = mv; } continue; }
+      if (o.y + h <= bot) { if (o.vy > 0 && o.y + h > bot - 0.1) o.vy = 0; continue; }
+      var a1 = (mv.x + hx) - (o.x - r), a0 = (o.x + r) - (mv.x - hx), b1 = (mv.z + hz) - (o.z - r), b0 = (o.z + r) - (mv.z - hz), mm = Math.min(a1, a0, b1, b0);
+      if (mm === a1) o.x += a1; else if (mm === a0) o.x -= a0; else if (mm === b1) o.z += b1; else o.z -= b0;
+    }
+    if (o.y <= floor) { o.y = floor; if (o.vy < 0) o.vy = 0; o.onGround = true; } else o.onMover = null;
     o.floor = floor;
     // keep in the sea's shallows
     if (!onIsland && !onTowerIsland && !onBridge && o.y < -0.5) o.inWater = true; else o.inWater = false;

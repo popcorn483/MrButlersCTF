@@ -36,6 +36,33 @@
   function waitBtn(m, text, cls) { return new Promise(function (res) { m.foot.appendChild(btn(text, cls || 'go', function () { res(); })); }); }
   function info(m, html, go) { m.clear(); m.body.appendChild(el('div', 'mg-info', html)); return waitBtn(m, go || 'Got it →'); }
 
+  // ---------- drag and drop (mouse + touch), clicking still works too ----------
+  function draggable(node, onDrop, onPick) {
+    node.classList.add('dragg');
+    node.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      var sx = e.clientX, sy = e.clientY, ghost = null, over = null, moved = false;
+      function move(ev) {
+        if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+        if (!moved) { moved = true; if (onPick) onPick(); ghost = node.cloneNode(true); ghost.className = node.className + ' drag-ghost'; var r = node.getBoundingClientRect(); ghost.style.width = r.width + 'px'; document.body.appendChild(ghost); node.classList.add('dragging'); sfx('click'); }
+        ghost.style.transform = 'translate(' + (ev.clientX - 20) + 'px,' + (ev.clientY - 18) + 'px) rotate(-3deg)';
+        ghost.style.display = 'none'; var t = document.elementFromPoint(ev.clientX, ev.clientY); ghost.style.display = '';
+        var d = t && t.closest('[data-drop]');
+        if (over && over !== d) over.classList.remove('drop-over');
+        over = d; if (over) over.classList.add('drop-over');
+      }
+      function up() {
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+        if (!moved) return;
+        if (ghost) ghost.remove(); node.classList.remove('dragging');
+        if (over) { over.classList.remove('drop-over'); node._dropped = true; setTimeout(function () { node._dropped = false; }, 50); onDrop(over); }
+      }
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    });
+    // swallow the click that follows a drag
+    node.addEventListener('click', function (e) { if (node._dropped) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  }
+
   // ---------- generic components ----------
   // Multiple choice. qs: [{q, a:[...], c: index, why}] ; need = number right to pass
   function quiz(m, qs, need, label) {
@@ -77,11 +104,25 @@
         m.clear();
         m.body.appendChild(el('div', 'mg-q', prompt));
         var top = el('ol', 'mg-ordered' + (mono ? ' mono' : ''));
-        chosen.forEach(function (c, k) { var li = el('li', '', esc(c.t)); li.title = 'Click to take back'; li.onclick = function () { pool.push(c); chosen.splice(k, 1); render(); }; top.appendChild(li); });
-        for (var k = chosen.length; k < items.length; k++) top.appendChild(el('li', 'empty', '…'));
-        var bot = el('div', 'mg-pool' + (mono ? ' mono' : ''));
-        pool.forEach(function (p, k) { bot.appendChild(btn(esc(p.t), 'chip', function () { chosen.push(p); pool.splice(k, 1); render(); })); });
-        m.body.append(top, el('div', 'mg-hint', 'Click the cards below in the right order. Click a placed card to take it back.'), bot);
+        top.dataset.drop = 'list';
+        chosen.forEach(function (c, k) {
+          var li = el('li', '', esc(c.t)); li.title = 'Click to take back, or drag to reorder'; li.dataset.drop = 'slot'; li.dataset.idx = k;
+          li.onclick = function () { pool.push(c); chosen.splice(k, 1); render(); };
+          draggable(li, function (t) {
+            if (t.dataset.drop === 'pool') { chosen.splice(k, 1); pool.push(c); }
+            else if (t.dataset.drop === 'slot') { var j = +t.dataset.idx; if (j < chosen.length) { chosen.splice(k, 1); chosen.splice(j, 0, c); } else { chosen.splice(k, 1); chosen.push(c); } }
+            render();
+          });
+          top.appendChild(li);
+        });
+        for (var k = chosen.length; k < items.length; k++) { var e2 = el('li', 'empty', '…'); e2.dataset.drop = 'slot'; e2.dataset.idx = k; top.appendChild(e2); }
+        var bot = el('div', 'mg-pool' + (mono ? ' mono' : '')); bot.dataset.drop = 'pool';
+        pool.forEach(function (p, k) {
+          var ch = btn(esc(p.t), 'chip', function () { chosen.push(p); pool.splice(k, 1); render(); });
+          draggable(ch, function (t) { if (t.dataset.drop === 'slot' || t.dataset.drop === 'list') { var j = t.dataset.idx === undefined ? chosen.length : Math.min(+t.dataset.idx, chosen.length); pool.splice(k, 1); chosen.splice(j, 0, p); sfx('click'); render(); } });
+          bot.appendChild(ch);
+        });
+        m.body.append(top, el('div', 'mg-hint', 'Drag the cards into the right order (or click them in turn). Drag placed cards to reorder them, or click one to take it back.'), bot);
         if (!pool.length) {
           m.foot.appendChild(btn('Check order', 'go', function () {
             var ok = chosen.every(function (c, k) { return c.t === items[k]; });
@@ -106,16 +147,17 @@
         m.clear();
         m.body.appendChild(el('div', 'mg-q', prompt));
         var pool = el('div', 'mg-pool');
-        items.forEach(function (it, k) { if (placed[k] !== undefined) return; var b = btn(esc(it.t), 'chip' + (sel === k ? ' sel' : ''), function () { sel = k; render(); }); pool.appendChild(b); });
+        items.forEach(function (it, k) { if (placed[k] !== undefined) return; var b = btn(esc(it.t), 'chip' + (sel === k ? ' sel' : ''), function () { sel = k; render(); }); draggable(b, function (t) { if (t.dataset.drop && t.dataset.drop !== 'pool') { placed[k] = t.dataset.drop; sel = null; sfx('click'); render(); } }); pool.appendChild(b); });
         var row = el('div', 'mg-bins');
         binNames.forEach(function (bn) {
-          var bx = el('div', 'mg-bin'); bx.appendChild(el('div', 'mg-bin-h', esc(bn)));
-          items.forEach(function (it, k) { if (placed[k] === bn) { var c = el('div', 'mg-bin-i', esc(it.t)); c.onclick = function (e) { e.stopPropagation(); delete placed[k]; render(); }; bx.appendChild(c); } });
+          var bx = el('div', 'mg-bin'); bx.dataset.drop = bn; bx.appendChild(el('div', 'mg-bin-h', esc(bn)));
+          items.forEach(function (it, k) { if (placed[k] === bn) { var c = el('div', 'mg-bin-i', esc(it.t)); c.onclick = function (e) { e.stopPropagation(); delete placed[k]; render(); }; draggable(c, function (t) { if (t.dataset.drop === 'pool') delete placed[k]; else if (t.dataset.drop) placed[k] = t.dataset.drop; render(); }); bx.appendChild(c); } });
           bx.onclick = function () { if (sel !== null) { placed[sel] = bn; sel = null; sfx('click'); render(); } };
           if (sel !== null) bx.classList.add('target');
           row.appendChild(bx);
         });
-        m.body.append(el('div', 'mg-hint', sel === null ? 'Pick a card, then click the box it belongs in.' : 'Now click a box for: <b>' + esc(items[sel].t) + '</b>'), pool, row);
+        pool.dataset.drop = 'pool';
+        m.body.append(el('div', 'mg-hint', sel === null ? 'Drag each card into the box it belongs in (or click a card, then a box).' : 'Now click a box for: <b>' + esc(items[sel].t) + '</b>'), pool, row);
         if (Object.keys(placed).length === items.length) {
           m.foot.appendChild(btn('Check', 'go', function () {
             var wrong = items.filter(function (it, k) { return placed[k] !== it.bin; });
@@ -138,16 +180,18 @@
         m.clear();
         m.body.appendChild(el('div', 'mg-q', prompt));
         var g = el('div', 'mg-match'), L = el('div', 'mg-col'), Rr = el('div', 'mg-col');
-        left.forEach(function (i) { var b = btn(esc(pairs[i][0]), 'chip term' + (done[i] ? ' done' : '') + (selL === i ? ' sel' : ''), function () { if (!done[i]) { selL = i; render(); } }); L.appendChild(b); });
+        left.forEach(function (i) { var b = btn(esc(pairs[i][0]), 'chip term' + (done[i] ? ' done' : '') + (selL === i ? ' sel' : ''), function () { if (!done[i]) { selL = i; render(); } }); if (!done[i]) draggable(b, function (t) { if (t._tryMatch) t._tryMatch(i); }, function () { selL = i; }); L.appendChild(b); });
         right.forEach(function (i) {
-          var b = btn(esc(pairs[i][1]), 'chip def' + (done[i] ? ' done' : ''), function () {
+          var b = btn(esc(pairs[i][1]), 'chip def' + (done[i] ? ' done' : ''), function () { tryMatch(selL); });
+          b.dataset.drop = 'def'; b._tryMatch = function (li) { tryMatch(li); };
+          function tryMatch(sl) { selL = sl; (function () {
             if (done[i] || selL === null) return;
             if (selL === i) { done[i] = true; sfx('good'); selL = null; render(); if (Object.keys(done).length === pairs.length) resolve(true); }
             else { errors++; sfx('bad'); b.classList.add('shake'); setTimeout(function () { b.classList.remove('shake'); }, 400); m.say('❌ That isn’t a match for <b>' + esc(pairs[selL][0]) + '</b>.', 'bad'); }
-          });
+          })(); }
           Rr.appendChild(b);
         });
-        g.append(L, Rr); m.body.append(el('div', 'mg-hint', 'Click a term on the left, then its meaning on the right.'), g);
+        g.append(L, Rr); m.body.append(el('div', 'mg-hint', 'Drag each term onto its meaning (or click a term, then its meaning).'), g);
       }
       render();
     });
@@ -187,7 +231,7 @@
         if (m.aborted) return;
         m.stage(stages.length, stages.length);
         m.clear(); sfx('win');
-        m.body.appendChild(el('div', 'mg-info win', '<div class="mg-big">🎉</div><h3>Complete!</h3><p>Nice work, Cadet.</p>'));
+        m.body.appendChild(el('div', 'mg-info win', '<div class="mg-big">🎉</div><div class="ar-stars"><i>⭐</i><i>⭐</i><i>⭐</i></div><h3>Complete!</h3><p>Nice work, Cadet.</p>'));
         m.foot.appendChild(btn('Back to Byte City', 'go', function () { m.destroy(); resolve(true); }));
       })();
     });
@@ -395,7 +439,7 @@
       function (m) {
         return new Promise(function (resolve) {
           m.clear();
-          m.body.appendChild(el('div', 'mg-q', 'Ann Bloomfield’s track sounds like a robot! Raise the sample rate and bit depth until the <b style="color:#1dd1a1">sampled wave</b> matches the <b style="color:#ff9ff3">original</b> closely (match score ≥ 90%) — but keep the file as small as you can.'));
+          m.body.appendChild(el('div', 'mg-q', 'Ms Bloomfield’s track sounds like a robot! Raise the sample rate and bit depth until the <b style="color:#1dd1a1">sampled wave</b> matches the <b style="color:#ff9ff3">original</b> closely (match score ≥ 90%) — but keep the file as small as you can.'));
           var cv = el('canvas', 'wave'); cv.width = 640; cv.height = 220;
           var ctl = el('div', 'wave-ctl');
           ctl.innerHTML = '<label>Sample rate <input type="range" min="2" max="40" value="5" id="sr"> <span id="srv"></span></label><label>Bit depth <input type="range" min="1" max="8" value="1" id="bd"> <span id="bdv"></span></label><div id="ws"></div>';
@@ -508,7 +552,7 @@
 
   // ---- Software ----
   G.software = function () {
-    return run('Dale Johnston’s Software Shop', 'Types of software', '#feca57', [
+    return run('Mr Johnston’s Software Shop', 'Types of software', '#feca57', [
       function (m) { return info(m, '<h3>Software</h3><p><b>System software</b> runs the computer itself:</p><ul><li>The <b>operating system</b> manages the hardware, memory, files, users and security, and provides a user interface (e.g. Windows, macOS, Android, Linux).</li><li><b>Utility software</b> helps maintain the computer: antivirus, backup, disk defragmenter, compression, file managers.</li></ul><p><b>Application software</b> lets users do tasks: word processors, spreadsheets, web browsers, games, photo editors.</p>'); },
       function (m) { return bins(m, 'Stock the shelves.', [
         { t: 'Windows 11', bin: 'Operating system' }, { t: 'Android', bin: 'Operating system' }, { t: 'Linux', bin: 'Operating system' },
@@ -564,7 +608,7 @@
   // ---- Protocols ----
   G.protocols = function () {
     return run('Protocol Post Office', 'Network protocols', '#1dd1a1', [
-      function (m) { return info(m, '<h3>Protocols are rules</h3><p>A <b>protocol</b> is a set of rules that devices follow so they can communicate, e.g. how data is formatted, addressed and checked.</p><p><b>IP addresses</b> identify devices on a network (and can change). <b>MAC addresses</b> are unique, permanent hardware addresses given to each network card, written in hex.</p>'); },
+      function (m) { return info(m, '<h3>Protocols are rules</h3><p>A <b>protocol</b> is a set of rules that devices follow so they can communicate, e.g. how data is formatted, addressed and checked.</p><p><b>IP addresses</b> identify devices on a network (and can change). <b>MAC addresses</b> are unique, permanent hardware addresses given to each network card.</p>'); },
       function (m) { return match(m, 'Sort the post: match each protocol to its job.', [
         ['HTTP', 'Transfers web pages from a web server to a browser'], ['HTTPS', 'Transfers web pages securely using encryption'], ['FTP', 'Transfers files between computers'],
         ['SMTP', 'Sends email to a mail server'], ['IMAP', 'Reads email kept on the server, synced across devices'], ['POP3', 'Downloads email to one device and usually deletes it from the server'], ['TCP/IP', 'Splits data into packets, addresses them and checks they arrive']
@@ -597,7 +641,7 @@
       { from: 'prize-team@free-giveaways.win', subj: 'You WON a games console!!!', body: 'Congratulations Winner! You have been randomly selected. Pay £1.99 postage with your card details to claim.', phish: true, flags: 'Too good to be true, generic greeting, asks for card details.' },
       { from: 'it-support@byte-academy.sch', subj: 'Password reminder', body: 'Remember: IT staff will NEVER ask for your password. Report anything suspicious to the IT office.', phish: false, flags: 'A genuine safety reminder — no link, no request.' },
       { from: 'parcels@royal-deliverys.info', subj: 'Missed delivery', body: 'We tried to deliver your parcel. Download the attached form (parcel_form.exe) to rearrange.', phish: true, flags: 'Misspelled domain, unexpected attachment that is a program (.exe).' },
-      { from: 'Wendy Downey <w.downey@datadocks.city>', subj: 'Thanks for fixing the containers!', body: 'Cadet, the docks are running again thanks to you. Pop by for a cuppa sometime!', phish: false, flags: 'Someone you know, about something you did, no requests.' }
+      { from: 'Ms Downey <w.downey@datadocks.city>', subj: 'Thanks for fixing the containers!', body: 'Cadet, the docks are running again thanks to you. Pop by for a cuppa sometime!', phish: false, flags: 'Someone you know, about something you did, no requests.' }
     ];
     return run('Something Phishy', 'Phishing & social engineering', '#ff4dd2', [
       function (m) { return info(m, '<h3>Phishing</h3><p><b>Phishing</b> is when criminals send fake emails or messages pretending to be a trusted organisation, to trick you into giving personal details or clicking a harmful link.</p><p>Red flags: 🚩 a sender address that doesn’t quite match, 🚩 generic greetings (“Dear customer”), 🚩 urgency or threats, 🚩 spelling mistakes, 🚩 requests for passwords, PINs or bank details, 🚩 unexpected links or attachments, 🚩 offers too good to be true.</p><p>Phishing is a type of <b>social engineering</b> — attacking the person rather than the computer. Others include <b>shoulder surfing</b>, <b>blagging</b> (inventing a scenario to get information) and <b>pharming</b> (redirecting you to a fake website).</p>'); },
@@ -633,7 +677,7 @@
       function (m) {
         return new Promise(function (resolve) {
           m.clear();
-          m.body.appendChild(el('div', 'mg-q', 'Michael Gallagher needs a new vault password that would take a brute-force attack <b>over a million years</b>. Try some! (Don’t use a real password of yours.)'));
+          m.body.appendChild(el('div', 'mg-q', 'Mr Gallagher needs a new vault password that would take a brute-force attack <b>over a million years</b>. Try some! (Don’t use a real password of yours.)'));
           var inp = el('input', 'mg-in mono'); inp.placeholder = 'Type a password…'; inp.autocomplete = 'off'; inp.spellcheck = false;
           var meter = el('div', 'pw-meter', '<i></i>'), out = el('div', 'pw-out');
           m.body.append(inp, meter, out);
@@ -670,7 +714,7 @@
   // ---- Malware ----
   G.malware = function () {
     return run('The Virus Ward', 'Malware', '#ff4dd2', [
-      function (m) { return info(m, '<h3>Malware = malicious software</h3><p>Joanne Curran’s ward is full of infected computers. Each patient has a different kind of malware. To diagnose them you need to know the symptoms.</p><p>Protect against malware with <b>anti-malware software</b> kept up to date, <b>software updates/patches</b>, a <b>firewall</b>, <b>backups</b>, not opening unknown attachments, and only downloading from trusted sources.</p>'); },
+      function (m) { return info(m, '<h3>Malware = malicious software</h3><p>Ms Curran’s ward is full of infected computers. Each patient has a different kind of malware. To diagnose them you need to know the symptoms.</p><p>Protect against malware with <b>anti-malware software</b> kept up to date, <b>software updates/patches</b>, a <b>firewall</b>, <b>backups</b>, not opening unknown attachments, and only downloading from trusted sources.</p>'); },
       function (m) { return match(m, 'Diagnose each patient.', [
         ['Virus', 'Attaches itself to a file and spreads when that file is run or shared'], ['Worm', 'Copies itself across a network on its own, without a host file'], ['Trojan', 'Pretends to be useful software but does harm once installed'],
         ['Ransomware', 'Encrypts your files and demands payment for the key'], ['Spyware', 'Secretly watches what you do and sends it to someone else'], ['Keylogger', 'Records every key you press to steal passwords'], ['Adware', 'Floods you with unwanted adverts']
@@ -731,7 +775,7 @@
       function (m) {
         return new Promise(function (resolve) {
           m.clear();
-          m.body.appendChild(el('div', 'mg-q', 'Christopher Glass intercepted a NullSec message. Turn the wheel to find the key.'));
+          m.body.appendChild(el('div', 'mg-q', 'Mr Glass intercepted a NullSec message. Turn the wheel to find the key.'));
           m.body.appendChild(el('div', 'cz-c mono', esc(cipher)));
           var row = el('div', 'cz-row'), k = 0, out = el('div', 'cz-p mono');
           var dn = btn('◀', 'chip'), up = btn('▶', 'chip'), lab = el('span', 'cz-k');
@@ -742,7 +786,7 @@
             out.textContent = cipher.replace(/[A-Z]/g, function (c) { return String.fromCharCode((c.charCodeAt(0) - 65 - k + 26) % 26 + 65); });
             alpha.innerHTML = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>' + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(function (c) { return String.fromCharCode((c.charCodeAt(0) - 65 + k) % 26 + 65); }).join('');
             m.foot.innerHTML = '';
-            if (k === shift) { m.say('✅ It reads as English! The key was ' + shift + '.', 'good'); m.foot.appendChild(btn('Report to Christopher Glass →', 'go', function () { resolve(true); })); } else m.fb.className = 'mg-fb';
+            if (k === shift) { m.say('✅ It reads as English! The key was ' + shift + '.', 'good'); m.foot.appendChild(btn('Report to Mr Glass →', 'go', function () { resolve(true); })); } else m.fb.className = 'mg-fb';
           }
           dn.onclick = function () { k = (k + 25) % 26; sfx('click'); upd(); }; up.onclick = function () { k = (k + 1) % 26; sfx('click'); upd(); };
           m.body.append(row, alpha, el('div', 'mg-hint', 'Decrypted:'), out); upd();
@@ -807,7 +851,7 @@
   G.green = function () {
     return run('E-Waste Rescue', 'Environmental & ethical issues', '#c8a2ff', [
       function (m) { return info(m, '<h3>Technology and the planet</h3><p><b>E-waste</b> — old devices often end up in landfill or are shipped abroad, where toxic metals (lead, mercury) leak into soil and water. They also contain valuable metals that can be recovered by <b>recycling</b>.</p><p>Making devices uses <b>raw materials</b> and lots of energy; <b>data centres</b> use huge amounts of electricity. Positives: video calls reduce travel, smart systems save energy, paperless working.</p><p><b>Ethical issues</b> include the <b>digital divide</b> (people without access to technology or the internet), privacy and surveillance, and the effects of automation on jobs.</p>'); },
-      function (m) { return bins(m, 'Derek Holland at the recycling centre wants to know: good or bad for the environment?', [
+      function (m) { return bins(m, 'Mr Holland at the recycling centre wants to know: good or bad for the environment?', [
         { t: 'Recycling old phones to recover gold and copper', bin: 'Good' }, { t: 'Video meetings instead of flights', bin: 'Good' }, { t: 'Smart thermostats', bin: 'Good' }, { t: 'Donating a working old laptop', bin: 'Good' },
         { t: 'Throwing a laptop in the bin', bin: 'Bad' }, { t: 'Replacing your phone every year', bin: 'Bad' }, { t: 'Leaving computers on standby all night', bin: 'Bad' }, { t: 'Shipping e-waste abroad to be burned', bin: 'Bad' }
       ], ['Good', 'Bad']); },
@@ -871,7 +915,7 @@
   };
   G.testdata = function () {
     return run('The Test Lab', 'Testing & validation', '#54a0ff', [
-      function (m) { return info(m, '<h3>Testing with the right data</h3><p>Mark Gallagher’s program accepts a cadet’s <b>age</b> as a whole number from <b>11 to 18</b>. To test it properly, use:</p><ul><li><b>Normal</b> data — sensible values inside the range that should be accepted (e.g. 14).</li><li><b>Boundary</b> (extreme) data — values at the very edges of the range (11 and 18), and just outside (10 and 19).</li><li><b>Erroneous</b> data — data of the wrong type or obviously invalid that should be rejected (e.g. “twelve”, -5, 3.7).</li></ul><p><b>Validation</b> checks that data is sensible before it is accepted. It can’t check it is <i>correct</i> — that’s <b>verification</b> (e.g. double entry of a password).</p>'); },
+      function (m) { return info(m, '<h3>Testing with the right data</h3><p>Mr Sloane’s program accepts a cadet’s <b>age</b> as a whole number from <b>11 to 18</b>. To test it properly, use:</p><ul><li><b>Normal</b> data — sensible values inside the range that should be accepted (e.g. 14).</li><li><b>Boundary</b> (extreme) data — values at the very edges of the range (11 and 18), and just outside (10 and 19).</li><li><b>Erroneous</b> data — data of the wrong type or obviously invalid that should be rejected (e.g. “twelve”, -5, 3.7).</li></ul><p><b>Validation</b> checks that data is sensible before it is accepted. It can’t check it is <i>correct</i> — that’s <b>verification</b> (e.g. double entry of a password).</p>'); },
       function (m) { return bins(m, 'Age must be a whole number 11–18. Classify the test data.', [
         { t: '14', bin: 'Normal' }, { t: '16', bin: 'Normal' }, { t: '12', bin: 'Normal' },
         { t: '11', bin: 'Boundary', why: 'The edges of the range count as boundary data.' }, { t: '18', bin: 'Boundary' },
@@ -959,14 +1003,14 @@
 
   // ---- Boss battle ----
   G.boss = function (opts) {
-    var bank = shuffle(BC.QBANK || []).slice(0, 24);
+    var bank = shuffle(BC.qbankNow ? BC.qbankNow() : BC.QBANK).slice(0, 24);
     return new Promise(function (resolve) {
       var m = Modal('The Glitch', 'Final battle — every topic', '#ff3b3b');
       m.onAbort = function () { resolve(false); };
       var glitch = 10, hp = 3, i = 0;
       function render() {
         m.clear();
-        if (i >= bank.length) { bank = shuffle(BC.QBANK); i = 0; }
+        if (i >= bank.length) { bank = shuffle(BC.qbankNow ? BC.qbankNow() : BC.QBANK); i = 0; }
         var q = bank[i];
         var hud = el('div', 'boss-hud', '<div>👾 THE GLITCH <div class="boss-bar"><i style="width:' + glitch * 10 + '%"></i></div></div><div>You: ' + '❤️'.repeat(hp) + '🖤'.repeat(3 - hp) + '</div>');
         var face = el('div', 'boss-face' + (glitch < 4 ? ' weak' : ''), glitch < 4 ? 'ERR0R... ' + 'ᴬᴰᴬ'.slice(0, 3) + '?' : 'YOU CANNOT PATCH ME, CADET');
@@ -993,9 +1037,9 @@
 
   // ---- one-off question (citizens) / kiosk ----
   G.single = function (q) { return run('Quick question', '', '#5b8cff', [function (m) { return quiz(m, [q], 1); }]); };
-  G.kiosk = function () { var qs = shuffle(BC.QBANK).slice(0, 5); return run('Daily Data Kiosk', 'Five quick questions', '#5b8cff', [function (m) { return quiz(m, qs, 4); }]); };
+  G.kiosk = function () { var qs = shuffle(BC.qbankNow ? BC.qbankNow() : BC.QBANK).slice(0, 5); return run('Daily Data Kiosk', 'Five quick questions', '#5b8cff', [function (m) { return quiz(m, qs, 4); }]); };
 
   BC.Games = G;
   BC.UI = { el: el, esc: esc, shuffle: shuffle, pick: pick, btn: btn, Modal: Modal, fmt: fmt, pad: pad };
-  BC.Kit = { el: el, esc: esc, shuffle: shuffle, pick: pick, ri: ri, btn: btn, Modal: Modal, fmt: fmt, pad: pad, sfx: sfx, info: info, quiz: quiz, order: order, bins: bins, match: match, ask: ask, run: run, waitBtn: waitBtn };
+  BC.Kit = { draggable: draggable, el: el, esc: esc, shuffle: shuffle, pick: pick, ri: ri, btn: btn, Modal: Modal, fmt: fmt, pad: pad, sfx: sfx, info: info, quiz: quiz, order: order, bins: bins, match: match, ask: ask, run: run, waitBtn: waitBtn };
 })();

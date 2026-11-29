@@ -474,7 +474,7 @@
     gl.viewport(0, 0, W, H);
     gl.clearColor(e.fog[0], e.fog[1], e.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     var asp = this.canvas.width / Math.max(1, this.canvas.height);
-    var nr = Math.max(0.15, Math.min(4, (cam.eye[1] - 1) * 0.035)); this.P = M4.persp(cam.fov || 1.0, asp, nr, 650); this.V = M4.lookAt(cam.eye, cam.target, [0, 1, 0]);
+    var nr = Math.max(0.15, Math.min(4, (cam.eye[1] - 1) * 0.035)); if (cam.eye[1] > 300) nr = cam.eye[1] * 0.6; this.P = M4.persp(cam.fov || 1.0, asp, nr, Math.max(650, cam.eye[1] * 1.3)); this.V = M4.lookAt(cam.eye, cam.target, [0, 1, 0]);
     this.PV = M4.mul(this.P, this.V); this.camEye = cam.eye; this.t = t || 0;
     // sky
     var S = this.skyP; this.use(S);

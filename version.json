@@ -1,8 +1,9 @@
 {
-  "version": "mbctf-v66",
+  "version": "mbctf-v67",
   "date": "2026-11-29",
   "notes": [
-    "\ud83e\udd16 Byte City: every character is now a robot \u2014 six models to choose from (Bolt, Rover, Hover Drone, Tank Tracks, Tall Mech, Cube Bot)",
-    "\ud83d\udc69\u200d\ud83c\udfeb ERGS staff now run the city's districts, matched to their departments"
+    "🎮 Byte City: 22 ICT arcade stations, Spyro-style platforming (double jump, glide, ground pound), gems, Data Cores and crates",
+    "🗺️ HD map rendered from the real 3D city, plus an Ultra HD graphics setting that switches on automatically on capable PCs",
+    "🧑‍🎓 City citizens are named after pupils on the CTF leaderboard"
   ]
 }
