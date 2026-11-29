@@ -101,7 +101,7 @@
   }
   function make(type, lvl, x, z, zone) {
     var t = TYPES[type], m = 1 + 0.3 * (lvl - 1);
-    var e = { id: ++uid, type: type, t: t, lvl: lvl, x: x, y: 0, z: z, hx: x, hz: z, vy: 0, vx: 0, vz: 0, ry: Math.random() * 6.28, onGround: true,
+    var e = { id: ++uid, type: type, t: t, lvl: lvl, x: x, y: A.W.groundAt(x, z), z: z, hx: x, hz: z, vy: 0, vx: 0, vz: 0, ry: Math.random() * 6.28, onGround: true,
       hp: t.hp * m, max: t.hp * m, dmg: t.dmg * (1 + 0.18 * (lvl - 1)), cd: rnd(0.5, 1.5), state: 'idle', wind: 0, flash: 0, stun: 0, alive: true, zone: zone,
       seed: Math.random() * 100, wander: [x, z], wanderT: 0, seen: false, hidden: !!t.stealth, reveal: 0, disguised: type === 'trojan', trail: [] };
     if (t.fly) e.y = t.fly;
@@ -357,7 +357,7 @@
         // bump off buildings
         var cs = A.W.near(e.x, e.z); for (var ci = 0; ci < cs.length; ci++) { var cc = cs[ci]; if (e.x > cc.x0 - 0.5 && e.x < cc.x1 + 0.5 && e.z > cc.z0 - 0.5 && e.z < cc.z1 + 0.5 && cc.top > e.y) { e.y = Math.min(cc.top + 1.2, e.y + dt * 8); } }
       } else {
-        e.vy -= 30 * dt; e.y += e.vy * dt; A.W.collide(e, 0.45 * e.t.size, 1.4 * e.t.size); if (e.y < -1) { e.x = e.hx; e.z = e.hz; e.y = 0; }
+        e.vy -= 30 * dt; e.y += e.vy * dt; A.W.collide(e, 0.45 * e.t.size, 1.4 * e.t.size); if (e.y < A.W.groundAt(e.x, e.z) - 1.5) { e.x = e.hx; e.z = e.hz; e.y = A.W.groundAt(e.x, e.z) + 0.2; }
       }
       // separation
       for (var j = i + 1; j < enemies.length; j++) { var o = enemies[j]; if (!o.alive) continue; var sx = o.x - e.x, sz = o.z - e.z, sd = Math.hypot(sx, sz), rr = 0.5 * (e.t.size + o.t.size); if (sd < rr && sd > 0.001) { var pu = (rr - sd) * 0.5; e.x -= sx / sd * pu; e.z -= sz / sd * pu; o.x += sx / sd * pu; o.z += sz / sd * pu; } }

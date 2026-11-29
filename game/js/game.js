@@ -115,7 +115,7 @@
     citizens = S.CITIZEN_NAMES.map(function (nm, i) {
       var O = BC.Char.OPTIONS, h = W.remap(homes[i][0], homes[i][1]);
       return {
-        citizen: true, id: 'cit' + i, name: nm, qi: (i * 7 + 3) % BC.QBANK.length, x: h[0], y: 0, z: h[1], hx: h[0], hz: h[1], ry: rnd() * 6, seed: i, tx: h[0], tz: h[1], wait: rnd() * 3, walk: 0,
+        citizen: true, id: 'cit' + i, name: nm, qi: (i * 7 + 3) % BC.QBANK.length, x: h[0], y: W.groundAt(h[0], h[1]), z: h[1], hx: h[0], hz: h[1], ry: rnd() * 6, seed: i, tx: h[0], tz: h[1], wait: rnd() * 3, walk: 0,
         look: { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'cap', 'beanie', 'tophat', 'headphones', 'quiff', 'spikes', 'bun'][Math.floor(rnd() * 8)], back: 'none', pattern: O.pattern[Math.floor(rnd() * O.pattern.length)].id, iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: O.colours[Math.floor(rnd() * 16)], c2: O.colours[Math.floor(rnd() * 16)], c3: O.colours[Math.floor(rnd() * 16)], scale: 0.9 }
       };
     });
@@ -768,7 +768,7 @@
     // jump pads
     W.pads.forEach(function (p) { if (Math.hypot(player.x - p.x, player.z - p.z) < p.r && Math.abs(player.y - p.y) < 0.5 && player.vy <= 0.5) { player.vy = p.power; player.onGround = false; player.jumps = 1; player.squash = -0.35; Audio.play('boing'); burst(p.x, p.y + 0.2, p.z, 12); } });
     // water
-    if (player.y < -1.2) { player.x = player.safe[0]; player.y = player.safe[1] + 0.5; player.z = player.safe[2]; player.vx = player.vz = player.vy = 0; Audio.play('splash'); toast('💦 Splash! PIXEL fished you out of the lough.'); }
+    if (player.y < W.groundAt(player.x, player.z) - 1.2) { player.x = player.safe[0]; player.y = player.safe[1] + 0.5; player.z = player.safe[2]; player.vx = player.vz = player.vy = 0; Audio.play('splash'); toast('💦 Splash! PIXEL fished you out of the lough.'); }
     if (player.onGround && player.y > -0.3) { var dd = W.districtAt(player.x, player.z); if (true) player.safe = [player.x, player.y, player.z]; }
     // anim params
     var hs = Math.hypot(player.vx, player.vz);
@@ -807,7 +807,7 @@
       var dx = c.tx - c.x, dz = c.tz - c.z, dl = Math.hypot(dx, dz);
       if (dl < 0.5) { c.wait = 1 + Math.random() * 4; var a = Math.random() * 6.28, r = Math.random() * 9; c.tx = c.hx + Math.sin(a) * r; c.tz = c.hz + Math.cos(a) * r; return; }
       c.x += dx / dl * 2 * dt; c.z += dz / dl * 2 * dt; c.walk = 0.5; c.ry = turn(c.ry, Math.atan2(dx, dz), dt * 6);
-      var o = { x: c.x, y: 0, z: c.z, vy: -1 }; W.collide(o, 0.4, 1.6); c.x = o.x; c.z = o.z; c.y = o.y;
+      var o = { x: c.x, y: W.groundAt(c.x, c.z) - 0.01, z: c.z, vy: -1 }; W.collide(o, 0.4, 1.6); c.x = o.x; c.z = o.z; c.y = o.y;
     });
     npcs.forEach(function (n) { var dP = Math.hypot(player.x - n.x, player.z - n.z); if (dP < 6 && !n.def.object) n.ry = turn(n.ry, Math.atan2(player.x - n.x, player.z - n.z), dt * 5); else if (n.homeRy !== undefined) n.ry = turn(n.ry, n.homeRy + Math.sin(T * 0.4 + n.seed) * 0.35, dt * 2); });
     // gems, Data Cores, vaults, events
@@ -897,6 +897,7 @@
     }
     cam.cur = cam.cur === undefined ? dist : cam.cur + (dist - cam.cur) * Math.min(1, dt * (dist < cam.cur ? 14 : 3));
     var e = [tx + dx * cam.cur, Math.max(ty + dy * cam.cur, 0.4), tz + dz * cam.cur];
+    var gy = W.groundAt(e[0], e[2]) + 0.6; if (e[1] < gy) e[1] = gy;   // stay above the hillside
     cam.eye = e; cam.target = [tx, ty, tz];
     if (glitchFx > 0) { cam.eye[0] += (Math.random() - 0.5) * glitchFx * 0.3; cam.eye[1] += (Math.random() - 0.5) * glitchFx * 0.3; }
     if (shakeA > 0) { shakeA = Math.max(0, shakeA - dt); var sk = shakeA * 2.2; cam.eye[0] += (Math.random() - 0.5) * sk; cam.eye[1] += (Math.random() - 0.5) * sk; cam.eye[2] += (Math.random() - 0.5) * sk; }
@@ -930,7 +931,7 @@
       birds.forEach(function (b) { b.a += b.sp * dt; });
     }
     function car(c, sh) {
-      var W0 = M4.trs(c.x, 0, c.z, c.ry), box = R.meshCache.box, cy = R.meshCache.cyl, van = c.kind === 'van';
+      var W0 = M4.trs(c.x, W.groundAt(c.x, c.z), c.z, c.ry), box = R.meshCache.box, cy = R.meshCache.cyl, van = c.kind === 'van';
       function d(mesh, m, colr, glow, mat) { R.draw(mesh, M4.mul(W0, m), colr, glow, mat); }
       d(box, M4.trs(0, 0.75, 0, 0, 1.9, 0.75, van ? 4.6 : 4.2), [c.col[0], c.col[1], c.col[2], 1], 0, 0);
       d(box, M4.trs(0, van ? 1.6 : 1.4, van ? 0.2 : -0.2, 0, 1.75, van ? 1.0 : 0.6, van ? 4.0 : 2.3), van ? [c.col[0], c.col[1], c.col[2], 1] : [0.18, 0.22, 0.28, 1], 0, van ? 0 : 10);
@@ -943,7 +944,7 @@
     function boatPos(b) { var v = b.a, u = BC.shoreU(v) + b.r; return [(u + v) * 0.7071, (v - u) * 0.7071]; }
     function boat(b, sh) {
       var bp = boatPos(b), x = bp[0], z = bp[1], ry = Math.atan2(0.7071, 0.7071), bob = Math.sin(T * 1.3 + b.r) * 0.12;
-      var W0 = M4.trs(x, -0.75 + bob, z, ry, 1, 1, 1, Math.sin(T + b.a) * 0.03, Math.sin(T * 0.8 + b.a) * 0.04), box = R.meshCache.box;
+      var W0 = M4.trs(x, BC.WATER_Y - 0.05 + bob, z, ry, 1, 1, 1, Math.sin(T + b.a) * 0.03, Math.sin(T * 0.8 + b.a) * 0.04), box = R.meshCache.box;
       function d(mesh, m, colr, glow, mat) { R.draw(mesh, M4.mul(W0, m), colr, glow, mat); }
       d(box, M4.trs(0, 0.5, 0, 0, 2.6, 1.1, 7), [b.col[0], b.col[1], b.col[2], 1], 0, 0);
       d(R.meshCache.cone, M4.trs(0, 0.5, 4.3, 0, 2.6, 1.6, 1.1, Math.PI / 2), [b.col[0], b.col[1], b.col[2], 1], 0, 0);
@@ -1128,12 +1129,12 @@
         if (!sh) { R.draw(rb, M4.trs(m.x + shake, m.y - 0.55, m.z, 0, m.w * 0.9, 0.12, m.d * 0.9), [0.62, 0.45, 0.28, 1], 0); R.draw(R.meshCache.box, M4.trs(m.x + shake, m.y - 0.01, m.z, 0, m.w * 0.95, 0.04, 0.35), [1, 0.82, 0.1, 1], 0.5); }
       }
     });
-    if (!W.crateCols) W.crateCols = W.crates.map(function (c) { var o = { x: c.x, z: c.z, y: 0, top: 1.2, h: 1.2, w: 1.2, d: 1.2, active: true, crate: c }; c.col = o; return o; });
+    if (!W.crateCols) W.crateCols = W.crates.map(function (c) { var o = { x: c.x, z: c.z, y: c.y || 0, top: (c.y || 0) + 1.2, h: 1.2, w: 1.2, d: 1.2, active: true, crate: c }; c.col = o; return o; });
     W.crates.forEach(function (c) {
       if (G && G.crates[c.id]) { c.alive = false; c.col.active = false; }
       if (!c.alive || Math.abs(c.x - ex) > 90 || Math.abs(c.z - ez) > 90 || (sh ? Math.hypot(c.x - player.x, c.z - player.z) > 45 : !R.inView(c.x, 0.6, c.z, 1.2))) return;
-      R.draw(rb, M4.trs(c.x, 0.6, c.z, 0.3, 1.2, 1.2, 1.2), [0.72, 0.5, 0.3, 1], 0, 6);
-      if (!sh) { R.draw(R.meshCache.box, M4.trs(c.x, 0.6, c.z, 0.3, 1.24, 0.18, 1.24), [0.35, 0.9, 0.6, 1], 0.8); R.draw(oct, M4.trs(c.x, 1.28, c.z, T, 0.3, 0.3, 0.3), [0.35, 1, 0.65, 1], 1); }
+      var cy0 = c.y || 0; R.draw(rb, M4.trs(c.x, cy0 + 0.6, c.z, 0.3, 1.2, 1.2, 1.2), [0.72, 0.5, 0.3, 1], 0, 6);
+      if (!sh) { R.draw(R.meshCache.box, M4.trs(c.x, cy0 + 0.6, c.z, 0.3, 1.24, 0.18, 1.24), [0.35, 0.9, 0.6, 1], 0.8); R.draw(oct, M4.trs(c.x, cy0 + 1.28, c.z, T, 0.3, 0.3, 0.3), [0.35, 1, 0.65, 1], 1); }
     });
     if (sh || !G) return;
     W.gems.forEach(function (g) {
@@ -1421,7 +1422,7 @@
   }
   function travel(d) {
     var p = d.id === 'plaza' ? [0, 0, 18] : [d.x - d.x / Math.hypot(d.x, d.z) * (d.r - 4), 0, d.z - d.z / Math.hypot(d.x, d.z) * (d.r - 4)];
-    player.x = p[0]; player.y = 0.5; player.z = p[2]; player.vx = player.vy = player.vz = 0; player.ry = Math.atan2(d.x - p[0], d.z - p[2]); cam.yaw = player.ry;
+    player.x = p[0]; player.y = Math.max(p[1] || 0, W.groundAt(p[0], p[2])) + 0.5; player.z = p[2]; player.vx = player.vy = player.vz = 0; player.ry = Math.atan2(d.x - p[0], d.z - p[2]); cam.yaw = player.ry;
     closePanel(); flashWhite(); Audio.play('boing'); toast('✨ Fast-travelled to ' + esc(d.name));
   }
 

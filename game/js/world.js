@@ -21,12 +21,31 @@
   var SPREAD = 1.75, ISLAND_R = 330, RING = 99999, KS = 1;
   // u runs north-east (towards Lough Erne), v runs south-east (towards Enniskillen town)
   function UV(x, z) { return [(x - z) * 0.7071, (x + z) * 0.7071]; }
-  function shoreU(v) { return 262 - Math.max(0, -(v + 110)) * 1.3 + Math.sin(v / 37) * 6; }
+  function shoreU(v) { return 262 - Math.max(0, -(v + 110)) * 1.3 + Math.sin(v / 37) * 6 + 26 * Math.max(0, Math.min(1, (v + 250) / 80)); }
   function inLough(x, z) { var q = UV(x, z); return q[0] > shoreU(q[1]); }
   function outOfBounds(x, z) { return Math.abs(x) > 400 || Math.abs(z) > 400; }
+  // ---- Portora Hill (heights from Google Earth: school ~71 m, west lawn ~58 m, playing fields ~53 m, river ~45 m) ----
+  // the school sits on a flat plateau at y = 0; the land falls to the playing fields and steeply to the water
+  var TOWER_XZ = [-215, -209], WATER_Y = -14, PLAT = [-184, 140, -242, 36], TERR = [];   // TERR: flat pads [x0,x1,z0,z1,height]
+  function sm(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+  function rectOut(x, z, r) { var dx = Math.max(r[0] - x, 0, x - r[1]), dz = Math.max(r[2] - z, 0, z - r[3]); return Math.hypot(dx, dz); }
+  function hAt(x, z) {
+    var q = UV(x, z), dw = shoreU(q[1]) - q[0];   // distance to the water's edge
+    if (dw <= 0) return WATER_Y - 3 + Math.max(-4, dw * 0.15);   // lough bed
+    var d = rectOut(x, z, PLAT), h = -11 * sm(d / 95) + (Math.sin(x * 0.031) * Math.sin(z * 0.027) * 1.6 + Math.sin(x * 0.011 + z * 0.017) * 2) * sm(d / 50);
+    h = Math.max(h, WATER_Y + 2.5);
+    for (var i = 0; i < TERR.length; i++) { var t = TERR[i], w = 1 - sm(rectOut(x, z, t) / 14); if (w > 0) h += (t[4] - h) * w; }
+    var bank = 1 - (1 - sm(dw / 34)) * sm(d / 12); return WATER_Y + 0.7 + (h - WATER_Y - 0.7) * bank;   // wooded banks run steeply down to the lough
+  }
+  function groundAt(x, z) { return inLough(x, z) ? WATER_Y : hAt(x, z); }
   // Lough Shore Road (south-west edge, past the Royal Memorial Gate) and Castle Lane (up the west side to the castle)
   var ROAD = [[-380, -20], [-250, 30], [-120, 150], [20, 196], [140, 214], [260, 262], [380, 300]];
   var LANE = [[-252, 30], [-236, -20], [-228, -110], [-222, -192]];   // Castle Lane: Lough Shore Road up past the Eisenhower Playing Fields to Portora Castle
+  TERR.push([-292, -252, -194, -16, -11]);   // Eisenhower Playing Fields, on the low ground by Castle Lane
+  TERR.push([126, 200, -170, -86, -2.5]);    // hockey astro and tennis courts
+  var BOAT = (function () { var nx = 0.7071, nz = -0.7071, sx = 215, sz = -60; for (var k = 0; k < 160 && !inLough(sx, sz); k++) { sx += nx; sz += nz; } return [sx - nx * 13, sz - nz * 13]; })();
+  TERR.push([BOAT[0] - 16, BOAT[0] + 16, BOAT[1] - 16, BOAT[1] + 16, WATER_Y + 0.9]);   // boat house apron at the water's edge
+  TERR.push([TOWER_XZ[0] - 18, TOWER_XZ[0] + 18, TOWER_XZ[1] - 18, TOWER_XZ[1] + 18, WATER_Y + 2.5]);   // the castle above the old ford
   var PDRIVE = [[-236, -20], [-205, -28], [-222, -46], [-188, -56], [-173, -60]];   // pupils' entrance 2: the switchback drive up to the drop-off
   var TOWER = DISTRICTS[7], TDIR = [-0.58, -0.815]; TOWER.x = -215; TOWER.z = -209;   // Portora Castle, on the lough shore north-west of the school
   // old (compact) coordinates -> new (spread out): things inside a district move with it, countryside spreads out
@@ -47,6 +66,7 @@
     this.districts = DISTRICTS;
   }
   World.prototype.addCol = function (x0, x1, z0, z1, top, bottom, tag) {
+    if (this._lift) { var ly = this._lift((x0 + x1) / 2, (z0 + z1) / 2); bottom = (bottom || -5) + ly; top += ly; }
     var c = { x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), top: top, bottom: bottom || -5, tag: tag || '' };
     this.colliders.push(c);
     for (var gx = Math.floor(c.x0 / 10); gx <= Math.floor(c.x1 / 10); gx++) for (var gz = Math.floor(c.z0 / 10); gz <= Math.floor(c.z1 / 10); gz++) {
@@ -83,6 +103,11 @@
 
   World.prototype.build = function (R) {
     var B = new BC.Builder(), self = this, rand = rng(20261129), MT = BC.MAT;
+    // everything built off the school plateau sits on the hillside (or floats on the lough)
+    var anchor = null, _bAdd = B.add;
+    function liftAt(x, z) { return anchor !== null ? anchor : Math.max(hAt(x, z), WATER_Y); }
+    B.add = function (p, m, c, mt) { var y = liftAt(m[12], m[14]); if (y) { m = m.slice(); m[13] += y; } return _bAdd.call(B, p, m, c, mt); };
+    self._lift = liftAt;
     function withMat(m, fn) { var o = B.mat; B.mat = m; fn(); B.mat = o; }
     function desat(c, k) { var g = (c[0] + c[1] + c[2]) / 3; return [c[0] + (g - c[0]) * k, c[1] + (g - c[1]) * k, c[2] + (g - c[2]) * k, c[3] || 0]; }
     function box(x, y, z, w, h, d, col, ry, solid, tag) {
@@ -162,20 +187,34 @@
     function bench(x, z, ry) { B.mat = MT.wood; box(x, 0.45, z, 2, 0.15, 0.6, hex('#a0522d'), ry, true); B.mat = MT.metal; box(x - 0.8, 0, z, 0.1, 0.45, 0.5, hex('#2d3436'), ry, false); box(x + 0.8, 0, z, 0.1, 0.45, 0.5, hex('#2d3436'), ry, false); box(x, 0.6, z - 0.28, 2, 0.4, 0.06, hex('#a0522d'), ry, false); B.mat = 0; }
 
     // ---- the ground: Portora Hill, with Lough Erne along the north-east and round the north-west ----
-    B.add(P.box(), M4.trs(0, -1.2, 0, 0, 1800, 1, 1800), hex('#2f6fb1'), MT.water);       // Lough Erne
-    for (var sv = -560; sv < 560; sv += 12) {
-      var su = shoreU(sv + 6), u0 = -620, len = su - u0, uc = (u0 + su) / 2, vc = sv + 6;
-      B.add(P.box(), M4.trs((uc + vc) * 0.7071, -0.95, (vc - uc) * 0.7071, Math.PI / 4, len, 1.9, 12.6), hex('#6fae55'), MT.grass);
-      B.add(P.box(), M4.trs((su + 2 + vc) * 0.7071, -1.0, (vc - su - 2) * 0.7071, Math.PI / 4, 8, 1.9, 12.6), hex('#cbbf98'), MT.sand);   // shore
-    }
+    B.add(P.box(), M4.trs(0, WATER_Y - 0.5, 0, 0, 1800, 1, 1800), hex('#2f6fb1'), MT.water);       // Lough Erne / River Erne
+    (function () {   // the hill itself: a height-mapped mesh
+      var STEP = 6, grass = { p: [], n: [] }, sand = { p: [], n: [] };
+      function nrm(x, z) { var e = 1.5, dx = (hAt(x + e, z) - hAt(x - e, z)) / (2 * e), dz = (hAt(x, z + e) - hAt(x, z - e)) / (2 * e), l = Math.hypot(dx, 1, dz); return [-dx / l, 1 / l, -dz / l]; }
+      for (var gx = -402; gx < 402; gx += STEP) for (var gz = -402; gz < 402; gz += STEP) {
+        var c = [[gx, gz], [gx, gz + STEP], [gx + STEP, gz + STEP], [gx + STEP, gz]], hs = c.map(function (q) { return hAt(q[0], q[1]); });
+        var lo = Math.min.apply(null, hs); if (lo < WATER_Y - 3.5 && Math.max.apply(null, hs) < WATER_Y - 0.6) continue;   // deep under the lough
+        var uq = UV(gx + STEP / 2, gz + STEP / 2), tgt = shoreU(uq[1]) - uq[0] < 7 ? sand : grass, v = c.map(function (q, i) { return [q[0], hs[i], q[1]]; }), n = c.map(function (q) { return nrm(q[0], q[1]); });
+        tgt.p.push(v[0], v[1], v[2], v[0], v[2], v[3]); tgt.n.push(n[0], n[1], n[2], n[0], n[2], n[3]);
+      }
+      anchor = 0; B.add(grass, M4.ident(), hex('#6fae55'), MT.grass); B.add(sand, M4.ident(), hex('#b9ab86'), MT.sand); anchor = null;
+    })();
     for (var rv = -300; rv < 300; rv += 23) { var ru = shoreU(rv) - 1, rx = (ru + rv) * 0.7071, rz = (rv - ru) * 0.7071; if (Math.abs(rx) > 380 || Math.abs(rz) > 380) continue; withMat(MT.leaf, function () { for (var k = 0; k < 5; k++) box(rx + (rand() - 0.5) * 4, 0, rz + (rand() - 0.5) * 4, 0.12, 1 + rand(), 0.12, hex('#4a7a30'), 0, false); }); }
     (function () { var jv = -40, ju = shoreU(jv); for (var k = 0; k < 6; k++) { var uu = ju - 2 + k * 3; box((uu + jv) * 0.7071, -0.2, (jv - uu) * 0.7071, 3, 0.3, 3, hex('#8d6e63'), 0, true); } self.spots.jetty = [(ju - 4 + jv) * 0.7071, 0, (jv - ju + 4) * 0.7071]; })();
     var road = hex('#4a4e56');
+    // a strip of road draped over the hillside
+    function ribbon(x0, z0, x1, z1, w, col, mat, ext0, ext1) {
+      var dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, px = -uz * w / 2, pz = ux * w / 2, R0 = { p: [], n: [] }, up = [0, 1, 0];
+      x0 -= ux * (ext0 || 0); z0 -= uz * (ext0 || 0); L += (ext0 || 0) + (ext1 || 0);
+      function v(t, sd) { var x = x0 + ux * t + px * sd, z = z0 + uz * t + pz * sd; return [x, Math.max(hAt(x, z), WATER_Y) + 0.1, z]; }
+      for (var t = 0; t < L; t += 2) { var t1 = Math.min(L, t + 2), a = v(t, -1), b = v(t1, -1), c = v(t1, 1), d = v(t, 1); R0.p.push(a, b, c, a, c, d, a, c, b, a, d, c); for (var k = 0; k < 12; k++) R0.n.push(up); }
+      anchor = 0; B.add(R0, M4.ident(), col, mat); anchor = null;
+    }
     function roadLine(pts, w, lines) {
       for (var i = 0; i < pts.length - 1; i++) {
         var a0 = pts[i], a1 = pts[i + 1], dx = a1[0] - a0[0], dz = a1[1] - a0[1], L = Math.hypot(dx, dz), ang = Math.atan2(dx, dz);
-        B.add(P.box(), M4.trs((a0[0] + a1[0]) / 2, 0.035, (a0[1] + a1[1]) / 2, ang, w, 0.05, L + w * 0.6), road, MT.asphalt);
-        if (lines) for (var t = 4; t < L; t += 7) B.add(P.box(), M4.trs(a0[0] + dx * t / L, 0.07, a0[1] + dz * t / L, ang, 0.25, 0.02, 2.6), hex('#f5f6fa'), MT.paint);
+        ribbon(a0[0], a0[1], a1[0], a1[1], w, road, MT.asphalt, i > 0 ? w * 0.3 : 0, i < pts.length - 2 ? w * 0.3 : 0);
+        if (lines) for (var t = 4; t < L; t += 7) B.add(P.box(), M4.trs(a0[0] + dx * t / L, 0.13, a0[1] + dz * t / L, ang, 0.25, 0.02, 2.6), hex('#f5f6fa'), MT.paint);
       }
     }
     roadLine(ROAD, 8, true); roadLine(LANE, 5, false); roadLine(PDRIVE, 6, false);
@@ -614,7 +653,7 @@
     // Royal memorial gate and the drive up from Lough Shore Road
     (function () {
       var gx = 140, gz = 200, a = Math.atan2(-gx, -gz + 20), L = Math.hypot(gx, gz - 20) - 30;
-      B.add(P.box(), M4.trs(gx / 2 + 6, 0.04, (gz + 20) / 2 + 8, a, 6, 0.05, L), road, MT.asphalt);
+      var dcx = gx / 2 + 6, dcz = (gz + 20) / 2 + 8; ribbon(dcx - Math.sin(a) * L / 2, dcz - Math.cos(a) * L / 2, dcx + Math.sin(a) * L / 2, dcz + Math.cos(a) * L / 2, 6, road, MT.asphalt);
       [-1, 1].forEach(function (e) { var px = gx + Math.cos(a) * e * 4.5, pz = gz - Math.sin(a) * e * 4.5; B.mat = MT.rock; box(px, 0, pz, 1.6, 6, 1.6, stone, a, true); B.mat = 0; ball(px, 6.6, pz, 0.6, stone); });
       box(gx, 6, gz, 8, 0.6, 0.6, stone, a, false);
       self.spots.gate = [gx - 6, 0, gz - 8];
@@ -631,9 +670,7 @@
     self.nearRoad = nearRoad;
     // ---- Portora Boat House (Enniskillen Royal Boat Club) on the lough shore, north-east of the school ----
     (function () {
-      var nx = 0.7071, nz = -0.7071, sx = 215, sz = -60;
-      for (var k = 0; k < 120 && !inLough(sx, sz); k++) { sx += nx; sz += nz; }
-      var bx = sx - nx * 13, bz = sz - nz * 13, ang = Math.PI / 4;
+      var bx = BOAT[0], bz = BOAT[1], ang = Math.PI / 4; anchor = WATER_Y + 0.9;
       var tp = frame(bx, bz, ang, function () {
         openHall({ name: 'rm_boathouse', x: 0, z: 0, w: 14, d: 24, h: 7, col: hex('#cdbfa6'), mat: MT.rock, alongX: false, type: 'none', doors: { E: [[-5, 6], [5, 6]], W: [[0, 3]] } });
         for (var r = 0; r < 3; r++) [-1, 1].forEach(function (sd) { B.mat = MT.metal; box(-5.5, 1 + r * 1.7, sd * 5, 1, 0.12, 0.12, hex('#7f8c8d'), 0, false); B.mat = 0; B.add(P.box(), M4.trs(-5, 1.3 + r * 1.7, sd * 5, 0, 0.55, 0.35, 11), hex(['#ffffff', '#feca57', '#2d3436'][r]), MT.paint); });   // racked rowing shells
@@ -643,7 +680,7 @@
         [[27, 3.5], [30, 7]].forEach(function (q) { B.add(P.box(), M4.trs(q[0], 0.15, q[1], 0, 16, 0.4, 0.6), hex('#ffffff'), MT.paint); for (var o = 0; o < 4; o++) [-1, 1].forEach(function (sd) { B.add(P.box(), M4.trs(q[0] - 6 + o * 4, 0.3, q[1] + sd * 1.6, 0.25 * sd, 0.08, 0.06, 3), hex('#2d3436')); }); });   // an eight and a four out on the water
         box(-4, 7, 0, 1, 0.5, 6, hex('#2d3436'), 0, false);
       });
-      var sp = tp(0, 0); self.spots.boathouse = [sp[0], 0, sp[1]];
+      anchor = null; var sp = tp(0, 0); self.spots.boathouse = [sp[0], 0, sp[1]];
     })();
     // ---- woodland on the slopes down to Lough Erne, around the castle, and lining Castle Lane and Lough Shore Road ----
     var BOATP = self.spots.boathouse;
@@ -693,7 +730,7 @@
     });
     // ponds
     var ponds = [];
-    [[-30, 150], [150, 40], [-172, 20], [90, 60]].forEach(function (p) {
+    [].forEach(function (p) {
       var x = p[0], z = p[1]; if (!clearOf(x, z, 9)) return;
       var r = 7 + rand() * 4; ponds.push([x, z, r]);
       B.add(P.cyl(28), M4.trs(x, 0.02, z, 0, r * 2 + 3, 0.04, r * 2 + 3), hex('#d9c9a0'), MT.sand);
@@ -735,15 +772,21 @@
       [40, 1, 0], [-40, 1, -10], [0, 1, 40], [0, 1, -40], [44, 1, 44], [-44, 1, -44], [50, 1, -70], [-50, 1, 80], [110, 1, 0], [-112, 1, 0]
     ];
     pk.forEach(function (p, i) {
-      var q = remap(p[0], p[2]), y = p[1], x = q[0], z = q[1], best = 0;
+      var q = remap(p[0], p[2]), x = q[0], z = q[1], best = liftAt(x, z), y = p[1] + best;
       self.colliders.forEach(function (c) { if (x > c.x0 - 0.3 && x < c.x1 + 0.3 && z > c.z0 - 0.3 && z < c.z1 + 0.3 && c.top <= y + 0.6 && c.top > best) best = c.top; });
       for (var k = 0; k < 4; k++) self.colliders.forEach(function (c) { if (x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1 && best + 1 > c.bottom && best < c.top) best = c.top; });
       self.packets.push({ id: 'p' + i, x: x, y: best + 1.1, z: z });
     });
 
     this.buildCourses(B, rand);
+    // lift everything that was placed at ground level onto the hillside
+    self.gems.forEach(function (g) { g.y += liftAt(g.x, g.z); });
+    self.cores.forEach(function (c) { c.y += liftAt(c.x, c.z); });
+    self.movers.forEach(function (m) { var l = liftAt(m.bx, m.bz); m.by += l; m.y += l; });
+    (self.pads || []).forEach(function (p) { if (p.y < 0.5) p.y += liftAt(p.x, p.z); });
+    var seenSpot = new Set(); Object.keys(self.spots).forEach(function (k) { var sp = self.spots[k]; if (!sp || seenSpot.has(sp)) return; seenSpot.add(sp); if (sp[1] < 0.5) sp[1] += liftAt(sp[0], sp[2]); });
     var solidAt = function (x, z, m) { return self.near(x, z).some(function (c) { return c.bottom < 1.2 && c.top > 0.3 && x > c.x0 - m && x < c.x1 + m && z > c.z0 - m && z < c.z1 + m; }) || (self.complex && x > self.complex[0] && x < self.complex[1] && z > self.complex[2] && z < self.complex[3] && !(x > -39 && x < 42 && z > -161 && z < -63)); };
-    self.crates.forEach(function (c) { if (!solidAt(c.x, c.z, 1.2) && !inLough(c.x, c.z)) return; for (var k = 1; k < 60; k++) { var a = k * 2.4, r = 3 + k * 1.5, nx = c.x + Math.sin(a) * r, nz = c.z + Math.cos(a) * r; if (!solidAt(nx, nz, 1.2) && !inLough(nx, nz)) { c.x = nx; c.z = nz; return; } } });
+    self.crates.forEach(function (c) { c.y = liftAt(c.x, c.z); if (!solidAt(c.x, c.z, 1.2) && !inLough(c.x, c.z)) return; for (var k = 1; k < 60; k++) { var a = k * 2.4, r = 3 + k * 1.5, nx = c.x + Math.sin(a) * r, nz = c.z + Math.cos(a) * r; if (!solidAt(nx, nz, 1.2) && !inLough(nx, nz)) { c.x = nx; c.z = nz; return; } } });
     this.mesh = R.upload(B);
     this.tris = B.count / 3;
     this.buildGrass(R, rand);
@@ -853,7 +896,7 @@
       var x = (rand() * 2 - 1) * BC.ISLAND_R, z = (rand() * 2 - 1) * BC.ISLAND_R;
       if (blocked(x, z)) continue;
       var shade = 0.75 + rand() * 0.45, s = 0.7 + rand() * 0.8;
-      G.add(tuft, M4.trs(x, 0, z, rand() * 6.3, s, s * (0.8 + rand() * 0.5), s), [0.36 * shade, 0.62 * shade, 0.27 * shade, 0], 17);
+      G.add(tuft, M4.trs(x, hAt(x, z), z, rand() * 6.3, s, s * (0.8 + rand() * 0.5), s), [0.36 * shade, 0.62 * shade, 0.27 * shade, 0], 17);
       placed++;
     }
     this.grassMesh = R.upload(G);
@@ -866,7 +909,7 @@
     var floor = -50, d = Math.hypot(o.x, o.z), dt = Math.hypot(o.x - TOWER.x, o.z - TOWER.z);
     var onIsland = !inLough(o.x, o.z) && !outOfBounds(o.x, o.z), onTowerIsland = dt < 25, onBridge = false;
     if (outOfBounds(o.x, o.z)) { o.x = Math.max(-399, Math.min(399, o.x)); o.z = Math.max(-399, Math.min(399, o.z)); }
-    if (onIsland || onTowerIsland) floor = 0;
+    if (onIsland || onTowerIsland) floor = hAt(o.x, o.z);
     if (onBridge) floor = Math.max(floor, 0.2);
     var cs = this.near(o.x, o.z);
     for (var pass = 0; pass < 2; pass++) for (var i = 0; i < cs.length; i++) {
@@ -906,6 +949,6 @@
     if (!onIsland && !onTowerIsland && !onBridge && o.y < -0.5) o.inWater = true; else o.inWater = false;
   };
 
-  World.prototype.remap = remap; World.prototype.remap3 = remap3; World.prototype.inLough = inLough; BC.ROAD = ROAD; BC.LANE = LANE; BC.shoreU = shoreU; BC.UV = UV;
+  World.prototype.remap = remap; World.prototype.remap3 = remap3; World.prototype.inLough = inLough; World.prototype.groundAt = groundAt; World.prototype.hAt = hAt; BC.WATER_Y = WATER_Y; BC.groundAt = groundAt; BC.ROAD = ROAD; BC.LANE = LANE; BC.shoreU = shoreU; BC.UV = UV;
   BC.World = World; BC.DISTRICTS = DISTRICTS; BC.ISLAND_R = ISLAND_R; BC.RING = RING; BC.TOWER = TOWER; BC.SPREAD = SPREAD;
 })();
