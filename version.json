@@ -1,8 +1,9 @@
 {
-  "version": "mbctf-v62",
+  "version": "mbctf-v63",
   "date": "2026-11-29",
   "notes": [
-    "\ud83c\udfae NEW: Byte City \u2014 an open-world 3D game covering the whole GCSE Digital Technology course",
-    "\ud83e\uddd1\u200d\ud83d\ude80 Make your own character, explore 8 districts, 40 quests and 30 learning minigames"
+    "\ud83c\udfae Byte City graphics upgrade: real-time sun shadows, textured brick, paving, roads, grass and water, a sky with moving clouds",
+    "\ud83d\ude97 The city has traffic, boats and birds now",
+    "\u2699\ufe0f Graphics quality setting: Low (no shadows) for older PCs, Medium, High"
   ]
 }

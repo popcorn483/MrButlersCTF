@@ -46,7 +46,9 @@
   };
 
   World.prototype.build = function (R) {
-    var B = new BC.Builder(), self = this, rand = rng(20261129);
+    var B = new BC.Builder(), self = this, rand = rng(20261129), MT = BC.MAT;
+    function withMat(m, fn) { var o = B.mat; B.mat = m; fn(); B.mat = o; }
+    function desat(c, k) { var g = (c[0] + c[1] + c[2]) / 3; return [c[0] + (g - c[0]) * k, c[1] + (g - c[1]) * k, c[2] + (g - c[2]) * k, c[3] || 0]; }
     function box(x, y, z, w, h, d, col, ry, solid, tag) {
       B.add(P.box(), M4.trs(x, y + h / 2, z, ry || 0, w, h, d), col);
       if (solid !== false) {
@@ -60,7 +62,7 @@
       B.add(P.cyl(seg || 16, rt === undefined ? 1 : rt, 1), M4.trs(x, y + h / 2, z, 0, r * 2, h, r * 2), col);
       if (solid !== false) self.addCol(x - r * 0.8, x + r * 0.8, z - r * 0.8, z + r * 0.8, y + h, y);
     }
-    function ball(x, y, z, r, col, sy) { B.add(P.sphere(14), M4.trs(x, y, z, 0, r * 2, (sy || r) * 2, r * 2), col); }
+    function ball(x, y, z, r, col, sy) { B.add(P.sphere(B.mat === MT.leaf ? 9 : 14), M4.trs(x, y, z, 0, r * 2, (sy || r) * 2, r * 2), col); }
     function windows(x, y, z, w, h, d, ry, glowCol) {
       var rows = Math.max(1, Math.floor((h - 1) / 2.2)), cols = Math.max(1, Math.floor(w / 2.2));
       for (var rr = 0; rr < rows; rr++) for (var cc = 0; cc < cols; cc++) {
@@ -69,67 +71,101 @@
         [[0, d / 2 + 0.03, 0], [Math.PI, d / 2 + 0.03, 0]].forEach(function (f) {
           var a = (ry || 0) + f[0], ca = Math.cos(a), sa = Math.sin(a);
           var px = x + ca * wx + sa * f[1], pz = z - sa * wx + ca * f[1];
-          B.add(P.box(), M4.trs(px, wy, pz, a, w / cols * 0.55, 1.1, 0.06), glowCol);
+          var neon = (glowCol[3] || 0) >= 0.85, gc = neon ? glowCol : [0.28 + glowCol[0] * 0.25, 0.36 + glowCol[1] * 0.25, 0.46 + glowCol[2] * 0.25, rand() < 0.12 ? 0.35 : 0];
+          var ww = w / cols * 0.55;
+          B.add(P.box(), M4.trs(px, wy, pz, a, ww, 1.1, 0.06), gc, MT.glass);
+          B.add(P.box(), M4.trs(px - sa * 0.02, wy - 0.62, pz - ca * 0.02, a, ww + 0.25, 0.12, 0.2), [0.86, 0.86, 0.84, 0], MT.concrete);
+          B.add(P.box(), M4.trs(px, wy + 0.6, pz, a, ww + 0.12, 0.08, 0.1), [0.3, 0.3, 0.32, 0], MT.paint);
         });
       }
     }
-    function building(x, z, w, h, d, col, ry, glowCol, roof) {
-      box(x, 0, z, w, h, d, col, ry);
+    function building(x, z, w, h, d, col, ry, glowCol, roof, mat) {
+      var m = mat !== undefined ? mat : (rand() < 0.4 ? MT.brick : MT.plaster);
+      withMat(m, function () { box(x, 0, z, w, h, d, desat(col, 0.22), ry); });
+      // plinth and cornice
+      withMat(MT.concrete, function () { box(x, 0, z, w + 0.2, 0.5, d + 0.2, [0.62, 0.62, 0.6, 0], ry, false); });
       windows(x, 0, z, w, h, d, ry, glowCol || [0.75, 0.88, 1, 0.55]);
-      box(x, h, z, w + 0.4, 0.35, d + 0.4, roof || shade(col, 0.75), ry, false);
+      withMat(MT.concrete, function () {
+        box(x, h, z, w + 0.4, 0.35, d + 0.4, desat(roof || shade(col, 0.75), 0.35), ry, false);
+        box(x, h + 0.35, z - d / 2, w + 0.4, 0.5, 0.2, [0.7, 0.7, 0.68, 0], 0, false); box(x, h + 0.35, z + d / 2, w + 0.4, 0.5, 0.2, [0.7, 0.7, 0.68, 0], 0, false);
+        box(x - w / 2, h + 0.35, z, 0.2, 0.5, d + 0.4, [0.7, 0.7, 0.68, 0], 0, false); box(x + w / 2, h + 0.35, z, 0.2, 0.5, d + 0.4, [0.7, 0.7, 0.68, 0], 0, false);
+      });
+      withMat(MT.metal, function () {   // rooftop air-con units and vents
+        var n = 1 + Math.floor(rand() * 3);
+        for (var i = 0; i < n; i++) { var ax = x + (rand() - 0.5) * (w - 2.4), az = z + (rand() - 0.5) * (d - 2.4); box(ax, h + 0.35, az, 1.2, 0.8, 0.9, [0.72, 0.74, 0.76, 0], 0, false); }
+        if (rand() < 0.35) cyl(x + w / 4, h + 0.35, z - d / 4, 0.7, 1.6, [0.55, 0.5, 0.46, 0], 10, false);
+      });
       self.addCol(x - w / 2 - 0.2, x + w / 2 + 0.2, z - d / 2 - 0.2, z + d / 2 + 0.2, h + 0.35, h);
     }
     function shade(c, k) { return [c[0] * k, c[1] * k, c[2] * k, c[3] || 0]; }
     function tree(x, z, s) {
-      s = s || 1; cyl(x, 0, z, 0.25 * s, 2.2 * s, hex('#7a5432'), 8, true);
-      var g = [hex('#3fa34d'), hex('#56b870'), hex('#2e8b57')][Math.floor(rand() * 3)];
-      ball(x, 2.8 * s, z, 1.4 * s, g, 1.5 * s); ball(x + 0.5 * s, 3.6 * s, z - 0.3 * s, 0.9 * s, shade(g, 1.1));
+      s = s || 1;
+      var g = [hex('#3d7a34'), hex('#4f8f3a'), hex('#2f6b3a'), hex('#5c8f2e')][Math.floor(rand() * 4)];
+      if (rand() < 0.3) {   // pine
+        withMat(MT.bark, function () { cyl(x, 0, z, 0.22 * s, 2 * s, hex('#5a3d26'), 8, true); });
+        withMat(MT.leaf, function () { for (var k = 0; k < 4; k++) B.add(P.cone(10), M4.trs(x, (1.6 + k * 1.15) * s, z, rand() * 3, (2.8 - k * 0.55) * s, 1.9 * s, (2.8 - k * 0.55) * s), shade(hex('#2c5e3a'), 0.9 + rand() * 0.2)); });
+        return;
+      }
+      withMat(MT.bark, function () {
+        cyl(x, 0, z, 0.24 * s, 2.6 * s, hex('#6b4a30'), 8, true, 0.7);
+        B.add(P.cyl(6, 0.4, 1), M4.trs(x + 0.35 * s, 2.4 * s, z, 0, 0.18 * s, 1.1 * s, 0.18 * s, 0, -0.6), hex('#6b4a30'));
+      });
+      withMat(MT.leaf, function () {
+        ball(x, 3.1 * s, z, 1.35 * s, g, 1.15 * s);
+        for (var k = 0; k < 4; k++) { var a = rand() * 6.28, r = (0.7 + rand() * 0.4) * s; ball(x + Math.sin(a) * r, (2.7 + rand() * 1.2) * s, z + Math.cos(a) * r, (0.75 + rand() * 0.35) * s, shade(g, 0.85 + rand() * 0.3)); }
+        ball(x, 4.1 * s, z, 0.85 * s, shade(g, 1.12));
+      });
     }
+    function bush(x, z, s) { withMat(MT.leaf, function () { var g = hex(['#3f7d35', '#4a8a3a', '#356b30'][Math.floor(rand() * 3)]); for (var k = 0; k < 3; k++) ball(x + (rand() - 0.5) * s, 0.45 * s, z + (rand() - 0.5) * s, 0.6 * s, shade(g, 0.9 + rand() * 0.2), 0.5 * s); }); }
+    function flowers(x, z) { var cs = ['#ff6b81', '#feca57', '#ffffff', '#c8a2ff', '#ff9f43']; for (var k = 0; k < 7; k++) { var fx = x + (rand() - 0.5) * 2.4, fz = z + (rand() - 0.5) * 2.4; B.add(P.octa(), M4.trs(fx, 0.25, fz, rand() * 3, 0.22, 0.18, 0.22), hex(cs[Math.floor(rand() * cs.length)]), MT.paint); B.add(P.cyl(4), M4.trs(fx, 0.1, fz, 0, 0.03, 0.2, 0.03), hex('#3d7a34'), MT.leaf); } }
     function lamp(x, z, col) {
-      cyl(x, 0, z, 0.12, 4, hex('#2d3436'), 8, true);
-      ball(x, 4.2, z, 0.35, col || hex('#fff6c8', 1));
+      withMat(MT.metal, function () { cyl(x, 0, z, 0.2, 0.5, hex('#2d3436'), 8, true); cyl(x, 0.5, z, 0.1, 3.8, hex('#2d3436'), 8, true); box(x, 4.25, z, 0.5, 0.08, 0.5, hex('#2d3436'), 0, false); });
+      ball(x, 4.1, z, 0.28, col || hex('#fff6c8', 1));
     }
-    function bench(x, z, ry) { box(x, 0.45, z, 2, 0.15, 0.6, hex('#a0522d'), ry, true); box(x, 0, z, 0.15, 0.45, 0.5, hex('#2d3436'), ry, false); }
+    function bench(x, z, ry) { B.mat = MT.wood; box(x, 0.45, z, 2, 0.15, 0.6, hex('#a0522d'), ry, true); B.mat = MT.metal; box(x - 0.8, 0, z, 0.1, 0.45, 0.5, hex('#2d3436'), ry, false); box(x + 0.8, 0, z, 0.1, 0.45, 0.5, hex('#2d3436'), ry, false); box(x, 0.6, z - 0.28, 2, 0.4, 0.06, hex('#a0522d'), ry, false); B.mat = 0; }
 
     // ---- island, water, ground ----
-    B.add(P.box(), M4.trs(0, -1.2, 0, 0, 900, 1, 900), hex('#2f7fd1'));       // sea
-    B.add(P.cyl(64, 1, 1.04), M4.trs(0, -1.0, 0, 0, ISLAND_R * 2 + 6, 2, ISLAND_R * 2 + 6), hex('#e9d8a6'));   // beach
-    B.add(P.cyl(64), M4.trs(0, -0.95, 0, 0, ISLAND_R * 2, 1.95, ISLAND_R * 2), hex('#7cc86b'));   // grass top at y=0
+    B.add(P.box(), M4.trs(0, -1.2, 0, 0, 1400, 1, 1400), hex('#2f7fd1'), MT.water);       // sea
+    B.add(P.cyl(64, 1, 1.04), M4.trs(0, -1.0, 0, 0, ISLAND_R * 2 + 6, 2, ISLAND_R * 2 + 6), hex('#d9c9a0'), MT.sand);   // beach
+    B.add(P.cyl(64), M4.trs(0, -0.95, 0, 0, ISLAND_R * 2, 1.95, ISLAND_R * 2), hex('#6fae55'), MT.grass);   // grass top at y=0
     // tower island
-    B.add(P.cyl(32, 1, 1.05), M4.trs(0, -1.0, 150, 0, 48, 2, 48), hex('#3a3346'));
+    B.add(P.cyl(32, 1, 1.05), M4.trs(0, -1.0, 150, 0, 48, 2, 48), hex('#3a3346'), MT.rock);
     // districts paving
     DISTRICTS.forEach(function (d) {
-      B.add(P.cyl(40), M4.trs(d.x, 0.01, d.z, 0, d.r * 2, 0.04, d.r * 2), hex(d.ground));
+      B.add(P.cyl(48), M4.trs(d.x, 0.035, d.z, 0, d.r * 2, 0.07, d.r * 2), hex({ plaza: '#b9a98c', docks: '#9a8e7b', works: '#8c8e90', port: '#93a3a2', cyber: '#3b3f58', justice: '#c4b79e', campus: '#a76a52', tower: '#2a2233' }[d.id]), d.id === 'cyber' || d.id === 'tower' ? MT.tile : MT.paving);
+      B.add(P.cyl(48, 1, 1, true), M4.trs(d.x, 0.01, d.z, 0, d.r * 2 + 0.6, 0.06, d.r * 2 + 0.6), [0.7, 0.7, 0.68, 0], MT.concrete);
       B.add(P.cyl(40, 1, 1, false), M4.trs(d.x, 0.06, d.z, 0, d.r * 2 + 0.6, 0.1, d.r * 2 + 0.6), hex(d.accent, 0.4));
     });
     // roads from plaza to every district, and a ring road
-    var road = hex('#59606e');
+    var road = hex('#4a4e56');
     DISTRICTS.forEach(function (d) {
       if (d.id === 'plaza') return;
       var len = Math.hypot(d.x, d.z), a = Math.atan2(d.x, d.z);
       var L = len - (d.id === 'tower' ? 18 : 0);
-      B.add(P.box(), M4.trs(d.x / len * L / 2, 0.035, d.z / len * L / 2, a, 6, 0.05, L), road);
+      B.add(P.box(), M4.trs(d.x / len * L / 2, 0.035, d.z / len * L / 2, a, 6, 0.05, L), road, MT.asphalt);
+      [-3.6, 3.6].forEach(function (o) { B.add(P.box(), M4.trs(d.x / len * L / 2 + Math.cos(a) * o, 0.06, d.z / len * L / 2 - Math.sin(a) * o, a, 1.2, 0.12, L), [0.72, 0.71, 0.68, 0], MT.paving); });
       for (var s = 30; s < L - 30; s += 6) B.add(P.box(), M4.trs(d.x / len * s, 0.07, d.z / len * s, a, 0.3, 0.02, 2.5), hex('#f5f6fa'));
     });
     // bridge to Glitch Tower
     box(0, -0.2, 118, 7, 0.4, 20, hex('#57505f'), 0, true);
     for (var bz = 109; bz <= 127; bz += 3) { cyl(-3.6, 0, bz, 0.15, 1.2, hex('#ff3b3b', 0.8), 6, false); cyl(3.6, 0, bz, 0.15, 1.2, hex('#ff3b3b', 0.8), 6, false); }
     var ring = 60;
-    for (var i = 0; i < 48; i++) {
-      var a0 = i / 48 * Math.PI * 2, a1 = (i + 1) / 48 * Math.PI * 2, mx = Math.sin((a0 + a1) / 2) * ring, mz = Math.cos((a0 + a1) / 2) * ring;
-      B.add(P.box(), M4.trs(mx, 0.03, mz, (a0 + a1) / 2 + Math.PI / 2, 2 * ring * Math.sin(Math.PI / 48) + 0.4, 0.05, 5), road);
+    for (var i = 0; i < 120; i++) {
+      var a0 = i / 120 * Math.PI * 2, a1 = (i + 1) / 120 * Math.PI * 2, mx = Math.sin((a0 + a1) / 2) * ring, mz = Math.cos((a0 + a1) / 2) * ring;
+      B.add(P.box(), M4.trs(mx, 0.03, mz, (a0 + a1) / 2 + Math.PI / 2, 2 * (ring + 2.6) * Math.sin(Math.PI / 120) + 0.08, 0.05, 5.2), road, MT.asphalt);
+      if (i % 3 === 0) B.add(P.box(), M4.trs(mx, 0.07, mz, (a0 + a1) / 2 + Math.PI / 2, 1.6, 0.02, 0.2), hex('#f5f6fa'), MT.paint);
     }
 
     // ---- Academy Plaza ----
     var acad = hex('#f1f2f6'), navy = hex('#16213a');
-    box(0, 0, -16, 22, 9, 8, acad); windows(0, 0, -16, 22, 9, 8, 0, hex('#9ec5ff', 0.6));
+    B.mat = MT.brick; box(0, 0, -16, 22, 9, 8, hex('#b5654a')); B.mat = 0; windows(0, 0, -16, 22, 9, 8, 0, hex('#9ec5ff', 0.6));
     box(0, 9, -16, 23, 0.5, 9, navy, 0, false);
-    ball(0, 11, -16, 4, hex('#5b8cff')); self.addCol(-3, 3, -19, -13, 13.5, 9);
+    B.mat = MT.metal; ball(0, 11, -16, 4, hex('#4f7fd6')); B.mat = 0; self.addCol(-3, 3, -19, -13, 13.5, 9);
     cyl(0, 13.5, -16, 0.1, 4, hex('#dfe6e9'), 6, false); box(0.9, 16.4, -16, 1.6, 1, 0.05, hex('#39ff9e', 0.7), 0, false);
     box(0, 0, -11.6, 4, 3.2, 0.3, hex('#2d3436', 0.2), 0, false);   // door
     // fountain
-    cyl(0, 0, 4, 4, 0.8, hex('#b2bec3')); cyl(0, 0.8, 4, 3.4, 0.05, hex('#74b9ff', 0.5), 24, false);
-    cyl(0, 0.8, 4, 0.5, 2.2, hex('#dfe6e9'), 12, false); ball(0, 3.2, 4, 0.7, hex('#81ecec', 0.6));
+    B.mat = MT.concrete; cyl(0, 0, 4, 4, 0.8, hex('#b2bec3')); B.mat = MT.water; cyl(0, 0.8, 4, 3.4, 0.05, hex('#74b9ff'), 24, false); B.mat = MT.concrete;
+    cyl(0, 0.8, 4, 0.5, 2.2, hex('#dfe6e9'), 12, false); ball(0, 3.2, 4, 0.7, hex('#81ecec', 0.6)); B.mat = 0;
     // wardrobe (customise station) and mod shop
     box(-14, 0, 2, 3, 4, 1.2, hex('#a29bfe')); box(-14, 0.4, 2.62, 2.2, 3, 0.06, hex('#dfe9ff', 0.85), 0, false);
     building(15, -2, 7, 5, 6, hex('#ffeaa7'), 0, hex('#fff3b0', 0.6), hex('#e17055'));
@@ -149,12 +185,12 @@
       var cc = ['#e17055', '#0984e3', '#00b894', '#fdcb6e', '#6c5ce7', '#d63031'];
       for (var i = 0; i < 18; i++) {
         var gx = X - 18 + (i % 6) * 4.2, gz = Z + 12 + Math.floor(i / 6) * 3.2, stack = 1 + Math.floor(rand() * 3);
-        for (var s = 0; s < stack; s++) box(gx, s * 2.6, gz, 3.8, 2.6, 2.8, hex(cc[(i + s) % 6]), 0, true);
+        B.mat = MT.metal; for (var s = 0; s < stack; s++) box(gx, s * 2.6, gz, 3.8, 2.6, 2.8, desat(hex(cc[(i + s) % 6]), 0.3), 0, true); B.mat = 0;
       }
       // cranes
       [[-18, -6], [-6, -16]].forEach(function (o) {
         var cx = X + o[0], cz = Z + o[1];
-        box(cx, 0, cz, 1, 16, 1, hex('#fdcb6e')); box(cx + 5, 16, cz, 12, 1, 1, hex('#fdcb6e'), 0, false); box(cx + 10, 10, cz, 0.15, 6, 0.15, hex('#2d3436'), 0, false);
+        B.mat = MT.metal; box(cx, 0, cz, 1, 16, 1, hex('#e5b84a')); B.mat = 0; box(cx + 5, 16, cz, 12, 1, 1, hex('#fdcb6e'), 0, false); box(cx + 10, 10, cz, 0.15, 6, 0.15, hex('#2d3436'), 0, false);
       });
       // lighthouse on the shore
       var lx = X - 26, lz = Z + 26;
@@ -182,7 +218,7 @@
 
     // ---- Silicon Works (-80, -44) ----
     (function (X, Z) {
-      building(X - 10, Z - 8, 16, 8, 12, hex('#95a5a6'), 0, hex('#ffeaa7', 0.6), hex('#636e72'));
+      building(X - 10, Z - 8, 16, 8, 12, hex('#95a5a6'), 0, hex('#ffeaa7', 0.6), hex('#636e72'), MT.metal);
       cyl(X - 15, 8, Z - 12, 1.2, 8, hex('#7f8c8d'), 12, true); cyl(X - 11, 8, Z - 12, 1, 6, hex('#7f8c8d'), 12, true);
       // giant CPU chip
       box(X + 12, 0, Z - 6, 14, 1.2, 14, hex('#2d3436')); box(X + 12, 1.2, Z - 6, 8, 0.6, 8, hex('#b2bec3'));
@@ -257,7 +293,7 @@
     // ---- Justice Square (80, 52) ----
     (function (X, Z) {
       // courthouse with columns and steps
-      box(X, 0, Z - 12, 22, 1, 12, hex('#dfe6e9')); box(X, 1, Z - 14, 20, 8, 8, hex('#f5f6fa'));
+      B.mat = MT.concrete; box(X, 0, Z - 12, 22, 1, 12, hex('#dfe6e9')); box(X, 1, Z - 14, 20, 8, 8, hex('#efeae0')); B.mat = 0;
       for (var c = 0; c < 8; c++) cyl(X - 8.4 + c * 2.4, 1, Z - 8.6, 0.5, 7, hex('#ffffff'), 12, true);
       B.add(P.cyl(4, 0, 1, true), M4.trs(X, 10.5, Z - 12, Math.PI / 4, 30, 3, 14), hex('#dcd6f7'));
       self.addCol(X - 11, X + 11, Z - 19, Z - 5, 9.6, 9);
@@ -302,7 +338,7 @@
 
     // ---- Glitch Tower (0, 150) ----
     (function (X, Z) {
-      box(X, 0, Z, 8, 40, 8, hex('#1e1b24')); windows(X, 0, Z, 8, 40, 8, 0, hex('#ff3b3b', 1));
+      B.mat = MT.tile; box(X, 0, Z, 8, 40, 8, hex('#2a2530')); B.mat = 0; windows(X, 0, Z, 8, 40, 8, 0, hex('#ff3b3b', 1));
       box(X, 40, Z, 12, 1, 12, hex('#ff3b3b', 0.5));
       // spiral parkour platforms up the tower
       for (var s = 0; s < 26; s++) {
@@ -319,7 +355,24 @@
       if (self.districtAt(tx, tz) || Math.abs(Math.hypot(tx, tz) - ring) < 5) continue;
       var onRoad = DISTRICTS.some(function (d) { if (d.id === 'plaza') return false; var L = Math.hypot(d.x, d.z), ux = d.x / L, uz = d.z / L, proj = tx * ux + tz * uz; if (proj < 0 || proj > L) return false; return Math.abs(-tx * uz + tz * ux) < 5; });
       if (onRoad) continue;
-      if (rand() < 0.8) tree(tx, tz, 0.8 + rand() * 0.6); else box(tx, 0, tz, 1.5 + rand() * 2, 0.8 + rand(), 1.5 + rand() * 2, hex('#95a5a6'), rand() * 3, true);
+      if (rand() < 0.8) tree(tx, tz, 0.8 + rand() * 0.6); else if (rand() < 0.5) { B.mat = MT.rock; box(tx, -0.3, tz, 1.5 + rand() * 2, 1.1 + rand(), 1.5 + rand() * 2, hex('#8d8f8a'), rand() * 3, true); B.mat = 0; } else bush(tx, tz, 1 + rand() * 0.6);
+    }
+    // roadside bushes, lamps and flower beds along the main avenues
+    DISTRICTS.forEach(function (d) {
+      if (d.id === 'plaza' || d.id === 'tower') return;
+      var L = Math.hypot(d.x, d.z), ux = d.x / L, uz = d.z / L;
+      for (var s2 = 30; s2 < L - d.r - 2; s2 += 9) {
+        [-1, 1].forEach(function (side) {
+          var px = ux * s2 + uz * side * 6.2, pz = uz * s2 - ux * side * 6.2;
+          if (Math.abs(Math.hypot(px, pz) - 60) < 5) return;
+          if ((s2 / 9 | 0) % 2) lamp(px, pz); else bush(px, pz, 1.1);
+        });
+      }
+    });
+    for (var fl = 0; fl < 60; fl++) {
+      var fa = rand() * Math.PI * 2, fr = 16 + rand() * (ISLAND_R - 22), fx = Math.sin(fa) * fr, fz = Math.cos(fa) * fr;
+      if (self.districtAt(fx, fz) || Math.abs(Math.hypot(fx, fz) - 60) < 5) continue;
+      flowers(fx, fz);
     }
     // jump pads (bounce): [x, y, z, power]
     [[-8, 0, -9, 26], [8, 9, -15, 18], [-100, 0, 78, 33], [-80, 0, -56, 25], [-91, 8.35, -54, 24], [20, 0, -89, 27], [-59.5, 0, -28, 22], [56.5, 0, 66, 22], [-11, 9.35, 84, 26], [21, 0, 3, 20],

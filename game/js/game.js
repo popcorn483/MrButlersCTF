@@ -36,9 +36,10 @@
   BC.Audio = Audio;
 
   // ---------------- settings ----------------
-  var SET = { quality: 1, sound: true, sens: 1, fps: false };
+  var SET = { quality: 0.8, sound: true, sens: 1, fps: false };
   try { Object.assign(SET, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { }
-  function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SET)); } catch (e) { } Audio.set(SET.sound); if (R) R.scale = SET.quality; }
+  function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SET)); } catch (e) { } Audio.set(SET.sound); applyQuality(); }
+  function applyQuality() { if (!R) return; R.scale = SET.quality; var want = SET.quality <= 0.6 ? 0 : SET.quality < 1 ? 1024 : 2048; R.shadowsOn = !!want; if (want && R.shadowSize !== want) R.setShadowSize(want); R.env.fogR = SET.quality <= 0.6 ? [60, 170] : [80, 230]; }
   Audio.set(SET.sound);
 
   // ---------------- state ----------------
@@ -82,7 +83,7 @@
   function boot() {
     var cv = $('#gl');
     try { R = new BC.Renderer(cv); } catch (e) { $('#nogl').hidden = false; return; }
-    R.scale = SET.quality;
+    applyQuality();
     BC.Char.init(R);
     R.prim('beam', P.cyl(16, 1, 1, false));
     W = new BC.World(); W.build(R);
@@ -489,6 +490,64 @@
     if (glitchFx > 0) { cam.eye[0] += (Math.random() - 0.5) * glitchFx * 0.3; cam.eye[1] += (Math.random() - 0.5) * glitchFx * 0.3; }
   }
 
+  // ---------------- city life: traffic, boats, birds ----------------
+  var Life = (function () {
+    var cars = [], boats = [], birds = [];
+    var CC = ['#c0392b', '#2c3e50', '#ecf0f1', '#2980b9', '#16a085', '#f39c12', '#7f8c8d', '#8e44ad', '#1e272e', '#d35400'];
+    for (var i = 0; i < 12; i++) cars.push({ a: i / 12 * Math.PI * 2 + (i % 2) * 0.13, dir: i % 2 ? 1 : -1, r: i % 2 ? 58.7 : 61.3, v: 0, top: 8 + (i % 4), col: hex(CC[i % CC.length]), kind: i % 5 === 0 ? 'van' : 'car' });
+    for (i = 0; i < 4; i++) boats.push({ a: i * 1.6, r: 142 + i * 9, sp: 0.018 + i * 0.004, col: hex(['#ecf0f1', '#c0392b', '#2c3e50', '#f1c40f'][i]) });
+    for (i = 0; i < 14; i++) birds.push({ cx: (i % 3 - 1) * 60, cz: ((i / 3 | 0) % 3 - 1) * 60, r: 14 + (i % 4) * 5, h: 24 + (i % 5) * 3, a: i, sp: 0.35 + (i % 3) * 0.1 });
+    function update(dt) {
+      cars.forEach(function (c) {
+        var x = Math.sin(c.a) * c.r, z = Math.cos(c.a) * c.r, dx = Math.cos(c.a) * c.dir, dz = -Math.sin(c.a) * c.dir;
+        var target = c.top;
+        // brake for the player and for the car in front
+        if (G && Math.hypot(player.x - (x + dx * 4.5), player.z - (z + dz * 4.5)) < 3.6 && player.y < 2) target = 0;
+        cars.forEach(function (o) { if (o === c || o.dir !== c.dir) return; var ox = Math.sin(o.a) * o.r, oz = Math.cos(o.a) * o.r; if (Math.hypot(ox - (x + dx * 6), oz - (z + dz * 6)) < 4) target = Math.min(target, o.v * 0.8); });
+        c.v += (target - c.v) * Math.min(1, dt * (target < c.v ? 4 : 1));
+        c.a += c.v * dt / c.r * c.dir;
+        c.x = x; c.z = z; c.ry = Math.atan2(dx, dz);
+        if (G) { var px = player.x - x, pz = player.z - z, d = Math.hypot(px, pz); if (d < 1.9 && player.y < 1.6) { player.x = x + px / d * 1.9; player.z = z + pz / d * 1.9; } }
+      });
+      boats.forEach(function (b) { b.a += b.sp * dt; });
+      birds.forEach(function (b) { b.a += b.sp * dt; });
+    }
+    function car(c, sh) {
+      var W0 = M4.trs(c.x, 0, c.z, c.ry), box = R.meshCache.box, cy = R.meshCache.cyl, van = c.kind === 'van';
+      function d(mesh, m, colr, glow, mat) { R.draw(mesh, M4.mul(W0, m), colr, glow, mat); }
+      d(box, M4.trs(0, 0.75, 0, 0, 1.9, 0.75, van ? 4.6 : 4.2), [c.col[0], c.col[1], c.col[2], 1], 0, 0);
+      d(box, M4.trs(0, van ? 1.6 : 1.4, van ? 0.2 : -0.2, 0, 1.75, van ? 1.0 : 0.6, van ? 4.0 : 2.3), van ? [c.col[0], c.col[1], c.col[2], 1] : [0.18, 0.22, 0.28, 1], 0, van ? 0 : 10);
+      if (!sh) {
+        d(box, M4.trs(0, van ? 1.75 : 1.4, van ? 2.2 : 0.96, 0, 1.6, van ? 0.6 : 0.5, 0.05, -0.35), [0.2, 0.25, 0.32, 1], 0, 10);
+        [-0.7, 0.7].forEach(function (x) { d(box, M4.trs(x, 0.85, (van ? 2.3 : 2.1), 0, 0.35, 0.18, 0.05), [1, 0.98, 0.85, 1], 1); d(box, M4.trs(x, 0.85, -(van ? 2.3 : 2.1), 0, 0.35, 0.15, 0.05), [0.9, 0.1, 0.1, 1], 0.8); });
+      }
+      [[-0.95, 1.35], [0.95, 1.35], [-0.95, -1.35], [0.95, -1.35]].forEach(function (w) { d(cy, M4.trs(w[0], 0.38, w[1], 0, 0.76, 0.3, 0.76, 0, Math.PI / 2), [0.1, 0.1, 0.11, 1], 0, 0); });
+    }
+    function boat(b, sh) {
+      var x = Math.sin(b.a) * b.r, z = Math.cos(b.a) * b.r, ry = Math.atan2(Math.cos(b.a), -Math.sin(b.a)), bob = Math.sin(T * 1.3 + b.a * 7) * 0.12;
+      var W0 = M4.trs(x, -0.75 + bob, z, ry, 1, 1, 1, Math.sin(T + b.a) * 0.03, Math.sin(T * 0.8 + b.a) * 0.04), box = R.meshCache.box;
+      function d(mesh, m, colr, glow, mat) { R.draw(mesh, M4.mul(W0, m), colr, glow, mat); }
+      d(box, M4.trs(0, 0.5, 0, 0, 2.6, 1.1, 7), [b.col[0], b.col[1], b.col[2], 1], 0, 0);
+      d(R.meshCache.cone, M4.trs(0, 0.5, 4.3, 0, 2.6, 1.6, 1.1, Math.PI / 2), [b.col[0], b.col[1], b.col[2], 1], 0, 0);
+      d(box, M4.trs(0, 1.05, 0, 0, 2.7, 0.08, 9), [0.55, 0.4, 0.26, 1], 0, 6);
+      d(box, M4.trs(0, 1.8, -1.2, 0, 1.8, 1.4, 2.4), [0.95, 0.95, 0.95, 1], 0, 5);
+      if (!sh) d(box, M4.trs(0, 2.0, -1.2, 0, 1.85, 0.4, 2.45), [0.2, 0.25, 0.32, 1], 0, 10);
+      d(R.meshCache.cyl, M4.trs(0, 4.2, 0.8, 0, 0.12, 5, 0.12), [0.85, 0.85, 0.85, 1], 0, 9);
+    }
+    function draw(sh) {
+      cars.forEach(function (c) { if (c.x === undefined) return; if (Math.hypot(c.x - cam.eye[0], c.z - cam.eye[2]) < 120) car(c, sh); });
+      boats.forEach(function (b) { boat(b, sh); });
+      if (!sh) birds.forEach(function (b) {
+        var x = b.cx + Math.sin(b.a) * b.r, z = b.cz + Math.cos(b.a) * b.r, y = b.h + Math.sin(b.a * 3) * 1.5, ry = b.a + Math.PI / 2, flap = Math.sin(T * 9 + b.a * 5) * 0.6;
+        var W0 = M4.trs(x, y, z, ry), box = R.meshCache.box;
+        R.draw(box, M4.mul(W0, M4.trs(0, 0, 0, 0, 0.18, 0.15, 0.5)), [0.15, 0.15, 0.17, 1], 0, 0);
+        R.draw(box, M4.mul(W0, M4.trs(-0.45, 0, 0, 0, 0.8, 0.03, 0.25, 0, flap)), [0.2, 0.2, 0.22, 1], 0, 0);
+        R.draw(box, M4.mul(W0, M4.trs(0.45, 0, 0, 0, 0.8, 0.03, 0.25, 0, -flap)), [0.2, 0.2, 0.22, 1], 0, 0);
+      });
+    }
+    return { update: update, draw: draw };
+  })();
+
   // ---------------- render ----------------
   var TMPC = [1, 1, 1, 1];
   function col(c, a) { TMPC[0] = c[0]; TMPC[1] = c[1]; TMPC[2] = c[2]; TMPC[3] = a === undefined ? 1 : a; return TMPC; }
@@ -496,9 +555,21 @@
     var env = R.env, prog = G ? G.unlocked : 0, restored = G && G.flags.restored;
     // sky gets clearer as you progress; stormy purple before the finale
     var k = restored ? 1 : Math.min(0.85, prog / 8);
-    env.fog = [0.55 + 0.17 * k, 0.6 + 0.24 * k, 0.82 + 0.16 * k]; env.sky = [0.55 + 0.07 * k, 0.6 + 0.18 * k, 0.9 + 0.1 * k];
-    if (glitchFx > 0 && Math.random() < 0.5) env.fog = [0.5, 0.1, 0.2];
+    // early chapters: hazy, cloudy, faintly purple (the Glitch); later: clear blue sky
+    env.fog = mix3([0.74, 0.7, 0.8], [0.8, 0.86, 0.93], k); env.zenith = mix3([0.36, 0.38, 0.6], [0.24, 0.46, 0.82], k);
+    env.sky = mix3([0.27, 0.27, 0.35], [0.27, 0.34, 0.47], k); env.ground = [0.17, 0.16, 0.14]; env.sunCol = mix3([1.3, 1.2, 1.2], [1.6, 1.46, 1.26], k); env.cloud = 0.95 - 0.6 * k;
+    if (glitchFx > 0 && Math.random() < 0.5) { env.fog = [0.55, 0.12, 0.22]; env.zenith = [0.2, 0.02, 0.1]; }
+    var fx = G ? player.x : 0, fz = G ? player.z : 0, fy = G ? player.y : 0;
+    if (mode === 'title') { fx = cam.target[0]; fz = cam.target[2]; }
+    if (R.shadowsOn && R.beginShadow(fx, fy, fz, mode === 'title' ? 70 : 48, T)) { drawOpaque(true); R.endShadow(); }
     R.begin(cam, T);
+    drawOpaque(false);
+    var box = R.meshCache.box, disc = R.meshCache.disc, all = npcs.concat(citizens), i, n;
+    transparents(box, disc, all);
+    labelsUpdate();
+  }
+  function mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function drawOpaque(shadowPass) {
     R.draw(W.mesh, M4.ident(), [1, 1, 1, 1], 0);
     if (galleryMesh) R.draw(galleryMesh, M4.ident(), [1, 1, 1, 1], 0);
     var box = R.meshCache.box, sph = R.meshCache.sphere, oct = R.meshCache.octa, disc = R.meshCache.disc, tor = R.meshCache.torus;
@@ -529,11 +600,14 @@
         R.draw(tor, M4.trs(pix.x, pix.y, pix.z, T * 3, 0.95, 0.95, 0.95, 0.3), col(hex('#5b8cff')), 0.8);
       }
     }
-    // transparent things
+    Life.draw(shadowPass);
+  }
+  function transparents(box, disc, all) {
+    var i, n, oct = R.meshCache.octa;
     R.alpha(true);
     // blob shadows
-    if (G) { var sh = Math.max(0.15, 0.5 - (player.y - (player.floor || 0)) * 0.05); R.draw(disc, M4.trs(player.x, (player.floor || 0) + 0.04, player.z, 0, 1.3, 0.02, 1.3), [0, 0, 0, sh], 0); }
-    for (i = 0; i < all.length; i++) { n = all[i]; if (!npcVisible(n) || (n.def && n.def.object)) continue; if (Math.hypot(n.x - cam.eye[0], n.z - cam.eye[2]) > 60) continue; R.draw(disc, M4.trs(n.x, n.y + 0.04, n.z, 0, 1.2, 0.02, 1.2), [0, 0, 0, 0.35], 0); }
+    if (G) { var sh = Math.max(0.15, 0.5 - (player.y - (player.floor || 0)) * 0.05); R.draw(disc, M4.trs(player.x, (player.floor || 0) + 0.04, player.z, 0, 1.3, 0.02, 1.3), [0, 0, 0, sh * (R.shadowsOn ? 0.45 : 1)], 0); }
+    for (i = 0; i < all.length; i++) { n = all[i]; if (!npcVisible(n) || (n.def && n.def.object)) continue; if (Math.hypot(n.x - cam.eye[0], n.z - cam.eye[2]) > 60) continue; R.draw(disc, M4.trs(n.x, n.y + 0.04, n.z, 0, 1.2, 0.02, 1.2), [0, 0, 0, R.shadowsOn ? 0.16 : 0.35], 0); }
     // locked district walls
     if (G) BC.DISTRICTS.forEach(function (d) {
       if (d.ch <= G.unlocked || d.ch === 0) return;
@@ -554,7 +628,6 @@
     });
     confetti.forEach(function (c) { R.draw(box, M4.trs(c.x, c.y, c.z, c.r, 0.18, 0.04, 0.12, c.r * 0.7), [c.c[0], c.c[1], c.c[2], Math.min(1, c.life)], 0.6); });
     R.alpha(false);
-    labelsUpdate();
   }
   function drawGlitch(n) {
     var box = R.meshCache.box, j = function () { return (Math.random() - 0.5) * 0.3; };
@@ -759,7 +832,7 @@
   function controlsHTML() { return '<table class="keys"><tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</td><td>Move</td></tr><tr><td><kbd>Shift</kbd></td><td>Sprint</td></tr><tr><td><kbd>Space</kbd></td><td>Jump (press again in the air to double jump, once unlocked)</td></tr><tr><td>Drag mouse · <kbd>Q</kbd> <kbd>R</kbd></td><td>Turn the camera</td></tr><tr><td>Mouse wheel</td><td>Zoom</td></tr><tr><td><kbd>E</kbd></td><td>Talk / use</td></tr><tr><td><kbd>J</kbd></td><td>Journal (quests, codex, spec map)</td></tr><tr><td><kbd>C</kbd></td><td>Codex revision notes</td></tr><tr><td><kbd>M</kbd></td><td>Map & fast travel</td></tr><tr><td><kbd>Esc</kbd></td><td>Pause menu / close</td></tr><tr><td>Pink pads</td><td>Bounce you up high!</td></tr></table>'; }
   function openSettings() {
     var p = openPanel('menu', '<div class="pn-head"><h2>Settings</h2><button class="pn-x" data-close>✕</button></div><div class="pn-body set">' +
-      '<label>Graphics quality <select id="sQ"><option value="0.6">Low (older PCs)</option><option value="0.8">Medium</option><option value="1">High</option></select></label>' +
+      '<label>Graphics quality <select id="sQ"><option value="0.6">Low — no shadows (older PCs)</option><option value="0.8">Medium — soft shadows</option><option value="1">High — sharp shadows, full resolution</option></select></label>' +
       '<label>Camera sensitivity <input type="range" id="sS" min="0.3" max="2" step="0.1"></label>' +
       '<label><input type="checkbox" id="sA"> Sound effects</label><label><input type="checkbox" id="sF"> Show FPS</label><button data-close class="big">Done</button></div>');
     $('#sQ').value = String(SET.quality); $('#sS').value = SET.sens; $('#sA').checked = SET.sound; $('#sF').checked = SET.fps;
@@ -874,6 +947,7 @@
     fpsN++; fpsT += dt; if (fpsT > 0.5) { fpsV = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
     if (mode === 'creator') creatorSpin += dt * 0.3;
     if (mode !== 'title') update(dt);
+    Life.update(dt);
     updateCamera(dt);
     render();
     hudFrame();

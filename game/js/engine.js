@@ -46,6 +46,17 @@
       var det = A[0][0] * C[0][0] + A[0][1] * C[0][1] + A[0][2] * C[0][2]; var inv = 1 / (det || 1);
       return [C[0][0] * inv, C[1][0] * inv, C[2][0] * inv, C[0][1] * inv, C[1][1] * inv, C[2][1] * inv, C[0][2] * inv, C[1][2] * inv, C[2][2] * inv];
     },
+    ortho: function (l, r, b, t, n, f) { return [2 / (r - l), 0, 0, 0, 0, 2 / (t - b), 0, 0, 0, 0, -2 / (f - n), 0, -(r + l) / (r - l), -(t + b) / (t - b), -(f + n) / (f - n), 1]; },
+    inv: function (m) {
+      var a00 = m[0], a01 = m[1], a02 = m[2], a03 = m[3], a10 = m[4], a11 = m[5], a12 = m[6], a13 = m[7], a20 = m[8], a21 = m[9], a22 = m[10], a23 = m[11], a30 = m[12], a31 = m[13], a32 = m[14], a33 = m[15];
+      var b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10, b02 = a00 * a13 - a03 * a10, b03 = a01 * a12 - a02 * a11, b04 = a01 * a13 - a03 * a11, b05 = a02 * a13 - a03 * a12;
+      var b06 = a20 * a31 - a21 * a30, b07 = a20 * a32 - a22 * a30, b08 = a20 * a33 - a23 * a30, b09 = a21 * a32 - a22 * a31, b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
+      var det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06; if (!det) return M4.ident(); det = 1 / det;
+      return [(a11 * b11 - a12 * b10 + a13 * b09) * det, (a02 * b10 - a01 * b11 - a03 * b09) * det, (a31 * b05 - a32 * b04 + a33 * b03) * det, (a22 * b04 - a21 * b05 - a23 * b03) * det,
+        (a12 * b08 - a10 * b11 - a13 * b07) * det, (a00 * b11 - a02 * b08 + a03 * b07) * det, (a32 * b02 - a30 * b05 - a33 * b01) * det, (a20 * b05 - a22 * b02 + a23 * b01) * det,
+        (a10 * b10 - a11 * b08 + a13 * b06) * det, (a01 * b08 - a00 * b10 - a03 * b06) * det, (a30 * b04 - a31 * b02 + a33 * b00) * det, (a21 * b02 - a20 * b04 - a23 * b00) * det,
+        (a11 * b07 - a10 * b09 - a12 * b06) * det, (a00 * b09 - a01 * b07 + a02 * b06) * det, (a31 * b01 - a30 * b03 - a32 * b00) * det, (a20 * b03 - a21 * b01 + a22 * b00) * det];
+    },
     xform: function (m, x, y, z) { return [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]; }
   };
 
@@ -120,10 +131,14 @@
   function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
 
   // ---------- mesh builder ----------
-  function Builder() { this.p = []; this.n = []; this.c = []; this.count = 0; }
-  Builder.prototype.add = function (prim, m, col) {
+  // Materials (procedural textures in the shader):
+  // 0 painted/plastic 1 grass 2 asphalt 3 paving 4 brick 5 plaster 6 wood 7 sand 8 water 9 metal
+  // 10 glass 11 roof tiles 12 rock 13 foliage 14 bark 15 dark glossy tiles 16 concrete
+  var MAT = { paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16 };
+  function Builder() { this.p = []; this.n = []; this.c = []; this.m = []; this.count = 0; this.mat = 0; }
+  Builder.prototype.add = function (prim, m, col, mat) {
     var nm = M4.normal3(m), p = prim.p, n = prim.n;
-    var r = col[0], g = col[1], b = col[2], e = col[3] || 0;
+    var r = col[0], g = col[1], b = col[2], e = col[3] || 0, mt = mat === undefined ? this.mat : mat;
     for (var i = 0; i < p.length; i++) {
       var v = p[i], w = n[i];
       this.p.push(m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12], m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13], m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14]);
@@ -131,108 +146,300 @@
       var l = Math.hypot(nx, ny, nz) || 1;
       this.n.push(nx / l, ny / l, nz / l);
       this.c.push(r, g, b, e);
+      this.m.push(mt);
     }
     this.count += p.length;
     return this;
   };
 
-  // ---------- renderer ----------
-  var VS = [
-    'attribute vec3 aP; attribute vec3 aN; attribute vec4 aC;',
-    'uniform mat4 uPV; uniform mat4 uM; uniform mat3 uNM;',
-    'varying vec3 vN; varying vec4 vC; varying vec3 vW;',
-    'void main(){ vec4 w = uM * vec4(aP,1.0); vW = w.xyz; vN = normalize(uNM * aN); vC = aC; gl_Position = uPV * w; }'
+  // ---------- shaders ----------
+  var HP = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+  var WIND = 'vec3 wind(vec3 w, float m){ if (m > 12.5 && m < 13.5) { float k = clamp(w.y - 1.5, 0.0, 4.0) * 0.06; w.x += sin(uTime*1.7 + w.x*0.35 + w.z*0.2) * k; w.z += cos(uTime*1.3 + w.z*0.3) * k * 0.7; } return w; }\n';
+  var VS = HP + [
+    'attribute vec3 aP; attribute vec3 aN; attribute vec4 aC; attribute float aM;',
+    'uniform mat4 uPV; uniform mat4 uM; uniform mat3 uNM; uniform mat4 uLPV; uniform float uTime; uniform float uMatO;',
+    'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
+    WIND,
+    'void main(){ vec4 w = uM * vec4(aP,1.0); vM = uMatO >= 0.0 ? uMatO : aM; w.xyz = wind(w.xyz, vM); vW = w.xyz; vN = normalize(uNM * aN); vC = aC; vL = uLPV * w; gl_Position = uPV * w; }'
   ].join('\n');
-  var FS = [
-    'precision mediump float;',
-    'varying vec3 vN; varying vec4 vC; varying vec3 vW;',
-    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround;',
+  var NOISE = [
+    'float h21(vec2 p){ p = fract(p*vec2(233.34, 851.73)); p += dot(p, p+23.45); return fract(p.x*p.y); }',
+    'float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x), mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x), f.y); }',
+    'float fbm(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<4;i++){ s+=a*n2(p); p=p*2.03+vec2(1.7,9.2); a*=0.5; } return s; }',
+    'vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }',
+    'vec3 toLin(vec3 c){ return c*c; }'
+  ].join('\n');
+  var FS = HP + [
+    'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
+    'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime;',
+    'uniform sampler2D uShadow; uniform float uShadowOn; uniform float uShadowTexel;',
+    NOISE,
+    'float unpack(vec4 c){ return dot(c, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }',
+    'float shadow(vec3 n){',
+    '  if (uShadowOn < 0.5) return 1.0;',
+    '  vec3 p = vL.xyz / vL.w * 0.5 + 0.5;',
+    '  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;',
+    '  float bias = 0.0015 + 0.003 * (1.0 - max(dot(n, uSun), 0.0));',
+    '  float s = 0.0;',
+    '  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {',
+    '    float d = unpack(texture2D(uShadow, p.xy + vec2(float(x), float(y)) * uShadowTexel));',
+    '    s += (p.z - bias > d) ? 0.0 : 1.0;',
+    '  }',
+    '  s /= 9.0;',
+    '  vec2 e = smoothstep(0.0, 0.08, p.xy) * smoothstep(1.0, 0.92, p.xy);',
+    '  return mix(1.0, s, e.x * e.y);',
+    '}',
+    'vec3 skyCol(vec3 d){ float t = clamp(d.y, 0.0, 1.0); return mix(uFog, uZenith, pow(t, 0.55)); }',
     'void main(){',
     '  vec3 n = normalize(vN);',
-    '  vec3 base = vC.rgb * uTint.rgb;',
+    '  vec3 base = toLin(vC.rgb * uTint.rgb);',
+    '  float m = floor(vM + 0.5);',
+    '  vec3 p = vW;',
+    '  vec2 uvH = p.xz;',
+    '  vec2 uvW = abs(n.x) > abs(n.z) ? vec2(p.z, p.y) : vec2(p.x, p.y);',
+    '  vec2 uv = abs(n.y) > 0.6 ? uvH : uvW;',
+    '  float spec = 0.12; float shin = 24.0; float refl = 0.0; float ao = 1.0;',
+    '  if (m == 1.0) {', // grass
+    '    float big = fbm(uv*0.035); float mid = n2(uv*0.9); float fine = h21(floor(uv*14.0));',
+    '    base *= 0.5 + 0.55*big + 0.22*mid + 0.18*fine; base *= 1.0 - step(0.82, h21(floor(uv*22.0)))*0.25;',
+    '    base = mix(base, base*vec3(1.35,1.15,0.55), smoothstep(0.55,0.8,fbm(uv*0.02+3.0))*0.6);',
+    '    spec = 0.03;',
+    '  } else if (m == 2.0) {', // asphalt
+    '    float g = n2(uv*3.0)*0.5 + h21(floor(uv*30.0))*0.5;',
+    '    base *= 0.75 + 0.35*g; base += step(0.97, h21(floor(uv*55.0)))*0.06;',
+    '    base *= 1.0 - smoothstep(0.62,0.7,fbm(uv*0.7))*0.25;',
+    '    spec = 0.18; shin = 12.0;',
+    '  } else if (m == 3.0 || m == 15.0) {', // paving / glossy tiles
+    '    float ts = m == 3.0 ? 1.1 : 1.6; vec2 g = fract(uv/ts); vec2 id = floor(uv/ts);',
+    '    if (m == 3.0) { g.x = fract(uv.x/ts + 0.5*mod(id.y,2.0)); id.x = floor(uv.x/ts + 0.5*mod(id.y,2.0)); }',
+    '    float gr = smoothstep(0.0,0.05,g.x)*smoothstep(1.0,0.95,g.x)*smoothstep(0.0,0.05,g.y)*smoothstep(1.0,0.95,g.y);',
+    '    base *= (0.7 + 0.22*h21(id)) * (0.88 + 0.18*n2(uv*4.0)) * (0.9 + 0.2*fbm(uv*0.15)); base *= mix(0.5, 1.0, gr);',
+    '    spec = m == 15.0 ? 0.55 : 0.12; shin = m == 15.0 ? 60.0 : 16.0; refl = m == 15.0 ? 0.25 : 0.0;',
+    '  } else if (m == 4.0) {', // brick
+    '    vec2 b = uvW / vec2(0.5, 0.22); float row = floor(b.y); b.x += 0.5*mod(row,2.0);',
+    '    vec2 f = fract(b); vec2 id = floor(b);',
+    '    float mort = smoothstep(0.0,0.07,f.x)*smoothstep(1.0,0.93,f.x)*smoothstep(0.0,0.12,f.y)*smoothstep(1.0,0.88,f.y);',
+    '    base *= (0.8 + 0.3*h21(id)) * (0.9 + 0.15*n2(uvW*6.0));',
+    '    base = mix(vec3(0.55,0.53,0.5), base, mort);',
+    '    if (abs(n.y) > 0.6) base = toLin(vC.rgb*uTint.rgb)*(0.85+0.2*n2(uv*3.0));',
+    '  } else if (m == 5.0 || m == 16.0) {', // plaster / concrete
+    '    float pan = m == 16.0 ? 2.0 : 3.0; vec2 f = fract(uvW/pan);',
+    '    float seam = smoothstep(0.0,0.012,f.x)*smoothstep(0.0,0.012,f.y);',
+    '    base *= (0.9 + 0.14*fbm(uv*0.6)) * mix(0.82, 1.0, seam);',
+    '    base *= 1.0 - 0.25*smoothstep(1.6, 0.0, p.y)*(0.5+0.5*n2(uv*2.0));',
+    '    spec = 0.08;',
+    '  } else if (m == 6.0) {', // wood planks
+    '    vec2 w = abs(n.y) > 0.6 ? uvH : uvW; float pl = fract(w.y*3.0); float pid = floor(w.y*3.0);',
+    '    base *= (0.75 + 0.3*h21(vec2(pid,1.0))) * (0.85 + 0.25*n2(vec2(w.x*0.6, w.y*40.0)));',
+    '    base *= mix(0.5, 1.0, smoothstep(0.0,0.06,pl)*smoothstep(1.0,0.94,pl));',
+    '    spec = 0.06;',
+    '  } else if (m == 7.0) {', // sand
+    '    base *= 0.85 + 0.15*n2(uv*8.0) + 0.08*sin(uv.x*1.3 + fbm(uv*0.4)*6.0);',
+    '    spec = 0.04;',
+    '  } else if (m == 8.0) {', // water
+    '    vec2 q = p.xz;',
+    '    float w1 = sin(q.x*0.35 + uTime*1.2 + sin(q.y*0.2)) + sin(q.y*0.42 - uTime*0.9);',
+    '    float w2 = n2(q*0.6 + uTime*0.35) + n2(q*1.4 - uTime*0.5)*0.5;',
+    '    n = normalize(vec3(cos(q.x*0.35+uTime*1.2)*0.12 + (w2-0.75)*0.3, 1.0, -sin(q.y*0.42-uTime*0.9)*0.12 + (n2(q*0.7-uTime*0.3)-0.5)*0.3));',
+    '    base = mix(toLin(vec3(0.05,0.28,0.42)), toLin(vec3(0.1,0.5,0.6)), 0.4 + 0.15*w1);',
+    '    spec = 1.4; shin = 120.0; refl = 1.0;',
+    '  } else if (m == 9.0) {', // corrugated metal
+    '    float c = sin((abs(n.x) > abs(n.z) ? p.z : p.x)*14.0);',
+    '    base *= 0.82 + 0.12*c + 0.08*n2(uv*2.0); base *= 1.0 - smoothstep(0.6,0.8,fbm(uv*1.5))*0.3;',
+    '    spec = 0.45; shin = 40.0;',
+    '  } else if (m == 10.0) {', // glass
+    '    spec = 1.2; shin = 90.0; refl = 0.75;',
+    '  } else if (m == 11.0) {', // roof tiles
+    '    vec2 r = uv / vec2(0.45, 0.35); float row = floor(r.y); r.x += 0.5*mod(row,2.0);',
+    '    vec2 f = fract(r); base *= (0.8 + 0.25*h21(floor(r))) * mix(0.6, 1.0, smoothstep(0.0,0.15,f.y)) * mix(0.75,1.0,smoothstep(0.0,0.06,f.x));',
+    '  } else if (m == 12.0) {', // rock
+    '    vec2 rr = vec2(p.x+p.y, p.z-p.y); base *= 0.6 + 0.6*fbm(rr*1.3); spec = 0.1;',
+    '  } else if (m == 13.0) {', // foliage
+    '    float l = n2(p.xz*2.5 + p.y*3.0) * 0.6 + h21(floor(p.xz*6.0 + p.y*5.0)) * 0.4;',
+    '    base *= 0.6 + 0.6*l; spec = 0.05; ao = 0.75 + 0.25*clamp(n.y*0.5+0.5, 0.0, 1.0);',
+    '  } else if (m == 14.0) {', // bark
+    '    base *= 0.6 + 0.5*n2(vec2(atan(n.z, n.x)*6.0, p.y*1.2)); spec = 0.04;',
+    '  } else {',
+    '    spec = 0.35; shin = 40.0;',  // painted plastic
+    '  }',
+    // contact darkening near the ground on vertical walls
+    '  if (abs(n.y) < 0.5 && m != 8.0) ao *= mix(0.62, 1.0, smoothstep(0.0, 1.4, p.y + 0.02));',
+    '  vec3 v = normalize(uCam - vW);',
+    '  float sh = shadow(n);',
     '  float d = max(dot(n, uSun), 0.0);',
     '  float hemi = n.y*0.5+0.5;',
-    '  vec3 amb = mix(uGround, uSky, hemi);',
-    '  vec3 v = normalize(uCam - vW); vec3 h = normalize(uSun + v);',
-    '  float spec = pow(max(dot(n,h),0.0), 32.0)*0.25;',
-    '  float rim = pow(1.0 - max(dot(n,v),0.0), 3.0)*0.18;',
-    '  vec3 col = base*(amb*0.75 + uSunCol*d*0.85) + uSunCol*spec + rim*uSky;',
+    '  vec3 amb = mix(uGround, uSky, hemi) * ao;',
+    '  vec3 hv = normalize(uSun + v);',
+    '  float sp = pow(max(dot(n,hv),0.0), shin) * spec * sh;',
+    '  float fres = pow(1.0 - max(dot(n,v),0.0), 5.0);',
+    '  vec3 col = base*(amb + uSunCol*d*sh) + uSunCol*sp;',
+    '  if (refl > 0.0) { vec3 r = reflect(-v, n); r.y = abs(r.y); col = mix(col, skyCol(r), refl*(0.15 + 0.85*fres)); }',
+    '  col += fres * uSky * 0.12 * ao;',
     '  float e = max(vC.a, uGlow);',
-    '  col = mix(col, base*1.25, clamp(e,0.0,1.0));',
+    '  col = mix(col, base*2.2 + base*0.3, clamp(e,0.0,1.0));',
     '  float dist = length(uCam - vW);',
     '  float f = clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0);',
-    '  col = mix(col, uFog, f*f);',
-    '  gl_FragColor = vec4(col, uTint.a);',
+    '  vec3 fogc = skyCol(normalize(vec3(vW.x-uCam.x, 0.02, vW.z-uCam.z)));',
+    '  col = mix(col, fogc, f*f*(3.0-2.0*f));',
+    '  col = aces(col * 0.95);',
+    '  gl_FragColor = vec4(sqrt(col), uTint.a);',
     '}'
   ].join('\n');
+  // depth pass (shadow map), depth packed into RGBA so it works on every WebGL 1 device
+  var VSD = HP + ['attribute vec3 aP; attribute float aM; uniform mat4 uLPV; uniform mat4 uM; uniform float uTime; uniform float uMatO;', WIND,
+    'void main(){ vec4 w = uM * vec4(aP,1.0); w.xyz = wind(w.xyz, uMatO >= 0.0 ? uMatO : aM); gl_Position = uLPV * w; }'].join('\n');
+  var FSD = HP + 'vec4 pack(float d){ vec4 e = fract(vec4(1.0,255.0,65025.0,16581375.0)*d); e -= e.yzww*vec4(1.0/255.0,1.0/255.0,1.0/255.0,0.0); return e; }\nvoid main(){ gl_FragColor = pack(gl_FragCoord.z); }';
+  // sky: full-screen triangle
+  var VSS = 'attribute vec2 aQ; varying vec2 vQ; void main(){ vQ = aQ; gl_Position = vec4(aQ, 0.9999, 1.0); }';
+  var FSS = HP + ['varying vec2 vQ; uniform mat4 uInv; uniform vec3 uCam; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uFog; uniform vec3 uZenith; uniform float uTime; uniform float uCloud;', NOISE,
+    'void main(){',
+    '  vec4 w = uInv * vec4(vQ, 1.0, 1.0); vec3 d = normalize(w.xyz/w.w - uCam);',
+    '  float t = clamp(d.y, 0.0, 1.0);',
+    '  vec3 col = mix(uFog, uZenith, pow(t, 0.55));',
+    '  float s = max(dot(d, uSun), 0.0);',
+    '  col += uSunCol * (pow(s, 900.0)*6.0 + pow(s, 12.0)*0.18 + pow(s, 3.0)*0.06);',
+    '  if (d.y > 0.0) {',
+    '    vec2 cp = d.xz / (d.y + 0.08) * 1.6 + vec2(uTime*0.012, uTime*0.004);',
+    '    float c = fbm(cp) * 1.1 + fbm(cp*2.3 + 4.0)*0.35;',
+    '    c = smoothstep(0.55 - uCloud*0.25, 0.95, c) * smoothstep(0.0, 0.18, d.y);',
+    '    vec3 cc = mix(vec3(0.95,0.96,1.0), uFog*0.85, 0.35) + uSunCol*0.12*pow(s,4.0);',
+    '    col = mix(col, cc, c*0.85);',
+    '  }',
+    '  col = aces(col*1.05); gl_FragColor = vec4(sqrt(col), 1.0);',
+    '}'].join('\n');
+
+  function compile(gl, vs, fs, attrs, unis) {
+    function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
+    var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(pr, 0, attrs[0]);
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    var o = { pr: pr, a: {}, u: {} };
+    attrs.forEach(function (k) { o.a[k] = gl.getAttribLocation(pr, k); });
+    unis.forEach(function (k) { o.u[k] = gl.getUniformLocation(pr, k); });
+    return o;
+  }
 
   function Renderer(canvas) {
     var gl = canvas.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' }) || canvas.getContext('experimental-webgl');
     if (!gl) throw new Error('WebGL not available');
     this.gl = gl; this.canvas = canvas;
-    function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
-    var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-    gl.useProgram(pr); this.pr = pr;
-    var self = this; this.a = {}; this.u = {};
-    ['aP', 'aN', 'aC'].forEach(function (k) { self.a[k] = gl.getAttribLocation(pr, k); });
-    ['uPV', 'uM', 'uNM', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime'].forEach(function (k) { self.u[k] = gl.getUniformLocation(pr, k); });
+    this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], ['uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel']);
+    this.depth = compile(gl, VSD, FSD, ['aP', 'aM'], ['uLPV', 'uM', 'uTime', 'uMatO']);
+    this.skyP = compile(gl, VSS, FSS, ['aQ'], ['uInv', 'uCam', 'uSun', 'uSunCol', 'uFog', 'uZenith', 'uTime', 'uCloud']);
+    this.skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     this.meshCache = {};
-    this.scale = 1;
-    this.env = { sun: norm([0.4, 0.85, 0.3]), sunCol: [1, 0.96, 0.88], sky: [0.62, 0.78, 1], ground: [0.38, 0.34, 0.3], fog: [0.72, 0.84, 0.98], fogR: [70, 190] };
+    this.scale = 1; this.shadowSize = 2048; this.shadowsOn = true; this.pass = 'main'; this.LPV = M4.ident();
+    this.env = { sun: norm([0.45, 0.62, 0.36]), sunCol: [1.6, 1.46, 1.26], sky: [0.38, 0.48, 0.66], ground: [0.24, 0.23, 0.2], fog: [0.78, 0.84, 0.92], zenith: [0.26, 0.47, 0.82], fogR: [80, 230], cloud: 0.5 };
+    this.cur = null;
   }
+  Renderer.prototype.use = function (P) { if (this.cur !== P) { var gl = this.gl; for (var i = 0; i < 6; i++) gl.disableVertexAttribArray(i); gl.useProgram(P.pr); this.cur = P; this.lastMesh = null; } };
   Renderer.prototype.upload = function (b) {
     var gl = this.gl, m = { n: b.count, bufs: [] };
-    [[b.p, 3, 'aP'], [b.n, 3, 'aN'], [b.c, 4, 'aC']].forEach(function (x) {
+    [[b.p, 3, 'aP'], [b.n, 3, 'aN'], [b.c, 4, 'aC'], [b.m, 1, 'aM']].forEach(function (x) {
       var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(x[0]), gl.STATIC_DRAW);
       m.bufs.push([buf, x[1], x[2]]);
     });
     return m;
   };
-  Renderer.prototype.prim = function (name, prim) {   // a reusable white mesh for a primitive
+  Renderer.prototype.prim = function (name, prim) {
     if (this.meshCache[name]) return this.meshCache[name];
-    var b = new Builder(); b.add(prim, M4.ident(), [1, 1, 1, 0]);
+    var b = new Builder(); b.add(prim, M4.ident(), [1, 1, 1, 0], 0);
     return (this.meshCache[name] = this.upload(b));
   };
   Renderer.prototype.resize = function () {
     var c = this.canvas, dpr = Math.min(window.devicePixelRatio || 1, 2) * this.scale;
     var w = Math.floor(c.clientWidth * dpr), h = Math.floor(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    this.gl.viewport(0, 0, w, h);
   };
+  // ---- shadow pass ----
+  Renderer.prototype.setShadowSize = function (n) {
+    var gl = this.gl; this.shadowSize = n;
+    if (this.sTex) { gl.deleteTexture(this.sTex); gl.deleteFramebuffer(this.sFb); gl.deleteRenderbuffer(this.sRb); }
+    this.sTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.sTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.sFb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.sFb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.sTex, 0);
+    this.sRb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.sRb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, n, n);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.sRb);
+    var ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (!ok) this.shadowsOn = false;
+  };
+  Renderer.prototype.beginShadow = function (cx, cy, cz, half, t) {
+    if (!this.shadowsOn) return false;
+    if (!this.sTex) this.setShadowSize(this.shadowSize);
+    if (!this.shadowsOn) return false;
+    var gl = this.gl, L = this.env.sun;
+    var V = M4.lookAt([L[0] * 200, L[1] * 200, L[2] * 200], [0, 0, 0], [0, 1, 0]);
+    var c = M4.xform(V, cx, cy, cz), texel = half * 2 / this.shadowSize;
+    var sx = Math.round(c[0] / texel) * texel, sy = Math.round(c[1] / texel) * texel;
+    var Pm = M4.ortho(sx - half, sx + half, sy - half, sy + half, -c[2] - 160, -c[2] + 160);
+    this.LPV = M4.mul(Pm, V);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.sFb); gl.viewport(0, 0, this.shadowSize, this.shadowSize);
+    gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    this.use(this.depth); this.pass = 'shadow';
+    gl.uniformMatrix4fv(this.depth.u.uLPV, false, this.LPV); gl.uniform1f(this.depth.u.uTime, t || 0);
+    gl.cullFace(gl.FRONT);
+    return true;
+  };
+  Renderer.prototype.endShadow = function () { var gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.cullFace(gl.BACK); this.pass = 'main'; };
   Renderer.prototype.begin = function (cam, t) {
     var gl = this.gl, e = this.env; this.resize();
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(e.fog[0], e.fog[1], e.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     var asp = this.canvas.width / Math.max(1, this.canvas.height);
-    this.P = M4.persp(cam.fov || 1.0, asp, 0.1, 400); this.V = M4.lookAt(cam.eye, cam.target, [0, 1, 0]);
-    this.PV = M4.mul(this.P, this.V);
-    gl.uniformMatrix4fv(this.u.uPV, false, this.PV);
-    gl.uniform3fv(this.u.uSun, e.sun); gl.uniform3fv(this.u.uSunCol, e.sunCol); gl.uniform3fv(this.u.uSky, e.sky); gl.uniform3fv(this.u.uGround, e.ground);
-    gl.uniform3fv(this.u.uFog, e.fog); gl.uniform2fv(this.u.uFogR, e.fogR); gl.uniform3fv(this.u.uCam, cam.eye); gl.uniform1f(this.u.uTime, t || 0);
-    this.lastMesh = null;
+    this.P = M4.persp(cam.fov || 1.0, asp, 0.1, 600); this.V = M4.lookAt(cam.eye, cam.target, [0, 1, 0]);
+    this.PV = M4.mul(this.P, this.V); this.camEye = cam.eye; this.t = t || 0;
+    // sky
+    var S = this.skyP; this.use(S);
+    gl.depthMask(false); gl.disable(gl.DEPTH_TEST);
+    gl.uniformMatrix4fv(S.u.uInv, false, M4.inv(this.PV)); gl.uniform3fv(S.u.uCam, cam.eye); gl.uniform3fv(S.u.uSun, e.sun); gl.uniform3fv(S.u.uSunCol, e.sunCol);
+    gl.uniform3fv(S.u.uFog, lin(e.fog)); gl.uniform3fv(S.u.uZenith, lin(e.zenith)); gl.uniform1f(S.u.uTime, this.t); gl.uniform1f(S.u.uCloud, e.cloud);
+    for (var i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuf); gl.enableVertexAttribArray(S.a.aQ); gl.vertexAttribPointer(S.a.aQ, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disableVertexAttribArray(S.a.aQ);
+    gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
+    // main
+    var M = this.main; this.use(M); this.pass = 'main';
+    gl.uniformMatrix4fv(M.u.uPV, false, this.PV); gl.uniformMatrix4fv(M.u.uLPV, false, this.LPV);
+    gl.uniform3fv(M.u.uSun, e.sun); gl.uniform3fv(M.u.uSunCol, e.sunCol); gl.uniform3fv(M.u.uSky, e.sky); gl.uniform3fv(M.u.uGround, e.ground);
+    gl.uniform3fv(M.u.uFog, lin(e.fog)); gl.uniform3fv(M.u.uZenith, lin(e.zenith)); gl.uniform2fv(M.u.uFogR, e.fogR); gl.uniform3fv(M.u.uCam, cam.eye); gl.uniform1f(M.u.uTime, this.t);
+    gl.uniform1f(M.u.uShadowOn, this.shadowsOn && this.sTex ? 1 : 0); gl.uniform1f(M.u.uShadowTexel, 1 / this.shadowSize);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sTex || null); gl.uniform1i(M.u.uShadow, 0);
   };
-  Renderer.prototype.draw = function (mesh, m, tint, glow) {
-    var gl = this.gl;
+  Renderer.prototype.draw = function (mesh, m, tint, glow, mat) {
+    var gl = this.gl, P = this.cur, shadow = this.pass === 'shadow';
     if (this.lastMesh !== mesh) {
-      for (var i = 0; i < mesh.bufs.length; i++) { var b = mesh.bufs[i], loc = this.a[b[2]]; if (loc < 0) continue; gl.bindBuffer(gl.ARRAY_BUFFER, b[0]); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, b[1], gl.FLOAT, false, 0, 0); }
+      for (var i = 0; i < mesh.bufs.length; i++) {
+        var b = mesh.bufs[i], loc = P.a[b[2]];
+        if (loc === undefined || loc < 0) continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER, b[0]); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, b[1], gl.FLOAT, false, 0, 0);
+      }
       this.lastMesh = mesh;
     }
-    gl.uniformMatrix4fv(this.u.uM, false, m);
-    gl.uniformMatrix3fv(this.u.uNM, false, M4.normal3(m));
-    var t = tint || [1, 1, 1, 1];
-    gl.uniform4f(this.u.uTint, t[0], t[1], t[2], t[3] === undefined ? 1 : t[3]);
-    gl.uniform1f(this.u.uGlow, glow || 0);
+    gl.uniformMatrix4fv(P.u.uM, false, m);
+    gl.uniform1f(P.u.uMatO, mat === undefined ? -1 : mat);
+    if (!shadow) {
+      gl.uniformMatrix3fv(P.u.uNM, false, M4.normal3(m));
+      var t = tint || [1, 1, 1, 1];
+      gl.uniform4f(P.u.uTint, t[0], t[1], t[2], t[3] === undefined ? 1 : t[3]);
+      gl.uniform1f(P.u.uGlow, glow || 0);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, mesh.n);
   };
   Renderer.prototype.alpha = function (on) { var gl = this.gl; if (on) { gl.enable(gl.BLEND); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); } };
-  Renderer.prototype.project = function (x, y, z) {   // world -> CSS pixels, or null if behind
+  Renderer.prototype.project = function (x, y, z) {
     var m = this.PV, cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
     if (cw <= 0.1) return null;
     return [(cx / cw * 0.5 + 0.5) * this.canvas.clientWidth, (1 - (cy / cw * 0.5 + 0.5)) * this.canvas.clientHeight, cw];
   };
+  function lin(c) { return [c[0] * c[0], c[1] * c[1], c[2] * c[2]]; }
 
   function hex(h, e) {
     h = h.replace('#', ''); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
@@ -240,6 +447,6 @@
   }
 
   window.BC = window.BC || {};
-  BC.M4 = M4; BC.Builder = Builder; BC.Renderer = Renderer; BC.hex = hex; BC.norm = norm;
+  BC.M4 = M4; BC.MAT = MAT; BC.Builder = Builder; BC.Renderer = Renderer; BC.hex = hex; BC.norm = norm;
   BC.P = { box: box, sphere: sphere, cyl: cyl, cone: cone, torus: torus, octa: octa };
 })();
