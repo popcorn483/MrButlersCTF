@@ -65,9 +65,9 @@
     var wdt = Math.hypot((p[1][0] + p[2][0]) / 2 - (p[0][0] + p[3][0]) / 2, (p[1][1] + p[2][1]) / 2 - (p[0][1] + p[3][1]) / 2);
     return { cx: cx, cz: cz, ux: ax / L, uz: az / L, L: L, W: wdt, ang: Math.atan2(ax / L, az / L) }; })();
   TERR.push([FLD.cx, FLD.cz, FLD.W / 2, FLD.L / 2, FLD.ang, -HILL]);
-  var HOCKEY = [F.hockey[0], F.hockey[1], 81, 50.5], TENNIS = [145, -175];
+  var HOCKEY = [F.hockey[0], F.hockey[1], 81, 50.5], TENNIS = [20.8, -241.6];   // five courts in a row north of the north wing (architects' consultation video)
   TERR.push([HOCKEY[0], HOCKEY[1], HOCKEY[2] + 4, HOCKEY[3] + 4, 0, -2.5]);
-  TERR.push([TENNIS[0], TENNIS[1], 32, 22, 0, -2]);
+  TERR.push([TENNIS[0], TENNIS[1], 52, 24, -0.27, 0]);
   TERR.push([124, -130, 16, 18, 0, 0]);   // the east car park is level with the school
   TERR.push([-100, -238, 30, 28, 0, 0]);   // bus drop-off and sports access loop (render 'Bus drop off & sports access')
   var BOAT = (function () { var bx = F.boat[0], bz = F.boat[1], e = 3, gx = waterDist(bx + e, bz) - waterDist(bx - e, bz), gz = waterDist(bx, bz + e) - waterDist(bx, bz - e), l = Math.hypot(gx, gz) || 1;
@@ -137,6 +137,15 @@
   World.prototype.build = function (R) {
     var B = new BC.Builder(), self = this, rand = rng(20261129), MT = BC.MAT;
     // semicircular window heads: a half disc (glass) and a half ring (frame), radius 0.5 in the xy plane, both faces
+    var FONT = { A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'], C: ['01111', '10000', '10000', '10000', '10000', '10000', '01111'],
+      E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'], G: ['01111', '10000', '10000', '10011', '10001', '10001', '01111'],
+      H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'], I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'],
+      K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'], L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+      M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'], N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+      O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'], P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+      R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'], S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+      T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'], U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
+      V: ['10001', '10001', '10001', '10001', '10001', '01010', '00100'], Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'] };
     var HALF = (function () {
       function mk(r0) { var o = { p: [], n: [] }, N = 20, F = [0, 0, 1], Bk = [0, 0, -1];
         for (var i = 0; i < N; i++) { var a0 = i / N * Math.PI, a1 = (i + 1) / N * Math.PI, o0 = [Math.cos(a0) * 0.5, Math.sin(a0) * 0.5, 0], o1 = [Math.cos(a1) * 0.5, Math.sin(a1) * 0.5, 0], i0 = [Math.cos(a0) * r0, Math.sin(a0) * r0, 0], i1 = [Math.cos(a1) * r0, Math.sin(a1) * r0, 0];
@@ -560,7 +569,7 @@
     anchor = 0;   // built at its own levels, not lifted onto the hill
     var SCH = BC.SCHOOL, SFH = SCH.FH, FOOT = SCH.foot, ROOFS = [];
     var LINING = hex('#eceae4'), SKIRT = hex('#4a4f55'), DFRAME = hex('#c9b79c'), DOORC = hex('#b8936a');
-    var EXTC = { ph: hex('#a19d93'), new: hex('#ddd6c8'), sh: hex('#eeebe3') }, INW = hex('#f1f2f4'), WFRAME = { ph: hex('#f4f1ea'), new: hex('#3b4048'), sh: hex('#f4f1ea') }, GLASS = hex('#2b3a48');
+    var EXTC = { ph: hex('#a19d93'), new: hex('#6e4c39'), newUp: hex('#c4b49c'), sh: hex('#eeebe3') }, INW = hex('#f1f2f4'), WFRAME = { ph: hex('#f4f1ea'), new: hex('#3b4048'), sh: hex('#f4f1ea') }, GLASS = hex('#2b3a48');
     // floor finishes as in a new school: carpet tiles in teaching rooms and offices, safety vinyl in labs, art, kitchens and changing rooms, polished vinyl corridors, timber halls
     var FLOORK = { corr: '#c9ccce', open: '#cfc9bd', stair: '#c9c3b6', wc: '#cdd5da' };
     var TYPEC = { changing: '#b9c3c9', lab: '#c5c9cc', ict: '#5c6676', class: '#6a7482', art: '#bcc1c4', library: '#7a6e64', workshop: '#9da2a6', office: '#717880', foyer: '#d3cdc1', sports: '#c8a26b', dining: '#c9ccc8', music: '#7a6668', assembly: '#a77d53', none: '#c9ccce' };
@@ -651,7 +660,7 @@
         var EXTM = { ph: MT.ashlar, new: MT.brick, sh: MT.render }, doorPts = [];
         runs.forEach(function (w) {
           B.mat = w.ext ? (EXTM[p.style] || MT.plaster) : MT.plaster;
-          var th = w.ext ? 0.5 : 0.3, col = w.ext ? EXTC[p.style] : INW, mid = (w.s0 + w.s1) / 2, hh = h;
+          var th = w.ext ? 0.5 : 0.3, col = w.ext ? (p.style === 'new' && y >= SFH - 0.1 ? EXTC.newUp : EXTC[p.style]) : INW, mid = (w.s0 + w.s1) / 2, hh = h;
           if (hereTall) { var px = w.v ? w.c : mid, pz = w.v ? mid : w.c, t1 = tallAt(px + (w.v ? 0.6 : 0), pz + (w.v ? 0 : 0.6)), t2 = tallAt(px - (w.v ? 0.6 : 0), pz - (w.v ? 0 : 0.6)); if (t1 || t2) hh = Math.max(t1, t2); }
           var gaps = w.gaps.sort(function (g1, g2) { return g1[0] - g2[0]; }), t = w.s0;
           // a wall running up through the floor above (tall halls) still needs the doorways of that floor
@@ -776,7 +785,7 @@
       Object.keys(hs).forEach(function (hk) {
         var top = +hk;
         cover(function (ci, cj) { return Math.abs(TOP[cj * nx + ci] - top) < 0.01; }, function (ax, az, bx, bz) {
-          B.add(P.box(), M4.trs((ax + bx) / 2, top + 0.2, (az + bz) / 2, 0, bx - ax + 0.5, 0.4, bz - az + 0.5), hex('#5b6169'), MT.concrete);
+          B.add(P.box(), M4.trs((ax + bx) / 2, top + 0.2, (az + bz) / 2, 0, bx - ax + 0.5, 0.4, bz - az + 0.5), p.style === 'new' ? hex('#9a9188') : hex('#5b6169'), MT.concrete);
           self.addCol(ax - 0.25, bx + 0.25, az - 0.25, bz + 0.25, top + 0.4, top);
           var a = p.frame[2], ca = Math.cos(a), sa = Math.sin(a), lx = (ax + bx) / 2, lz = (az + bz) / 2;
           ROOFS.push([p.frame[0] + lx * ca + lz * sa, p.frame[1] - lx * sa + lz * ca, (bx - ax) / 2, (bz - az) / 2, a, top + 0.4]);
@@ -801,15 +810,34 @@
       withMat(MT.metal, function () { box((x0 + x1) / 2 - 0.4, 0, z0 - 0.1, 0.1, 1.0, 0.1, hex('#2d3436'), 0, false); });
     })();
     // ---- roofs, as in the architects' renders ----
-    var SLATE = hex('#4a525c');
+    var SLATE = hex('#4a4440'), OLDSLATE = hex('#4a525c');
+    function rooflight(x, y, z, w, d, alongX, pitch, sd, at, len) {   // a long glazed rooflight on one slope of roof(x,y,z,w,d,alongX,...,pitch), centred 'at' along the ridge
+      var th = pitch, ry = alongX ? 0 : Math.PI / 2, D = alongX ? d : w, hd = D / 2 + 0.5, rise = hd * Math.tan(th), ox = alongX ? 0 : sd * hd * 0.36, oz = alongX ? sd * hd * 0.36 : 0, yy = y + rise * 0.64 + 0.32;
+      var px = alongX ? x + at : x + ox, pz = alongX ? z + oz : z + at;
+      B.add(P.box(), M4.trs(px, yy - 0.12, pz, ry, len + 0.5, 0.5, 3.4, sd * th), hex('#2a2a2a'), MT.metal);
+      B.add(P.box(), M4.trs(px, yy + 0.16, pz, ry, len, 0.1, 2.9, sd * th), hex('#9fb8cc'), MT.glass);
+      for (var m = 0; m < len / 1.2; m++) B.add(P.box(), M4.trs(px + (alongX ? -len / 2 + m * 1.2 : 0), yy + 0.24, pz + (alongX ? 0 : -len / 2 + m * 1.2), ry, 0.08, 0.08, 3.0, sd * th), hex('#2a2a2a'), MT.metal);
+    }
     frame(-39, -227, -0.27, function () {   // north wing: pitched slate over both arms, flat with rooflights over the STEAM hub and T&D
       roof(52, 11.2, 12.5, 104, 25, true, SLATE, 0.42); roof(11, 11.2, 52, 22, 54, false, SLATE, 0.42);
+      [20, 46, 72].forEach(function (a) { rooflight(52, 11.2, 12.5, 104, 25, true, 0.42, 1, a - 52, 9); });   // rooflights on the courtyard slope (video)
       for (var k = 0; k < 6; k++) box(110 + (k % 3) * 13, 11.2, 8 + (k / 3 | 0) * 22, 4, 0.7, 6, hex('#9ec5ff', 0.5), 0, false);
     });
     roof(34.25, 11.2, -95, 32, 116, false, SLATE, 0.42);   // east range
+    [-38, -2, 34].forEach(function (a) { rooflight(34.25, 11.2, -95, 32, 116, false, 0.42, -1, a, 9); });
+    (function () {   // sports hall: white cladding band all round the top, ENNISKILLEN ROYAL GRAMMAR SCHOOL facing the bus loop
+      var X0 = -128, X1 = -74, Z0 = -180, Z1 = -148, Y0 = 6.4, Y1 = 11.8, WH = hex('#ecebe6'), NAVY = hex('#24345e');
+      withMat(MT.render, function () {
+        box((X0 + X1) / 2, Y0, Z0 - 0.42, X1 - X0 + 1.0, Y1 - Y0, 0.3, WH, 0, false); box((X0 + X1) / 2, Y0, Z1 + 0.42, X1 - X0 + 1.0, Y1 - Y0, 0.3, WH, 0, false);
+        box(X0 - 0.42, Y0, (Z0 + Z1) / 2, 0.3, Y1 - Y0, Z1 - Z0 + 1.0, WH, 0, false); box(X1 + 0.42, Y0, (Z0 + Z1) / 2, 0.3, Y1 - Y0, Z1 - Z0 + 1.0, WH, 0, false);
+      });
+      box((X0 + X1) / 2, Y1, (Z0 + Z1) / 2, X1 - X0 + 1.2, 0.25, Z1 - Z0 + 1.2, hex('#2e2c2b'), 0, false);   // coping
+      sign('ENNISKILLEN ROYAL GRAMMAR SCHOOL', (X0 + X1) / 2, 8.4, Z0 - 0.6, Math.PI, 0.13, 0.05, NAVY);
+      sign('ENNISKILLEN ROYAL GRAMMAR SCHOOL', X0 - 0.6, 8.4, (Z0 + Z1) / 2, -Math.PI / 2, 0.11, 0.05, NAVY);
+    })();
     for (var rl = 0; rl < 8; rl++) box(-120 + (rl % 4) * 14, 11.6, -170 + (rl / 4 | 0) * 14, 6, 0.6, 3, hex('#9ec5ff', 0.5), 0, false);   // sports hall rooflights
     for (rl = 0; rl < 6; rl++) box(-104 + (rl % 3) * 15, 5.8, -140 + (rl / 3 | 0) * 10, 5, 0.6, 2.4, hex('#9ec5ff', 0.5), 0, false);     // dining hall rooflights
-    roof(-81, 11.2, -28, 14, 40, false, SLATE, 0.62);        // Steele Hall
+    roof(-81, 11.2, -28, 14, 40, false, OLDSLATE, 0.62);        // Steele Hall
     anchor = null;
     function inRect(r, x, z, m) { var dx = x - r[0], dz = z - r[1], ca = Math.cos(r[4]), sa = Math.sin(r[4]); return Math.abs(dx * ca - dz * sa) < r[2] + m && Math.abs(dx * sa + dz * ca) < r[3] + m; }
     function roofTop(x, z) { var best = 0; ROOFS.forEach(function (r) { if (inRect(r, x, z, 0)) best = Math.max(best, r[5]); }); return best; }
@@ -899,15 +927,6 @@
       B.mat = 0;
     })();
     // ---- lettering: a 5x7 block font, each row run one box (signs read from the front, local +x along the text, facing +z) ----
-    var FONT = { A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'], C: ['01111', '10000', '10000', '10000', '10000', '10000', '01111'],
-      E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'], G: ['01111', '10000', '10000', '10011', '10001', '10001', '01111'],
-      H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'], I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'],
-      K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'], L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
-      M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'], N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
-      O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'], P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
-      R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'], S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
-      T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'], U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
-      V: ['10001', '10001', '10001', '10001', '10001', '01010', '00100'], Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'] };
     function sign(str, x, y, z, ry, px, depth, col, mat) {   // (x,y,z) = bottom centre of the text
       var adv = 6 * px, L = str.length * adv - px, ca = Math.cos(ry), sa = Math.sin(ry);
       for (var i = 0; i < str.length; i++) { var g = FONT[str[i]]; if (!g) continue;
@@ -1066,22 +1085,39 @@
         if (tr === 1) tree(tx0 + 4, tz0 + 3, 0.9);
       }
       for (var st = 0; st < 6; st++) box(-74.5, 0, 16 - st * 3.6, 4, 0.15 + st * 0.0, 3.4, PAVC, 0, false);   // path down beside the terraces
-      // -- lower courtyard behind Portora House: beer tables, raised planter with conifers, the PORTORA HOUSE porch (render c370e4dd) --
-      pave(-48, -66, 12, -62, PAV2);
-      for (var bt = 0; bt < 18; bt++) beerTable(-44 + (bt % 6) * 9.4, -58 + Math.floor(bt / 6) * 6.5 + ((bt % 2) ? 1.2 : 0), 0);
-      withMat(MT.concrete, function () { box(-38, 0, -38.4, 18, 0.95, 2.6, WALLC, 0, true); });
+      // -- the quad (architects' consultation video): a lawn behind Portora House, a covered walkway across to the east range,
+      //    then a paved court with amphitheatre steps and a raised rock garden of boulders and trees, and a second lawn by the east range --
+      withMat(MT.concrete, function () { box(-38, 0, -38.4, 18, 0.95, 2.6, WALLC, 0, true); });   // the planter against Portora House's back
       B.add(P.box(), M4.trs(-38, 0.97, -38.4, 0, 17.4, 0.06, 2.0), hex('#4a3b2c'), MT.sand);
-      [-44, -38, -32].forEach(function (cx) { conifer(cx, -38.4, 1.15); });
       for (var hb = 0; hb < 5; hb++) bush(-46 + hb * 4, -38.2, 0.9);
       withMat(MT.brick, function () { box(-24, 0, -37, 6, 3.8, 4.4, DBRICK, 0, true); });   // the PORTORA HOUSE entrance porch
       withMat(MT.glass, function () { box(-24, 0.1, -39.25, 3.4, 2.9, 0.1, hex('#2b3a48'), 0, false); });
       sign('PORTORA HOUSE', -24, 3.05, -39.3, Math.PI, 0.055, 0.03, hex('#e8e2d4'));
-      // -- main courtyard: paved square by the east range, grass terraces with clipped hedges, dense trees (render d56147f4) --
-      pave(-12, -122, 16, -66);
-      for (var gb = 0; gb < 7; gb++) B.add(P.box(), M4.trs(-12 + gb * 4, 0.085, -94, 0, 0.1, 0.01, 56), PAV2, MT.paving);
-      for (var hs = 0; hs < 6; hs++) { var hz = -125 - hs * 3.6 - 0.3; hedge(-46, hz, 11, 0.7, 0.75); hedge(-27, hz, 11, 0.7, 0.75); }
-      [[-46, -112], [-44, -100], [-40, -86], [-48, -74], [6, -112], [10, -100], [9, -86], [-5, -128], [-28, -116], [-36, -72]].forEach(function (q, i) { if (i % 3 === 2) conifer(q[0], q[1], 1.2); else tree(q[0], q[1], 1.15); });
-      for (var bb = 0; bb < 6; bb++) bench(-6 + (bb % 3) * 8, -118 + Math.floor(bb / 3) * 40, 0);
+      pave(-40, -44, 16, -40.5, PAV2);                                   // path along Portora House
+      pave(-40, -83, 16, -77.5, PAV2);                                   // under the covered walkway
+      pave(-40, -150, -12, -84, PAVC);                                   // the paved court (west half, north of the walkway)
+      pave(-12, -150, 16, -144, PAVC); pave(10, -144, 16, -84, PAVC);    // paths round the north lawn
+      // covered walkway: slim dark steel columns, a thin flat roof with a fascia, from the hub to the east range door
+      (function () { var z = -80.2, x0 = -40, x1 = 17.2, CH = hex('#2f2d2c');
+        withMat(MT.metal, function () { for (var cx = x0 + 1; cx <= x1 - 0.5; cx += 4.0) [-1, 1].forEach(function (e) { box(cx, 0, z + e * 2.1, 0.18, 3.3, 0.18, CH, 0, true); }); });
+        box((x0 + x1) / 2, 3.3, z, x1 - x0, 0.22, 5.2, CH, 0, false); box((x0 + x1) / 2, 3.05, z + 2.6, x1 - x0, 0.45, 0.08, hex('#8a6a4f'), 0, false); box((x0 + x1) / 2, 3.05, z - 2.6, x1 - x0, 0.45, 0.08, hex('#8a6a4f'), 0, false);
+        for (var lx = x0 + 3; lx < x1; lx += 6) box(lx, 3.27, z, 0.5, 0.04, 0.5, hex('#fff6d8'), 0, false); })();
+      // amphitheatre steps down the west side of the court, by the hub
+      for (var as = 0; as < 4; as++) box(-38.6 + as * 1.1, 0, -117, 1.1, 1.6 - as * 0.4, 30, hex('#cfc8bb'), 0, true);
+      // the rock garden: a curved raised bed with a dark brick retaining wall, piled boulders, shrubs and four trees
+      (function () { var cx = -22, cz = -118, R1 = 12, R2 = 8.5;
+        withMat(MT.brick, function () { for (var k = 0; k < 20; k++) { var a = Math.PI * 0.15 + k / 19 * Math.PI * 1.25, a2 = a + Math.PI * 1.25 / 19;
+          B.add(P.box(), M4.trs(cx + Math.sin((a + a2) / 2) * R1, 0.45, cz + Math.cos((a + a2) / 2) * R2, (a + a2) / 2 + Math.PI / 2, 2.2, 0.9, 0.4), DBRICK); } });
+        self.addCol(cx - R1 + 2, cx + R1 - 2, cz - R2 + 1.5, cz + R2 - 1.5, 0.9, 0);
+        B.add(P.cyl(28), M4.trs(cx, 0.45, cz, 0, R1 * 2 - 0.6, 0.9, R2 * 2 - 0.6), hex('#4a3b2c'), MT.sand);
+        var RK = [hex('#8b6a55'), hex('#9c7a62'), hex('#7a5c49'), hex('#a88b74')];
+        withMat(MT.rock, function () { for (var r = 0; r < 26; r++) { var a = r * 2.39, d = 0.25 + (r * 37 % 70) / 100, rs = 0.8 + (r * 13 % 9) / 10;
+          B.add(P.sphere(9), M4.trs(cx + Math.sin(a) * d * (R1 - 2.2), 0.9 + rs * 0.25, cz + Math.cos(a) * d * (R2 - 1.8), a, rs * 1.7, rs * 1.1, rs * 1.3, 0.3, 0.2), RK[r % 4]); } });
+        [[-5, -2], [4, -3], [-1, 3], [6, 2.5]].forEach(function (q) { withMat(MT.bark, function () { cyl(cx + q[0], 0.9, cz + q[1], 0.16, 2.2, hex('#5a3f2c'), 8, true); });
+          withMat(MT.leaf, function () { ball(cx + q[0], 4.3, cz + q[1], 1.6, hex('#4f8f3a'), 1.6); ball(cx + q[0] + 0.7, 5.0, cz + q[1] - 0.4, 1.0, hex('#5d9c45')); }); });
+        withMat(MT.leaf, function () { for (var sb = 0; sb < 12; sb++) { var a = sb * 0.53 + 0.4; ball(cx + Math.sin(a) * (R1 - 1.4), 1.2, cz + Math.cos(a) * (R2 - 1.2), 0.6, hex(sb % 2 ? '#3f7d35' : '#5a8f3c'), 0.45); } });
+      })();
+      for (var bb = 0; bb < 4; bb++) bench(-6 + (bb % 2) * 10, -142 + Math.floor(bb / 2) * 4, 0);
       // east range: brick ground floor with an arcade of piers to the courtyard (render d56147f4)
       withMat(MT.brick, function () { for (var az = -149; az <= -41; az += 4) { if (az > -81 && az < -73) continue; box(17.5, 0, az, 0.7, 3.8, 0.7, DBRICK, 0, true); } box(17.5, 3.8, -95, 0.9, 0.5, 108, DBRICK, 0, false); });
       // -- link bridge on pilotis from the PE block to the north wing (render e918266f) --
@@ -1105,7 +1141,6 @@
         B.add(P.cyl(48), M4.trs(cx, 0.06, cz, 0, 40, 0.06, 40), road, MT.asphalt);
         B.add(P.cyl(40), M4.trs(cx, 0.07, cz, 0, 24, 0.12, 24), hex('#557f3c'), MT.grass);
         withMat(MT.concrete, function () { B.add(P.cyl(40, 1, 1, false), M4.trs(cx, 0, cz, 0, 24.6, 0.2, 24.6), WALLC); });
-        [[0, 0], [-5, 4], [5, -3], [3, 6], [-4, -6], [7, 3]].forEach(function (q, i) { tree(cx + q[0], cz + q[1], 1.3 + (i % 2) * 0.2); });
         pave(-131, -214, -60, -197.5);   // forecourt
         for (var d2 = 0; d2 < 9; d2++) B.add(P.box(), M4.trs(-126 + d2 * 8, 0.086, -205.7, 0.6, 0.14, 0.01, 18), PAV2, MT.paving);   // diagonal banding
         B.add(P.box(), M4.trs(-150, 0.035, -232, 0.55, 50, 0.05, 8), road, MT.asphalt);   // link west to the pupil drive
@@ -1181,7 +1216,17 @@
     pitchO(HOCKEY[0], HOCKEY[1], HOCKEY[2] * 2, HOCKEY[3] * 2, Math.PI / 2, hex('#2f7d5b'), hex('#ffffff', 0.4), false);
     for (var hf = 0; hf < 40; hf++) { var hx = HOCKEY[0] - HOCKEY[2] - 2 + (hf % 20) * (HOCKEY[2] * 2 + 4) / 19, hz = HOCKEY[1] + (hf < 20 ? -1 : 1) * (HOCKEY[3] + 2); B.mat = MT.metal; box(hx, 0, hz, 0.15, 5, 0.15, hex('#4d5656'), 0, false); B.mat = 0; }
     [-1, 1].forEach(function (e) { box(HOCKEY[0] + e * (HOCKEY[2] - 0.5), 0, HOCKEY[1], 1.2, 2.1, 5.8, hex('#2d3436', 0.1), 0, false); });
-    [-1, 1].forEach(function (e) { pitchO(TENNIS[0], TENNIS[1] + e * 14, 55, 26, Math.PI / 2, hex('#3867b5'), hex('#ffffff', 0.4), false); box(TENNIS[0], 0, TENNIS[1] + e * 14, 0.1, 1, 25, hex('#dfe6e9'), 0, false); });
+    frame(-39, -227, -0.27, function () {   // tennis: five dark courts side by side behind the north wing, paths between, a mesh fence round them
+      B.add(P.box(), M4.trs(53.75, 0.04, -30, 0, 96, 0.05, 40), hex('#9a968c'), MT.paving);
+      for (var tc = 0; tc < 5; tc++) { var cx = 8 + 18.3 * (tc + 0.5), CC = hex('#2f3437'), LW = hex('#f2f2f2');
+        B.add(P.box(), M4.trs(cx, 0.07, -30, 0, 16.6, 0.04, 35), CC, MT.asphalt);
+        [[0, -11.89, 10.97, 0.08], [0, 11.89, 10.97, 0.08], [-5.49, 0, 0.08, 23.78], [5.49, 0, 0.08, 23.78], [-4.11, 0, 0.06, 23.78], [4.11, 0, 0.06, 23.78], [0, -6.4, 8.23, 0.06], [0, 6.4, 8.23, 0.06], [0, 0, 0.06, 12.8]].forEach(function (l) { B.add(P.box(), M4.trs(cx + l[0], 0.1, -30 + l[1], 0, l[2], 0.02, l[3]), LW, MT.paint); });
+        B.mat = MT.metal; box(cx, 0, -30, 11.6, 0.95, 0.05, hex('#1b1b1b', 0.2), 0, false); box(cx - 5.9, 0, -30, 0.1, 1.07, 0.1, hex('#2d3436'), 0, false); box(cx + 5.9, 0, -30, 0.1, 1.07, 0.1, hex('#2d3436'), 0, false); B.mat = 0; }
+      B.mat = MT.metal; for (var fp = 0; fp <= 32; fp++) { var fx = 6 + fp * 2.97; [-48.5, -11.5].forEach(function (fz) { box(fx, 0, fz, 0.08, 3, 0.08, hex('#1f4d3a'), 0, false); }); }
+      [6, 101.1].forEach(function (fx) { for (var fq = 0; fq < 13; fq++) box(fx, 0, -48.5 + fq * 3.08, 0.08, 3, 0.08, hex('#1f4d3a'), 0, false); });
+      box(53.55, 2.95, -48.5, 95.1, 0.06, 0.06, hex('#1f4d3a'), 0, false); box(53.55, 2.95, -11.5, 95.1, 0.06, 0.06, hex('#1f4d3a'), 0, false);
+      B.add(P.box(), M4.trs(53.55, 1.5, -48.5, 0, 95.1, 3, 0.02), hex('#1f4d3a', 0.15), MT.glass); B.add(P.box(), M4.trs(53.55, 1.5, -11.5, 0, 95.1, 3, 0.02), hex('#1f4d3a', 0.15), MT.glass); B.mat = 0;
+    });
     // the Eisenhower Playing Fields: three full-size rugby pitches laid across the field (1st XV, Rugby 2, Rugby 3) and the cricket square
     (function () {
       frame(FLD.cx, FLD.cz, FLD.ang, function () { B.add(P.box(), M4.trs(0, 0.02, 0, 0, FLD.W, 0.04, FLD.L), hex('#5f9a45'), MT.grass); });
@@ -1258,7 +1303,7 @@
       }
       self.spots.gate = [gx + Math.sin(ga) * 6, 0, gz + Math.cos(ga) * 6]; self.spots.gates = self.spots.gate;
     })();
-    var GROUNDS = [[-140, 112, -240, 8], [-52, 48, -4, 32], [HOCKEY[0] - HOCKEY[2] - 3, HOCKEY[0] + HOCKEY[2] + 3, HOCKEY[1] - HOCKEY[3] - 3, HOCKEY[1] + HOCKEY[3] + 3], [TENNIS[0] - 30, TENNIS[0] + 30, TENNIS[1] - 30, TENNIS[1] + 30], [-176, -144, -82, -50]].concat(PAVE.map(function (r) { return [r[0] - 2, r[2] + 2, r[1] - 2, r[3] + 2]; })).concat([[46, 64, -112, 30], [56, 108, -112, -104], [-100, -48, 20, 30], [-74.5, -51.5, -50.5, -6]]);   // ...and the visitor-entrance court
+    var GROUNDS = [[-140, 112, -240, 8], [-52, 48, -4, 32], [HOCKEY[0] - HOCKEY[2] - 3, HOCKEY[0] + HOCKEY[2] + 3, HOCKEY[1] - HOCKEY[3] - 3, HOCKEY[1] + HOCKEY[3] + 3], [TENNIS[0] - 30, TENNIS[0] + 30, TENNIS[1] - 30, TENNIS[1] + 30], [-176, -144, -82, -50]].concat(PAVE.map(function (r) { return [r[0] - 2, r[2] + 2, r[1] - 2, r[3] + 2]; })).concat([[46, 64, -112, 30], [56, 108, -112, -104], [-100, -48, 20, 30], [-74.5, -51.5, -50.5, -6], [-40, -12, -150, -84], [-40, 16, -83, -77.5], [-40, 16, -44, -40.5], [-12, 16, -150, -144], [10, 16, -144, -84], [-34, -10, -127, -109]]);   // ...and the visitor-entrance court
     function onGrounds(x, z, m) {
       m = m || 0; for (var i = 0; i < GROUNDS.length; i++) { var g = GROUNDS[i]; if (x > g[0] - m && x < g[1] + m && z > g[2] - m && z < g[3] + m) return true; }
       if (orOut(x, z, [FLD.cx, FLD.cz, FLD.W / 2, FLD.L / 2, FLD.ang]) < 2 + m) return true;
