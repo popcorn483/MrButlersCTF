@@ -149,7 +149,7 @@
 
   var PARTS = [
     { id: 'ph', frame: [0, 0, 0], style: 'ph', levels: [{ y: 0, h: FH, rects: PH0, doors: [[PX(715), PZ(870), 2.2], [PX(1820), PZ(870), 2.2], [PX(245), PZ(780), 2.2], [PX(560), PZ(775), 2.2], [17, PZ(130), 3]] }, { y: FH, h: FH, rects: PH1, doors: [[PX(560), PZ(775), 2.2]] }] },
-    { id: 'sh', frame: [0, 0, 0], style: 'sh', levels: [{ y: -FH, h: FH, rects: SHB, doors: [[-50, -31, 2.4], [-60.2, -14, 2.4], [-50, -20, 2.4]] }, { y: 0, h: FH, rects: SH0, doors: [[-55, -8.6, 2.4], [-55, -30, 1.8]] }], tall: [[-60.2, -30, -50, -8.6, 10.8]] }
+    { id: 'sh', frame: [0, 0, 0], style: 'sh', levels: [{ y: -FH, h: FH, rects: SHB, doors: [[-50, -31, 2.4], [-60.2, -14, 2.4]] }, { y: 0, h: FH, rects: SH0, doors: [[-55, -8.6, 2.4], [-50, -20, 2.4], [-55, -30, 1.8]] }], tall: [[-60.2, -30, -50, -8.6, 10.8]] }
   ].concat((BC.PLAN ? BC.PLAN.parts : []).map(function (p) { return { id: p.id, frame: p.frame, style: 'new', tallY: -FH, tall: p.tall, levels: p.levels.map(function (L) { return { y: L.y, h: FH, rects: L.rects, doors: L.doors }; }) }; }));
   // footprints in world space (for the terrain, the map and 'is this inside a building?')
   var WELL = [-67, -30, -60.4, -12];   // the sunken stair down to Steele Hall's basement entrance
@@ -166,11 +166,11 @@
     return out;
   }
   function inR(r, x, z, m) { var dx = x - r[0], dz = z - r[1], ca = Math.cos(r[4]), sa = Math.sin(r[4]); return Math.abs(dx * ca - dz * sa) < r[2] + m && Math.abs(dx * sa + dz * ca) < r[3] + m; }
-  // the visitor court is sunk to the new build's Level 00 (plans + video: a wide flight of steps down from the front); the stair core
-  // stands in its north-west corner, so the head of the court narrows to the visitor doors
+  // the visitor court is level with the paving in front of Portora House (consultation video). The stair core at its head runs down
+  // to Level 00, so only the core's own footprint is dug out of the hill
   var COURT = [-50, -35.1, -36.6, -5.5], CORE = [-49.5, -35.1, -42.9, -27.5];
   function pad(a) { return [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2, (a[2] - a[0]) / 2, (a[3] - a[1]) / 2, 0]; }
-  var BASE = foot(true).concat([pad([CORE[2], COURT[1], COURT[2], CORE[3]]), pad([COURT[0], CORE[3], COURT[2], COURT[3]])]);
+  var BASE = foot(true).concat([pad(CORE)]);
   BC.SCHOOL = { FH: FH, parts: PARTS, PH: PHX, foot: foot(false), base: BASE, well: WELL, court: COURT, core: CORE,
     inBase: function (x, z, m) { m = m === undefined ? 0.05 : m; for (var i = 0; i < BASE.length; i++) if (inR(BASE[i], x, z, m)) return true; return false; } };
 })(window.BC = window.BC || {});

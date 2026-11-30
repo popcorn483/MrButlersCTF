@@ -959,38 +959,35 @@
     }
     function conifer(x, z, s) { cyl(x, 0, z, 0.18 * s, 1.2 * s, hex('#5d4037'), 8, true); withMat(MT.leaf, function () { B.add(P.cone(12), M4.trs(x, 0.9 * s, z, 0, 1.5 * s, 4.2 * s, 1.5 * s), hex('#2f5d34')); B.add(P.cone(12), M4.trs(x, 2.6 * s, z, 0, 1.1 * s, 3.2 * s, 1.1 * s), hex('#356b3a')); }); }
     function hedge(x, z, w2, d2, h2) { withMat(MT.leaf, function () { box(x, 0, z, w2, h2 || 0.9, d2, hex('#33582f'), 0, false); }); }
-    // ---- the visitor court (Level 00 / 01 plans + consultation video): sunk to the new build's Level 00 between Steele Hall and Portora
-    //      House, a full-width flight of steps down from the front, Portora House's west wing on a stone plinth above it. The stair core
-    //      (timber fins over a brick plinth) stands in the court's north-west corner; beside it, at the narrow head of the court, the
-    //      visitor doors into the Level 00 entrance lobby under the black canopy lettered ENNISKILLEN ROYAL GRAMMAR ----
+    // ---- the visitor court, as in the consultation video: level with the paving in front of Portora House. A flat path runs along
+    //      Portora House's west wall to the visitor doors; the rest of the court is a raised planter of trees behind a low white wall.
+    //      At its head the stair core (timber fins over a brick plinth) stands on the left, and the glazed doors under the black
+    //      canopy lettered ENNISKILLEN ROYAL GRAMMAR are on the right ----
     (function () {
-      var C = SCH.court, K = SCH.core, X0 = C[0], X1 = C[2], ZN = C[1], ZS = C[3], YL = -SFH, CHAR = hex('#2b2d30'), TIMB = hex('#9a6b43'), REND = hex('#e3ddd2'), STEP0 = ZS - 5.6, DX = (K[2] + X1) / 2;
-      withMat(MT.paving, function () {
-        box((K[2] + X1) / 2, YL - 0.4, (ZN + K[3]) / 2, X1 - K[2], 0.4, K[3] - ZN, hex('#b9b8b3'), 0, true);
-        box((X0 + X1) / 2, YL - 0.4, (K[3] + STEP0) / 2, X1 - X0, 0.4, STEP0 - K[3], hex('#b9b8b3'), 0, true); });
-      var n = 14, rise = SFH / n, run = (ZS - STEP0) / n;   // the steps up to the front lawn
-      withMat(MT.concrete, function () { for (var i = 0; i < n; i++) box((X0 + X1) / 2, YL, STEP0 + (i + 0.5) * run, X1 - X0, (i + 1) * rise, run + 0.02, hex('#c4bfb4'), 0, true); });
-      withMat(MT.ashlar, function () { box(X1 + 0.15, YL, (ZN + ZS) / 2, 0.5, SFH, ZS - ZN, hex('#9d998f'), 0, true); });   // plinth under Portora House's west wing
-      withMat(MT.metal, function () { [X0 + 0.3, X1 - 0.3].forEach(function (x) { box(x, 0, (STEP0 + ZS) / 2 + 2, 0.06, 1.0, ZS - STEP0 - 4, hex('#2d3436'), 0, false); });   // handrails
-        box((X0 + X1) / 2, 0, ZN + 0.05, 0.06, 1.0, 0.06, hex('#2d3436'), 0, false); });
-      function blossom(x, z) { var BK = hex('#3f2d23');
-        withMat(MT.bark, function () { cyl(x, YL + 0.9, z, 0.15, 1.5, BK, 8, true, 0.8); });
-        withMat(MT.leaf, function () { var P0 = [hex('#f3d9e1'), hex('#eccbd6'), hex('#f8eef1'), hex('#e4bccb')];
-          for (var k = 0; k < 18; k++) { var a = k * 2.39, r = 0.3 + (k % 5) * 0.26, rr = 0.38 + ((k * 3) % 4) * 0.07; ball(x + Math.sin(a) * r, YL + 3.0 + ((k * 7) % 5) * 0.32, z + Math.cos(a) * r, rr, P0[k % 4], rr * 0.8); } }); }
-      box(X0 + 1.6, YL, -13, 3.2, 0.9, 0.3, REND, 0, true); box(X0 + 1.6, YL, -25, 3.2, 0.9, 0.3, REND, 0, true); box(X0 + 3.1, YL, -19, 0.3, 0.9, 12.3, REND, 0, true);   // raised planter along Steele Hall
-      box(X0 + 1.6, YL + 0.85, -19, 2.6, 0.06, 11.8, hex('#4a3a2c'), 0, false); [-15.5, -19, -22.5].forEach(function (z) { blossom(X0 + 1.6, z); });
-      // the stair core's faces to the court: brick plinth, then timber fins up both storeys, charcoal coping
-      var FH2 = SFH * 2;
-      box(K[2] + 0.2, YL, (ZN + K[3]) / 2, 0.5, 1.1, K[3] - ZN, hex('#6e5444'), 0, true);
-      for (var f = 0; f * 0.44 < K[3] - ZN - 0.3; f++) box(K[2] + 0.32, YL + 1.1, ZN + 0.3 + f * 0.44, 0.3, FH2 - 1.6, 0.14, TIMB, 0, false);
-      box((K[0] + K[2]) / 2, YL, K[3] + 0.2, K[2] - K[0], 1.1, 0.5, hex('#6e5444'), 0, true);
-      for (var g = 0; g * 0.44 < K[2] - K[0] - 0.3; g++) box(K[0] + 0.3 + g * 0.44, YL + 1.1, K[3] + 0.32, 0.14, FH2 - 1.6, 0.3, TIMB, 0, false);
-      box(K[2] + 0.25, YL + FH2 - 0.5, (ZN + K[3]) / 2, 0.7, 0.5, K[3] - ZN, CHAR, 0, false); box((K[0] + K[2]) / 2, YL + FH2 - 0.5, K[3] + 0.25, K[2] - K[0], 0.5, 0.7, CHAR, 0, false);
-      box(K[2] + 0.25, YL, K[3] + 0.25, 0.6, FH2, 0.6, CHAR, 0, true);
-      // the visitor doors (Level 00 entrance lobby), glazed transom, black canopy with the school's name
-      withMat(MT.glass, function () { box(DX, YL + 2.75, ZN + 0.08, X1 - K[2] - 0.6, 0.7, 0.06, hex('#2b3a48'), 0, false); });
-      box(DX, YL + 3.45, ZN + 1.6, X1 - K[2], 0.35, 3.2, CHAR, 0, false); box(DX, YL + 3.05, ZN + 3.2, X1 - K[2], 0.75, 0.12, CHAR, 0, false);
-      sign('ENNISKILLEN ROYAL GRAMMAR', DX, YL + 3.18, ZN + 3.28, 0, 0.03, 0.04, hex('#d8dde2'), MT.metal);
+      var C = SCH.court, K = SCH.core, X0 = C[0], X1 = C[2], ZN = C[1], ZS = C[3], CHAR = hex('#2b2d30'), TIMB = hex('#9a6b43'), WHITE = hex('#e8e4dc'), DX = (K[2] + X1) / 2;
+      var PX0 = -43.4, PZ0 = K[3] + 1.2, PZ1 = ZS - 1.5;   // the planter: from Steele Hall to the path, from in front of the core to near the front
+      withMat(MT.paving, function () { box((X0 + X1) / 2, -0.06, (ZN + ZS) / 2, X1 - X0, 0.08, ZS - ZN, hex('#b9b8b3'), 0, false); });
+      withMat(MT.render, function () {
+        box((X0 + PX0) / 2, 0, PZ1, PX0 - X0, 0.9, 0.3, WHITE, 0, true); box((X0 + PX0) / 2, 0, PZ0, PX0 - X0, 0.9, 0.3, WHITE, 0, true);
+        box(PX0, 0, (PZ0 + PZ1) / 2, 0.3, 0.9, PZ1 - PZ0 + 0.3, WHITE, 0, true); });
+      withMat(MT.grass, function () { box((X0 + PX0) / 2, 0, (PZ0 + PZ1) / 2, PX0 - X0 - 0.3, 0.82, PZ1 - PZ0 - 0.3, hex('#5d7a3a'), 0, false); });
+      self.addCol(X0, PX0, PZ0, PZ1, 0.9, 0);
+      function tree(x, z, s) { withMat(MT.bark, function () { cyl(x, 0.9, z, 0.14, 2.0 * s, hex('#4a3626'), 8, false, 0.8); });
+        withMat(MT.leaf, function () { var G0 = [hex('#5f8f3a'), hex('#6c9c42'), hex('#527f33'), hex('#77a64b')];
+          for (var k = 0; k < 16; k++) { var a = k * 2.39, r = (0.3 + (k % 5) * 0.32) * s, rr = (0.55 + ((k * 3) % 4) * 0.12) * s; ball(x + Math.sin(a) * r, 0.9 + 2.6 * s + ((k * 7) % 5) * 0.4 * s, z + Math.cos(a) * r * 1.4, rr, G0[k % 4], rr * 0.85); } }); }
+      for (var t = 0; t < 4; t++) tree(X0 + 3.4 + (t % 2) * 1.6, PZ0 + 2.2 + t * (PZ1 - PZ0 - 4.4) / 3, 1.05 - (t % 2) * 0.15);
+      // the stair core's faces to the court: brick plinth, timber fins, charcoal coping
+      var FT = 8.2;
+      box(K[2] + 0.2, 0, (ZN + K[3]) / 2, 0.5, 1.1, K[3] - ZN, hex('#6e5444'), 0, true);
+      for (var f = 0; f * 0.44 < K[3] - ZN - 0.3; f++) box(K[2] + 0.32, 1.1, ZN + 0.3 + f * 0.44, 0.3, FT - 1.6, 0.14, TIMB, 0, false);
+      box((K[0] + K[2]) / 2, 0, K[3] + 0.2, K[2] - K[0], 1.1, 0.5, hex('#6e5444'), 0, true);
+      for (var g = 0; g * 0.44 < K[2] - K[0] - 0.3; g++) box(K[0] + 0.3 + g * 0.44, 1.1, K[3] + 0.32, 0.14, FT - 1.6, 0.3, TIMB, 0, false);
+      box(K[2] + 0.25, FT - 0.5, (ZN + K[3]) / 2, 0.7, 0.5, K[3] - ZN, CHAR, 0, false); box((K[0] + K[2]) / 2, FT - 0.5, K[3] + 0.25, K[2] - K[0], 0.5, 0.7, CHAR, 0, false);
+      box(K[2] + 0.25, 0, K[3] + 0.25, 0.6, FT, 0.6, CHAR, 0, true);
+      // the visitor doors, glazed transom, black canopy with the school's name
+      withMat(MT.glass, function () { box(DX, 2.75, ZN + 0.08, X1 - K[2] - 0.6, 0.7, 0.06, hex('#2b3a48'), 0, false); });
+      box(DX, 3.45, ZN + 1.6, X1 - K[2], 0.35, 3.2, CHAR, 0, false); box(DX, 3.05, ZN + 3.2, X1 - K[2], 0.75, 0.12, CHAR, 0, false);
+      sign('ENNISKILLEN ROYAL GRAMMAR', DX, 3.18, ZN + 3.28, 0, 0.03, 0.04, hex('#d8dde2'), MT.metal);
     })();
     // ---- car park in front of Portora House (tarmac to the building line, as on the parking plan), and the footpath to the entrance ----
     (function () {
@@ -1120,11 +1117,11 @@
         for (var ll = 0; ll < 6; ll++) { var la = ll / 6 * Math.PI * 2; lamp(cx + Math.sin(la) * 21, cz + Math.cos(la) * 21); }
       })(-100, -238);
     })();
-    // the visitor court kit, down in the court against Portora House's plinth
-    box(-37.6, -SFH, -13, 1.2, 4, 2.6, hex('#a29bfe')); box(-38.25, -SFH + 0.4, -13, 0.06, 3, 2.0, hex('#dfe9ff', 0.85), 0, false);
-    box(-37.15, -SFH, -21, 0.3, 2.6, 3.4, hex('#8d6e63')); box(-37.35, -SFH + 1.1, -21, 0.05, 1.3, 3.0, hex('#fdf6e3', 0.25), 0, false);
-    box(-44, -SFH, -12.5, 3.4, 1.1, 1.2, hex('#8d6e63'), 0, true); B.add(P.cone(10), M4.trs(-44, -SFH + 3.4, -12.5, 0, 4.0, 0.9, 4.0), hex('#c0392b'));
-    box(-37.3, -SFH, -26, 0.8, 2.2, 1.2, hex('#2d3436')); box(-37.75, -SFH + 1.2, -26, 0.05, 0.8, 1.0, hex('#39ff9e', 0.9), 0, false);
+    // the visitor court kit, along the path by Portora House's west wall
+    box(-37.4, 0, -13, 1.2, 4, 2.6, hex('#a29bfe')); box(-38.05, 0.4, -13, 0.06, 3, 2.0, hex('#dfe9ff', 0.85), 0, false);
+    box(-36.85, 0, -21, 0.3, 2.6, 3.4, hex('#8d6e63')); box(-37.05, 1.1, -21, 0.05, 1.3, 3.0, hex('#fdf6e3', 0.25), 0, false);
+    box(-46, 0, -3.2, 3.4, 1.1, 1.2, hex('#8d6e63'), 0, true); B.add(P.cone(10), M4.trs(-46, 3.4, -3.2, 0, 4.0, 0.9, 4.0), hex('#c0392b'));
+    box(-37.1, 0, -27, 0.8, 2.2, 1.2, hex('#2d3436')); box(-37.55, 1.2, -27, 0.05, 0.8, 1.0, hex('#39ff9e', 0.9), 0, false);
     anchor = null;
     // ---- outdoor features used by the story ----
     box(112, 0, -200, 12, 1, 10, hex('#2d3436')); box(112, 1, -200, 7, 0.5, 6, hex('#b2bec3')); box(112, 1.5, -200, 3.5, 0.3, 3, hex('#feca57', 0.8), 0, false);   // giant CPU model (T&D yard)
@@ -1139,7 +1136,7 @@
     ['#0984e3', '#00b894', '#fdcb6e', '#6d4c41'].forEach(function (cc, i) { box(-133 + i * 2.2, 0, -110, 1.6, 1.8, 1.6, hex(cc)); });   // bins by the kitchen
     [[-140, -130], [-140, -90], [70, -60], [70, -120], [-95, -230], [110, -230], [-30, 2], [30, 2]].forEach(function (q) { lamp(q[0], q[1]); });
     var SP = {
-      spawn: [-44, 0, 20], wardrobe: [-39, -5.4, -13], shop: [-44, -5.4, -14.4], board: [-38.2, -5.4, -21], academy: [-39.7, -5.4, -31], yt1: [-30, 0, 12], steele: [-55, 0, -4], kiosk: [-38.6, -5.4, -26],
+      spawn: [-44, 0, 20], wardrobe: [-39, 0, -13], shop: [-46, 0, -1.6], board: [-38.2, 0, -21], academy: [-39.7, 0, -31], yt1: [-30, 0, 12], steele: [-55, 0, -4], kiosk: [-38.4, 0, -27],
       studio: [-138, 0, -98], gallery: [-138, 0, -85], lighthouse: [-138, 0, -72], warehouse: [-140, 0, -105], dockmaster: [-138, 0, -92],
       cpu: [112, 0, -210], vault: [122, 0, -190], foreman: [104, 0, -190], robot: [100, 0, -204], softshop: [120, 0, -206],
       hub: [-100, 0, -194], servers: [-116, 0, -196], cloud: [-76, 0, -210], router: [-90, 0, -214], protocol: [-108, 0, -216], yt3: [-84, 0, -224],
