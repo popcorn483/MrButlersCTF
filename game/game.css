@@ -636,3 +636,6 @@ body.touch #hint { top: 160px; bottom: auto; left: 50%; transform: translateX(-5
   body.touch #hint { top: 70px; max-width: 60vw; }
 }
 @media (max-height: 460px) { body.touch #hint { left: 44%; max-width: 46vw; } }
+/* tour mode: nothing over the view but a hint */
+body.tour #hud, body.tour #labels { display: none !important; }
+body.tour::after { content: 'TOUR  ·  WASD fly  ·  drag to look  ·  E up / Q down  ·  Shift faster  ·  T to leave'; position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(22,33,58,.8); color: #dfe6e9; font: 600 12px system-ui, sans-serif; letter-spacing: .04em; padding: 6px 12px; border-radius: 8px; pointer-events: none; }

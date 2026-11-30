@@ -170,7 +170,10 @@
   // to Level 00, so only the core's own footprint is dug out of the hill
   var COURT = [-50, -35.1, -36.6, -5.5], CORE = [-49.5, -35.1, -42.9, -27.5];
   function pad(a) { return [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2, (a[2] - a[0]) / 2, (a[3] - a[1]) / 2, 0]; }
-  var BASE = foot(true).concat([pad(CORE)]);
-  BC.SCHOOL = { FH: FH, parts: PARTS, PH: PHX, foot: foot(false), base: BASE, well: WELL, court: COURT, core: CORE,
+  // the main courtyard (plans + video): a lower plaza at Level 00 (-5.4) to the north, an upper courtyard at -2.7 nearer Portora
+  // House, broad stepped seating between them; its ground is built (slabs, steps, walls), not hillside
+  var YARD = { lower: [-24, -112, 8, -95], steps: [-33, -95, -15, -89], bank: [-15, -95, 8, -89], upA: [-37.5, -89, 8, -58], upB: [-30, -58, 8, -34.7] };
+  var BASE = foot(true).concat([pad(CORE), pad([-24, -112, 8, -95]), pad(YARD.steps), pad(YARD.bank), pad(YARD.upA), pad(YARD.upB)]);
+  BC.SCHOOL = { FH: FH, parts: PARTS, PH: PHX, foot: foot(false), base: BASE, well: WELL, court: COURT, core: CORE, yard: YARD,
     inBase: function (x, z, m) { m = m === undefined ? 0.05 : m; for (var i = 0; i < BASE.length; i++) if (inR(BASE[i], x, z, m)) return true; return false; } };
 })(window.BC = window.BC || {});

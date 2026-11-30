@@ -702,6 +702,8 @@
       Audio.unlock();
       keys[e.code] = true;
       if (mode === 'cine' && ['Space', 'Escape', 'Enter'].indexOf(e.code) >= 0) { e.preventDefault(); endCine(); return; }
+      if (tour) { if ((e.code === 'KeyT' || e.code === 'Escape') && !e.repeat) setTour(false); if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.code) >= 0) e.preventDefault(); return; }
+      if (mode === 'play' && e.code === 'KeyT' && !e.repeat) { setTour(true); return; }
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.code) >= 0 && mode === 'play') e.preventDefault();
       if (mode === 'play') {
         if (e.code === 'Space' && !e.repeat) jump();
@@ -724,7 +726,7 @@
     window.addEventListener('mousemove', function (e) {
       if (!mouse.down || (mode !== 'play' && mode !== 'creator')) return;
       var dx = e.clientX - mouse.x, dy = e.clientY - mouse.y; mouse.x = e.clientX; mouse.y = e.clientY;
-      cam.yaw -= dx * 0.006 * SET.sens; cam.pitch = Math.max(-0.45, Math.min(1.25, cam.pitch + dy * 0.004 * SET.sens));
+      cam.yaw -= dx * 0.006 * SET.sens; cam.pitch = Math.max(tour ? -1.2 : -0.45, Math.min(tour ? 1.55 : 1.25, cam.pitch + dy * 0.004 * SET.sens));
     });
     cv.addEventListener('wheel', function (e) { e.preventDefault(); cam.dist = Math.max(4, Math.min(22, cam.dist + Math.sign(e.deltaY) * 1.2)); }, { passive: false });
     // touch: drag to look, on-screen stick
@@ -751,6 +753,7 @@
     // HUD buttons
     $('#cineSkip').onclick = function () { endCine(); };
     $('#hudJournal').onclick = function () { if (mode === 'play') openJournal('quests'); };
+    $('#hudTour').onclick = function () { if (mode === 'play') setTour(true); };
     $('#hudMap').onclick = function () { if (mode === 'play') openMap(); };
     $('#hudMenu').onclick = function () { if (mode === 'play') openMenu(); };
     $('#minimap').onclick = function () { if (mode === 'play') openMap(); };
@@ -773,7 +776,23 @@
   }
 
   // ---------------- update ----------------
+  // ---- tour mode (T): fly freely round the model like a drone; no people, doors, props, scaffolding or labels ----
+  var tour = null;
+  function setTour(on, at) {
+    if (on && !tour) { tour = { x: cam.eye[0], y: cam.eye[1], z: cam.eye[2], pitch0: cam.pitch }; if (at) { tour.x = at[0]; tour.y = at[1]; tour.z = at[2]; } document.body.classList.add('tour'); toast('🚁 Tour mode: WASD to fly, drag to look, E up, Q down, Shift faster. T or Esc to leave.'); }
+    else if (!on && tour) { cam.pitch = Math.max(-0.45, Math.min(1.25, tour.pitch0)); tour = null; document.body.classList.remove('tour'); cam.cur = undefined; }
+  }
+  function tourStep(dt) {
+    var ix = 0, iz = 0, iy = 0;
+    if (keys.KeyW || keys.ArrowUp) iz += 1; if (keys.KeyS || keys.ArrowDown) iz -= 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
+    if (keys.KeyE || keys.Space) iy += 1; if (keys.KeyQ || keys.KeyC) iy -= 1;
+    if (window.TOUCH && (TOUCH.x || TOUCH.y)) { ix += TOUCH.x; iz -= TOUCH.y; }
+    var sp = (keys.ShiftLeft || keys.ShiftRight) ? 45 : 14, fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
+    tour.x += (fx * iz - fz * ix) * sp * dt; tour.z += (fz * iz + fx * ix) * sp * dt; tour.y += iy * sp * 0.7 * dt;
+    tour.y = Math.max(tour.y, W.groundAt(tour.x, tour.z) + 0.8);
+  }
   function update(dt) {
+    if (tour) { tourStep(dt); return; }
     if (G && BC.Combat) BC.Combat.update(dt);
     if (Sport && mode === 'play') Sport.update(dt);
     var moving = mode === 'play' && !(BC.Combat && BC.Combat.busy()) && !(Sport && Sport.locks());
@@ -965,6 +984,7 @@
 
   // ---------------- camera ----------------
   function updateCamera(dt) {
+    if (tour) { var tp = cam.pitch, cp0 = Math.cos(tp); cam.eye = [tour.x, tour.y, tour.z]; cam.target = [tour.x + Math.sin(cam.yaw) * cp0, tour.y - Math.sin(tp), tour.z + Math.cos(cam.yaw) * cp0]; return; }
     if (Sport && (mode === 'play' || mode === 'dialog') && Sport.camera(cam, dt)) return;
     if (mode === 'cine' && cine) { var sh = cine.shots[cine.i], u = Math.min(1, cine.t / sh.dur); u = u * u * (3 - 2 * u); cam.eye = lerp3(sh.e0, sh.e1, u); cam.target = lerp3(sh.t0, sh.t1, u); return; }
     var tx = player.x, ty = player.y + 1.6, tz = player.z;
@@ -1144,12 +1164,13 @@
     var hi = Math.max(0, cam.eye[1] - 12) / 35, fr = SET.quality <= 0.6 ? [90, 260] : [140, 420]; env.fogR = [fr[0] * (1 + hi), fr[1] * (1 + hi * 1.4)];
     if (glitchFx > 0 && Math.random() < 0.5) { env.fog = [0.55, 0.12, 0.22]; env.zenith = [0.2, 0.02, 0.1]; }
     var fx = G ? player.x : 0, fz = G ? player.z : 0, fy = G ? player.y : 0;
+    if (tour) { fx = cam.eye[0] + Math.sin(cam.yaw) * 30; fz = cam.eye[2] + Math.cos(cam.yaw) * 30; fy = W.groundAt(fx, fz); env.fogR = [env.fogR[0] * 2.5, env.fogR[1] * 3]; }
     if (mode === 'title') { fx = cam.target[0]; fz = cam.target[2]; }
     if (R.shadowsOn && R.beginShadow(fx, fy, fz, mode === 'title' ? 70 : 48, T)) { drawOpaque(true); R.endShadow(); }
     R.begin(cam, T);
     drawOpaque(false);
     var box = R.meshCache.box, disc = R.meshCache.disc, all = npcs.concat(citizens), i, n;
-    transparents(box, disc, all);
+    if (!tour) transparents(box, disc, all);
     R.finish();
     labelsUpdate();
     if (BC.Combat) BC.Combat.overlay();
@@ -1187,13 +1208,15 @@
   }
   function drawOpaque(shadowPass) {
     R.draw(W.mesh, M4.ident(), [1, 1, 1, 1], 0);
+    if (W.propMesh && !tour) R.draw(W.propMesh, M4.ident(), [1, 1, 1, 1], 0);
     if (!shadowPass) {
       if (W.grassData && R.gHT === undefined) { R.grassField = R.setupGrass(W.grassData.h, W.grassData.m, W.grassData.res, W.grassData.box); if (!R.grassField) R.gHT = null; }
-      if (R.grassField) { var gq = SET.quality, foc = [player.x, player.y, player.z]; R.drawGrass(foc, gq <= 0.6 ? 22 : gq < 1 ? 32 : gq > 1 ? 46 : 38, gq <= 0.6 ? 0.45 : gq < 1 ? 0.75 : 1); }
+      if (R.grassField) { var gq = SET.quality, foc = tour ? [cam.eye[0] + Math.sin(cam.yaw) * 12, W.groundAt(cam.eye[0], cam.eye[2]), cam.eye[2] + Math.cos(cam.yaw) * 12] : [player.x, player.y, player.z]; R.drawGrass(foc, gq <= 0.6 ? 22 : gq < 1 ? 32 : gq > 1 ? 46 : 38, gq <= 0.6 ? 0.45 : gq < 1 ? 0.75 : 1); }
       else if (R.grassOn && W.grassBuilder) { if (!W.grassMesh) W.grassMesh = R.upload(W.grassBuilder); R.draw(W.grassMesh, M4.ident(), [1, 1, 1, 1], 0); }
     }
     if (galleryMesh) R.draw(galleryMesh, M4.ident(), [1, 1, 1, 1], 0);
     var box = R.meshCache.box, sph = R.meshCache.sphere, oct = R.meshCache.octa, disc = R.meshCache.disc, tor = R.meshCache.torus;
+    if (tour) return;   // tour mode: the building and grounds only
     // packets
     if (G) W.packets.forEach(function (p) {
       if (G.packets[p.id]) return; var d = Math.hypot(p.x - cam.eye[0], p.z - cam.eye[2]); if (d > 110 || (shadowPass ? d > 50 : !R.inView(p.x, p.y, p.z, 1.5))) return;
@@ -1352,7 +1375,7 @@
   // ---------------- floating labels ----------------
   function labelsUpdate() {
     var layer = $('#labels');
-    var list = G && mode !== 'title' && mode !== 'creator' ? npcs.concat(citizens) : [];
+    var list = G && !tour && mode !== 'title' && mode !== 'creator' ? npcs.concat(citizens) : [];
     var seen = {};
     list.forEach(function (n) {
       if (!npcVisible(n) || n.extra === 'corridor' || n.extra === 'rugby') return;   // background pupils carry no label
@@ -1735,6 +1758,6 @@
     requestAnimationFrame(frame);
   }
 
-  BC.Game = { boot: boot, unlocked: function () { return G ? G.unlocked : 0; }, debug: function () { return { G: G, player: player, W: W, mode: mode, cam: cam, complete: completeQuest, advance: advance, tracked: tracked, step: step, interact: interact, npc: npcById, target: targetOf, citizens: citizens, save: saveGame, vaults: vaults, startEvent: startEvent, EV: EV, cine: function () { return cine; }, endCine: endCine, SET: SET, apply: applyQuality }; } };
+  BC.Game = { boot: boot, unlocked: function () { return G ? G.unlocked : 0; }, debug: function () { return { G: G, player: player, W: W, mode: mode, cam: cam, complete: completeQuest, advance: advance, tracked: tracked, step: step, interact: interact, npc: npcById, target: targetOf, citizens: citizens, save: saveGame, vaults: vaults, startEvent: startEvent, EV: EV, cine: function () { return cine; }, endCine: endCine, SET: SET, apply: applyQuality, tour: setTour }; } };
   window.addEventListener('DOMContentLoaded', boot);
 })();
