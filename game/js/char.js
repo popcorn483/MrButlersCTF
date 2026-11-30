@@ -100,10 +100,11 @@
     }
     function armsAndHands(shY, out, len, thick) {
       [-1, 1].forEach(function (s) {
-        var waving = wave && s > 0;
-        var rx = waving ? -2.6 : (s < 0 ? -sw : sw) * 0.9 - air * 0.6;
-        var rz = waving ? -(0.35 + Math.sin(t * 9) * 0.35) * s : (0.22 + air * 0.9 + walk * 0.05) * -s;
+        var waving = wave && s > 0, hold = pose.hold && s > 0;
+        var rx = hold ? pose.hold[0] : waving ? -2.6 : (s < 0 ? -sw : sw) * 0.9 - air * 0.6;
+        var rz = hold ? pose.hold[1] : waving ? -(0.35 + Math.sin(t * 9) * 0.35) * s : (0.22 + air * 0.9 + walk * 0.05) * -s;
         var end = limb(s * out, shY, 0, rx, rz, len, thick, c1);
+        if (hold) pose.handM = end;   // the weapon is drawn in this hand
         add('sph', at(end, 0, -0.02, 0, 0, thick * 1.35, thick * 1.35, thick * 1.35), handCol);
         if (detail) add('sph', at(end, s * -0.07, 0.03, 0.06, 0, thick * 0.55, thick * 0.7, thick * 0.55, 0, s * 0.6), handCol);   // thumb
       });
@@ -118,8 +119,8 @@
     }
     function armsBot(shX, shY, upper, lower, claw) {
       [-1, 1].forEach(function (s) {
-        var waving = wave && s > 0;
-        var rx = waving ? -2.6 : (s < 0 ? -sw : sw) * 0.9 - air * 0.6, rz = waving ? -(0.35 + Math.sin(t * 9) * 0.35) * s : (0.16 + air * 0.9) * -s;
+        var waving = wave && s > 0, hold = pose.hold && s > 0;
+        var rx = hold ? pose.hold[0] + 0.3 : waving ? -2.6 : (s < 0 ? -sw : sw) * 0.9 - air * 0.6, rz = hold ? pose.hold[1] : waving ? -(0.35 + Math.sin(t * 9) * 0.35) * s : (0.16 + air * 0.9) * -s;
         add('sph', M4.trs(s * shX, shY, 0, 0, 0.26, 0.26, 0.26), JOINT, 0, 9);
         var piv = M4.trs(s * shX, shY, 0, 0, 1, 1, 1, rx, rz);
         add('cyl', mul(piv, M4.trs(0, -upper / 2, 0, 0, 0.13, upper, 0.13)), METAL, 0, 9);
@@ -128,6 +129,7 @@
         add('rbox', mul(elbow, M4.trs(0, -lower / 2, 0, 0, 0.2, lower, 0.2)), c1, 0, 0);
         if (claw) [-1, 1].forEach(function (k) { add('rbox', mul(elbow, M4.trs(k * 0.07, -lower - 0.08, 0.02, 0, 0.06, 0.2, 0.12, 0, k * 0.25)), c3, 0, 0); });
         else add('sph', mul(elbow, M4.trs(0, -lower - 0.06, 0, 0, 0.2, 0.2, 0.2)), c3, 0, 0);
+        if (hold) pose.handM = mul(elbow, M4.trs(0, -lower - 0.06, 0));
       });
     }
     function legsBot(hx, hy, upper, lower, foot) {
@@ -280,7 +282,9 @@
     pose.detail = !shadowPass && dist < 30;
     var lean = Math.min(0.22, (pose.walk || 0) * 0.16) - (pose.air || 0) * 0.04 + Math.max(-0.12, Math.min(0.18, (pose.slope || 0) * 0.35 * Math.min(1, (pose.walk || 0) * 2)));   // lean into hills
     var W = M4.trs(x, y, z, ry, s, s, s, lean);
+    pose.handM = null;
     var L = parts(look, pose);
+    if (pose.handM) { var hm = M4.mul(W, pose.handM); pose.handW = [hm[12], hm[13], hm[14]]; } else pose.handW = null;
     for (var i = 0; i < L.length; i++) {
       var p = L[i], mesh = R.meshCache[p[0]];
       if (!mesh) continue;

@@ -134,7 +134,7 @@
   // Materials (procedural textures in the shader):
   // 0 painted/plastic 1 grass 2 asphalt 3 paving 4 brick 5 plaster 6 wood 7 sand 8 water 9 metal
   // 10 glass 11 roof tiles 12 rock 13 foliage 14 bark 15 dark glossy tiles 16 concrete
-  var MAT = { blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16 };
+  var MAT = { blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20 };
   function Builder() { this.p = []; this.n = []; this.c = []; this.m = []; this.count = 0; this.mat = 0; }
   Builder.prototype.add = function (prim, m, col, mat) {
     var nm = M4.normal3(m), p = prim.p, n = prim.n;
@@ -169,7 +169,10 @@
     'vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }',
     'vec3 toLin(vec3 c){ return c*c; }'
   ].join('\n');
-  var FS = HP + [
+  // per-pixel footprint for anti-aliased procedural detail (OES_standard_derivatives where available)
+  var DD_ON = '#extension GL_OES_standard_derivatives : enable\n';
+  var FWU_DD = '#define FWU(u) length(fwidth(u))\n', FWU_NO = '#define FWU(u) (length(uCam - vW) * 0.0016)\n';
+  var FSMAIN = [
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
     'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime;',
@@ -180,7 +183,7 @@
     '  if (uShadowOn < 0.5) return 1.0;',
     '  vec3 p = vL.xyz / vL.w * 0.5 + 0.5;',
     '  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;',
-    '  float bias = 0.0008 + 0.0012 * (1.0 - max(dot(n, uSun), 0.0));',
+    '  float bias = 0.0011 + 0.0022 * (1.0 - max(dot(n, uSun), 0.0));',
     '  float s = 0.0;',
     '  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {',
     '    float d = unpack(texture2D(uShadow, p.xy + vec2(float(x), float(y)) * uShadowTexel));',
@@ -199,39 +202,52 @@
     '  vec2 uvH = p.xz;',
     '  vec2 uvW = abs(n.x) > abs(n.z) ? vec2(p.z, p.y) : vec2(p.x, p.y);',
     '  vec2 uv = abs(n.y) > 0.6 ? uvH : uvW;',
+    '  float fwv = FWU(uv);',   // world units covered by one pixel: fine patterns fade out before they can shimmer
+    '  float lodF = smoothstep(0.035, 0.12, fwv), lodM = smoothstep(0.09, 0.3, fwv);',
+    '  vec3 flat0 = toLin(vC.rgb * uTint.rgb);',
     '  float spec = 0.12; float shin = 24.0; float refl = 0.0; float ao = 1.0; float wrap = 0.0; vec3 emis = vec3(0.0);',
-    '  if (m == 1.0) {', // grass
-    '    float big = fbm(uv*0.035); float mid = n2(uv*0.9); float fine = h21(floor(uv*14.0));',
-    '    base *= 0.5 + 0.55*big + 0.22*mid + 0.18*fine; base *= 1.0 - step(0.82, h21(floor(uv*22.0)))*0.25;',
-    '    base = mix(base, base*vec3(1.35,1.15,0.55), smoothstep(0.55,0.8,fbm(uv*0.02+3.0))*0.6);',
-    '    spec = 0.03;',
+    '  if (m == 1.0) {', // grass: mixed sward, dry and lush patches, clover, blade grain, mowing stripes on the school lawns
+    '    float big = fbm(uv*0.03), mid = fbm(uv*0.22), patchy = n2(uv*0.9);',
+    '    vec3 lush = base*vec3(0.92,1.04,0.86), dry = base*vec3(1.32,1.12,0.62), dark = base*vec3(0.62,0.78,0.6);',
+    '    vec3 g = mix(lush, dry, smoothstep(0.52,0.78,big)*0.75);',
+    '    g = mix(g, dark, smoothstep(0.6,0.85,mid)*0.45);',
+    '    g *= 0.86 + 0.2*patchy;',
+    '    float grain = n2(vec2(uv.x*38.0 + n2(uv*3.0)*4.0, uv.y*9.0)) * 0.6 + h21(floor(uv*26.0)) * 0.4;',   // blades
+    '    g *= 1.0 + (grain - 0.5) * 0.34 * (1.0 - lodF);',
+    '    float clover = smoothstep(0.72, 0.8, n2(uv*2.3 + 11.0)) * (1.0 - lodM);',
+    '    g = mix(g, base*vec3(0.7,0.95,0.62), clover*0.5);',
+    '    g = mix(vec3(dot(g, vec3(0.3,0.59,0.11))), g, 0.78) * 0.8;',   // natural, slightly muted turf rather than toy green
+    '    float mown = smoothstep(-2.5, -0.5, p.y) * smoothstep(-1.5, -0.6, -p.y);',   // the level school lawns
+    '    g *= 1.0 + mown * (step(0.5, fract(uv.x/5.0)) - 0.5) * 0.12;',
+    '    base = g; spec = 0.04; shin = 6.0; wrap = 0.15;',
     '  } else if (m == 17.0) {', // grass blades: dark roots, sunlit tips
     '    float tip = clamp(p.y / 0.7, 0.0, 1.0);',
     '    base *= mix(0.35, 1.15, tip) * (0.8 + 0.4*n2(p.xz*0.25));',
     '    base = mix(base, base*vec3(1.25,1.1,0.55), smoothstep(0.55,0.8,fbm(p.xz*0.02+3.0))*0.6);',
     '    spec = 0.05; ao = mix(0.55, 1.0, tip);',
     '  } else if (m == 2.0) {', // asphalt
-    '    float g = n2(uv*3.0)*0.5 + h21(floor(uv*30.0))*0.5;',
-    '    base *= 0.75 + 0.35*g; base += step(0.97, h21(floor(uv*55.0)))*0.06;',
+    '    float g = n2(uv*3.0)*0.5 + mix(h21(floor(uv*30.0)), 0.5, lodF)*0.5;',
+    '    base *= 0.75 + 0.35*g; base += step(0.97, h21(floor(uv*55.0)))*0.06*(1.0-lodF);',
+    '    base *= 0.92 + 0.16*fbm(uv*0.08);',   // patches of newer and older surfacing
     '    base *= 1.0 - smoothstep(0.62,0.7,fbm(uv*0.7))*0.25;',
     '    spec = 0.18; shin = 12.0;',
     '  } else if (m == 3.0 || m == 15.0) {', // paving / glossy tiles
     '    float ts = m == 3.0 ? 1.1 : 1.6; vec2 g = fract(uv/ts); vec2 id = floor(uv/ts);',
     '    if (m == 3.0) { g.x = fract(uv.x/ts + 0.5*mod(id.y,2.0)); id.x = floor(uv.x/ts + 0.5*mod(id.y,2.0)); }',
     '    float gr = smoothstep(0.0,0.05,g.x)*smoothstep(1.0,0.95,g.x)*smoothstep(0.0,0.05,g.y)*smoothstep(1.0,0.95,g.y);',
-    '    base *= (0.7 + 0.22*h21(id)) * (0.88 + 0.18*n2(uv*4.0)) * (0.9 + 0.2*fbm(uv*0.15)); base *= mix(0.5, 1.0, gr);',
+    '    base *= mix(0.7 + 0.22*h21(id), 0.81, lodF) * (0.88 + 0.18*mix(n2(uv*4.0), 0.5, lodF)) * (0.9 + 0.2*fbm(uv*0.15)); base *= mix(0.5, 1.0, mix(gr, 0.9, lodF));',
     '    spec = m == 15.0 ? 0.55 : 0.12; shin = m == 15.0 ? 60.0 : 16.0; refl = m == 15.0 ? 0.25 : 0.0;',
     '  } else if (m == 4.0) {', // brick
     '    vec2 b = uvW / vec2(0.5, 0.22); float row = floor(b.y); b.x += 0.5*mod(row,2.0);',
     '    vec2 f = fract(b); vec2 id = floor(b);',
     '    float mort = smoothstep(0.0,0.07,f.x)*smoothstep(1.0,0.93,f.x)*smoothstep(0.0,0.12,f.y)*smoothstep(1.0,0.88,f.y);',
-    '    base *= (0.8 + 0.3*h21(id)) * (0.9 + 0.15*n2(uvW*6.0));',
-    '    base = mix(vec3(0.55,0.53,0.5), base, mort);',
+    '    base *= mix(0.8 + 0.3*h21(id), 0.95, lodF) * (0.9 + 0.15*mix(n2(uvW*6.0), 0.5, lodF));',
+    '    base = mix(base*0.62 + vec3(0.02), base, mix(mort, 0.85, lodF));',
     '    if (abs(n.y) > 0.6) base = toLin(vC.rgb*uTint.rgb)*(0.85+0.2*n2(uv*3.0));',
     '  } else if (m == 5.0 || m == 16.0) {', // plaster / concrete
     '    float pan = m == 16.0 ? 2.0 : 3.0; vec2 f = fract(uvW/pan);',
     '    float seam = smoothstep(0.0,0.012,f.x)*smoothstep(0.0,0.012,f.y);',
-    '    base *= (0.9 + 0.14*fbm(uv*0.6)) * mix(0.82, 1.0, seam);',
+    '    base *= (0.9 + 0.14*fbm(uv*0.6)) * mix(0.82, 1.0, mix(seam, 0.95, lodF)) * (0.97 + 0.06*mix(n2(uv*7.0), 0.5, lodF));',
     '    base *= 1.0 - 0.25*smoothstep(1.6, 0.0, p.y)*(0.5+0.5*n2(uv*2.0));',
     '    spec = 0.08;',
     '  } else if (m == 6.0) {', // wood planks
@@ -263,7 +279,27 @@
     '    emis += uNight * lit * vec3(1.0, 0.78, 0.45) * (0.9 + 0.3*h21(floor(p.xz*0.5)));',
     '  } else if (m == 11.0) {', // roof tiles
     '    vec2 r = uv / vec2(0.45, 0.35); float row = floor(r.y); r.x += 0.5*mod(row,2.0);',
-    '    vec2 f = fract(r); base *= (0.8 + 0.25*h21(floor(r))) * mix(0.6, 1.0, smoothstep(0.0,0.15,f.y)) * mix(0.75,1.0,smoothstep(0.0,0.06,f.x));',
+    '    vec2 f = fract(r); base *= mix((0.8 + 0.25*h21(floor(r))) * mix(0.6, 1.0, smoothstep(0.0,0.15,f.y)) * mix(0.75,1.0,smoothstep(0.0,0.06,f.x)), 0.85, lodF);',
+    '  } else if (m == 18.0) {', // ashlar: coursed sandstone blocks, weathered (Portora House)
+    '    vec2 b = uvW / vec2(1.15, 0.46); float row = floor(b.y); b.x += 0.37*mod(row,3.0);',
+    '    vec2 f = fract(b), id = floor(b);',
+    '    float jx = smoothstep(0.0,0.025,f.x)*smoothstep(1.0,0.975,f.x), jy = smoothstep(0.0,0.05,f.y)*smoothstep(1.0,0.95,f.y);',
+    '    float joint = mix(jx*jy, 1.0, lodM);',
+    '    float tint = 0.86 + 0.2*h21(id) + 0.1*(n2(uvW*1.7)-0.5);',
+    '    float streak = 0.9 + 0.12*n2(vec2(uvW.x*2.2, uvW.y*0.12)) - 0.12*smoothstep(0.55,0.85,fbm(vec2(uvW.x*0.6, uvW.y*0.1)));',
+    '    base *= mix(tint, 0.95, lodM) * streak * mix(0.72, 1.0, joint);',
+    '    if (abs(n.y) > 0.6) base = flat0*(0.85+0.2*n2(uv*3.0));',
+    '    spec = 0.07; shin = 10.0;',
+    '  } else if (m == 19.0) {', // smooth render / painted masonry (Steele Hall, gables)
+    '    base *= 0.94 + 0.08*fbm(uvW*0.5) + 0.03*mix(n2(uvW*9.0), 0.5, lodF);',
+    '    base *= 1.0 - 0.1*smoothstep(0.5,0.9,fbm(vec2(uvW.x*0.4, uvW.y*0.06)))*smoothstep(4.0,0.0,fract(p.y/5.4)*5.4);',   // rain streaks under each sill line
+    '    spec = 0.06; shin = 8.0;',
+    '  } else if (m == 20.0) {', // natural slate: small overlapping courses, slight colour variation, wet sheen
+    '    vec2 r = uv / vec2(0.32, 0.24); float row = floor(r.y); r.x += 0.5*mod(row,2.0);',
+    '    vec2 f = fract(r), id = floor(r);',
+    '    float edge = mix(smoothstep(0.0,0.18,f.y)*mix(0.82,1.0,smoothstep(0.0,0.05,f.x)*smoothstep(1.0,0.95,f.x)), 0.92, lodF);',
+    '    base *= mix(0.8 + 0.3*h21(id), 0.95, lodF) * mix(0.55, 1.0, edge) * (0.9 + 0.15*fbm(uv*0.2));',
+    '    spec = 0.35; shin = 30.0;',
     '  } else if (m == 12.0) {', // rock
     '    vec2 rr = vec2(p.x+p.y, p.z-p.y); base *= 0.6 + 0.6*fbm(rr*1.3); spec = 0.1;',
     '  } else if (m == 13.0) {', // foliage
@@ -275,10 +311,10 @@
     '    spec = 0.55; shin = 48.0; wrap = 0.45;',  // glossy plastic: soft wrap lighting like a toy
     '  }',
     // contact darkening near the ground on vertical walls
-    '  if (m != 8.0 && m != 10.0 && m != 1.0 && m != 17.0) { float df = smoothstep(55.0, 150.0, length(uCam - vW)); base = mix(base, toLin(vC.rgb * uTint.rgb) * 0.82, df); }',
+    '  if (m != 8.0 && m != 10.0 && m != 1.0 && m != 17.0) { float df = smoothstep(140.0, 320.0, length(uCam - vW)); base = mix(base, flat0 * 0.85, df); }',
     '  if (abs(n.y) < 0.5 && m != 8.0) ao *= mix(0.62, 1.0, smoothstep(0.0, 1.4, p.y + 0.02));',
     '  vec3 v = normalize(uCam - vW);',
-    '  float sh = shadow(n);',
+    '  float sh = m == 10.0 ? mix(shadow(n), 1.0, 0.65) : shadow(n);',   // thin glass panes: no self-shadow stripes
     '  float d = max((dot(n, uSun) + wrap) / (1.0 + wrap), 0.0);',
     '  float hemi = n.y*0.5+0.5;',
     '  vec3 amb = mix(uGround, uSky, hemi) * ao;',
@@ -387,7 +423,10 @@
     var gl = canvas.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' }) || canvas.getContext('experimental-webgl');
     if (!gl) throw new Error('WebGL not available');
     this.gl = gl; this.canvas = canvas;
-    this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], ['uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight']);
+    var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
+    var MAINU = ['uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight'];
+    try { this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], MAINU); } catch (e) { FS = HP + FWU_NO + FSMAIN; this.main = null; }
+    if (!this.main) this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM'], ['uLPV', 'uM', 'uTime', 'uMatO']);
     this.skyP = compile(gl, VSS, FSS, ['aQ'], ['uInv', 'uCam', 'uSun', 'uSunCol', 'uFog', 'uZenith', 'uTime', 'uCloud', 'uNight']);
     try {

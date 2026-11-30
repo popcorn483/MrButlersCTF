@@ -1110,7 +1110,7 @@
     // the Glitch's haze in early chapters: purple-grey and cloudy
     var haze = (1 - k) * 0.45 * (1 - night);
     env.fog = mix3(env.fog, [0.7, 0.64, 0.78], haze); env.zenith = mix3(env.zenith, [0.38, 0.36, 0.56], haze); env.cloud = 0.95 - 0.6 * k;
-    env.sat = 1.12 - night * 0.18; env.vig = 0.9 + night * 0.3;
+    env.sat = 1.0 - night * 0.15; env.vig = 0.9 + night * 0.3;
     var hi = Math.max(0, cam.eye[1] - 12) / 35, fr = SET.quality <= 0.6 ? [60, 170] : [80, 230]; env.fogR = [fr[0] * (1 + hi), fr[1] * (1 + hi * 1.4)];
     if (glitchFx > 0 && Math.random() < 0.5) { env.fog = [0.55, 0.12, 0.22]; env.zenith = [0.2, 0.02, 0.1]; }
     var fx = G ? player.x : 0, fz = G ? player.z : 0, fy = G ? player.y : 0;
@@ -1162,7 +1162,9 @@
     if (G) {
       var pose = { t: T, walk: player.walk, air: player.gliding ? 1.6 : player.air, squash: player.squash, seed: 1, talk: BC.Char.talking === 'me', slope: player.slope || 0 };
       var ry = player.ry + (player.spin > 0 ? (1 - player.spin) * Math.PI * 2 : 0);
+      if (BC.Combat && BC.Combat.holdPose && (mode === 'play' || mode === 'panel')) pose.hold = BC.Combat.holdPose();
       BC.Char.draw(R, G.look, pose, player.x, player.y, player.z, ry);
+      player.handW = pose.handW;
       if (G.flags.pixel && mode !== 'creator') {
         R.draw(sph, M4.trs(pix.x, pix.y, pix.z, 0, 0.6, 0.6, 0.6), col(hex('#16213a')), 0);
         R.draw(sph, M4.trs(pix.x + Math.sin(player.ry) * 0.24, pix.y, pix.z + Math.cos(player.ry) * 0.24, 0, 0.26, 0.26, 0.2), col(hex('#39ff9e')), 1);

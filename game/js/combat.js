@@ -539,8 +539,9 @@
     var locked = atk.lock > 0 && atk.lockW === w.id, glow = locked ? 0.1 : 1;
     if (locked) C = [0.4, 0.4, 0.45, 1];
     var ry = p.ry, fx = Math.sin(ry), fz = Math.cos(ry), rx = Math.cos(ry), rz = -Math.sin(ry);
-    // hand: out to the right side of the body, chest height
+    // the weapon sits in the character's right hand (the arm is posed by holdPose)
     var hx0 = p.x + rx * 0.72 * sc + fx * 0.3 * sc, hz0 = p.z + rz * 0.72 * sc + fz * 0.3 * sc, hy = p.y + 0.95 * sc;
+    if (p.handW) { hx0 = p.handW[0]; hy = p.handW[1]; hz0 = p.handW[2]; }
     function at(f, u, r) { return [hx0 + fx * f + rx * r, hy + u, hz0 + fz * f + rz * r]; }
     if (w.kind === 'melee') {
       var sw = atk.swing > 0 ? 1 - atk.swing / 0.28 : -1;
@@ -709,7 +710,16 @@
   }
 
   // ---------------- public ----------------
+  // how the right arm holds the current weapon: [pitch forward (negative), sideways] at the shoulder, following the swing
+  function holdPose() {
+    var g = G(); if (!g || !WBY[g.wpn]) return null;
+    var w = WBY[g.wpn];
+    if (w.kind === 'melee') { var s1 = atk.swing > 0 ? 1 - atk.swing / 0.28 : -1; return s1 >= 0 ? [-1.35, 0.9 - s1 * 1.5] : [-0.75, 0.2]; }
+    if (w.kind === 'slam') { var s2 = atk.swing > 0 ? 1 - atk.swing / 0.4 : -1; return s2 >= 0 ? [s2 < 0.45 ? -2.5 : -2.5 + (s2 - 0.45) / 0.55 * 1.6, 0.1] : [-0.85, 0.15]; }
+    return [-1.45, 0.05];   // blasters: arm straight out in front
+  }
   BC.Combat = {
+    holdPose: holdPose,
     init: function (api) { A = api; buildHUD(); setup(); },
     reset: function () { setup(); atk.dead = 0; atk.lock = 0; var cr = document.getElementById('crash'); if (cr) cr.hidden = true; ensure(); renderHotbar(); updateBar(); },
     update: update, draw: draw, drawAlpha: drawAlpha, overlay: overlay,
