@@ -637,5 +637,13 @@ body.touch #hint { top: 160px; bottom: auto; left: 50%; transform: translateX(-5
 }
 @media (max-height: 460px) { body.touch #hint { left: 44%; max-width: 46vw; } }
 /* tour mode: nothing over the view but a hint */
-body.tour #hud, body.tour #labels { display: none !important; }
-body.tour::after { content: 'TOUR  ·  WASD fly  ·  drag to look  ·  E up / Q down  ·  Shift faster  ·  T to leave'; position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(22,33,58,.8); color: #dfe6e9; font: 600 12px system-ui, sans-serif; letter-spacing: .04em; padding: 6px 12px; border-radius: 8px; pointer-events: none; }
+body.tour #labels { display: none !important; }
+body.tour #hud > *:not(#stick) { display: none !important; }
+#droneUI { display: none; }
+body.tour #droneUI { display: block; position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+#droneUI button { pointer-events: auto; position: absolute; width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(22,33,58,.7); color: #fff; font: 700 24px system-ui, sans-serif; touch-action: none; user-select: none; }
+#dUp { right: 24px; bottom: 170px; } #dDown { right: 24px; bottom: 90px; } #dFast { right: 100px; bottom: 130px; font-size: 22px; } #dFast.on { background: rgba(254,202,87,.75); }
+#dExit { top: 14px; right: 14px; width: auto !important; height: 44px !important; border-radius: 22px !important; padding: 0 16px; font-size: 16px !important; }
+body.tour::after { content: 'DRONE  ·  WASD fly  ·  drag to look  ·  E up / Q down  ·  Shift faster  ·  T to land'; position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(22,33,58,.8); color: #dfe6e9; font: 600 12px system-ui, sans-serif; letter-spacing: .04em; padding: 6px 12px; border-radius: 8px; pointer-events: none; }
+
+body.tour.touch::after { display: none; }

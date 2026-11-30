@@ -736,7 +736,7 @@
       Audio.unlock(); document.body.classList.add('touch');
       Array.prototype.forEach.call(e.changedTouches, function (t) { if (lookId === null) { lookId = t.identifier; lt = [t.clientX, t.clientY]; } });
     }, { passive: true });
-    cv.addEventListener('touchmove', function (e) { Array.prototype.forEach.call(e.changedTouches, function (t) { if (t.identifier === lookId) { cam.yaw -= (t.clientX - lt[0]) * 0.008; cam.pitch = Math.max(-0.45, Math.min(1.25, cam.pitch + (t.clientY - lt[1]) * 0.005)); lt = [t.clientX, t.clientY]; } }); }, { passive: true });
+    cv.addEventListener('touchmove', function (e) { Array.prototype.forEach.call(e.changedTouches, function (t) { if (t.identifier === lookId) { cam.yaw -= (t.clientX - lt[0]) * 0.008; cam.pitch = Math.max(tour ? -1.2 : -0.45, Math.min(tour ? 1.55 : 1.25, cam.pitch + (t.clientY - lt[1]) * 0.005)); lt = [t.clientX, t.clientY]; } }); }, { passive: true });
     cv.addEventListener('touchend', function (e) { Array.prototype.forEach.call(e.changedTouches, function (t) { if (t.identifier === lookId) lookId = null; }); });
     stick.addEventListener('touchstart', function (e) { e.preventDefault(); touchId = e.changedTouches[0].identifier; }, { passive: false });
     stick.addEventListener('touchmove', function (e) {
@@ -754,6 +754,13 @@
     $('#cineSkip').onclick = function () { endCine(); };
     $('#hudJournal').onclick = function () { if (mode === 'play') openJournal('quests'); };
     $('#hudTour').onclick = function () { if (mode === 'play') setTour(true); };
+    (function () {   // drone controls on screen (touch and mouse)
+      function hold(id, v) { var el = $(id); ['touchstart', 'mousedown'].forEach(function (ev) { el.addEventListener(ev, function (e) { e.preventDefault(); if (tour) tour.up = v; }, { passive: false }); });
+        ['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(function (ev) { el.addEventListener(ev, function () { if (tour) tour.up = 0; }); }); }
+      hold('#dUp', 1); hold('#dDown', -1);
+      $('#dFast').addEventListener('click', function () { if (tour) { tour.fast = !tour.fast; this.classList.toggle('on', tour.fast); } });
+      $('#dExit').addEventListener('click', function () { setTour(false); });
+    })();
     $('#hudMap').onclick = function () { if (mode === 'play') openMap(); };
     $('#hudMenu').onclick = function () { if (mode === 'play') openMenu(); };
     $('#minimap').onclick = function () { if (mode === 'play') openMap(); };
@@ -778,16 +785,32 @@
   // ---------------- update ----------------
   // ---- tour mode (T): fly freely round the model like a drone; no people, doors, props, scaffolding or labels ----
   var tour = null;
-  function setTour(on, at) {
-    if (on && !tour) { tour = { x: cam.eye[0], y: cam.eye[1], z: cam.eye[2], pitch0: cam.pitch }; if (at) { tour.x = at[0]; tour.y = at[1]; tour.z = at[2]; } document.body.classList.add('tour'); toast('🚁 Tour mode: WASD to fly, drag to look, E up, Q down, Shift faster. T or Esc to leave.'); }
+  function setTour(on, at, fp) {
+    if (on && !tour) {   // you become a drone: it lifts off from where you stand (or from 'at'), the camera chases it
+      tour = { x: player.x, y: player.y + 3, z: player.z, pitch0: cam.pitch, fp: !!fp, spin: 0, up: 0, fast: false };
+      if (at) { tour.x = at[0]; tour.y = at[1]; tour.z = at[2]; }
+      if (!fp) cam.pitch = Math.max(cam.pitch, 0.25);
+      document.body.classList.add('tour'); toast(window.TOUCH && document.body.classList.contains('touch') ? '🚁 Drone: stick to fly, drag to look, ▲▼ to climb and descend, ⚡ for speed, ✕ to land.' : '🚁 Drone: WASD to fly, drag to look, E up, Q down, Shift faster. T or Esc to land.'); }
     else if (!on && tour) { cam.pitch = Math.max(-0.45, Math.min(1.25, tour.pitch0)); tour = null; document.body.classList.remove('tour'); cam.cur = undefined; }
+  }
+  function drawDrone() {
+    var box = R.meshCache.box, sph = R.meshCache.sphere, t = tour, yaw = cam.yaw, tilt = (t.tilt || 0) * 0.18, B0 = M4.trs(t.x, t.y, t.z, yaw, 1, 1, 1, tilt, 0), DK = [0.13, 0.14, 0.16, 1];
+    function at(m) { return M4.mul(B0, m); }
+    R.draw(box, at(M4.trs(0, 0, 0, 0, 0.7, 0.22, 0.9)), DK, 0, 9); R.draw(box, at(M4.trs(0, 0.14, 0, 0, 0.5, 0.1, 0.6)), [0.92, 0.93, 0.95, 1], 0, 9);
+    R.draw(sph, at(M4.trs(0, -0.12, 0.42, 0, 0.18, 0.18, 0.18)), [0.05, 0.05, 0.07, 1], 0, 9);   // camera gimbal
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (c, k) {
+      R.draw(box, at(M4.trs(c[0] * 0.42, 0.04, c[1] * 0.42, c[0] * c[1] * 0.785, 0.08, 0.06, 0.95)), DK, 0, 9);
+      R.draw(box, at(M4.trs(c[0] * 0.75, 0.16, c[1] * 0.75, t.spin * (k % 2 ? 1 : -1), 0.75, 0.015, 0.07)), [0.75, 0.78, 0.82, 0.9], 0, 9);
+      R.draw(box, at(M4.trs(c[0] * 0.75, 0.16, c[1] * 0.75, t.spin * (k % 2 ? 1 : -1) + 1.57, 0.75, 0.015, 0.07)), [0.75, 0.78, 0.82, 0.9], 0, 9);
+      R.draw(sph, at(M4.trs(c[0] * 0.75, 0.1, c[1] * 0.75, 0, 0.12, 0.12, 0.12)), c[1] > 0 ? [0.2, 1, 0.5, 1] : [1, 0.25, 0.25, 1], 1, 9);   // green front, red back
+    });
   }
   function tourStep(dt) {
     var ix = 0, iz = 0, iy = 0;
     if (keys.KeyW || keys.ArrowUp) iz += 1; if (keys.KeyS || keys.ArrowDown) iz -= 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
-    if (keys.KeyE || keys.Space) iy += 1; if (keys.KeyQ || keys.KeyC) iy -= 1;
+    if (keys.KeyE || keys.Space) iy += 1; if (keys.KeyQ || keys.KeyC) iy -= 1; iy += tour.up;
     if (window.TOUCH && (TOUCH.x || TOUCH.y)) { ix += TOUCH.x; iz -= TOUCH.y; }
-    var sp = (keys.ShiftLeft || keys.ShiftRight) ? 45 : 14, fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
+    var sp = (keys.ShiftLeft || keys.ShiftRight || tour.fast) ? 45 : 14, fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw); tour.spin += dt * 40; tour.tilt = iz;
     tour.x += (fx * iz - fz * ix) * sp * dt; tour.z += (fz * iz + fx * ix) * sp * dt; tour.y += iy * sp * 0.7 * dt;
     tour.y = Math.max(tour.y, W.groundAt(tour.x, tour.z) + 0.8);
   }
@@ -984,7 +1007,10 @@
 
   // ---------------- camera ----------------
   function updateCamera(dt) {
-    if (tour) { var tp = cam.pitch, cp0 = Math.cos(tp); cam.eye = [tour.x, tour.y, tour.z]; cam.target = [tour.x + Math.sin(cam.yaw) * cp0, tour.y - Math.sin(tp), tour.z + Math.cos(cam.yaw) * cp0]; return; }
+    if (tour) { var tp = cam.pitch, cp0 = Math.cos(tp);
+      if (tour.fp) { cam.eye = [tour.x, tour.y, tour.z]; cam.target = [tour.x + Math.sin(cam.yaw) * cp0, tour.y - Math.sin(tp), tour.z + Math.cos(cam.yaw) * cp0]; return; }
+      var cd = 7.5, ey = tour.y + Math.sin(tp) * cd + 0.8; cam.target = [tour.x, tour.y + 0.6, tour.z];
+      cam.eye = [tour.x - Math.sin(cam.yaw) * cp0 * cd, Math.max(ey, W.groundAt(tour.x - Math.sin(cam.yaw) * cp0 * cd, tour.z - Math.cos(cam.yaw) * cp0 * cd) + 0.6), tour.z - Math.cos(cam.yaw) * cp0 * cd]; return; }
     if (Sport && (mode === 'play' || mode === 'dialog') && Sport.camera(cam, dt)) return;
     if (mode === 'cine' && cine) { var sh = cine.shots[cine.i], u = Math.min(1, cine.t / sh.dur); u = u * u * (3 - 2 * u); cam.eye = lerp3(sh.e0, sh.e1, u); cam.target = lerp3(sh.t0, sh.t1, u); return; }
     var tx = player.x, ty = player.y + 1.6, tz = player.z;
@@ -1216,7 +1242,7 @@
     }
     if (galleryMesh) R.draw(galleryMesh, M4.ident(), [1, 1, 1, 1], 0);
     var box = R.meshCache.box, sph = R.meshCache.sphere, oct = R.meshCache.octa, disc = R.meshCache.disc, tor = R.meshCache.torus;
-    if (tour) return;   // tour mode: the building and grounds only
+    if (tour) { if (!tour.fp) drawDrone(); return; }   // tour mode: the building and grounds only (and your drone)
     // packets
     if (G) W.packets.forEach(function (p) {
       if (G.packets[p.id]) return; var d = Math.hypot(p.x - cam.eye[0], p.z - cam.eye[2]); if (d > 110 || (shadowPass ? d > 50 : !R.inView(p.x, p.y, p.z, 1.5))) return;

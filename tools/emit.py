@@ -7,12 +7,12 @@ MAP={'L00_076':'rm_ict1','L01_055':'rm_ict2','L01_013':'rm_comp','L00_097':'rm_t
 FURN={'rm_td':'workshop','rm_store':'workshop','rm_art':'art','rm_chem':'lab','rm_ict1':'ict','rm_ict2':'ict','rm_comp':'ict','rm_phys2':'lab'}
 TALL={'rm_sports':2,'L00_011':2,'rm_dining':1.6}
 # stair cores from the plans (schedule areas ~14 and ~30 m2), the visitor-court stair down to Level 00, shared doors
-# visitor entrance (consultation video + L01 plan): the court is at Level 01 / Portora House level. The visitor doors at its head open
-# into a small entrance lobby; the stair core beside it ('UP FROM LEVEL SH00') runs down to Level 00; the staff room is behind the
-# lobby with its own door.
+# visitor entrance (consultation video): at the head of the court an open porch 4 m deep under a black soffit; at its back the glazed
+# visitor doors into the foyer, an open hall right through to the courtyard (as seen through the doors in the video); the top of the stair
+# core ('UP FROM LEVEL SH00') opens off it; the staff room is off its west side with its own door
 EXTRA={'nb0':{-5.4:{'rects':[[19,-64,24,-58.5,'stair','W'],[-49.5,-35,-43,-27.5,'stair','N'],[-49.5,-40,-42.4,-35,'corr']],'doors':[[-50,-31,2.4]]},
-              0.0:{'rects':[[19,-64,24,-58.5,'void'],[-49.5,-35,-43,-27.5,'void'],[-49.5,-38.5,-36.6,-35,'corr'],[12,-35.5,22,-34.75,'corr']],
-                   'doors':[[-39.6,-35,3.4],[-46,-38.5,1.8],[17,-34.75,3]]}},
+              0.0:{'rects':[[19,-64,24,-58.5,'void'],[-49.5,-35,-43,-27.5,'void'],[-49.5,-39,-42.4,-35,'corr'],[-42.4,-39,-36.6,-35,'hole'],[-45,-47,-30,-39,'corr'],[-42.5,-58,-30,-47,'corr'],[12,-35.5,22,-34.75,'corr']],
+                   'doors':[[-39.5,-39,3.4],[-34,-58,6],[-45,-44,1.8],[17,-34.75,3]]}},
        'nb1':{-5.4:{'rects':[[-68.5,-129,-64,-121.5,'stair','E']],'doors':[]},0.0:{'rects':[[-68.5,-129,-64,-121.5,'void'],[-64,-129,-62.5,-121,'corr']],'doors':[]}}}
 for fid,p in D['parts'].items():   # the tracer's own stair fragments become plain floor; real stair cores come from EXTRA
     for L in p['levels']:
@@ -34,7 +34,7 @@ for fid,p in D['parts'].items():
         if ex:
             for c in ex['rects']:
                 L['rects']=[q for r in L['rects'] for q in sub(r,c)]
-            L['rects']+=ex['rects']; L['doors']+=ex['doors']
+            L['rects']+=[r for r in ex['rects'] if r[4]!='hole']; L['doors']+=ex['doors']
 # the visitor court is open ground at Portora House level: nothing of the lower floor may sit under it (it cut a hole in the court)
 for L in D['parts']['nb0']['levels']:
     if L['y']<0: L['rects']=[r for r in L['rects'] if r[4]=='stair' or not (r[1]>=-35.01 and r[2]<=-35.5 and r[0]>=-51)]
