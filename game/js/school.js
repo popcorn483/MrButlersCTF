@@ -8,7 +8,7 @@
   'use strict';
   var FH = 5.4;
   // ---- Portora House: rooms drawn straight from PH_GA_Level_00 / _01 (plan px -> world) ----
-  function PX(px) { return -52 + (px - 245) * 0.0446; }
+  function PX(px) { return -36.5 + (px - 245) * 0.02907; }   // true width 58 m (architects' Level -01/00 plans)
   function PZ(py) { return -5.6 - (1000 - py) * 0.0335; }
   function ph(x0, y0, x1, y1, kind, name, type) { return [PX(x0), PZ(y0), PX(x1), PZ(y1), kind, name, type]; }
   var PH0 = [
@@ -129,14 +129,11 @@
     [-88, -72, -61, -60, 'corr'], [-88, -60, -74, -50, 'room', 'rm_pol2', 'office'], [-74, -60, -61, -50, 'room', 'rm_careers2', 'office']
   ];
   // ---- Steele Hall (drama classroom with fixed stage at the south end, gallery above; stair core to the north) ----
-  var SH0 = [[-88, -48, -81, -41, 'room', 'rm_dress1', 'changing'], [-81, -48, -74, -41, 'room', 'rm_dress2', 'changing'], [-88, -41, -74, -8, 'room', 'rm_drama', 'assembly'],
-             [-74, -48, -67, -40, 'stair', 'S'], [-74, -40, -67, -36, 'corr']];                       // green / dressing rooms, drama classroom, new stair core
-  var SH1 = [[-88, -48, -74, -41, 'room', 'rm_shstore', 'office'], [-88, -41, -74, -28, 'corr'], [-88, -28, -74, -8, 'void'],   // balcony gallery over the hall
-             [-74, -48, -67, -40, 'void'], [-74, -40, -67, -36, 'corr']];
-  // SH_GA_Level_-01.5: media classroom, recording / editing, recording studio, storage; corridor to the stair core; basement entrance from the west
-  var SHB = [[-88, -48, -74, -45, 'room', 'rm_shstore2', 'office'], [-88, -45, -77, -31, 'room', 'rm_media', 'ict'], [-77, -45, -74, -22, 'corr'],
-             [-88, -31, -77, -22, 'room', 'rm_editing', 'ict'], [-88, -22, -74, -8, 'room', 'rm_studio', 'music'],
-             [-74, -48, -67, -40, 'stair', 'S'], [-74, -40, -67, -36, 'corr']];
+  // Steele Hall at its true footprint (Level 00 plan: 10.2 m x 26.8 m, east wall on the visitor court); its Level 00 is level with
+  // Portora House (y 0), its Level -01 with the new build's ground floor (y -FH)
+  var SH0 = [[-60.2, -35.4, -50, -30, 'room', 'rm_dress1', 'changing'], [-60.2, -30, -50, -8.6, 'room', 'rm_drama', 'assembly']];
+  var SH1 = [[-60.2, -35.4, -50, -30, 'room', 'rm_shstore', 'office'], [-60.2, -30, -50, -8.6, 'void']];
+  var SHB = [[-60.2, -35.4, -50, -27, 'room', 'rm_media', 'ict'], [-60.2, -27, -55, -8.6, 'room', 'rm_studio', 'music'], [-55, -27, -50, -8.6, 'corr']];
   // PE changing rooms north of the sports hall (Proposed Level -01 sheet): four changing rooms, showers, PE office; stores and first aid by the hall
   var PE0 = [
     [-131, -197, -122, -188.5, 'room', 'rm_chgA', 'changing'], [-122, -197, -116, -188.5, 'wc'], [-116, -197, -107.5, -188.5, 'room', 'rm_chgB', 'changing'],
@@ -151,17 +148,11 @@
              [0, 14, 9, 25, 'room', 'rm_chg2', 'changing'], [9, 14, 15, 25, 'wc'], [15, 14, 22, 25, 'room', 'rm_chg3', 'changing']];
 
   var PARTS = [
-    { id: 'ph', frame: [0, 0, 0], style: 'ph', levels: [{ y: 0, h: FH, rects: PH0, doors: [[PX(715), PZ(870), 2.2], [PX(1820), PZ(870), 2.2], [PX(245), PZ(780), 2.2], [10, PZ(505), 3], [PX(560), PZ(775), 2.2]] }, { y: FH, h: FH, rects: PH1, doors: [[PX(560), PZ(775), 2.2]] }] },
-    { id: 'nw', frame: [-39, -227, -0.27], style: 'new', levels: [{ y: -FH, h: FH, rects: NWB }, { y: 0, h: FH, rects: NW0, doors: [[0, 12.2, 3], [90.3, 52, 4.6], [150, 6, 3], [137, 48, 3]] }, { y: FH, h: FH, rects: NW1, doors: [[90.3, 52, 4.6]] }] },
-    { id: 'er', frame: [0, 0, 0], style: 'new', levels: [{ y: 0, h: FH, rects: ER0, doors: [[34.25, -153, 4.5], [34.25, -37, 4.5], [18, -77.35, 2.6]] }, { y: FH, h: FH, rects: ER1, doors: [[34.25, -153, 4.5]] }] },
-    { id: 'lk', frame: [0, 0, 0], style: 'new', levels: [{ y: 0, h: FH, rects: LK0, doors: [[34.25, -37, 4.5], [10, PZ(505), 3]] }] },
-    { id: 'wb', frame: [0, 0, 0], style: 'new', levels: [{ y: 0, h: FH, rects: WB0, doors: [[-118, -180, 3.4], [-104.2, -180, 3.4], [-78, -180, 3.4], [-57, -150, 8], [-57, -50, 6], [-128, -66, 3], [-128, -74, 3], [-61, -100, 3], [-40, -84, 2.2]] }, { y: FH, h: FH, rects: WB1 }],
-      tall: [[-128, -180, -74, -148, 11.2], [-96, -116, -61, -78, 9.2]] },
-    { id: 'sh', frame: [0, 0, 0], style: 'sh', levels: [{ y: -FH, h: FH, rects: SHB, doors: [[-88, -18, 2.4]] }, { y: 0, h: FH, rects: SH0, doors: [[-70.5, -36, 2.6], [-81, -8, 2.4], [-84.5, -41, 1.8], [-77.5, -41, 1.8]] }, { y: FH, h: FH, rects: SH1, doors: [[-74, -38, 2], [-81, -41, 1.8]] }], tall: [[-88, -41, -74, -8, 10.8]] },
-    { id: 'pe', frame: [0, 0, 0], style: 'new', levels: [{ y: 0, h: FH, rects: PE0, doors: [[-131, -187, 2.6], [-72, -187, 2.6], [-120, -183, 1.6], [-118, -180, 3.4], [-104.2, -180, 3.4], [-78, -180, 3.4]] }] }
-  ];
+    { id: 'ph', frame: [0, 0, 0], style: 'ph', levels: [{ y: 0, h: FH, rects: PH0, doors: [[PX(715), PZ(870), 2.2], [PX(1820), PZ(870), 2.2], [PX(245), PZ(780), 2.2], [PX(560), PZ(775), 2.2], [17, PZ(130), 3]] }, { y: FH, h: FH, rects: PH1, doors: [[PX(560), PZ(775), 2.2]] }] },
+    { id: 'sh', frame: [0, 0, 0], style: 'sh', levels: [{ y: -FH, h: FH, rects: SHB, doors: [[-50, -31, 2.4], [-60.2, -14, 2.4]] }, { y: 0, h: FH, rects: SH0, doors: [[-55, -8.6, 2.4], [-50, -20, 2.4], [-55, -30, 1.8]] }], tall: [[-60.2, -30, -50, -8.6, 10.8]] }
+  ].concat((BC.PLAN ? BC.PLAN.parts : []).map(function (p) { return { id: p.id, frame: p.frame, style: 'new', tallY: -FH, tall: p.tall, levels: p.levels.map(function (L) { return { y: L.y, h: FH, rects: L.rects, doors: L.doors }; }) }; }));
   // footprints in world space (for the terrain, the map and 'is this inside a building?')
-  var WELL = [-96, -40, -88, -16];   // the sunken stair down to Steele Hall's basement entrance
+  var WELL = [-67, -30, -60.4, -12];   // the sunken stair down to Steele Hall's basement entrance
   function foot(below) {
     var out = [];
     PARTS.forEach(function (p) {
