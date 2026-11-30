@@ -1161,6 +1161,29 @@
   }
   var DAY_SECONDS = 1080;   // one full day = 18 minutes (about 6 minutes of night)
   function mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  // working doors: every leaf swings open (about 0.35 s) when someone comes within reach of it, and closes again behind them
+  var doorT0 = 0;
+  function drawDoors(shadowPass) {
+    var D = W.doors; if (!D || !D.length) return;
+    var dt = Math.min(0.1, Math.max(0, T - doorT0)); if (!shadowPass) doorT0 = T;
+    var box = R.meshCache.box, near = [player];
+    for (var q = 0; q < citizens.length; q++) { var c = citizens[q]; if (Math.abs(c.x - player.x) < 45 && Math.abs(c.z - player.z) < 45) near.push(c); }
+    for (q = 0; q < npcs.length; q++) { var n = npcs[q]; if (Math.abs(n.x - player.x) < 45 && Math.abs(n.z - player.z) < 45 && npcVisible(n)) near.push(n); }
+    for (var i = 0; i < D.length; i++) {
+      var d = D[i], mx = d.x + d.c[0] * d.L / 2, mz = d.z + d.c[1] * d.L / 2;
+      if (Math.abs(mx - player.x) > 45 || Math.abs(mz - player.z) > 45) { d.t = 0; continue; }
+      if (!shadowPass) {
+        var want = 0;
+        for (var k = 0; k < near.length; k++) { var a = near[k]; if (Math.abs((a.y || 0) - d.y) < 2.6 && Math.hypot(a.x - mx, a.z - mz) < 1.7 + d.L * 0.5) { want = 1; break; } }
+        d.t += (want - d.t) * Math.min(1, dt * (want ? 9 : 5));
+      }
+      if (!R.inView(mx, d.y + 1.3, mz, 2)) continue;
+      var e = d.t * d.t * (3 - 2 * d.t), ang = e * Math.PI / 2 * 0.95, cs = Math.cos(ang), sn = Math.sin(ang);
+      var vx = d.c[0] * cs + d.o[0] * sn, vz = d.c[1] * cs + d.o[1] * sn;
+      R.draw(box, M4.trs(d.x + vx * d.L / 2, d.y + 1.3, d.z + vz * d.L / 2, Math.atan2(vx, vz), 0.05, 2.6, d.L - 0.04), d.col, 0, 6);
+      if (!shadowPass) R.draw(box, M4.trs(d.x + vx * (d.L - 0.12), d.y + 1.05, d.z + vz * (d.L - 0.12), Math.atan2(vx, vz), 0.12, 0.04, 0.16), [0.75, 0.75, 0.72, 1], 0, 9);   // handle
+    }
+  }
   function drawOpaque(shadowPass) {
     R.draw(W.mesh, M4.ident(), [1, 1, 1, 1], 0);
     if (!shadowPass) {
@@ -1178,6 +1201,7 @@
       R.draw(tor, M4.trs(p.x, p.y + b, p.z, 0, 1.2, 1.2, 1.2, Math.sin(T) * 0.6), col(hex('#00d2d3')), 1);
     });
     // npcs
+    drawDoors(shadowPass);
     var all = npcs.concat(citizens);
     for (var i = 0; i < all.length; i++) {
       var n = all[i]; if (!npcVisible(n)) continue;

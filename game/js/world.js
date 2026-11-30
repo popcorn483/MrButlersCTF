@@ -695,7 +695,9 @@
             function fb(a, yy, hgt, along) { if (w.v) box(w.c, yy, a, fd, hgt, along, DFRAME, 0, false); else box(a, yy, w.c, along, hgt, fd, DFRAME, 0, false); }
             fb(ga + 0.05, y, 3.6, 0.1); fb(gb - 0.05, y, 3.6, 0.1); fb((ga + gb) / 2, y + 2.7, 0.1, gw);
             if (gw < 4.2) { var dl = Math.min(gw - 0.2, 1.6), side = (Math.round(ga * 3 + w.c) % 2) ? 1 : -1, hx2 = ga + 0.12, off = side * (th / 2 + dl / 2);
-              if (w.v) box(w.c + off, y + 0.02, hx2, dl, 2.6, 0.06, DOORC, 0, false); else box(hx2, y + 0.02, w.c + off, 0.06, 2.6, dl, DOORC, 0, false);
+              var nL = gw - 0.12 > 2.2 ? 2 : 1, LL = (gw - 0.12) / nL;   // working doors: leaves hinged on the jambs, drawn and swung by the game (BC.World.doors)
+              for (var lf = 0; lf < nL; lf++) { var hA = lf ? gb - 0.06 : ga + 0.06, sg = lf ? -1 : 1;
+                self.doorL.push({ p: p, h: w.v ? [w.c, hA] : [hA, w.c], c: w.v ? [0, sg] : [sg, 0], o: w.v ? [side, 0] : [0, side], y: y + 0.02, L: LL, col: DOORC }); }
               B.mat = MT.glass; if (w.v) box(w.c, y + 2.8, (ga + gb) / 2, 0.06, 0.75, gw - 0.2, GLASS, 0, false); else box((ga + gb) / 2, y + 2.8, w.c, gw - 0.2, 0.75, 0.06, GLASS, 0, false); }
             B.mat = sm; });
           seg(t, w.s1, y, y + hh);
@@ -792,12 +794,17 @@
         });
       });
     }
+    self.doorL = [];
     SCH.parts.forEach(function (p) {
       var corr0 = self.corridors.length, cl0 = self.corrLines.length;
       frame(p.frame[0], p.frame[1], p.frame[2], function () { buildPart(p); });
       for (var k3 = cl0; k3 < self.corrLines.length; k3++) { var c3 = self.corrLines[k3], a3 = p.frame[2], ca3 = Math.cos(a3), sa3 = Math.sin(a3); self.corrLines[k3] = [p.frame[0] + c3[0] * ca3 + c3[1] * sa3, p.frame[1] - c3[0] * sa3 + c3[1] * ca3, p.frame[0] + c3[2] * ca3 + c3[3] * sa3, p.frame[1] - c3[2] * sa3 + c3[3] * ca3, c3[4]]; }
       for (var i = corr0; i < self.corridors.length; i++) { var c = self.corridors[i], a = p.frame[2], ca = Math.cos(a), sa = Math.sin(a); self.corridors[i] = [p.frame[0] + c[0] * ca + c[2] * sa, c[1], p.frame[1] - c[0] * sa + c[2] * ca]; }
     });
+    self.doors = self.doorL.map(function (d) { var a = d.p.frame[2], ca = Math.cos(a), sa = Math.sin(a);
+      function v(q) { return [q[0] * ca + q[1] * sa, -q[0] * sa + q[1] * ca]; } var h = v(d.h);
+      return { x: d.p.frame[0] + h[0], z: d.p.frame[1] + h[1], y: d.y, c: v(d.c), o: v(d.o), L: d.L, col: d.col, t: 0 }; });
+    delete self.doorL;
     box(-81, SFH, -27.9, 14, 1.1, 0.12, hex('#7f8c8d'), 0, true);   // Steele Hall balcony rail
     (function () {   // the sunken stair down to Steele Hall's basement entrance (SH_GA_Level_-01.5, west side)
       var Wl = SCH.well, x0 = Wl[0], z0 = Wl[1], x1 = Wl[2], z1 = Wl[3], n = 14, rise = SFH / n, run = 18 / n, RW = hex('#b9ad97');
