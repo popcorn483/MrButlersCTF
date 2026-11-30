@@ -1,7 +1,8 @@
 {
-  "version": "mbctf-v100",
+  "version": "mbctf-v101",
   "date": "2026-11-30",
   "notes": [
+    "📐 New build interior rebuilt from the architects' Level 00 and Level 01 drawings: every room is the space the drawn walls enclose, the walls are traced from the drawings' wall lines (with their door openings), all three stair cores where the drawings put them",
     "🚪 Visitor entrance as in the video: open porch under a black soffit, glazed doors into an open foyer right through to the courtyard steps",
     "🚁 Drone mode works on phones: you become a drone, stick to fly, ▲▼ to climb and descend, ⚡ speed, ✕ to land",
     "🕳️ No more holes showing water along the walls; the hill falls away north of the school instead of leaving pits",

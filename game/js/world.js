@@ -184,15 +184,17 @@
     function props(fn) { var o = B; B = PB; PB.mat = o.mat; fn(); o.mat = PB.mat; B = o; }
     function desat(c, k) { var g = (c[0] + c[1] + c[2]) / 3; return [c[0] + (g - c[0]) * k, c[1] + (g - c[1]) * k, c[2] + (g - c[2]) * k, c[3] || 0]; }
     // doorways stay clear: while a room is being furnished, nothing is placed within 1.8 m of either face of a door (KEEP is in the block's own frame)
-    var KEEP = [], FURN = 0;
+    var KEEP = [], FURN = 0, TW = [];
     function blocksDoor(x, y, z, w, d) {
       for (var i = 0; i < KEEP.length; i++) { var k = KEEP[i]; if (y < k.y - 0.1 || y > k.y + 2.4) continue;
         var ax0 = k.v ? k.c - 2.2 : k.a0, ax1 = k.v ? k.c + 2.2 : k.a1, az0 = k.v ? k.a0 : k.c - 2.2, az1 = k.v ? k.a1 : k.c + 2.2;
         if (x + w / 2 > ax0 && x - w / 2 < ax1 && z + d / 2 > az0 && z - d / 2 < az1) return true; }
+      for (var t = 0; t < TW.length; t++) { var q = TW[t]; if (y < q[4] - 0.1 || y > q[4] + 3) continue; if (x + w / 2 > q[0] - 0.1 && x - w / 2 < q[2] + 0.1 && z + d / 2 > q[1] - 0.1 && z - d / 2 < q[3] + 0.1) return true; }
       return false;
     }
     function box(x, y, z, w, h, d, col, ry, solid, tag) {
-      if (FURN && KEEP.length && h < 3.2 && blocksDoor(x, y, z, Math.max(w, d), Math.max(w, d))) return;
+      if (FURN && window.BC_NOFURN) return;
+      if (FURN && (KEEP.length || TW.length) && h < 3.2 && blocksDoor(x, y, z, Math.max(w, d), Math.max(w, d))) return;
       B.add(P.box(), M4.trs(x, y + h / 2, z, ry || 0, w, h, d), col);
       if (solid !== false) {
         if (!ry || Math.abs(Math.sin(ry * 2)) < 0.01) {
@@ -641,7 +643,7 @@
         blk(0.12, Lr, -0.06, 0.06, y + h, y + h + 1.1, RC, true); blk(0.12, Lr, Wd - 0.06, Wd + 0.06, y + h, y + h + 1.1, RC, true); blk(Lr - 0.12, Lr, 0, Wd, y + h, y + h + 1.1, RC, true);
       });
     }
-    function buildPart(p) { KEEP = [];
+    function buildPart(p) { KEEP = []; TW = [];
       var G = 0.5, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       p.levels.forEach(function (L) { L.rects.forEach(function (r) { x0 = Math.min(x0, r[0], r[2]); x1 = Math.max(x1, r[0], r[2]); z0 = Math.min(z0, r[1], r[3]); z1 = Math.max(z1, r[1], r[3]); }); });
       x0 = Math.floor(x0) - 1; z0 = Math.floor(z0) - 1; x1 = Math.ceil(x1) + 1; z1 = Math.ceil(z1) + 1;
@@ -670,6 +672,7 @@
         var CIRC = { corr: 1, open: 1, void: 1, stair: 1 };
         function needWall(a, b) {
           if (a === b) return false; var ka = K(a), kb = K(b);
+          if (L.walls && a >= 0 && b >= 0) return false;   // inside the building the walls are traced from the drawings (below)
           if (a >= 0 && b >= 0 && R[a][4] !== 'stair' && R[a][5] && R[a][5] === R[b][5]) return false;   // pieces of one room (from the plans)
           if (CIRC[ka] && CIRC[kb]) return false;
           if ((ka === 'open' && !R[a][5] && kb === 'out') || (kb === 'open' && !R[b][5] && ka === 'out')) return false;   // porticoes
@@ -771,6 +774,23 @@
           });
         });
         B.mat = 0;
+        // ---- interior walls traced from the architects' drawings (tools/walls_gen.py): built where the drawing has them, door gaps
+        //      where the drawing has them; doorways defined in the plan data (entrances, the open foyer) cut through them ----
+        (L.walls || []).forEach(function (w) {
+          var vert = (w[3] - w[1]) > (w[2] - w[0]), t0 = vert ? w[1] : w[0], t1 = vert ? w[3] : w[2], c = vert ? (w[0] + w[2]) / 2 : (w[1] + w[3]) / 2, th = Math.max(0.15, vert ? w[2] - w[0] : w[3] - w[1]);
+          var pieces = [[t0, t1]];
+          (L.doors || []).forEach(function (d) { var along = vert ? d[1] : d[0], across = vert ? d[0] : d[1]; if (Math.abs(across - c) > 0.5) return;
+            pieces = pieces.reduce(function (acc, q) { var g0 = along - d[2] / 2, g1 = along + d[2] / 2; if (g1 <= q[0] || g0 >= q[1]) { acc.push(q); return acc; } if (g0 > q[0]) acc.push([q[0], g0]); if (g1 < q[1]) acc.push([g1, q[1]]); return acc; }, []); });
+          pieces.forEach(function (q) {
+            if (q[1] - q[0] < 0.2) return;
+            var m = (q[0] + q[1]) / 2, hh = h;
+            if (hereTall) { var t1x = tallAt(vert ? c + 0.6 : m, vert ? m : c + 0.6), t2x = tallAt(vert ? c - 0.6 : m, vert ? m : c - 0.6); if (t1x || t2x) hh = Math.max(t1x, t2x); }
+            B.mat = MT.plaster; box(vert ? c : m, y, vert ? m : c, vert ? th : q[1] - q[0], hh, vert ? q[1] - q[0] : th, INW, 0, true);
+            TW.push([vert ? c - th / 2 : q[0], vert ? q[0] : c - th / 2, vert ? c + th / 2 : q[1], vert ? q[1] : c + th / 2, y]);
+          });
+        });
+        (L.gaps || []).forEach(function (g) { var v = !!g[3], along = v ? g[1] : g[0]; KEEP.push({ v: v, c: v ? g[0] : g[1], a0: along - g[2] / 2 - 0.35, a1: along + g[2] / 2 + 0.35, y: y }); });
+        B.mat = 0;
         // floors: one surface per space, coloured by its use; slabs (with ceilings below) on upper storeys; stairwells left open
         R.forEach(function (r, k) {
           if (r[4] === 'void' || (r[4] === 'stair' && sameStair(below, r))) return;   // stairwells stay open
@@ -821,7 +841,7 @@
           var xa = Math.min(r[0], r[2]), xb = Math.max(r[0], r[2]), za = Math.min(r[1], r[3]), zb = Math.max(r[1], r[3]);
           if (r[4] === 'stair') stairs(r, y, h, { hollow: sameStair(below, r), under: sameStair(above, r) });
           if (r[4] === 'corr' && (xb - xa) * (zb - za) > 12) self.corridors.push([(xa + xb) / 2, y, (za + zb) / 2, p]);
-          if (r[4] === 'corr' && Math.max(xb - xa, zb - za) > 8) corridorFit(xa, xb, za, zb, y, h);
+          if (r[4] === 'corr' && Math.max(xb - xa, zb - za) > 8) { FURN++; corridorFit(xa, xb, za, zb, y, h); FURN--; }
           if (r[4] === 'wc') { for (var s = xa + 1.2; s < xb - 1; s += 1.6) box(s, y, zb - 0.9, 0.08, 2.1, 1.6, hex('#9fb3c8'), 0, false); box((xa + xb) / 2, y, za + 0.5, xb - xa - 1.2, 0.85, 0.5, hex('#ffffff'), 0, false); }
           if (r[4] === 'room' || r[4] === 'corr' || r[4] === 'wc') {   // recessed LED ceiling panels on a grid
             var nxl = Math.max(1, Math.round((xb - xa) / 3.6)), nzl = Math.max(1, Math.round((zb - za) / 3.6)), ly2 = y + h - 0.37;

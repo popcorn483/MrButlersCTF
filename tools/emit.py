@@ -1,4 +1,4 @@
-import json
+import json, os
 D=json.load(open('layout.json'))
 MAP={'L00_076':'rm_ict1','L01_055':'rm_ict2','L01_013':'rm_comp','L00_097':'rm_td','L00_081':'rm_store','L00_059':'rm_phys1','L00_065':'rm_phys2',
  'L00_061':'rm_chem','L00_064':'rm_bio','L00_034':'rm_music','L00_SPH':'rm_sports','L00_041':'rm_dining','L00_078':'rm_foyer','L00_001':'rm_admin',
@@ -10,10 +10,10 @@ TALL={'rm_sports':2,'L00_011':2,'rm_dining':1.6}
 # visitor entrance (consultation video): at the head of the court an open porch 4 m deep under a black soffit; at its back the glazed
 # visitor doors into the foyer, an open hall right through to the courtyard (as seen through the doors in the video); the top of the stair
 # core ('UP FROM LEVEL SH00') opens off it; the staff room is off its west side with its own door
-EXTRA={'nb0':{-5.4:{'rects':[[19,-64,24,-58.5,'stair','W'],[-49.5,-35,-43,-27.5,'stair','N'],[-49.5,-40,-42.4,-35,'corr']],'doors':[[-50,-31,2.4]]},
-              0.0:{'rects':[[19,-64,24,-58.5,'void'],[-49.5,-35,-43,-27.5,'void'],[-49.5,-39,-42.4,-35,'corr'],[-42.4,-39,-36.6,-35,'hole'],[-45,-47,-30,-39,'corr'],[-42.5,-58,-30,-47,'corr'],[12,-35.5,22,-34.75,'corr']],
+EXTRA={'nb0':{-5.4:{'rects':[[20.65,-66.2,24.1,-59.7,'stair','S'],[-47.6,-33.2,-43.8,-28.2,'stair','N'],[-49.5,-40,-42.4,-33.2,'corr']],'doors':[[-50,-31,2.4]]},
+              0.0:{'rects':[[20.65,-66.2,24.1,-59.7,'void'],[-47.6,-33.2,-43.8,-28.2,'void'],[-49.5,-35,-42.4,-33.2,'corr'],[-49.5,-39,-42.4,-35,'corr'],[-42.4,-39,-36.6,-35,'hole'],[-45,-47,-30,-39,'corr'],[-42.5,-58,-30,-47,'corr'],[12,-35.5,22,-34.75,'corr']],
                    'doors':[[-39.5,-39,3.4],[-34,-58,6],[-45,-44,1.8],[17,-34.75,3]]}},
-       'nb1':{-5.4:{'rects':[[-68.5,-129,-64,-121.5,'stair','E']],'doors':[]},0.0:{'rects':[[-68.5,-129,-64,-121.5,'void'],[-64,-129,-62.5,-121,'corr']],'doors':[]}}}
+       'nb1':{-5.4:{'rects':[[-70.8,-129.8,-64.8,-124.7,'stair','E']],'doors':[]},0.0:{'rects':[[-70.8,-129.8,-64.8,-124.7,'void'],[-64.8,-129.8,-63.3,-124.2,'corr']],'doors':[]}}}
 for fid,p in D['parts'].items():   # the tracer's own stair fragments become plain floor; real stair cores come from EXTRA
     for L in p['levels']:
         L['rects']=[r for r in L['rects'] if r[4]!='void']
@@ -38,6 +38,45 @@ for fid,p in D['parts'].items():
 # the visitor court is open ground at Portora House level: nothing of the lower floor may sit under it (it cut a hole in the court)
 for L in D['parts']['nb0']['levels']:
     if L['y']<0: L['rects']=[r for r in L['rects'] if r[4]=='stair' or not (r[1]>=-35.01 and r[2]<=-35.5 and r[0]>=-51)]
+# interior walls traced from the drawings (walls_gen.py): attached per level; nothing traced inside the spaces opened up on purpose
+# (EXTRA: the entrance porch, foyer and stair lobby, stair cores), and the drawn doorways
+WJ=json.load(open('walls.json')) if os.path.exists('walls.json') else {}
+def inside(w,r,m=0.3):
+    cx=(w[0]+w[2])/2; cz=(w[1]+w[3])/2; return r[0]+m<cx<r[2]-m and r[1]+m<cz<r[3]-m
+for fid,p in D['parts'].items():
+    for L in p['levels']:
+        key='%.1f'%float(L['y']); T=WJ.get(fid,{}).get(key) or WJ.get(fid,{}).get(str(int(L['y'])) if float(L['y'])==int(L['y']) else key)
+        if not T: continue
+        keep=[r for r in EXTRA.get(fid,{}).get(L['y'],{}).get('rects',[]) if r[4] in ('corr','void','stair','hole')]
+        L['walls']=[w for w in T['walls'] if not any(inside(w,r) for r in keep)]
+        # the entrance side of every stair core is open (the flights start and finish there): cut it through the traced walls
+        for r in EXTRA.get(fid,{}).get(-5.4,{}).get('rects',[]):
+            if r[4]!='stair': continue
+            sd=r[5]; cx=(r[0]+r[2])/2; cz=(r[1]+r[3])/2
+            d={'N':[cx,r[1],r[2]-r[0]-0.4],'S':[cx,r[3],r[2]-r[0]-0.4],'W':[r[0],cz,r[3]-r[1]-0.4],'E':[r[2],cz,r[3]-r[1]-0.4]}[sd]
+            o={'N':[0,-0.9],'S':[0,0.9],'W':[-0.9,0],'E':[0.9,0]}[sd]
+            for dd in (d,[d[0]+o[0],d[1]+o[1],d[2]]):
+                if dd not in L['doors']: L['doors'].append(dd)
+        L['gaps']=T['gaps']
+        # doorways on the drawings are real door widths (about 0.9 m); trim 0.2 m off every free wall end (one that meets no other
+        # wall) so a player fits through; corners and T-junctions stay closed
+        WS=L['walls']
+        def near_other(px,pz,me):
+            for q in WS:
+                if q is me: continue
+                if q[0]-0.25<=px<=q[2]+0.25 and q[1]-0.25<=pz<=q[3]+0.25: return True
+            return False
+        out=[]
+        for w in WS:
+            w=list(w); vert=(w[3]-w[1])>(w[2]-w[0]); cx=(w[0]+w[2])/2; cz=(w[1]+w[3])/2
+            if vert:
+                if not near_other(cx,w[1],w): w[1]+=0.2
+                if not near_other(cx,w[3],w): w[3]-=0.2
+            else:
+                if not near_other(w[0],cz,w): w[0]+=0.2
+                if not near_other(w[2],cz,w): w[2]-=0.2
+            if max(w[2]-w[0],w[3]-w[1])>=0.3: out.append([round(v,2) for v in w])
+        L['walls']=out
 parts=[]
 for fid,p in D['parts'].items():
     tall=[]
