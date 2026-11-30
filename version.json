@@ -1,13 +1,16 @@
 {
-  "version": "mbctf-v87",
+  "version": "mbctf-v88",
   "date": "2026-11-30",
   "notes": [
+    "🌾 Real grass: thousands of individual blades drawn round you, following the hill, short on the mown lawns and pitches and long on the slopes, with sunlight shining through them and shadows falling across them",
+    "🌬️ Wind: gusts roll across the grass in waves and every blade sways and flutters, with the paler undersides catching the light as they bend",
+    "🪟 Glass no longer glitches: windows are a dark tinted pane that reflects the sky and a skyline of trees and buildings; at night whole windows light up instead of flickering stripes",
+    "🧱 Brick texture: each brick varies in colour, with the odd warmer or darker one, worn edges, lime mortar, rain staining under the sills and splash-back near the ground",
+    "🏛️ Portora House's window surrounds now sit flat on the stone front",
     "🎒 The corridors are alive: pupils in navy blazers walk between lessons, and every corridor has lockers, notice boards, display cabinets, benches, plants, bins, fire extinguishers and green EXIT signs (all kept clear of the doors)",
     "🪟 Real windows: openings right through the outside walls with framed glass, so you can see out of every classroom and into the building from outside",
     "🧱 HD surfaces: mortar joints, stone courses, slate edges, paving and tarmac now have depth and catch the light",
     "🚪 Door frames, open doors and glazed fanlights in every doorway; skirting boards; LED ceiling panels; painted plaster inside the outside walls",
-    "🟫 Proper floors: carpet tiles in classrooms and offices, safety vinyl in labs, art and changing rooms, timber in the halls",
-    "🖼️ Whiteboards, posters, bookcases, pegs and mirrors now sit on the walls instead of floating in front of them",
-    "🧭 Every room still reachable (the walk check was re-run after the new furniture)"
+    "🟫 Proper floors: carpet tiles in classrooms and offices, safety vinyl in labs, art and changing rooms, timber in the halls"
   ]
 }

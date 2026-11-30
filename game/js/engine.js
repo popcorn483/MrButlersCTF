@@ -250,9 +250,17 @@
     '  } else if (m == 4.0) {', // brick
     '    vec2 b = uvW / vec2(0.5, 0.22); float row = floor(b.y); b.x += 0.5*mod(row,2.0);',
     '    vec2 f = fract(b); vec2 id = floor(b);',
-    '    float mort = smoothstep(0.0,0.07,f.x)*smoothstep(1.0,0.93,f.x)*smoothstep(0.0,0.12,f.y)*smoothstep(1.0,0.88,f.y);',
-    '    base *= mix(0.8 + 0.3*h21(id), 0.95, lodF) * (0.9 + 0.15*mix(n2(uvW*6.0), 0.5, lodF));',
-    '    base = mix(base*0.62 + vec3(0.02), base, mix(mort, 0.85, lodF));',
+    '    float chip = (n2(uvW*24.0) - 0.5) * 0.05;',   // worn, uneven arrises
+    '    float mort = smoothstep(0.0,0.07+chip,f.x)*smoothstep(1.0,0.93-chip,f.x)*smoothstep(0.0,0.12+chip,f.y)*smoothstep(1.0,0.88-chip,f.y);',
+    '    float r1 = h21(id), r2 = h21(id + 17.3);',
+    '    vec3 bc = base * (0.78 + 0.34*r1);',   // brick-to-brick firing variation
+    '    bc = mix(bc, bc*vec3(1.08, 0.9, 0.8), step(0.82, r2)*0.8);',   // the odd warmer brick
+    '    bc = mix(bc, bc*vec3(0.78, 0.8, 0.84), step(0.9, fract(r2*7.0))*0.7);',   // and a few dark-fired ones
+    '    bc *= 0.9 + 0.18*mix(n2(uvW*vec2(9.0, 22.0)), 0.5, lodF);',   // surface texture of each brick
+    '    vec3 mc = vec3(0.62, 0.6, 0.56) * (0.85 + 0.2*n2(uvW*30.0));',   // lime mortar
+    '    base = mix(mix(mc*mc, bc, mort), base*0.92, lodF*0.7);',
+    '    base *= 1.0 - 0.18*smoothstep(0.45, 0.85, fbm(vec2(uvW.x*0.5, uvW.y*0.05))) * smoothstep(3.0, 0.0, fract(p.y/5.4)*5.4 - 0.2);',   // rain run-off below the sills
+    '    base *= 0.82 + 0.18*smoothstep(0.0, 1.2, p.y - floor(p.y/5.4)*0.0);',   // splash-back near the ground
     '    if (abs(n.y) > 0.6) base = toLin(vC.rgb*uTint.rgb)*(0.85+0.2*n2(uv*3.0));',
     '  } else if (m == 5.0 || m == 16.0) {', // plaster / concrete
     '    float pan = m == 16.0 ? 2.0 : 3.0; vec2 f = fract(uvW/pan);',
@@ -283,10 +291,10 @@
     '    float c = sin((abs(n.x) > abs(n.z) ? p.z : p.x)*14.0);',
     '    base *= 0.82 + 0.12*c + 0.08*n2(uv*2.0); base *= 1.0 - smoothstep(0.6,0.8,fbm(uv*1.5))*0.3;',
     '    spec = 0.45; shin = 40.0;',
-    '  } else if (m == 10.0) {', // glass (windows light up at night)
-    '    spec = 1.2; shin = 90.0; refl = 0.75 * (1.0 - uNight*0.6);',
-    '    float lit = step(0.42, h21(floor(vec2(p.x + p.z, p.y) * 0.8)));',
-    '    emis += uNight * lit * vec3(1.0, 0.78, 0.45) * (0.9 + 0.3*h21(floor(p.xz*0.5)));',
+    '  } else if (m == 10.0) {', // glass: tinted pane over a dim interior; reflections are added below
+    '    base = vec3(0.025, 0.035, 0.045); spec = 1.4; shin = 120.0; refl = 0.85 * (1.0 - uNight*0.7); wrap = 0.0;',
+    '    float lit = step(0.45, h21(vec2(floor(p.y/5.4), floor((p.x + p.z)/3.3))));',   // one value per window, so panes never flicker
+    '    emis += uNight * lit * vec3(1.0, 0.82, 0.55) * 0.9;',
     '  } else if (m == 11.0) {', // roof tiles
     '    vec2 r = uv / vec2(0.45, 0.35); float row = floor(r.y); r.x += 0.5*mod(row,2.0);',
     '    vec2 f = fract(r); base *= mix((0.8 + 0.25*h21(floor(r))) * mix(0.6, 1.0, smoothstep(0.0,0.15,f.y)) * mix(0.75,1.0,smoothstep(0.0,0.06,f.x)), 0.85, lodF);',
@@ -349,7 +357,12 @@
     '  float sp = pow(max(dot(n,hv),0.0), shin) * spec * sh;',
     '  float fres = pow(1.0 - max(dot(n,v),0.0), 5.0);',
     '  vec3 col = base*(amb + uSunCol*d*sh) + uSunCol*sp;',
-    '  if (refl > 0.0) { vec3 r = reflect(-v, n); r.y = abs(r.y); col = mix(col, skyCol(r), refl*(0.15 + 0.85*fres)); }',
+    '  if (refl > 0.0) { vec3 r = reflect(-v, n);',
+    '    vec3 rc = skyCol(vec3(r.x, abs(r.y), r.z));',
+    '    float az = atan(r.z, r.x);',
+    '    float sky = smoothstep(0.02 + 0.16*n2(vec2(az*9.0, 1.0)) * (0.6 + 0.4*n2(vec2(az*31.0, 3.0))), 0.25, r.y);',   // a skyline of trees and buildings
+    '    rc = mix(mix(uGround*0.35, vec3(0.05,0.07,0.05), smoothstep(-0.05, 0.05, r.y)), rc, sky);',
+    '    col = mix(col, rc, refl*(0.08 + 0.92*fres) + refl*0.25*(1.0-fres)*(m == 10.0 ? 1.0 : 0.0)); }',
     '  col += fres * uSky * (0.12 + wrap*0.5) * ao + emis;',
     '  float e = max(vC.a, uGlow);',
     '  col = mix(col, base*2.2 + base*0.3, clamp(e,0.0,1.0));',
@@ -361,6 +374,68 @@
     '  gl_FragColor = vec4(sqrt(col), uTint.a);',
     '}'
   ].join('\n');
+  // grass field: a patch of blades tiled round the camera; terrain height and a grass mask come from textures
+  var VSG = HP + [NOISE,
+    'attribute vec4 aG; attribute vec3 aR;',
+    'uniform mat4 uPV; uniform mat4 uLPV; uniform vec2 uOrg; uniform sampler2D uHT; uniform sampler2D uMT; uniform vec4 uMB; uniform vec3 uCam; uniform vec3 uFoc; uniform float uTime; uniform float uRad; uniform float uDen;',
+    'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT;',
+    'float hv(vec2 g){ vec4 c = texture2D(uHT, (g + 0.5) / 256.0); return (c.r*65280.0 + c.g*255.0) / 65535.0 * 128.0 - 64.0; }',
+    'float hAt(vec2 p){ vec2 q = (p + 712.0) / 8.0; vec2 g = floor(q); vec2 f = q - g;',
+    '  float h0 = hv(g), h1 = hv(g + vec2(0.0,1.0)), h2 = hv(g + vec2(1.0,1.0)), h3 = hv(g + vec2(1.0,0.0));',
+    '  return f.y >= f.x ? h0 + f.x*(h2-h1) + f.y*(h1-h0) : h0 + f.x*(h3-h0) + f.y*(h2-h3); }',
+    'void main(){',
+    '  vec2 root = uOrg + aG.xy;',
+    '  vec2 mu = (root - uMB.xy) / uMB.z;',
+    '  vec4 mk = texture2D(uMT, mu);',
+    '  float dens = mk.b * step(0.0, mu.x) * step(0.0, mu.y) * step(mu.x, 1.0) * step(mu.y, 1.0);',
+    '  float d = length(root - uFoc.xz);',
+    '  float fade = 1.0 - smoothstep(uRad*0.6, uRad, d);',
+    '  float on = step(aR.z, dens * uDen);',
+    '  float H = (0.16 + 0.42*aR.y) * mix(0.42, 1.0, mk.a) * fade * on;',
+    '  float a = aR.x * 6.2832; vec2 sd = vec2(cos(a), sin(a)); vec2 lean = vec2(-sd.y, sd.x) * (0.2 + 0.35*fract(aR.x*13.7));',
+    '  float t = aG.z;',
+    '  float w = 0.032 * (1.0 - t*0.9) * (0.7 + aR.y*0.6) * step(0.001, H);',
+    // wind: gusts roll across the field as waves (bigger, slower ones and small fast ripples), every blade flutters a little in them
+    '  vec2 WD = normalize(vec2(0.82, 0.46)), WP = vec2(-WD.y, WD.x);',
+    '  float along = dot(root, WD), across = dot(root, WP);',
+    '  float gust = n2(vec2(along*0.045 - uTime*0.55, across*0.03)) * 0.65 + n2(vec2(along*0.16 - uTime*1.9, across*0.12 + 4.0)) * 0.35;',
+    '  gust = smoothstep(0.25, 0.85, gust);',
+    '  float sway = sin(uTime*2.1 + along*0.4 + aR.x*6.0) * 0.12;',   // the steady back-and-forth
+    '  float flutter = sin(uTime*9.0 + aR.x*60.0 + along) * 0.06 * gust;',
+    '  float push = (0.18 + 0.9*gust + sway) * (0.6 + 0.4*aR.y);',
+    '  vec2 bend = (lean + WD * push + WP * flutter) * t * t * H;',
+    '  float droop = 1.0 - 0.3 * min(1.0, push*push) * t;',   // a bent blade gets lower, its length stays about the same
+    '  vec3 p = vec3(root.x + sd.x*w*aG.w + bend.x, hAt(root) - 0.02 + H*t*droop, root.y + sd.y*w*aG.w + bend.y);',
+    '  vW = p; vT = t;',
+    '  vN = normalize(vec3(-sd.y, 0.0, sd.x));',
+    '  float patchN = sin(root.x*0.061 + 1.3) * sin(root.y*0.047 + 0.4) * 0.5 + 0.5;',
+    '  vec3 g = mix(vec3(0.22,0.33,0.11), vec3(0.37,0.43,0.15), clamp(aR.y*0.55 + patchN*0.45, 0.0, 1.0));',
+    '  g = mix(g, vec3(0.55,0.5,0.25), step(0.94, fract(aR.x*7.13)) * 0.7);',   // the odd dry blade
+    '  g *= 1.0 + 0.22 * gust * t;',   // bent blades show their paler undersides: the travelling bright bands of a windy field
+    '  vCol = g*g;',
+    '  vLP = uLPV * vec4(p + vec3(0.0, 0.1, 0.0), 1.0);',
+    '  gl_Position = H > 0.001 ? uPV * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);',
+    '}'].join('\n');
+  var FSG = HP + ['uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform sampler2D uShadow; uniform float uShadowOn; uniform float uShadowTexel;',
+    'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT;',
+    'vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }',
+    'float unpack(vec4 c){ return dot(c, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }',
+    'void main(){',
+    '  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; n = normalize(n * 0.6 + vec3(0.0, 0.8, 0.0));',
+    '  float sh = 1.0;',
+    '  if (uShadowOn > 0.5) { vec3 s = vLP.xyz / vLP.w * 0.5 + 0.5; if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0 && s.z < 1.0) { sh = 0.0;',
+    '    for (int x = -1; x <= 1; x += 2) for (int y = -1; y <= 1; y += 2) sh += (s.z - 0.002 > unpack(texture2D(uShadow, s.xy + vec2(float(x), float(y)) * uShadowTexel * 0.7))) ? 0.0 : 0.25; } }',
+    '  vec3 v = normalize(uCam - vW);',
+    '  float dif = max(dot(n, uSun), 0.0);',
+    '  float trans = pow(max(dot(-v, uSun), 0.0), 4.0) * 0.5 * vT;',   // sunlight through the blades
+    '  float ao = mix(0.3, 1.0, vT);',
+    '  vec3 amb = mix(uGround, uSky, 0.75) * ao;',
+    '  vec3 col = vCol * (amb + uSunCol * (dif * 0.85 + trans) * sh * ao);',
+    '  float dist = length(uCam - vW); float f = clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0);',
+    '  col = mix(col, uFog, f*f*(3.0-2.0*f));',
+    '  col = aces(col * 0.95);',
+    '  gl_FragColor = vec4(sqrt(col), 1.0);',
+    '}'].join('\n');
   // depth pass (shadow map), depth packed into RGBA so it works on every WebGL 1 device
   var VSD = HP + ['attribute vec3 aP; attribute float aM; uniform mat4 uLPV; uniform mat4 uM; uniform float uTime; uniform float uMatO;', WIND,
     'void main(){ vec4 w = uM * vec4(aP,1.0); w.xyz = wind(w.xyz, uMatO >= 0.0 ? uMatO : aM); gl_Position = uLPV * w; }'].join('\n');
@@ -462,6 +537,9 @@
       this.pComp = compile(gl, VSQ, FSC, ['aQ'], ['uT', 'uB', 'uPx', 'uBloom', 'uVig', 'uSat', 'uTime']);
       this.postOn = true;
     } catch (e) { this.postOn = false; }
+    try {   // grass blades need texture reads in the vertex shader (almost every device has them)
+      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel']);
+    } catch (e) { this.grassP = null; if (window.console) console.warn('grass field off', e); }
     this.skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -580,6 +658,50 @@
       gl.uniform1f(P.u.uGlow, glow || 0);
     }
     gl.drawArrays(gl.TRIANGLES, 0, mesh.n);
+  };
+  // ---- grass field ----
+  Renderer.prototype.setupGrass = function (hData, mData, mRes, mBox) {
+    if (!this.grassP) return false;
+    var gl = this.gl;
+    function tex(data, res, linear) { var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, res, res, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      var f = linear ? gl.LINEAR : gl.NEAREST; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+    this.gHT = tex(hData, 256, false); this.gMT = tex(mData, mRes, true); this.gMB = mBox;
+    // one patch of blades: 3 triangles each (tapering two-segment blade), in random order so drawing a prefix thins it evenly
+    var S = 10, N = 3200, G = new Float32Array(N * 9 * 4), Rr = new Float32Array(N * 9 * 3), s = 9781;
+    function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+    var V = [[0, -1], [0, 1], [0.55, -1], [0.55, -1], [0, 1], [0.55, 1], [0.55, -1], [0.55, 1], [1, 0]];
+    for (var i = 0; i < N; i++) { var x = rnd() * S, z = rnd() * S, ra = rnd(), rh = rnd(), rz = rnd();
+      for (var k = 0; k < 9; k++) { var o = (i * 9 + k); G[o * 4] = x; G[o * 4 + 1] = z; G[o * 4 + 2] = V[k][0]; G[o * 4 + 3] = V[k][1]; Rr[o * 3] = ra; Rr[o * 3 + 1] = rh; Rr[o * 3 + 2] = rz; } }
+    this.gBufG = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.gBufG); gl.bufferData(gl.ARRAY_BUFFER, G, gl.STATIC_DRAW);
+    this.gBufR = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.gBufR); gl.bufferData(gl.ARRAY_BUFFER, Rr, gl.STATIC_DRAW);
+    this.gS = S; this.gN = N * 9; return true;
+  };
+  Renderer.prototype.drawGrass = function (focus, rad, den) {
+    if (!this.grassP || !this.gHT || this.pass !== 'main') return;
+    var gl = this.gl, P = this.grassP, e = this.env, S = this.gS;
+    this.use(P); this.lastMesh = null;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.gBufG); gl.enableVertexAttribArray(P.a.aG); gl.vertexAttribPointer(P.a.aG, 4, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.gBufR); gl.enableVertexAttribArray(P.a.aR); gl.vertexAttribPointer(P.a.aR, 3, gl.FLOAT, false, 0, 0);
+    gl.uniformMatrix4fv(P.u.uPV, false, this.PV); gl.uniformMatrix4fv(P.u.uLPV, false, this.LPV);
+    gl.uniform3fv(P.u.uCam, this.camEye); gl.uniform3fv(P.u.uFoc, focus); gl.uniform1f(P.u.uTime, this.t); gl.uniform1f(P.u.uRad, rad); gl.uniform1f(P.u.uDen, 1.0);
+    gl.uniform3fv(P.u.uSun, e.sun); gl.uniform3fv(P.u.uSunCol, e.sunCol); gl.uniform3fv(P.u.uSky, e.sky); gl.uniform3fv(P.u.uGround, e.ground); gl.uniform3fv(P.u.uFog, lin(e.fog)); gl.uniform2fv(P.u.uFogR, e.fogR);
+    gl.uniform1f(P.u.uShadowOn, this.shadowsOn && this.sTex ? 1 : 0); gl.uniform1f(P.u.uShadowTexel, 1 / this.shadowSize);
+    gl.uniform4f(P.u.uMB, this.gMB[0], this.gMB[1], this.gMB[2], 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sTex || null); gl.uniform1i(P.u.uShadow, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.gHT); gl.uniform1i(P.u.uHT, 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.gMT); gl.uniform1i(P.u.uMT, 2);
+    gl.disable(gl.CULL_FACE);
+    var n = Math.floor(this.gN * Math.max(0.1, Math.min(1, den)) / 9) * 9, x0 = Math.floor((focus[0] - rad) / S), x1 = Math.floor((focus[0] + rad) / S), z0 = Math.floor((focus[2] - rad) / S), z1 = Math.floor((focus[2] + rad) / S);
+    for (var i = x0; i <= x1; i++) for (var j = z0; j <= z1; j++) {
+      var cx = (i + 0.5) * S, cz = (j + 0.5) * S, dx = Math.max(0, Math.abs(cx - focus[0]) - S / 2), dz = Math.max(0, Math.abs(cz - focus[2]) - S / 2);
+      if (dx * dx + dz * dz > rad * rad) continue;
+      if (!this.inView(cx, focus[1], cz, S * 0.9 + 6)) continue;
+      gl.uniform2f(P.u.uOrg, i * S, j * S); gl.drawArrays(gl.TRIANGLES, 0, n);
+    }
+    gl.enable(gl.CULL_FACE); gl.activeTexture(gl.TEXTURE0);
+    gl.disableVertexAttribArray(P.a.aG); gl.disableVertexAttribArray(P.a.aR);
+    this.use(this.main);
   };
   Renderer.prototype.quad = function (P) {
     var gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuf); gl.enableVertexAttribArray(P.a.aQ); gl.vertexAttribPointer(P.a.aQ, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);

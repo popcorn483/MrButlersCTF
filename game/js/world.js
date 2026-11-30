@@ -817,7 +817,7 @@
     anchor = 0;
     (function () {
       B.mat = MT.ashlar;
-      var H = SCH.PH, FZ = H.FZ, F0 = FZ + 0.26, STONE = hex('#9d998f'), DRESS = hex('#c2b9a6'), SASH = hex('#f4f1ea'), GL = hex('#2b3a48'), LEAD = hex('#7d8790');
+      var H = SCH.PH, FZ = H.FZ, F0 = Math.round(FZ * 2) / 2 + 0.31,   /* the built front wall snaps to the 0.5 grid: dressings sit just proud of its face */ STONE = hex('#9d998f'), DRESS = hex('#c2b9a6'), SASH = hex('#f4f1ea'), GL = hex('#2b3a48'), LEAD = hex('#7d8790');
       var PAV = H.pav, POR = H.por, CEN = H.cen;
       function sashW(x, y, w, h, panes) {
         B.add(P.box(), M4.trs(x, y + h / 2, F0, 0, w + 0.35, h + 0.35, 0.1), DRESS, MT.ashlar);
@@ -1194,6 +1194,7 @@
       return false;
     }
     self.onGrounds = onGrounds;
+    self.pavedAt = function (x, z, m) { for (var i = 1; i < GROUNDS.length; i++) { var g = GROUNDS[i]; if (x > g[0] - m && x < g[1] + m && z > g[2] - m && z < g[3] + m) return true; } return false; };   // hard surfaces only (not the whole campus)
     function nearRoad(x, z, m) { return [ROAD, LANE, PDRIVE, GDRIVE].some(function (pts) { for (var i = 0; i < pts.length - 1; i++) { var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2)); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < m) return true; } return false; }); }
     self.nearRoad = nearRoad;
     // ---- Enniskillen Royal Boat Club (Portora Boat House) on the bank of the River Erne ----
@@ -1362,11 +1363,11 @@
       var A = [ox - px, 0, oz - pz], Bv = [ox + px, 0, oz + pz], C = [ox * 2 + Math.cos(a) * lean, h, oz * 2 + Math.sin(a) * lean];
       tuft.p.push(A, Bv, C, Bv, A, C); tuft.n.push(up, up, up, up, up, up);
     }
-    function blocked(x, z) {
+    function blocked(x, z, lawnOk) {
       var r = Math.hypot(x, z);
       if (r > BC.ISLAND_R - 4 || waterDist(x, z) < 3 || (self.nearRoad && self.nearRoad(x, z, 5)) || (self.inBuilding && self.inBuilding(x, z))) return true;
-      if (self.districtAt(x, z)) return true;
-      if (Math.abs(r - RING) < 3.4 || (self.onGrounds && self.onGrounds(x, z, 1))) return true;
+      if (!lawnOk && self.districtAt(x, z)) return true;
+      if (Math.abs(r - RING) < 3.4 || (lawnOk ? self.pavedAt(x, z, 0.5) : (self.onGrounds && self.onGrounds(x, z, 1)))) return true;
       for (var i = 1; i < DISTRICTS.length - 1; i++) { var d = DISTRICTS[i], L = Math.hypot(d.x, d.z), ux = d.x / L, uz = d.z / L, pr = x * ux + z * uz; if (pr > 0 && pr < L && Math.abs(-x * uz + z * ux) < 4.6) return true; }
       var cs = self.near(x, z); for (var k = 0; k < cs.length; k++) { var c = cs[k]; if (x > c.x0 - 0.3 && x < c.x1 + 0.3 && z > c.z0 - 0.3 && z < c.z1 + 0.3 && c.bottom < 0.5) return true; }
       return false;
@@ -1383,7 +1384,20 @@
         placed++;
       }
     }
-    this.grassMesh = R.upload(G);
+    this.grassBuilder = G; this.grassMesh = null;   // (only uploaded if the GPU grass field isn't available)
+    // data for the GPU grass field: terrain heights on the terrain mesh's own grid, and where grass grows (and how long it is)
+    (function () {
+      var hD = new Uint8Array(256 * 256 * 4);
+      for (var j = 0; j < 179; j++) for (var i = 0; i < 179; i++) { var h = hAt(i * 8 - 712, j * 8 - 712), v = Math.max(0, Math.min(65535, Math.round((h + 64) / 128 * 65535))), o = (j * 256 + i) * 4; hD[o] = v >> 8; hD[o + 1] = v & 255; }
+      var RES = 640, X0 = -712, SZ = 1424, mD = new Uint8Array(RES * RES * 4), t0 = Date.now();
+      for (var mj = 0; mj < RES; mj++) for (var mi = 0; mi < RES; mi++) {
+        var x = X0 + (mi + 0.5) / RES * SZ, z = X0 + (mj + 0.5) / RES * SZ, o2 = (mj * RES + mi) * 4;
+        if (waterDist(x, z) < 7 || blocked(x, z, true)) continue;
+        var hh = hAt(x, z), fx = x - FLD.cx, fz = z - FLD.cz, onPitch = Math.abs(fx * FLD.ux + fz * FLD.uz) < FLD.L / 2 && Math.abs(-fx * FLD.uz + fz * FLD.ux) < FLD.W / 2;
+        mD[o2 + 2] = 255; mD[o2 + 3] = onPitch ? 0 : hh > -1.5 ? 40 : 255;   // pitches and the school lawns are mown; the hillside is long grass
+      }
+      self.grassData = { h: hD, m: mD, res: RES, box: [X0, X0, SZ] }; self.grassBuildMs = Date.now() - t0;
+    })();
     this.grassTris = G.count / 3;
   };
 

@@ -1154,7 +1154,11 @@
   function mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function drawOpaque(shadowPass) {
     R.draw(W.mesh, M4.ident(), [1, 1, 1, 1], 0);
-    if (!shadowPass && R.grassOn && W.grassMesh) R.draw(W.grassMesh, M4.ident(), [1, 1, 1, 1], 0);
+    if (!shadowPass) {
+      if (W.grassData && R.gHT === undefined) { R.grassField = R.setupGrass(W.grassData.h, W.grassData.m, W.grassData.res, W.grassData.box); if (!R.grassField) R.gHT = null; }
+      if (R.grassField) { var gq = SET.quality, foc = [player.x, player.y, player.z]; R.drawGrass(foc, gq <= 0.6 ? 22 : gq < 1 ? 32 : gq > 1 ? 46 : 38, gq <= 0.6 ? 0.45 : gq < 1 ? 0.75 : 1); }
+      else if (R.grassOn && W.grassBuilder) { if (!W.grassMesh) W.grassMesh = R.upload(W.grassBuilder); R.draw(W.grassMesh, M4.ident(), [1, 1, 1, 1], 0); }
+    }
     if (galleryMesh) R.draw(galleryMesh, M4.ident(), [1, 1, 1, 1], 0);
     var box = R.meshCache.box, sph = R.meshCache.sphere, oct = R.meshCache.octa, disc = R.meshCache.disc, tor = R.meshCache.torus;
     // packets
