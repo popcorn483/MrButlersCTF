@@ -134,7 +134,7 @@
   // Materials (procedural textures in the shader):
   // 0 painted/plastic 1 grass 2 asphalt 3 paving 4 brick 5 plaster 6 wood 7 sand 8 water 9 metal
   // 10 glass 11 roof tiles 12 rock 13 foliage 14 bark 15 dark glossy tiles 16 concrete
-  var MAT = { blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20 };
+  var MAT = { blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21 };
   function Builder() { this.p = []; this.n = []; this.c = []; this.m = []; this.count = 0; this.mat = 0; }
   Builder.prototype.add = function (prim, m, col, mat) {
     var nm = M4.normal3(m), p = prim.p, n = prim.n;
@@ -178,6 +178,16 @@
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime;',
     'uniform sampler2D uShadow; uniform float uShadowOn; uniform float uShadowTexel; uniform float uNight;',
     NOISE,
+    'float hgt(float m, vec2 u){',
+    '  if (m == 4.0) { vec2 b = u / vec2(0.5, 0.22); b.x += 0.5*mod(floor(b.y),2.0); vec2 f = fract(b); return smoothstep(0.0,0.08,f.x)*smoothstep(1.0,0.92,f.x)*smoothstep(0.0,0.16,f.y)*smoothstep(1.0,0.84,f.y)*0.85 + 0.15*n2(u*11.0); }',
+    '  if (m == 18.0) { vec2 b = u / vec2(1.15, 0.46); b.x += 0.37*mod(floor(b.y),3.0); vec2 f = fract(b); return smoothstep(0.0,0.03,f.x)*smoothstep(1.0,0.97,f.x)*smoothstep(0.0,0.07,f.y)*smoothstep(1.0,0.93,f.y)*0.8 + 0.2*n2(u*6.0+n2(u*2.0)); }',
+    '  if (m == 3.0 || m == 15.0) { float ts = m == 3.0 ? 1.1 : 1.6; vec2 b = u/ts; if (m == 3.0) b.x += 0.5*mod(floor(b.y),2.0); vec2 f = fract(b); return smoothstep(0.0,0.04,f.x)*smoothstep(1.0,0.96,f.x)*smoothstep(0.0,0.04,f.y)*smoothstep(1.0,0.96,f.y)*0.9 + 0.1*n2(u*8.0); }',
+    '  if (m == 20.0) { vec2 r = u / vec2(0.32, 0.24); r.x += 0.5*mod(floor(r.y),2.0); vec2 f = fract(r); return f.y*0.7 + 0.3*smoothstep(0.0,0.06,f.x)*smoothstep(1.0,0.94,f.x); }',
+    '  if (m == 11.0) { vec2 r = u / vec2(0.45, 0.35); r.x += 0.5*mod(floor(r.y),2.0); return fract(r.y)*0.8 + 0.2*smoothstep(0.0,0.08,fract(r.x)); }',
+    '  if (m == 6.0) { float pl = fract(u.y*3.0); return smoothstep(0.0,0.08,pl)*smoothstep(1.0,0.92,pl)*0.8 + 0.2*n2(vec2(u.x*0.8, u.y*60.0)); }',
+    '  if (m == 2.0) return n2(u*22.0)*0.6 + n2(u*60.0)*0.4;',
+    '  if (m == 5.0 || m == 16.0 || m == 19.0) return n2(u*13.0)*0.6 + n2(u*41.0)*0.4;',
+    '  return 1.0; }',
     'float unpack(vec4 c){ return dot(c, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }',
     'float shadow(vec3 n){',
     '  if (uShadowOn < 0.5) return 1.0;',
@@ -226,8 +236,8 @@
     '    base = mix(base, base*vec3(1.25,1.1,0.55), smoothstep(0.55,0.8,fbm(p.xz*0.02+3.0))*0.6);',
     '    spec = 0.05; ao = mix(0.55, 1.0, tip);',
     '  } else if (m == 2.0) {', // asphalt
-    '    float g = n2(uv*3.0)*0.5 + mix(h21(floor(uv*30.0)), 0.5, lodF)*0.5;',
-    '    base *= 0.75 + 0.35*g; base += step(0.97, h21(floor(uv*55.0)))*0.06*(1.0-lodF);',
+    '    float g = n2(uv*3.0)*0.5 + mix(n2(uv*34.0)*0.6 + n2(uv*90.0)*0.4, 0.5, lodF)*0.5;',
+    '    base *= 0.8 + 0.3*g; base += smoothstep(0.82, 0.9, n2(uv*70.0))*0.05*(1.0-lodF);',   // fine aggregate with the odd pale stone
     '    base *= 0.92 + 0.16*fbm(uv*0.08);',   // patches of newer and older surfacing
     '    base *= 1.0 - smoothstep(0.62,0.7,fbm(uv*0.7))*0.25;',
     '    spec = 0.18; shin = 12.0;',
@@ -300,6 +310,11 @@
     '    float edge = mix(smoothstep(0.0,0.18,f.y)*mix(0.82,1.0,smoothstep(0.0,0.05,f.x)*smoothstep(1.0,0.95,f.x)), 0.92, lodF);',
     '    base *= mix(0.8 + 0.3*h21(id), 0.95, lodF) * mix(0.55, 1.0, edge) * (0.9 + 0.15*fbm(uv*0.2));',
     '    spec = 0.35; shin = 30.0;',
+    '  } else if (m == 21.0) {', // carpet tiles: fibre texture, tile-to-tile pile direction, no shine
+    '    vec2 t = uv / 0.8; vec2 tid = floor(t); float dir = mod(tid.x + tid.y, 2.0);',
+    '    float fib = mix(n2(uv * (dir > 0.5 ? vec2(60.0, 14.0) : vec2(14.0, 60.0))), 0.5, lodF);',
+    '    base *= (0.92 + 0.06*h21(tid)*(1.0-lodM)) * (0.9 + 0.2*fib) * (0.95 + 0.08*n2(uv*1.5));',
+    '    spec = 0.01; shin = 4.0;',
     '  } else if (m == 12.0) {', // rock
     '    vec2 rr = vec2(p.x+p.y, p.z-p.y); base *= 0.6 + 0.6*fbm(rr*1.3); spec = 0.1;',
     '  } else if (m == 13.0) {', // foliage
@@ -311,6 +326,18 @@
     '    spec = 0.55; shin = 48.0; wrap = 0.45;',  // glossy plastic: soft wrap lighting like a toy
     '  }',
     // contact darkening near the ground on vertical walls
+    // HD relief: mortar joints, stone courses, slate edges, paving and tarmac grain catch the light (fades out before it can shimmer)
+    '  float bk = (m == 4.0 || m == 18.0) ? 0.035 : (m == 3.0 || m == 15.0) ? 0.03 : (m == 20.0 || m == 11.0) ? 0.05 : m == 6.0 ? 0.02 : m == 2.0 ? 0.004 : (m == 5.0 || m == 16.0 || m == 19.0) ? 0.006 : 0.0;',
+    '  bk *= 1.0 - lodM;',
+    '  if (bk > 0.0) {',
+    '    bool vert = abs(n.y) <= 0.6; vec2 ub = vert ? uvW : uvH; float ee = 0.015;',
+    '    float h0 = hgt(m, ub), hu = hgt(m, ub + vec2(ee, 0.0)), hv = hgt(m, ub + vec2(0.0, ee));',
+    '    vec2 g = vec2(hu - h0, hv - h0) / ee;',
+    '    vec3 T = vert ? (abs(n.x) > abs(n.z) ? vec3(0.0,0.0,1.0) : vec3(1.0,0.0,0.0)) : vec3(1.0,0.0,0.0);',
+    '    vec3 Bt = vert ? vec3(0.0,1.0,0.0) : vec3(0.0,0.0,1.0);',
+    '    n = normalize(n - bk * (g.x * T + g.y * Bt));',
+    '    ao *= 0.75 + 0.25 * h0;',   // grime in the joints
+    '  }',
     '  if (m != 8.0 && m != 10.0 && m != 1.0 && m != 17.0) { float df = smoothstep(140.0, 320.0, length(uCam - vW)); base = mix(base, flat0 * 0.85, df); }',
     '  if (abs(n.y) < 0.5 && m != 8.0) ao *= mix(0.62, 1.0, smoothstep(0.0, 1.4, p.y + 0.02));',
     '  vec3 v = normalize(uCam - vW);',

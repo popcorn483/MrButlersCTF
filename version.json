@@ -1,13 +1,16 @@
 {
-  "version": "mbctf-v85",
+  "version": "mbctf-v86",
   "date": "2026-11-30",
   "notes": [
+    "🪟 Real windows: openings right through the outside walls with framed glass, so you can see out of every classroom and into the building from outside",
+    "🧱 HD surfaces: mortar joints, stone courses, slate edges, paving and tarmac now have depth and catch the light",
+    "🚪 Door frames, open doors and glazed fanlights in every doorway; skirting boards; LED ceiling panels; painted plaster inside the outside walls",
+    "🟫 Proper floors: carpet tiles in classrooms and offices, safety vinyl in labs, art and changing rooms, timber in the halls",
+    "🖼️ Whiteboards, posters, bookcases, pegs and mirrors now sit on the walls instead of floating in front of them",
+    "🧭 Every room still reachable (the walk check was re-run after the new furniture)",
     "🧭 Every room can now be reached: an automatic check walks the whole school, both floors and the basements, and finds a way into every room, WC, corridor and stair",
     "🏫 East range redrawn from the Level 00 sheet: rooms either side of a central corridor, the stairs in their drawn places, a side door to the courtyard, and it now runs right down to the access corridor into the back of Portora House",
     "🔬 North wing is a straight double-loaded wing as drawn (the extra arm that wasn't on the plans is gone), with the link corridor down past the curved stair",
-    "🚪 Portora House: wider spine corridor, WCs off a lobby, the side door and Sixth Form rooms linked up; Steele Hall dressing rooms open onto the hall, the balcony gallery is reachable; the first-floor rooms over reception have a landing",
-    "🏛️ Portora House porticoes as in the photo: above the columns there's no wall, just the portico roof, with the first floor set back behind it (two round-headed sashes and a cornice)",
-    "🚪 Main entrance fully laid out from the render: block-paved forecourt from the road to the canopy, the ERGS letters, ENNISKILLEN ROYAL GRAMMAR SCHOOL on the canopy, VISITOR ENTRANCE on the planter, trees, benches, bollards and cycle stands",
-    "🌿 Terraced planting stepping down from Steele Hall to the car park; Steele Hall's windows are round-headed"
+    "🚪 Portora House: wider spine corridor, WCs off a lobby, the side door and Sixth Form rooms linked up; Steele Hall dressing rooms open onto the hall, the balcony gallery is reachable; the first-floor rooms over reception have a landing"
   ]
 }
