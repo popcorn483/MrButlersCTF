@@ -839,7 +839,8 @@
     // jump pads
     W.pads.forEach(function (p) { if (Math.hypot(player.x - p.x, player.z - p.z) < p.r && Math.abs(player.y - p.y) < 0.5 && player.vy <= 0.5) { player.vy = p.power; player.onGround = false; player.jumps = 1; player.squash = -0.35; Audio.play('boing'); burst(p.x, p.y + 0.2, p.z, 12); } });
     // water
-    if (player.y < W.groundAt(player.x, player.z) - 1.2) { player.x = player.safe[0]; player.y = player.safe[1] + 0.5; player.z = player.safe[2]; player.vx = player.vz = player.vy = 0; Audio.play('splash'); toast('💦 Splash! PIXEL fished you out of the lough.'); }
+    var gW = W.groundAt(player.x, player.z);   // in the lough: fished out; on land: only when really falling with nothing underneath
+    if (W.inLough(player.x, player.z) ? player.y < gW - 1.2 : (!player.onGround && player.vy < -1 && player.y < gW - 1.2 && player.y < (player.floor != null ? player.floor : -50) - 1.2)) { player.x = player.safe[0]; player.y = player.safe[1] + 0.5; player.z = player.safe[2]; player.vx = player.vz = player.vy = 0; Audio.play('splash'); toast('💦 Splash! PIXEL fished you out of the lough.'); }
     if (player.onGround && !W.inLough(player.x, player.z)) player.safe = [player.x, player.y, player.z];
     // anim params
     var hs = Math.hypot(player.vx, player.vz);

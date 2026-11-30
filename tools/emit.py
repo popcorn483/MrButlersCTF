@@ -7,8 +7,13 @@ MAP={'L00_076':'rm_ict1','L01_055':'rm_ict2','L01_013':'rm_comp','L00_097':'rm_t
 FURN={'rm_td':'workshop','rm_store':'workshop','rm_art':'art','rm_chem':'lab','rm_ict1':'ict','rm_ict2':'ict','rm_comp':'ict','rm_phys2':'lab'}
 TALL={'rm_sports':2,'L00_011':2,'rm_dining':1.6}
 # stair cores from the plans (schedule areas ~14 and ~30 m2), the visitor-court stair down to Level 00, shared doors
-EXTRA={'nb0':{-5.4:{'rects':[[19,-64,24,-58.5,'stair','W'],[-48.5,-46,-42.5,-40,'stair','S']],'doors':[[-50,-31,2.4]]},
-              0.0:{'rects':[[19,-64,24,-58.5,'void'],[-48.5,-40,-36.6,-35,'corr'],[-48.5,-46,-42.5,-40,'void'],[12,-35.5,22,-34.75,'corr']],'doors':[[-39.5,-35,4.0],[17,-34.75,3]]}},
+# visitor entrance (L00/L01 plans + consultation video agree): the court is sunk to Level 00; at its head the visitor doors open into the
+# Level 00 entrance lobby. The glazed, timber-finned block on the court's west side is the stair core ('UP FROM LEVEL SH00') rising to a
+# small Level 01 lobby, which has a door into the staff room.
+EXTRA={'nb0':{-5.4:{'rects':[[19,-64,24,-58.5,'stair','W'],[-49.5,-35,-43,-27.5,'stair','N'],[-49.5,-40,-36.6,-35,'corr']],
+                     'doors':[[-50,-31,2.4],[-39.5,-35,3.4]]},
+              0.0:{'rects':[[19,-64,24,-58.5,'void'],[-49.5,-35,-43,-27.5,'void'],[-49.5,-37.5,-43,-35,'corr'],[12,-35.5,22,-34.75,'corr']],
+                   'doors':[[-46,-37.5,1.8],[17,-34.75,3]]}},
        'nb1':{-5.4:{'rects':[[-68.5,-129,-64,-121.5,'stair','E']],'doors':[]},0.0:{'rects':[[-68.5,-129,-64,-121.5,'void'],[-64,-129,-62.5,-121,'corr']],'doors':[]}}}
 for fid,p in D['parts'].items():   # the tracer's own stair fragments become plain floor; real stair cores come from EXTRA
     for L in p['levels']:
