@@ -88,7 +88,7 @@
   q('p_arrive', {
     title: 'Welcome to Byte City', ch: 0, main: true, spec: 'Getting started',
     steps: [
-      { kind: 'reach', spot: 'academy', r: 7, hint: 'You’re at the Portora Gates on Lough Shore Road. Walk through the gates and up the hill — follow the tree-lined drive and footpath to the car park, then go left of Portora House to the glazed visitor entrance (WASD to walk, Shift to run).' },
+      { kind: 'reach', spot: 'academy', r: 7, hint: 'You’re at the Portora Gates on Lough Shore Road. Walk through the gates and up the hill — follow the tree-lined drive up to the loop in front of Portora House, then go left of the house to the glazed visitor entrance (WASD to walk, Shift to run).' },
       { kind: 'talk', npc: 'mrb', hint: 'Go in through the visitor entrance and talk to Mr Butler at reception (E to talk).', say: [
         ['mrb', 'You walked up from the Portora Gates? Good — the climb up Portora Hill is a tradition. Oscar Wilde and Samuel Beckett both did it, although not with a laptop bag.'],
         ['mrb', 'Ah — you must be our new Cyber Cadet! Welcome to Byte City. I’m Mr Butler, Head of Digital Technology.'],

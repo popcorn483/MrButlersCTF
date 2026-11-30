@@ -37,7 +37,7 @@
   // ---- Portora Hill (heights from Google Earth: school ~71 m, west lawn ~58 m, playing fields ~53 m, river ~45 m) ----
   var FH_PLAN = 5.4, F = SITE.feat, TOWER_XZ = F.castle, HILL = 22, WATER_Y = -HILL - 3, PLAT = [-184, 140, -242, 36], TERR = [];
   // tarmac car parks from the architects' site renders: in front of Portora House, the main car park in front of the west block, the east car park beyond the east range
-  var PAVE = [[-50, -2, 46, 28], [-160, -44, -100, 28], [108, -148, 140, -112],
+  var PAVE = [[-64, -5.6, 58, 9.5], [-160, -44, -100, 28], [108, -148, 140, -112],
     [-152, -120, -129, -92], [-175, -16, -159, 0], [-158, -56, -150, -44], [-158, -92, -150, -78], [-48, -62, 12, -36],
     [-120, -258, -80, -218, 1], [-131, -214, -60, -197.5], [-180, -230, -172, -70], [-77, -7, -49, 22]];   // ...bus loop, its forecourt and the west access road; kitchen service yard, turning head, link roads, lower-courtyard paving   // TERR: flat pads [cx,cz,hw,hd,ang,height]
   function vhash(i, j) { var s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }
@@ -58,7 +58,10 @@
     var bank = 1 - (1 - sm(dw / 34)) * sm(d / 12); return WATER_Y + 0.7 + (h - WATER_Y - 0.7) * bank;   // wooded banks run down to the river
   }
   function groundAt(x, z) { return inLough(x, z) ? WATER_Y : BC.SCHOOL.inBase(x, z) ? -6 : hAt(x, z); }
-  var ROAD = SITE.a46, LANE = SITE.castleLane, GDRIVE = SITE.gateDrive.slice(0, -1).concat([[-32.3, 29]]);   // the drive meets the front car park at its kerb
+  var ROAD = SITE.a46, LANE = SITE.castleLane, GDRIVE = SITE.gateDrive.slice(0, 3).concat([[-38, 130]]);   // the drive from the gates meets the point of the front loop (architects' video)
+  // the front drive (architects' consultation video): a one-way teardrop loop round the front lawn, its point at the top of the drive,
+  // the straight west side up past Steele Hall, along the front of Portora House, and the curved east side back down
+  var LOOP = [[-60, 6], [-60, 26], [-52, 72], [-44, 112], [-38, 130], [-24, 131], [-4, 122], [16, 106], [32, 84], [44, 58], [51, 32], [54, 6]];
   // the Eisenhower Playing Fields (between Lough Shore Road and Castle Lane): oriented along the field
   var FLD = (function () { var p = F.field, cx = (p[0][0] + p[1][0] + p[2][0] + p[3][0]) / 4, cz = (p[0][1] + p[1][1] + p[2][1] + p[3][1]) / 4;
     var ax = (p[2][0] + p[3][0]) / 2 - (p[0][0] + p[1][0]) / 2, az = (p[2][1] + p[3][1]) / 2 - (p[0][1] + p[1][1]) / 2, L = Math.hypot(ax, az);
@@ -160,7 +163,16 @@
     self._lift = liftAt;
     function withMat(m, fn) { var o = B.mat; B.mat = m; fn(); B.mat = o; }
     function desat(c, k) { var g = (c[0] + c[1] + c[2]) / 3; return [c[0] + (g - c[0]) * k, c[1] + (g - c[1]) * k, c[2] + (g - c[2]) * k, c[3] || 0]; }
+    // doorways stay clear: while a room is being furnished, nothing is placed within 1.8 m of either face of a door (KEEP is in the block's own frame)
+    var KEEP = [], FURN = 0;
+    function blocksDoor(x, y, z, w, d) {
+      for (var i = 0; i < KEEP.length; i++) { var k = KEEP[i]; if (y < k.y - 0.1 || y > k.y + 2.4) continue;
+        var ax0 = k.v ? k.c - 2.2 : k.a0, ax1 = k.v ? k.c + 2.2 : k.a1, az0 = k.v ? k.a0 : k.c - 2.2, az1 = k.v ? k.a1 : k.c + 2.2;
+        if (x + w / 2 > ax0 && x - w / 2 < ax1 && z + d / 2 > az0 && z - d / 2 < az1) return true; }
+      return false;
+    }
     function box(x, y, z, w, h, d, col, ry, solid, tag) {
+      if (FURN && KEEP.length && h < 3.2 && blocksDoor(x, y, z, Math.max(w, d), Math.max(w, d))) return;
       B.add(P.box(), M4.trs(x, y + h / 2, z, ry || 0, w, h, d), col);
       if (solid !== false) {
         if (!ry || Math.abs(Math.sin(ry * 2)) < 0.01) {
@@ -391,7 +403,8 @@
     var wood = hex('#b07a4a'), dark = hex('#2d3436');
     function desk(x, z, pc) { withMat(MT.wood, function () { box(x, 0, z, 1.6, 0.78, 0.8, wood, 0, true); }); box(x, 0, z + 0.75, 0.6, 0.46, 0.55, hex('#2f3640'), 0, false); if (pc) { box(x, 0.78, z - 0.15, 0.7, 0.5, 0.06, dark, 0, false); box(x, 0.86, z - 0.11, 0.6, 0.36, 0.02, hex('#54a0ff', 1), 0, false); } }
     function board(x, y, z, alongX) { if (alongX) { box(x, y + 1.3, z, 5, 1.8, 0.1, hex('#ffffff'), 0, false); box(x, y + 1.2, z, 5.3, 0.12, 0.25, hex('#7f8c8d'), 0, false); } else { box(x, y + 1.3, z, 0.1, 1.8, 5, hex('#ffffff'), 0, false); box(x, y + 1.2, z, 0.25, 0.12, 5.3, hex('#7f8c8d'), 0, false); } }
-    function furnish(type, x0, x1, z0, z1, y, facing, inset) {   // fitted out to the room's size; a clear aisle is always left round the walls (doorways)
+    function furnish() { FURN++; try { return furnish0.apply(null, arguments); } finally { FURN--; } }
+    function furnish0(type, x0, x1, z0, z1, y, facing, inset) {   // fitted out to the room's size; a clear aisle is always left round the walls (doorways)
       var cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, i, k;
       inset = inset === undefined ? 0.4 : inset;   // how far x0..z1 sit inside the walls: wall-mounted things go on the wall faces
       var wx0 = x0 - inset + 0.17, wx1 = x1 + inset - 0.17, wz0 = z0 - inset + 0.17, wz1 = z1 + inset - 0.17;
@@ -593,7 +606,7 @@
         blk(0.12, Lr, -0.06, 0.06, y + h, y + h + 1.1, RC, true); blk(0.12, Lr, Wd - 0.06, Wd + 0.06, y + h, y + h + 1.1, RC, true); blk(Lr - 0.12, Lr, 0, Wd, y + h, y + h + 1.1, RC, true);
       });
     }
-    function buildPart(p) {
+    function buildPart(p) { KEEP = [];
       var G = 0.5, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       p.levels.forEach(function (L) { L.rects.forEach(function (r) { x0 = Math.min(x0, r[0], r[2]); x1 = Math.max(x1, r[0], r[2]); z0 = Math.min(z0, r[1], r[3]); z1 = Math.max(z1, r[1], r[3]); }); });
       x0 = Math.floor(x0) - 1; z0 = Math.floor(z0) - 1; x1 = Math.ceil(x1) + 1; z1 = Math.ceil(z1) + 1;
@@ -690,6 +703,8 @@
             B.mat = sm; }
           gaps.forEach(function (g) { var ga = Math.max(t, g[0]), gb = Math.min(w.s1, g[1]); if (gb <= ga) return; seg(t, ga, y, y + hh); seg(ga, gb, y + 3.6, y + hh); t = gb;
             doorPts.push(w.v ? [w.c, (ga + gb) / 2] : [(ga + gb) / 2, w.c]);
+            KEEP.push({ v: w.v, c: w.c, a0: ga - 0.35, a1: gb + 0.35, y: y });
+            self.openL.push({ p: p, v: w.v, c: w.c, m: (ga + gb) / 2, gw: gb - ga, y: y, ext: !!w.ext });
             // door frame (architrave all round) and a door standing open against the reveal; a glazed panel over it
             var gw = gb - ga, fd = th + 0.12, sm = B.mat; B.mat = MT.wood;
             function fb(a, yy, hgt, along) { if (w.v) box(w.c, yy, a, fd, hgt, along, DFRAME, 0, false); else box(a, yy, w.c, along, hgt, fd, DFRAME, 0, false); }
@@ -795,6 +810,7 @@
       });
     }
     self.doorL = [];
+    self.openL = [];
     SCH.parts.forEach(function (p) {
       var corr0 = self.corridors.length, cl0 = self.corrLines.length;
       frame(p.frame[0], p.frame[1], p.frame[2], function () { buildPart(p); });
@@ -805,6 +821,9 @@
       function v(q) { return [q[0] * ca + q[1] * sa, -q[0] * sa + q[1] * ca]; } var h = v(d.h);
       return { x: d.p.frame[0] + h[0], z: d.p.frame[1] + h[1], y: d.y, c: v(d.c), o: v(d.o), L: d.L, col: d.col, t: 0 }; });
     delete self.doorL;
+    self.openings = self.openL.map(function (o) { var a = o.p.frame[2], ca = Math.cos(a), sa = Math.sin(a), lx = o.v ? o.c : o.m, lz = o.v ? o.m : o.c, nlx = o.v ? 1 : 0, nlz = o.v ? 0 : 1;
+      return { part: o.p.id, x: o.p.frame[0] + lx * ca + lz * sa, z: o.p.frame[1] - lx * sa + lz * ca, nx: nlx * ca + nlz * sa, nz: -nlx * sa + nlz * ca, w: o.gw, y: o.y, ext: o.ext }; });
+    delete self.openL;
     box(-81, SFH, -27.9, 14, 1.1, 0.12, hex('#7f8c8d'), 0, true);   // Steele Hall balcony rail
     (function () {   // the sunken stair down to Steele Hall's basement entrance (SH_GA_Level_-01.5, west side)
       var Wl = SCH.well, x0 = Wl[0], z0 = Wl[1], x1 = Wl[2], z1 = Wl[3], n = 14, rise = SFH / n, run = 18 / n, RW = hex('#b9ad97');
@@ -989,13 +1008,10 @@
     })();
     // ---- car park in front of Portora House (tarmac to the building line, as on the parking plan), and the footpath to the entrance ----
     (function () {
-      B.add(P.box(), M4.trs(-2, 0.03, 13, 0, 96, 0.05, 30), road, MT.asphalt);
-      for (var c = 0; c < 26; c++) { var x = -46 + c * 3.4; [5.5, 26].forEach(function (z) { B.add(P.box(), M4.trs(x, 0.07, z, 0, 0.14, 0.02, 5.2), hex('#f5f6fa'), MT.paint); }); }
-      B.add(P.box(), M4.trs(-2, 0.07, 15.8, 0, 92, 0.02, 0.16), hex('#f5f6fa'), MT.paint);
-      for (var b2 = 0; b2 < 3; b2++) { var bx = -42 + b2 * 3.4; B.add(P.box(), M4.trs(bx + 1.7, 0.08, 5.5, 0, 1.4, 0.02, 1.4), hex('#2e86de'), MT.paint); }   // accessible bays nearest the entrance
-      for (var zc = -4; zc < 22; zc += 3) box(-49.6, 0, zc, 0.5, 0.9, 0.5, hex('#2d3436'), 0, false);   // bollards
-      B.mat = MT.metal; cyl(44, 0, 30, 0.12, 12, hex('#dfe6e9'), 8, true); B.mat = 0; box(45.3, 10, 30, 2.4, 1.5, 0.05, hex('#c0392b', 0.4), 0, false);   // flagpole
-      for (var l = 0; l < 6; l++) lamp(-40 + l * 16, 31);
+      // the forecourt along Portora House (block paving), then the front road of the loop
+      B.add(P.box(), M4.trs(-2, 0.04, -1.7, 0, 116, 0.05, 7.8), hex('#c9c2b3'), MT.paving);
+      B.add(P.box(), M4.trs(-3, 0.05, 2.3, 0, 116, 0.12, 0.3), hex('#9b968c'), MT.concrete);   // kerb
+      B.mat = MT.metal; cyl(36, 0, 16, 0.12, 12, hex('#dfe6e9'), 8, true); B.mat = 0; box(37.3, 10, 16, 2.4, 1.5, 0.05, hex('#c0392b', 0.4), 0, false);   // flagpole on the lawn
       var CARC = ['#c0392b', '#ecf0f1', '#2c3e50', '#7f8c8d', '#2980b9', '#16a085', '#b2bec3', '#1e272e', '#d35400', '#f1c40f'], ci = 0;
       function car(x, z, ry) {   // a parked car (nose into the bay)
         var c = hex(CARC[(ci++ * 7) % CARC.length]), ax = Math.abs(Math.sin(ry)) > 0.5;
@@ -1004,9 +1020,21 @@
         [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) { B.add(P.cyl(10), M4.trs(x + (ax ? a * 1.3 : b * 0.85), 0.32, z + (ax ? b * 0.85 : a * 1.3), 0, 0.32, 0.25, 0.32, 0, 0, Math.PI / 2), hex('#1e1e1e'), MT.metal); }); });
       }
       function line(x, z, w2, d2) { B.add(P.box(), M4.trs(x, 0.075, z, 0, w2, 0.02, d2), hex('#f5f6fa'), MT.paint); }
-      // the parked cars in front of Portora House (as in the photograph)
-      for (var c2 = 0; c2 < 26; c2++) if ((c2 * 5 + 3) % 7 < 4) { car(-44.3 + c2 * 3.4, 5.5, 0); }
-      for (c2 = 0; c2 < 26; c2++) if ((c2 * 3 + 1) % 5 < 2) { car(-44.3 + c2 * 3.4, 26, 0); }
+      // the front loop: road, footpath round its outer edge, kerbs, lamps; the lawn inside keeps its trees
+      (function () {
+        var CX = -5, CZ = 60, PAV = hex('#cfc8b8');
+        for (var i = 0; i < LOOP.length - 1; i++) {
+          var a0 = LOOP[i], a1 = LOOP[i + 1], dx = a1[0] - a0[0], dz = a1[1] - a0[1], L = Math.hypot(dx, dz), nx = dz / L, nz = -dx / L;
+          if ((((a0[0] + a1[0]) / 2 - CX) * nx + ((a0[1] + a1[1]) / 2 - CZ) * nz) < 0) { nx = -nx; nz = -nz; }   // outward
+          ribbon(a0[0], a0[1], a1[0], a1[1], 6.5, road, MT.asphalt, i > 0 ? 2 : 0, i < LOOP.length - 2 ? 2 : 0);
+          if (a0[1] > 9 || a1[1] > 9) ribbon(a0[0] + nx * 4.6, a0[1] + nz * 4.6, a1[0] + nx * 4.6, a1[1] + nz * 4.6, 2.2, PAV, MT.paving, 1.2, 1.2);   // footpath
+          if (i % 2 === 0 && a0[1] > 9) lamp(a0[0] + nx * 6.2, a0[1] + nz * 6.2);
+        }
+        var ar = LOOP[2], mid = [(LOOP[3][0] + LOOP[4][0]) / 2, (LOOP[3][1] + LOOP[4][1]) / 2];   // one-way arrows: up the west side
+        [[-56, 50], [-47.5, 90]].forEach(function (q) { var gy = hAt(q[0], q[1]) + 0.14;
+          B.add(P.box(), M4.trs(q[0], gy, q[1], 0, 0.3, 0.02, 3), hex('#f5f6fa'), MT.paint); B.add(P.box(), M4.trs(q[0] - 0.4, gy, q[1] - 1.5, -0.6, 0.25, 0.02, 1.2), hex('#f5f6fa'), MT.paint); B.add(P.box(), M4.trs(q[0] + 0.4, gy, q[1] - 1.5, 0.6, 0.25, 0.02, 1.2), hex('#f5f6fa'), MT.paint); });
+        for (var lx = -54; lx < 52; lx += 18) lamp(lx, 10.4);
+      })();
       // ---- main car park in front of the west block and Steele Hall: rows of bays off a loop road, a grassed island at the north-west corner ----
       (function (x0, z0, x1, z1) {
         B.add(P.box(), M4.trs((x0 + x1) / 2, 0.03, (z0 + z1) / 2, 0, x1 - x0, 0.05, z1 - z0), road, MT.asphalt);
@@ -1027,15 +1055,15 @@
         for (var x = x1 - 22; x < x1 - 9; x += 3.4) { B.add(P.box(), M4.trs(x + 1.7, 0.08, -40, 0, 1.4, 0.02, 1.4), hex('#2e86de'), MT.paint); line(x, -40.5, 0.12, 5); }   // accessible bays by Steele Hall
         for (var lx = x0 + 6; lx < x1; lx += 18) { lamp(lx, -17.5); lamp(lx, 0); }
         // the access road from the drive, along the front of the visitor-entrance garden
-        B.add(P.box(), M4.trs(-74, 0.03, 25, 0, 52, 0.05, 6), road, MT.asphalt);
-        for (var t = -96; t < -52; t += 5) line(t, 25, 2.4, 0.15);
+        B.add(P.box(), M4.trs(-79, 0.03, 25, 0, 42, 0.05, 6), road, MT.asphalt);
+        for (var t = -96; t < -62; t += 5) line(t, 25, 2.4, 0.15);
       })(PAVE[1][0], PAVE[1][1], PAVE[1][2], PAVE[1][3]);
       // ---- the east side: a road with bays past the east range to the east car park by the T&D block ----
       (function () {
-        B.add(P.box(), M4.trs(59, 0.03, -41.5, 0, 6, 0.05, 139), road, MT.asphalt);
-        B.add(P.box(), M4.trs(51, 0.03, 21, 0, 10, 0.05, 14), road, MT.asphalt);   // joins the front car park
-        B.add(P.box(), M4.trs(52.9, 0.03, -46, 0, 6.2, 0.05, 116), road, MT.asphalt);
-        for (var z = 12; z > -102; z -= 2.6) { line(52.9, z, 5.6, 0.12); if (((Math.round(z) * 3) & 7) < 3) car(52.9, z - 1.3, Math.PI / 2); }
+        B.add(P.box(), M4.trs(59, 0.03, -51, 0, 6, 0.05, 120), road, MT.asphalt);
+        B.add(P.box(), M4.trs(56, 0.03, 6, 0, 8, 0.05, 8), road, MT.asphalt);   // joins the front road of the loop
+        B.add(P.box(), M4.trs(52.9, 0.03, -53, 0, 6.2, 0.05, 102), road, MT.asphalt);
+        for (var z = -4; z > -102; z -= 2.6) { line(52.9, z, 5.6, 0.12); if (((Math.round(z) * 3) & 7) < 3) car(52.9, z - 1.3, Math.PI / 2); }
         B.add(P.box(), M4.trs(84, 0.03, -108, 0, 50, 0.05, 6), road, MT.asphalt);   // past the east-range yard to the east car park
         var r = PAVE[2]; B.add(P.box(), M4.trs((r[0] + r[2]) / 2, 0.03, (r[1] + r[3]) / 2, 0, r[2] - r[0], 0.05, r[3] - r[1]), road, MT.asphalt);
         [[-146, -141, 1], [-134, -129, 1], [-129, -124, -1]].forEach(function (rw, ri) {
@@ -1310,7 +1338,7 @@
       }
       self.spots.gate = [gx + Math.sin(ga) * 6, 0, gz + Math.cos(ga) * 6]; self.spots.gates = self.spots.gate;
     })();
-    var GROUNDS = [[-140, 112, -240, 8], [-52, 48, -4, 32], [HOCKEY[0] - HOCKEY[2] - 3, HOCKEY[0] + HOCKEY[2] + 3, HOCKEY[1] - HOCKEY[3] - 3, HOCKEY[1] + HOCKEY[3] + 3], [TENNIS[0] - 30, TENNIS[0] + 30, TENNIS[1] - 30, TENNIS[1] + 30], [-176, -144, -82, -50]].concat(PAVE.map(function (r) { return [r[0] - 2, r[2] + 2, r[1] - 2, r[3] + 2]; })).concat([[46, 64, -112, 30], [56, 108, -112, -104], [-100, -48, 20, 30], [-74.5, -51.5, -50.5, -6], [-40, -12, -150, -84], [-40, 16, -83, -77.5], [-40, 16, -44, -40.5], [-12, 16, -150, -144], [10, 16, -144, -84], [-34, -10, -127, -109]]);   // ...and the visitor-entrance court
+    var GROUNDS = [[-140, 112, -240, 8], [-64, 58, -6, 10], [HOCKEY[0] - HOCKEY[2] - 3, HOCKEY[0] + HOCKEY[2] + 3, HOCKEY[1] - HOCKEY[3] - 3, HOCKEY[1] + HOCKEY[3] + 3], [TENNIS[0] - 30, TENNIS[0] + 30, TENNIS[1] - 30, TENNIS[1] + 30], [-176, -144, -82, -50]].concat(PAVE.map(function (r) { return [r[0] - 2, r[2] + 2, r[1] - 2, r[3] + 2]; })).concat([[46, 64, -112, 30], [56, 108, -112, -104], [-100, -48, 20, 30], [-74.5, -51.5, -50.5, -6], [-40, -12, -150, -84], [-40, 16, -83, -77.5], [-40, 16, -44, -40.5], [-12, 16, -150, -144], [10, 16, -144, -84], [-34, -10, -127, -109]]);   // ...and the visitor-entrance court
     function onGrounds(x, z, m) {
       m = m || 0; for (var i = 0; i < GROUNDS.length; i++) { var g = GROUNDS[i]; if (x > g[0] - m && x < g[1] + m && z > g[2] - m && z < g[3] + m) return true; }
       if (orOut(x, z, [FLD.cx, FLD.cz, FLD.W / 2, FLD.L / 2, FLD.ang]) < 2 + m) return true;
@@ -1318,7 +1346,7 @@
     }
     self.onGrounds = onGrounds;
     self.pavedAt = function (x, z, m) { for (var i = 1; i < GROUNDS.length; i++) { var g = GROUNDS[i]; if (x > g[0] - m && x < g[1] + m && z > g[2] - m && z < g[3] + m) return true; } return false; };   // hard surfaces only (not the whole campus)
-    function nearRoad(x, z, m) { return [ROAD, LANE, PDRIVE, GDRIVE].some(function (pts) { for (var i = 0; i < pts.length - 1; i++) { var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2)); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < m) return true; } return false; }); }
+    function nearRoad(x, z, m) { return [ROAD, LANE, PDRIVE, GDRIVE, LOOP].some(function (pts) { for (var i = 0; i < pts.length - 1; i++) { var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2)); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < m) return true; } return false; }); }
     self.nearRoad = nearRoad;
     // ---- Enniskillen Royal Boat Club (Portora Boat House) on the bank of the River Erne ----
     (function () {
@@ -1500,7 +1528,7 @@
     }
     function blocked(x, z, lawnOk) {
       var r = Math.hypot(x, z);
-      if (r > BC.ISLAND_R - 4 || waterDist(x, z) < 3 || (self.nearRoad && self.nearRoad(x, z, 5)) || (self.inBuilding && self.inBuilding(x, z))) return true;
+      if (r > BC.ISLAND_R - 4 || waterDist(x, z) < 3 || (self.nearRoad && self.nearRoad(x, z, 6.2)) || (self.inBuilding && self.inBuilding(x, z))) return true;
       if (!lawnOk && self.districtAt(x, z)) return true;
       if (Math.abs(r - RING) < 3.4 || (lawnOk ? self.pavedAt(x, z, 0.5) : (self.onGrounds && self.onGrounds(x, z, 1)))) return true;
       for (var i = 1; i < DISTRICTS.length - 1; i++) { var d = DISTRICTS[i], L = Math.hypot(d.x, d.z), ux = d.x / L, uz = d.z / L, pr = x * ux + z * uz; if (pr > 0 && pr < L && Math.abs(-x * uz + z * ux) < 4.6) return true; }
