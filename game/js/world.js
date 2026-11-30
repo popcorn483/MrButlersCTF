@@ -1278,7 +1278,17 @@
         for (var pp = 0; pp < 4; pp++) [-3.7, -0.3].forEach(function (pz) { B.mat = MT.wood; box(18 + pp * 5.5, -1.5, pz, 0.3, 2.2, 0.3, hex('#5d4037'), 0, false); B.mat = 0; });
         box(-4, 7, 0, 1, 0.5, 6, hex('#2d3436'), 0, false);
       });
-      anchor = null; var sp = tp(0, 0); self.spots.boathouse = [sp[0], 0, sp[1]]; var wp = tp(30, 6); self.boatWater = [wp[0], wp[1], ang]; var pq = tp(22, -2); self.spots.pontoon = [pq[0], 1.3, pq[1]];
+      anchor = null;
+      // the rest of the club from the map: Northridge Boathouse and the ERBC Launch Shed at their real footprints, and the towpath
+      (F.boathouses || []).slice(1).forEach(function (poly, k) {
+        var cx = 0, cz = 0; poly.slice(0, 4).forEach(function (p) { cx += p[0] / 4; cz += p[1] / 4; });
+        var e1 = Math.hypot(poly[1][0] - poly[0][0], poly[1][1] - poly[0][1]), e2 = Math.hypot(poly[2][0] - poly[1][0], poly[2][1] - poly[1][1]), ang = Math.atan2(poly[1][0] - poly[0][0], poly[1][1] - poly[0][1]);
+        var gy = Math.max(hAt(cx, cz), WATER_Y + 0.9); anchor = gy;
+        frame(cx, cz, ang, function () { box(0, 0, 0, e2, 5.2, e1, hex(k ? '#9aa3a8' : '#c9b89c'), 0, true); roof(0, 5.2, 0, e2, e1, false, hex('#4b5563'), 0.45); box(0, 0.2, e1 / 2 + 0.05, e2 * 0.7, 3.6, 0.1, hex('#3d4b57'), 0, false); });
+        anchor = null;
+      });
+      if (F.towpath) for (var tpI = 0; tpI < F.towpath.length - 1; tpI++) ribbon(F.towpath[tpI][0], F.towpath[tpI][1], F.towpath[tpI + 1][0], F.towpath[tpI + 1][1], 2.6, hex('#bfb49d'), MT.paving, 1, 1);
+      var sp = tp(0, 0); self.spots.boathouse = [sp[0], 0, sp[1]]; var wp = tp(30, 6); self.boatWater = [wp[0], wp[1], ang]; var pq = tp(22, -2); self.spots.pontoon = [pq[0], 1.3, pq[1]];
       // the rowing course: the longest straight run of open water from the pontoon (clear of both banks by 12 m)
       (function () {
         var best = null;
