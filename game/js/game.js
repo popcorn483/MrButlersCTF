@@ -699,7 +699,7 @@
     window.addEventListener('mousemove', function (e) {
       if (!mouse.down || (mode !== 'play' && mode !== 'creator')) return;
       var dx = e.clientX - mouse.x, dy = e.clientY - mouse.y; mouse.x = e.clientX; mouse.y = e.clientY;
-      cam.yaw -= dx * 0.006 * SET.sens; cam.pitch = Math.max(-0.15, Math.min(1.25, cam.pitch + dy * 0.004 * SET.sens));
+      cam.yaw -= dx * 0.006 * SET.sens; cam.pitch = Math.max(-0.45, Math.min(1.25, cam.pitch + dy * 0.004 * SET.sens));
     });
     cv.addEventListener('wheel', function (e) { e.preventDefault(); cam.dist = Math.max(4, Math.min(22, cam.dist + Math.sign(e.deltaY) * 1.2)); }, { passive: false });
     // touch: drag to look, on-screen stick
@@ -709,7 +709,7 @@
       Audio.unlock(); document.body.classList.add('touch');
       Array.prototype.forEach.call(e.changedTouches, function (t) { if (lookId === null) { lookId = t.identifier; lt = [t.clientX, t.clientY]; } });
     }, { passive: true });
-    cv.addEventListener('touchmove', function (e) { Array.prototype.forEach.call(e.changedTouches, function (t) { if (t.identifier === lookId) { cam.yaw -= (t.clientX - lt[0]) * 0.008; cam.pitch = Math.max(-0.15, Math.min(1.25, cam.pitch + (t.clientY - lt[1]) * 0.005)); lt = [t.clientX, t.clientY]; } }); }, { passive: true });
+    cv.addEventListener('touchmove', function (e) { Array.prototype.forEach.call(e.changedTouches, function (t) { if (t.identifier === lookId) { cam.yaw -= (t.clientX - lt[0]) * 0.008; cam.pitch = Math.max(-0.45, Math.min(1.25, cam.pitch + (t.clientY - lt[1]) * 0.005)); lt = [t.clientX, t.clientY]; } }); }, { passive: true });
     cv.addEventListener('touchend', function (e) { Array.prototype.forEach.call(e.changedTouches, function (t) { if (t.identifier === lookId) lookId = null; }); });
     stick.addEventListener('touchstart', function (e) { e.preventDefault(); touchId = e.changedTouches[0].identifier; }, { passive: false });
     stick.addEventListener('touchmove', function (e) {
@@ -948,6 +948,7 @@
       var f = s / 14 * cam.dist, px = tx + dx * f, py = ty + dy * f, pz = tz + dz * f, hit = false;
       var cs = W.near(px, pz);
       for (var i = 0; i < cs.length; i++) { var c = cs[i]; if (W.inside(c, px, pz, 0.2) && py < c.top + 0.2 && py > c.bottom - 0.2) { hit = true; break; } }
+      if (!hit && py < W.groundAt(px, pz) + 0.5) hit = true;   // the hillside: pull the camera in rather than lifting it, so it keeps the angle you chose
       if (hit) { dist = Math.max(1.5, f - 0.6); break; }
     }
     cam.cur = cam.cur === undefined ? dist : cam.cur + (dist - cam.cur) * Math.min(1, dt * (dist < cam.cur ? 14 : 3));

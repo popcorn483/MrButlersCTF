@@ -1,15 +1,12 @@
 {
-  "version": "mbctf-v80",
+  "version": "mbctf-v81",
   "date": "2026-11-30",
   "notes": [
-    "🏫 The school rebuilt by hand from the Isherwood + Ellis plans: clean walls, a doorway into every room, corridors, and switchback stairs in the drawn stair cores",
-    "🏛️ Portora House front fixed: four Tuscan columns in a row on each portico, round-headed windows above, the seven-bay centre and quoined pavilions",
-    "🚪 New visitor entrance canopy between Steele Hall and Portora House, with the ERGS sign and the courtyard path to reception",
-    "🏠 Roofs as in the renders: pitched slate on the classroom wings and Steele Hall, flat roofs with rooflights on the sports hall, dining hall and STEAM hub",
-    "🎥 Fixed the camera locking in place when you were below the school on the hill",
-    "⚡ Loads about twice as fast",
-    "🗺️ The real surroundings, traced from Google Maps satellite imagery: the River Erne, Lough Shore Road, Castle Lane, the Eisenhower Playing Fields, Portora Castle and the lock, the boat club and the woodland",
-    "🏛️ Start at the famous Portora Gates on Lough Shore Road and walk up the tree-lined drive to the school",
-    "🚶 Walking reworked for Portora Hill: no more bouncing or falling animations on slopes; you slow down going uphill and lean into the climb"
+    "🏛️ Portora House front fixed: the walls now run right up to the façade, so the windows, quoins and cornices sit on the building, and the portico columns stand in line with the front wall as in the photographs",
+    "🅿️ Car parks from the site renders: the main car park in front of the west block and Steele Hall (rows of bays, loop road, grassed island), the bays in front of Portora House, the bays along the east range and the east car park, all with parked cars",
+    "⛰️ Portora Hill is twice as steep: the drive up from the Portora Gates now climbs properly",
+    "🎥 The camera no longer gets pushed up by the hillside: it moves in closer instead, so you can look up the hill and the angle you set stays put",
+    "🚿 New PE changing block north of the sports hall (four changing rooms, showers, PE office, first aid and stores), plus extra changing rooms below the west end of the north wing",
+    "🎭 Steele Hall lower floor: media classroom, editing room, recording studio and stores, reached by the new stair core or the sunken stair on the west side; dressing rooms and a balcony gallery above"
   ]
 }
