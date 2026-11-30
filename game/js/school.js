@@ -42,7 +42,6 @@
     ph(575, 130, 920, 440, 'room', 'rm_avict', 'ict'),                // AV / ICT Room, Group Activities
     ph(560, 440, 945, 545, 'corr'),
     ph(575, 545, 840, 870, 'room', 'rm_library2', 'library'),         // Library (second room)
-    ph(590, 870, 840, 1000, 'room', 'rm_store1', 'office'),
     ph(945, 130, 1040, 420, 'void'), ph(1040, 130, 1140, 420, 'room', 'lift1', 'office'), ph(945, 420, 1140, 520, 'corr'),
     ph(840, 520, 1720, 560, 'corr'),
     ph(850, 560, 1105, 1000, 'room', 'rm_ph1', 'class'),
@@ -53,7 +52,7 @@
     ph(1690, 410, 1960, 445, 'corr'), ph(1690, 445, 1725, 870, 'corr'),
     ph(1725, 445, 1800, 610, 'void'),
     ph(1800, 445, 1960, 610, 'room', 'rm_ph5', 'office'), ph(1725, 610, 1960, 700, 'corr'),
-    ph(1725, 700, 1960, 1000, 'room', 'rm_ph6', 'office'),
+    ph(1725, 700, 1960, 870, 'room', 'rm_ph6', 'office'),   // first floor stops at the back of the portico (photo)
     ph(1960, 410, 2240, 560, 'room', 'rm_ph7', 'office'), ph(1960, 560, 2045, 720, 'corr'),
     ph(2045, 560, 2240, 720, 'room', 'rm_ph8', 'office'),
     ph(1960, 720, 2240, 1000, 'room', 'rm_ph9', 'class')
