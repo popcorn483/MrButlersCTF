@@ -173,6 +173,7 @@
       else { lx = (Math.random() - 0.5) * pt.w * 0.8; lz = c.side * (2 + Math.random() * pt.d * 0.4); }
       c.tx = pt.x + lx * ca + lz * sa; c.tz = pt.z - lx * sa + lz * ca; c.wait = ph === 2 ? 0 : Math.random() * 1.2; return;
     }
+    c.ball = ph === 2 && (c.seed % 7 === 0);
     var sp = ph === 2 ? 6.5 : 4.5; c.x += dx / dl * sp * dt; c.z += dz / dl * sp * dt; c.walk = ph === 2 ? 1 : 0.8; c.ry = turn(c.ry, Math.atan2(dx, dz), dt * 8);
     c.y = W.groundAt(c.x, c.z);
   }
@@ -1187,6 +1188,13 @@
         if (pd > 14 && n.id !== 'glitch') { R.draw(sph, M4.trs(n.x, n.y + 0.95, n.z, 0, 0.62, 0.95, 0.62), col([1, 1, 1]), 0); continue; }
       } else if (!R.inView(n.x, n.y + 1.2, n.z, 2.5)) continue;
       if (n.id === 'glitch') { drawGlitch(n); continue; }
+      if (BC.Human && (n.extra === 'rugby' || n.extra === 'coach' || n.extra === 'rowcoach')) {   // real people on the pitches and the pontoon
+        if (!n.kit) n.kit = n.extra === 'rugby' ? BC.Human.rugbyKit(n.seed, n.side < 0) : BC.Human.coachKit(n.seed);
+        var wk = n.walk || 0; n.hph = (n.hph || n.seed) + (wk > 0.05 ? (5 + 5 * wk) : 0) * 0.016;
+        var hand = BC.Human.drawAthlete(R, n.kit, n.x, n.y, n.z, n.ry, { speed: wk * 0.85, ph: n.hph, carry: !!n.ball }, shadowPass);
+        if (n.ball && !shadowPass) R.draw(sph, M4.trs(hand[0], hand[1], hand[2], n.ry, 0.19, 0.19, 0.29, 0.35, 0), [0.96, 0.95, 0.9, 1], 0);
+        continue;
+      }
       var tk = BC.Char.talking, rel = Math.atan2(player.x - n.x, player.z - n.z) - n.ry;
       BC.Char.draw(R, n.look, { t: T + n.seed, walk: n.walk || 0, seed: n.seed, wave: dd < 7 && pendingFor(n.id) ? 1 : 0, talk: tk === n.id || tk === n, lookX: dd < 10 ? Math.sin(rel) * 1.5 : 0 }, n.x, n.y, n.z, n.ry);
     }

@@ -16,62 +16,6 @@
   }
   function ease(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
 
-  // stroke phase ph in [0,1): 0 = catch, 0..0.35 drive (blade in the water), 0.35..1 recovery (blade feathered, clear of the water)
-  function oarAngle(ph) { return ph < 0.35 ? 0.85 - 1.5 * ease(ph / 0.35) : -0.65 + 1.5 * ease((ph - 0.35) / 0.65); }
-  // o: { n: crew, sweep: bool, cox: bool, hull: [r,g,b], kit: [r,g,b], blade: [r,g,b], ph: stroke phase, sh: shadow pass }
-  BC.drawShell = function (R, W0, o) {
-    var box = R.meshCache.box, sph = R.meshCache.sphere, n = o.n || 1, sweep = !!o.sweep;
-    var L = n === 1 ? 8.2 : n <= 2 ? 10 : n <= 4 ? 12.8 : 17.6, beam = n === 1 ? 0.34 : n <= 4 ? 0.5 : 0.58, H = o.hull || [0.95, 0.95, 0.93], K = o.kit || [0.12, 0.16, 0.3], BL = o.blade || [0.75, 0.1, 0.12];
-    function d(mesh, m, c, mat) { R.draw(mesh, M4.mul(W0, m), [c[0], c[1], c[2], 1], 0, mat || 0); }
-    // hull: a long, fine, tapered shell sitting low in the water, with canvas decks at bow and stern
-    d(sph, M4.trs(0, 0.0, 0, 0, beam, 0.38, L), H, 9);
-    d(sph, M4.trs(0, 0.03, 0, 0, beam * 0.86, 0.34, L * 0.985), [H[0] * 0.8, H[1] * 0.8, H[2] * 0.82], 9);
-    d(box, M4.trs(0, 0.17, L * 0.36, 0, beam * 0.55, 0.03, L * 0.24), [0.96, 0.96, 0.96], 9);
-    d(box, M4.trs(0, 0.17, -L * 0.37, 0, beam * 0.55, 0.03, L * 0.2), [0.96, 0.96, 0.96], 9);
-    if (!o.sh) d(box, M4.trs(0, 0.2, L / 2 - 0.25, 0, 0.06, 0.06, 0.12), [0.1, 0.1, 0.1]);   // bow ball
-    var gap = 1.45, z0 = n === 1 ? 0 : -((n - 1) * gap) / 2 - (o.cox ? 0.7 : 0);
-    for (var k = 0; k < n; k++) {
-      var zk = z0 + k * gap, ph = ((o.ph || 0) + 1) % 1, a = oarAngle(ph), drive = ph < 0.35;
-      var comp = drive ? 1 - ease(ph / 0.35) : ease((ph - 0.35) / 0.65);   // 1 = compressed at the catch, 0 = legs flat at the finish
-      var seatZ = zk - 0.3 + 0.55 * (1 - comp), lean = drive ? 0.42 - 0.72 * ease(ph / 0.35) : -0.3 + 0.72 * ease((ph - 0.35) / 0.65);
-      var sides = sweep ? [k % 2 ? 1 : -1] : [-1, 1], pinZ = zk + 0.2, rig = sweep ? 0.86 : 0.8;
-      // riggers
-      sides.forEach(function (s) { if (!o.sh) { d(box, M4.trs(s * (beam / 2 + rig) / 2, 0.36, pinZ, 0, rig + beam / 2, 0.04, 0.05), [0.75, 0.77, 0.8], 9); d(box, M4.trs(s * (beam / 2 + rig) / 2, 0.3, pinZ - 0.25, 0.45 * s, rig, 0.03, 0.04), [0.75, 0.77, 0.8], 9); } });
-      // the rower: faces the stern (-z); slides on the seat, swings the body, legs drive
-      var hip = [0, 0.32, seatZ], sh = [0, 0.32 + 0.56 * Math.cos(lean), seatZ - 0.56 * Math.sin(lean)];
-      d(box, M4.trs(0, 0.24, seatZ, 0, 0.3, 0.06, 0.3), [0.2, 0.2, 0.22]);   // seat
-      seg(R, W0, hip, sh, 0.36, 0.24, [K[0], K[1], K[2], 1]);                  // torso in club kit (all-in-one)
-      var hd = [0, sh[1] + 0.2 * Math.cos(lean) + 0.02, sh[2] - 0.2 * Math.sin(lean)];
-      d(sph, M4.trs(hd[0], hd[1], hd[2], 0, 0.27, 0.29, 0.27), [0.88, 0.9, 0.93], 9);
-      if (!o.sh) d(box, M4.trs(hd[0], hd[1] + 0.02, hd[2] - 0.12, 0, 0.2, 0.08, 0.04), [0.08, 0.12, 0.18], 10);   // visor
-      var foot = zk - 0.78, kneeY = 0.36 + 0.4 * comp, kneeZ = (seatZ + foot) / 2 + 0.05 * (1 - comp);
-      [-0.11, 0.11].forEach(function (x) {
-        seg(R, W0, [x, 0.3, seatZ], [x, kneeY, kneeZ], 0.13, 0.13, [K[0] * 0.8, K[1] * 0.8, K[2] * 0.8, 1]);
-        seg(R, W0, [x, kneeY, kneeZ], [x, 0.24, foot], 0.11, 0.11, [0.85, 0.87, 0.9, 1]);
-      });
-      // oars: the shaft pivots at the pin; blade squared and buried on the drive, feathered and clear on the recovery
-      var Lo = sweep ? 2.7 : 2.05, Li = sweep ? 1.15 : 0.86;
-      sides.forEach(function (s, si) {
-        var pin = [s * (beam / 2 + rig), 0.42, pinZ], ux = s * Math.cos(a), uz = Math.sin(a);
-        var bladeY = drive ? -0.06 : 0.12 + 0.28 * Math.sin(Math.PI * Math.min(1, (ph - 0.35) / 0.6)), handY = drive ? 0.62 : 0.58;
-        var tip = [pin[0] + ux * Lo, bladeY, pin[2] + uz * Lo], handle = [pin[0] - ux * Li, handY, pin[2] - uz * Li];
-        if (sweep) handle = [pin[0] - ux * Li, handY, pin[2] - uz * Li];
-        seg(R, W0, handle, tip, 0.045, 0.045, [0.95, 0.95, 0.95, 1]);
-        var bd = [tip[0] - ux * 0.5, tip[1] + 0.01, tip[2] - uz * 0.5];
-        seg(R, W0, bd, [tip[0] + ux * 0.05, tip[1], tip[2] + uz * 0.05], drive ? 0.03 : 0.2, drive ? 0.22 : 0.03, [BL[0], BL[1], BL[2], 1]);
-        // arms to the handle(s)
-        var hands = sweep ? [[handle[0], handle[1], handle[2]], [handle[0] + ux * 0.22, handle[1], handle[2] + uz * 0.22]] : [handle];
-        hands.forEach(function (hp, hi) { var shx = sweep ? (hi ? 0.17 : -0.17) * s : 0.17 * s; seg(R, W0, [shx, sh[1] - 0.06, sh[2]], hp, 0.09, 0.09, [K[0], K[1], K[2], 1]); });
-        if (!o.sh && drive && o.splash && ph < 0.06) o.splash(tip);
-      });
-    }
-    if (o.cox) {   // the cox, low in the stern
-      var cz = -L / 2 + 1.5;
-      d(box, M4.trs(0, 0.42, cz, 0, 0.36, 0.42, 0.3), [0.75, 0.12, 0.14]);
-      d(sph, M4.trs(0, 0.8, cz, 0, 0.27, 0.29, 0.27), [0.88, 0.9, 0.93], 9);
-    }
-  };
-
   BC.makeSport = function (A) {
     var st = null;   // the activity in progress
     var hud = null, msgEl = null, btn = null, quitB = null;
@@ -389,22 +333,27 @@
     function draw(sh) {
       if (!st) { var cam0 = A.cam(); cam0.sE = null; return; }
       var R = A.R(), box = R.meshCache.box, sph = R.meshCache.sphere;
+      var H = BC.Human, look = G().look, pkit = pkitCache && pkitCache.k === look.c1 + look.c2 ? pkitCache.kit : (pkitCache = { k: look.c1 + look.c2, kit: Object.assign(H.rugbyKit(4, true), { top: H.c4(look.c1), band: H.c4(look.c2 || '#ffffff'), socks: H.c4(look.c1), sock2: H.c4(look.c2 || '#ffffff') }) }).kit;
+      var plr = A.player();
       if (st.kind === 'kick') {
+        var kph = st.phase === 'runup' ? { speed: 0.45, ph: st.runup * 11 } : st.phase === 'fly' && st.t < 0.45 ? { kick: 1.25 - st.t * 1.5 } : {};
+        H.drawAthlete(R, pkit, plr.x, A.W().groundAt(plr.x, plr.z), plr.z, plr.ry, kph, sh);
         var b = st.ball, bp = P2W(b.x, b.z);
-        R.draw(sph, M4.trs(bp[0], gy0 + b.y, bp[1], yawL(Math.sin(st.aim || st.base), Math.cos(st.aim || st.base)), 0.2, 0.2, 0.3, b.rot, 0), [0.95, 0.93, 0.88, 1], 0);   // rugby ball
+        R.draw(sph, M4.trs(bp[0], gy0 + b.y, bp[1], yawL(Math.sin(st.aim || st.base), Math.cos(st.aim || st.base)), 0.19, 0.19, 0.29, st.phase === 'aim' || st.phase === 'power' || st.phase === 'runup' ? -0.9 : b.rot, 0), [0.96, 0.95, 0.9, 1], 0);   // rugby ball (stood up on the tee)
         if (st.phase === 'aim' || st.phase === 'power') {
           R.draw(box, M4.trs(bp[0], gy0 + 0.06, bp[1], 0, 0.12, 0.1, 0.12), [0.95, 0.5, 0.1, 1], 0);   // kicking tee
           if (!sh) for (var k = 1; k <= 7; k++) { var q = P2W(st.lx + Math.sin(st.aim) * k * 1.6, st.lz + Math.cos(st.aim) * k * 1.6); R.draw(box, M4.trs(q[0], gy0 + 0.1, q[1], yawL(Math.sin(st.aim), Math.cos(st.aim)), 0.3, 0.03, 0.7), [1, 1, 1, 1], 0.6); }
         }
-      } else if (st.kind === 'run' && st.phase !== 'over') {
-        var pl = A.player(), fx = Math.sin(pl.ry), fz = Math.cos(pl.ry);
-        R.draw(sph, M4.trs(pl.x + fx * 0.45 + fz * 0.15, pl.y + 1.05, pl.z + fz * 0.45 - fx * 0.15, pl.ry, 0.2, 0.2, 0.3, 0.6, 0), [0.95, 0.93, 0.88, 1], 0);
+      } else if (st.kind === 'run') {
+        var sp = Math.hypot(plr.vx, plr.vz); st.rph = (st.rph || 0) + sp * 0.016 * 1.25;
+        var hand = H.drawAthlete(R, pkit, plr.x, plr.y, plr.z, plr.ry, { speed: Math.min(1, sp / 11), ph: st.rph, carry: st.phase !== 'over' }, sh);
+        if (st.phase !== 'over') R.draw(sph, M4.trs(hand[0], hand[1], hand[2], plr.ry, 0.19, 0.19, 0.29, 0.35, 0), [0.96, 0.95, 0.9, 1], 0);
       } else if (st.kind === 'row') {
-        var wy = BC.WATER_Y, look = G().look, kit = BC.hex(look.c1), all = [{ b: st.me, kit: [kit[0], kit[1], kit[2]], hull: [0.97, 0.97, 0.95], blade: BC.hex(look.c2 || '#ffffff') }].concat(st.rivals.map(function (r) { return { b: r, kit: r.col, hull: [0.92, 0.88, 0.4], blade: r.col }; }));
+        var wy = BC.WATER_Y, all = [{ b: st.me, kit: H.rowKit(4, H.c4(look.c1)), hull: [0.97, 0.97, 0.95], blade: BC.hex(look.c2 || '#ffffff') }].concat(st.rivals.map(function (r, i) { return { b: r, kit: H.rowKit(i * 3 + 1, [r.col[0], r.col[1], r.col[2], 1]), hull: [0.93, 0.86, 0.35], blade: r.col }; }));
         all.forEach(function (o) {
           var p = rpos(st.s0 + st.dir * o.b.s, o.b.r), ry = Math.atan2(p[2] * st.dir, p[3] * st.dir), bob = Math.sin(A.T() * 1.7 + o.b.r) * 0.03;
           var W0 = M4.trs(p[0], wy + 0.04 + bob, p[1], ry, 1, 1, 1, 0, Math.sin(A.T() * 1.3 + o.b.r) * 0.015);   // the bow points along the course (rowers face the stern)
-          BC.drawShell(R, W0, { n: 1, hull: o.hull, kit: o.kit, blade: o.blade, ph: o.b.ph, sh: sh, splash: sh ? null : function (tip) { if (Math.random() < 0.5) { var wp = M4.mul(W0, M4.trs(tip[0], 0, tip[2])); for (var i = 0; i < 3; i++) A.FX.spawn({ x: wp[12], y: wy + 0.1, z: wp[14], vx: (Math.random() - 0.5) * 1.5, vy: 1 + Math.random() * 1.5, vz: (Math.random() - 0.5) * 1.5, life: 0.5, size: 0.09, grow: 0, col: [0.9, 0.95, 1] }); } } });
+          H.drawShell(R, W0, { n: 1, hull: o.hull, kit: o.kit, blade: o.blade, ph: o.b.ph, sh: sh, splash: sh ? null : function (tip) { if (Math.random() < 0.5) { var wp = M4.mul(W0, M4.trs(tip[0], 0, tip[2])); for (var i = 0; i < 3; i++) A.FX.spawn({ x: wp[12], y: wy + 0.1, z: wp[14], vx: (Math.random() - 0.5) * 1.5, vy: 1 + Math.random() * 1.5, vz: (Math.random() - 0.5) * 1.5, life: 0.5, size: 0.09, grow: 0, col: [0.9, 0.95, 1] }); } } });
         });
         if (!sh) for (var s = 0; s <= st.len; s += 25) [-1, 1].forEach(function (e) {   // buoyed course and the finish line
           var lane = Math.min(C.half, Math.max(Math.abs(st.lanes[1]), Math.abs(st.lanes[2])) + 3), q = rpos(st.s0 + st.dir * s, e * lane), fin = s >= st.len;
@@ -414,7 +363,8 @@
       }
     }
     function owns(c) { return !!st && c.extra === 'rugby' && st.kind !== 'row'; }
-    function hidePlayer() { return !!st && st.kind === 'row'; }
+    var pkitCache = null;
+    function hidePlayer() { return !!st; }   // in sport the player is drawn as a real athlete (or is in the boat)
     function noSprint() { return !!st && st.kind === 'run' && st.stam <= 0.02; }
     return { menu: menu, update: update, locks: locks, camera: camera, draw: draw, owns: owns, hidePlayer: hidePlayer, noSprint: noSprint, active: function () { return !!st; }, debug: function () { return st; }, press: press, start: { kicks: startKicks, run: startRun, row: startRow } };
   };
