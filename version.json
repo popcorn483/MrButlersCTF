@@ -1,16 +1,15 @@
 {
-  "version": "mbctf-v88",
+  "version": "mbctf-v89",
   "date": "2026-11-30",
   "notes": [
+    "🏉 Rugby you can play: talk to the coach at the Eisenhower fields. Goal kicking is five kicks at the posts (stop the aim, then the power, with wind and slice to deal with). In the try run you take the ball from your 22 past the 2nd XV defence (sprint, hurdle tackles with Space), then convert your try",
+    "🚣 Sculling races: talk to the coach on the boat club pontoon and race two club scullers down a buoyed course on the Erne. Pull when the needle is in the green; keep the rhythm to go faster, mistime it and you catch a crab",
+    "🛶 Realistic rowing boats: long tapered shells with riggers, sliding seats and rowers who drive with their legs, while the oars sweep, square, bury and feather. The eight and the four now train on open water by the boat club",
+    "🏟️ Real rugby pitches: three full-size pitches (100 m between try lines, 68 m wide) with every World Rugby marking, H posts with padding, flags, mowing stripes, dug-outs and the cricket square. The players wear hooped jerseys",
+    "⛰️ Portora Hill reshaped as the drumlin it is: a smooth whaleback about 22 m above the lough with gentle slopes and natural undulation. The haze is lighter and you can see further, and the map now reaches down to the playing fields",
     "🌾 Real grass: thousands of individual blades drawn round you, following the hill, short on the mown lawns and pitches and long on the slopes, with sunlight shining through them and shadows falling across them",
     "🌬️ Wind: gusts roll across the grass in waves and every blade sways and flutters, with the paler undersides catching the light as they bend",
     "🪟 Glass no longer glitches: windows are a dark tinted pane that reflects the sky and a skyline of trees and buildings; at night whole windows light up instead of flickering stripes",
-    "🧱 Brick texture: each brick varies in colour, with the odd warmer or darker one, worn edges, lime mortar, rain staining under the sills and splash-back near the ground",
-    "🏛️ Portora House's window surrounds now sit flat on the stone front",
-    "🎒 The corridors are alive: pupils in navy blazers walk between lessons, and every corridor has lockers, notice boards, display cabinets, benches, plants, bins, fire extinguishers and green EXIT signs (all kept clear of the doors)",
-    "🪟 Real windows: openings right through the outside walls with framed glass, so you can see out of every classroom and into the building from outside",
-    "🧱 HD surfaces: mortar joints, stone courses, slate edges, paving and tarmac now have depth and catch the light",
-    "🚪 Door frames, open doors and glazed fanlights in every doorway; skirting boards; LED ceiling panels; painted plaster inside the outside walls",
-    "🟫 Proper floors: carpet tiles in classrooms and offices, safety vinyl in labs, art and changing rooms, timber in the halls"
+    "🧱 Brick texture: each brick varies in colour, with the odd warmer or darker one, worn edges, lime mortar, rain staining under the sills and splash-back near the ground"
   ]
 }

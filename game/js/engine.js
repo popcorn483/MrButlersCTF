@@ -380,7 +380,7 @@
     'uniform mat4 uPV; uniform mat4 uLPV; uniform vec2 uOrg; uniform sampler2D uHT; uniform sampler2D uMT; uniform vec4 uMB; uniform vec3 uCam; uniform vec3 uFoc; uniform float uTime; uniform float uRad; uniform float uDen;',
     'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT;',
     'float hv(vec2 g){ vec4 c = texture2D(uHT, (g + 0.5) / 256.0); return (c.r*65280.0 + c.g*255.0) / 65535.0 * 128.0 - 64.0; }',
-    'float hAt(vec2 p){ vec2 q = (p + 712.0) / 8.0; vec2 g = floor(q); vec2 f = q - g;',
+    'float hAt(vec2 p){ vec2 q = (p + 800.0) / 8.0; vec2 g = floor(q); vec2 f = q - g;',
     '  float h0 = hv(g), h1 = hv(g + vec2(0.0,1.0)), h2 = hv(g + vec2(1.0,1.0)), h3 = hv(g + vec2(1.0,0.0));',
     '  return f.y >= f.x ? h0 + f.x*(h2-h1) + f.y*(h1-h0) : h0 + f.x*(h3-h0) + f.y*(h2-h3); }',
     'void main(){',

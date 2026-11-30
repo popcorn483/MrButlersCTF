@@ -90,7 +90,7 @@
     var steps = [
       ['Starting the graphics engine…', function () { applyQuality(); BC.Char.init(R); R.prim('beam', P.cyl(16, 1, 1, false)); }],
       ['Building Byte City…', function () { W = new BC.World(); W.build(R); }],
-      ['Waking up the citizens…', function () { setupNPCs(); setupRugby(); setupCorridorPupils(); setupDepts(); setupEggs(); setupStations(); setupVaults(); PEOPLE = npcs.concat(citizens.map(function (c) { return { x: c.hx, z: c.hz }; }), deptHubs); bindInput(); loadPupilNames();
+      ['Waking up the citizens…', function () { setupNPCs(); setupRugby(); setupCorridorPupils(); setupSport(); setupDepts(); setupEggs(); setupStations(); setupVaults(); PEOPLE = npcs.concat(citizens.map(function (c) { return { x: c.hx, z: c.hz }; }), deptHubs); bindInput(); loadPupilNames();
     if (BC.Combat) BC.Combat.init({ R: R, W: W, player: player, cam: cam, FX: FX, Audio: Audio, G: function () { return G; }, mode: function () { return mode; }, T: function () { return T; },
       level: function () { return G ? level(G.xp) : 1; }, npcs: function () { return npcs.filter(function (n) { return npcVisible(n); }); }, people: function () { return PEOPLE; }, malware: function () { return SET.malware || 'calm'; }, toast: toast, banner: banner, burst: burst,
       shake: function (a) { shakeA = Math.max(shakeA, a); }, openPanel: openPanel, save: function () { saveGame(true); }, updateHUD: updateHUD }); }],
@@ -137,10 +137,21 @@
           iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: '#1d2b4f', c2: rnd() < 0.5 ? '#c0392b' : '#ffffff', c3: '#2d3436', scale: 0.85 + rnd() * 0.15 } });
     }
   }
+  // ---------------- sport: rugby challenges with the coach, sculling races at the boat club ----------------
+  var Sport = null;
+  function setupSport() {
+    var pq = W.spots.pontoon;
+    if (pq) citizens.push({ citizen: true, extra: 'rowcoach', id: 'rowcoach', name: 'Boat club coach', x: pq[0], y: BC.WATER_Y + 1.3, z: pq[2], hx: pq[0], hz: pq[2], ry: (W.boatWater ? W.boatWater[2] : 0) + Math.PI, seed: 88, tx: pq[0], tz: pq[2], wait: 1e9, walk: 0,
+      look: Object.assign(BC.Char.defaultLook(), { hat: 'cap', c1: '#c0392b', c2: '#ffffff', c3: '#1d2b4f', pattern: 'none' }) });
+    citizens.forEach(function (c) { if (c.extra === 'coach') c.noTalk = false; });
+    if (BC.makeSport && !Sport) Sport = BC.makeSport({ G: function () { return G; }, W: function () { return W; }, R: function () { return R; }, player: function () { return player; }, cam: function () { return cam; }, keys: function () { return keys; }, mode: function () { return mode; },
+      citizens: function () { return citizens; }, T: function () { return T; }, Audio: Audio, FX: FX, toast: toast, banner: banner, burst: burst, dialog: dialog, updateHUD: updateHUD, saveGame: saveGame, shake: function (a) { shakeA = Math.max(shakeA, a); } });
+  }
+  BC.SportDebug = function () { return Sport; };
   // ---------------- the 1st XV training on the Eisenhower Playing Fields ----------------
   function setupRugby() {
     var pt = (W.pitchList || [])[0]; if (!pt) return;
-    var kitA = { body: 'round', eyes: 'two', hat: 'none', back: 'none', pattern: 'stripes', c1: '#000000', c2: '#f1c40f' }, kitB = { body: 'round', eyes: 'two', hat: 'none', back: 'none', pattern: 'none', c1: '#c0392b', c2: '#ffffff' };
+    var kitA = { body: 'bot', eyes: 'two', hat: 'none', back: 'none', pattern: 'hoops', c1: '#1d2b4f', c2: '#c0392b', c3: '#f5f6fa' }, kitB = { body: 'bot', eyes: 'two', hat: 'none', back: 'none', pattern: 'hoops', c1: '#f5f6fa', c2: '#2e7d32', c3: '#1e272e' };
     var ca = Math.cos(pt.ang), sa = Math.sin(pt.ang);
     function wp(lx, lz) { return [pt.x + lx * ca + lz * sa, pt.z - lx * sa + lz * ca]; }
     for (var i = 0; i < 14; i++) {
@@ -152,6 +163,7 @@
     citizens.push({ citizen: true, extra: 'coach', noTalk: true, id: 'rugcoach', name: 'Rugby coach', x: cp[0], y: W.groundAt(cp[0], cp[1]), z: cp[1], hx: cp[0], hz: cp[1], ry: pt.ang - Math.PI / 2, seed: 77, tx: cp[0], tz: cp[1], wait: 1e9, walk: 0, look: Object.assign(BC.Char.defaultLook(), { hat: 'cap', c1: '#2c3e50' }) });
   }
   function updateRugby(c, dt) {   // phases: drills, then everyone chases the ball carrier
+    if (Sport && Sport.owns(c)) return;
     var pt = c.pitch, ph = Math.floor(T / 9) % 3, ca = Math.cos(pt.ang), sa = Math.sin(pt.ang);
     if (c.wait > 0) { c.wait -= dt; c.walk *= 0.9; return; }
     var dx = c.tx - c.x, dz = c.tz - c.z, dl = Math.hypot(dx, dz);
@@ -543,6 +555,7 @@
     return null;
   }
   async function interact(n) {
+    if (Sport && (n.extra === 'coach' || n.extra === 'rowcoach')) return Sport.menu(n);
     if (n.citizen) return talkCitizen(n);
     var id = n.id, Q = pendingFor(id);
     if (Q) {
@@ -761,7 +774,8 @@
   // ---------------- update ----------------
   function update(dt) {
     if (G && BC.Combat) BC.Combat.update(dt);
-    var moving = mode === 'play' && !(BC.Combat && BC.Combat.busy());
+    if (Sport && mode === 'play') Sport.update(dt);
+    var moving = mode === 'play' && !(BC.Combat && BC.Combat.busy()) && !(Sport && Sport.locks());
     var ix = 0, iz = 0;
     if (moving) {
       if (keys.KeyW || keys.ArrowUp) iz += 1; if (keys.KeyS || keys.ArrowDown) iz -= 1;
@@ -773,7 +787,7 @@
     }
     var il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; il = 1; }
     var fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), rx = -fz, rz = fx;
-    var sprint = keys.ShiftLeft || keys.ShiftRight, sp = sprint ? 12 : 7.5;
+    var sprint = (keys.ShiftLeft || keys.ShiftRight) && !(Sport && Sport.noSprint()), sp = sprint ? 12 : 7.5;
     var wx = (fx * iz + rx * ix) * sp, wz = (fz * iz + rz * ix) * sp;
     // walking on Portora Hill: slower uphill, a touch quicker downhill; body leans into the slope
     if (player.onGround && (wx || wz)) {
@@ -949,6 +963,7 @@
 
   // ---------------- camera ----------------
   function updateCamera(dt) {
+    if (Sport && (mode === 'play' || mode === 'dialog') && Sport.camera(cam, dt)) return;
     if (mode === 'cine' && cine) { var sh = cine.shots[cine.i], u = Math.min(1, cine.t / sh.dur); u = u * u * (3 - 2 * u); cam.eye = lerp3(sh.e0, sh.e1, u); cam.target = lerp3(sh.t0, sh.t1, u); return; }
     var tx = player.x, ty = player.y + 1.6, tz = player.z;
     if (mode === 'play' || mode === 'dialog') {
@@ -991,8 +1006,9 @@
     for (var i = 0; i < 14; i++) cars.push({ a: i / 14 * RTOT, dir: i % 2 ? 1 : -1, r: 0, v: 0, top: 9 + (i % 4), col: hex(CC[i % CC.length]), kind: i % 5 === 0 ? 'van' : 'car' });
     var RV = BC.RIVER, RVL = [0]; for (var rv = 1; rv < RV.length; rv++) RVL.push(RVL[rv - 1] + Math.hypot(RV[rv][0] - RV[rv - 1][0], RV[rv][1] - RV[rv - 1][1])); var RVT = RVL[RVL.length - 1];
     var shells = [];   // Enniskillen Royal Boat Club crews (an eight and a coxless four) training by the boat house
-    function initShells() { if (shells.length || !W || !W.boatWater) return; var bw = W.boatWater, best = 0, bd = 1e9; for (var s = 0; s < RVT; s += 4) { var q = boatPos({ a: s, r: 0 }); var dd = Math.hypot(q[0] - bw[0], q[1] - bw[1]); if (dd < bd) { bd = dd; best = s; } }
-      shells.push({ c: best, amp: 70, ph: 0, sp: 0.09, r: -5, n: 8, cox: true, col: [0.96, 0.96, 0.96] }); shells.push({ c: best + 30, amp: 55, ph: 2, sp: 0.12, r: 6, n: 4, cox: false, col: [0.95, 0.77, 0.06] }); }
+    function initShells() {   // crews training up and down the straight from the boat club (W.rowCourse)
+      if (shells.length || !W || !W.rowCourse) return; var C = W.rowCourse, h = Math.max(2, C.half - 2), L = Math.max(60, C.len - 30);
+      shells.push({ c: L * 0.55, amp: L * 0.4, ph: 0, sp: 0.07, r: -h * 0.8, n: 8, cox: true }); shells.push({ c: L * 0.45, amp: L * 0.35, ph: 2, sp: 0.09, r: h * 0.6, n: 4, cox: false }); }
     for (i = 0; i < 4; i++) boats.push({ a: i * RVT / 4, r: (i % 2 ? 1 : -1) * (6 + i * 3), sp: 3 + i, col: hex(['#ecf0f1', '#c0392b', '#2c3e50', '#f1c40f'][i]) });   // cabin cruisers on the River Erne
     for (i = 0; i < 14; i++) birds.push({ cx: (i % 3 - 1) * 105, cz: ((i / 3 | 0) % 3 - 1) * 105, r: 14 + (i % 4) * 5, h: 24 + (i % 5) * 3, a: i, sp: 0.35 + (i % 3) * 0.1 });
     function update(dt) {
@@ -1044,18 +1060,10 @@
       boats.forEach(function (b) { var bp = boatPos(b), bx = bp[0], bz = bp[1]; if (sh ? Math.hypot(bx - player.x, bz - player.z) < 55 : R.inView(bx, 1, bz, 7)) boat(b, sh); });
       initShells();
       shells.forEach(function (s) {
-        var u = Math.sin(T * s.sp + s.ph), a = s.c + u * s.amp, bp = boatPos({ a: a, r: s.r }), dir = Math.cos(T * s.sp + s.ph) >= 0 ? 0 : Math.PI;
+        var u = Math.sin(T * s.sp + s.ph), a = s.c + u * s.amp, C = W.rowCourse, bp = [C.x + C.ux * a + C.uz * s.r, C.z + C.uz * a - C.ux * s.r, Math.atan2(C.ux, C.uz)], dir = Math.cos(T * s.sp + s.ph) >= 0 ? 0 : Math.PI;
         if (sh ? Math.hypot(bp[0] - player.x, bp[1] - player.z) > 55 : !R.inView(bp[0], 0, bp[1], 12)) return;
-        var W0 = M4.trs(bp[0], BC.WATER_Y + 0.05, bp[1], bp[2] + dir), bx2 = R.meshCache.box, sph = R.meshCache.sphere, L = s.n * 1.9 + 3, st = T * 2.2 + s.ph;
-        function dd(mesh, m, c, gl) { R.draw(mesh, M4.mul(W0, m), c, gl || 0); }
-        dd(bx2, M4.trs(0, 0.15, 0, 0, 0.55, 0.3, L), [s.col[0], s.col[1], s.col[2], 1]);   // the shell
-        for (var k = 0; k < s.n; k++) {
-          var z = -L / 2 + 2 + k * 1.9, side = k % 2 ? 1 : -1, sw = Math.sin(st) * 0.45, lean = Math.sin(st) * 0.25;
-          dd(bx2, M4.trs(0, 0.75, z, 0, 0.42, 0.75, 0.32, lean), [0.05, 0.05, 0.08, 1]);   // rower in club kit
-          dd(sph, M4.trs(0, 1.3, z + lean * 0.4, 0, 0.32, 0.34, 0.32), [0.93, 0.78, 0.66, 1]);
-          if (!sh) { dd(bx2, M4.trs(side * 2.1, 0.45, z + sw * 1.2, sw * side, 4.2, 0.05, 0.08), [0.95, 0.95, 0.95, 1]); dd(bx2, M4.trs(side * 4.1, 0.2, z + sw * 2.2, sw * side, 0.6, 0.04, 0.18), [0.0, 0.32, 0.6, 1]); }   // oars and blades
-        }
-        if (s.cox) { dd(bx2, M4.trs(0, 0.55, L / 2 - 1, 0, 0.42, 0.5, 0.36), [0.6, 0.1, 0.1, 1]); dd(sph, M4.trs(0, 0.95, L / 2 - 1, 0, 0.3, 0.32, 0.3), [0.93, 0.78, 0.66, 1]); }
+        var vel = Math.cos(T * s.sp + s.ph), W0 = M4.trs(bp[0], BC.WATER_Y + 0.04 + Math.sin(T * 1.5 + s.r) * 0.03, bp[1], bp[2] + dir);
+        BC.drawShell(R, W0, { n: s.n, sweep: s.n > 1, cox: s.cox, hull: s.n > 4 ? [0.97, 0.97, 0.95] : [0.93, 0.85, 0.3], kit: [0.11, 0.17, 0.33], blade: [0.75, 0.1, 0.12], ph: (T * (0.55 + Math.abs(vel) * 0.25) + s.ph) % 1, sh: sh });
       });
       if (!sh) birds.forEach(function (b) {
         var x = b.cx + Math.sin(b.a) * b.r, z = b.cz + Math.cos(b.a) * b.r, y = b.h + Math.sin(b.a * 3) * 1.5, ry = b.a + Math.PI / 2, flap = Math.sin(T * 9 + b.a * 5) * 0.6;
@@ -1128,10 +1136,10 @@
     env.sky = tri([0.27, 0.34, 0.47], [0.32, 0.26, 0.32], [0.08, 0.1, 0.17]);
     env.ground = tri([0.17, 0.16, 0.14], [0.18, 0.13, 0.1], [0.04, 0.04, 0.06]);
     // the Glitch's haze in early chapters: purple-grey and cloudy
-    var haze = (1 - k) * 0.45 * (1 - night);
+    var haze = (1 - k) * 0.18 * (1 - night);   // a light purple tinge only: the landscape stays readable
     env.fog = mix3(env.fog, [0.7, 0.64, 0.78], haze); env.zenith = mix3(env.zenith, [0.38, 0.36, 0.56], haze); env.cloud = 0.95 - 0.6 * k;
     env.sat = 1.0 - night * 0.15; env.vig = 0.9 + night * 0.3;
-    var hi = Math.max(0, cam.eye[1] - 12) / 35, fr = SET.quality <= 0.6 ? [60, 170] : [80, 230]; env.fogR = [fr[0] * (1 + hi), fr[1] * (1 + hi * 1.4)];
+    var hi = Math.max(0, cam.eye[1] - 12) / 35, fr = SET.quality <= 0.6 ? [90, 260] : [140, 420]; env.fogR = [fr[0] * (1 + hi), fr[1] * (1 + hi * 1.4)];
     if (glitchFx > 0 && Math.random() < 0.5) { env.fog = [0.55, 0.12, 0.22]; env.zenith = [0.2, 0.02, 0.1]; }
     var fx = G ? player.x : 0, fz = G ? player.z : 0, fy = G ? player.y : 0;
     if (mode === 'title') { fx = cam.target[0]; fz = cam.target[2]; }
@@ -1182,8 +1190,8 @@
       var tk = BC.Char.talking, rel = Math.atan2(player.x - n.x, player.z - n.z) - n.ry;
       BC.Char.draw(R, n.look, { t: T + n.seed, walk: n.walk || 0, seed: n.seed, wave: dd < 7 && pendingFor(n.id) ? 1 : 0, talk: tk === n.id || tk === n, lookX: dd < 10 ? Math.sin(rel) * 1.5 : 0 }, n.x, n.y, n.z, n.ry);
     }
-    // player
-    if (G) {
+    // player (hidden while sculling: they're in the boat)
+    if (G && !(Sport && Sport.hidePlayer())) {
       var pose = { t: T, walk: player.walk, air: player.gliding ? 1.6 : player.air, squash: player.squash, seed: 1, talk: BC.Char.talking === 'me', slope: player.slope || 0 };
       var ry = player.ry + (player.spin > 0 ? (1 - player.spin) * Math.PI * 2 : 0);
       if (BC.Combat && BC.Combat.holdPose && (mode === 'play' || mode === 'panel')) pose.hold = BC.Combat.holdPose();
@@ -1196,6 +1204,7 @@
       }
     }
     Life.draw(shadowPass);
+    if (Sport) Sport.draw(shadowPass);
     drawPlatforms(shadowPass);
     if (BC.Combat && mode !== 'title' && mode !== 'creator') BC.Combat.draw(shadowPass);
   }
@@ -1313,7 +1322,7 @@
     var list = G && mode !== 'title' && mode !== 'creator' ? npcs.concat(citizens) : [];
     var seen = {};
     list.forEach(function (n) {
-      if (!npcVisible(n) || n.extra === 'corridor') return;   // background pupils carry no label
+      if (!npcVisible(n) || n.extra === 'corridor' || n.extra === 'rugby') return;   // background pupils carry no label
       var d = Math.hypot(n.x - player.x, n.z - player.z); if (d > 32) return;
       var head = n.def && n.def.object ? 3 : (n.id === 'glitch' ? 5.4 : 2.7);
       var p = R.project(n.x, n.y + head, n.z); if (!p) return;
@@ -1470,7 +1479,7 @@
     }
   }
 
-  var MAPIMG = null, MAPEXT = 560, MAPCZ = -120, mapBakedFor = -1;
+  var MAPIMG = null, MAPEXT = 680, MAPCZ = -200, mapBakedFor = -1;
   function bakeMap() {
     if (!R || !W) return;
     var size = 1400, cv = document.createElement('canvas'); cv.width = size; cv.height = size;

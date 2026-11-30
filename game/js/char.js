@@ -226,6 +226,9 @@
       for (var e = 0; e < 4; e++) add('rbox', M4.trs(-0.15 + e * 0.1, chestY - 0.08 + (0.04 + Math.abs(Math.sin(t * (2.3 + e) + e)) * 0.1) / 2, front + 0.025, 0, 0.06, 0.04 + Math.abs(Math.sin(t * (2.3 + e) + e)) * 0.1, 0.02), c2, 1);
     } else if (pat === 'stripes') {
       [-1, 0, 1].forEach(function (k) { add('rbox', M4.trs(k * 0.14, chestY, front + 0.01, 0, 0.07, 0.36, 0.03, 0, 0.5), c2, 0, 0); });
+    } else if (pat === 'hoops') {   // rugby jersey hoops, front and back, and a squad number
+      [0.15, -0.03, -0.21].forEach(function (yy) { [-1, 1].forEach(function (e) { add('rbox', M4.trs(0, chestY + yy, e * (front + 0.012), 0, 0.6, 0.08, 0.03), c2, 0, 0); }); });
+      if (detail) add('rbox', M4.trs(0, chestY + 0.06, -(front + 0.03), 0, 0.2, 0.2, 0.02), c2, 0, 0);
     } else if (pat === 'spots' && detail) {
       [[-0.18, 0.12], [0.18, 0.12], [-0.18, -0.12], [0.18, -0.12], [0, 0]].forEach(function (r) { add('sph', M4.trs(r[0], chestY + r[1], front + 0.005, 0, 0.08, 0.08, 0.05), c2, 0, 9); });
     } else if (pat === 'overalls') {

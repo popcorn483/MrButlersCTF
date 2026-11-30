@@ -18,34 +18,41 @@
   // Portora House at the front (south-east), the courtyards in the middle, the STEAM block and Technology & Design
   // to the north by Lough Erne, the classroom block to the east, the halls and sports to the west, Portora Castle
   // across the water to the north-west, playing fields to the west and lawns and woodland to the south.
-  var SPREAD = 1.75, ISLAND_R = 680, RING = 99999, KS = 1;
+  var SPREAD = 1.75, ISLAND_R = 770, RING = 99999, KS = 1;
   // ---- the real surroundings, traced from Google Maps satellite imagery (game/js/site.js, made by tools/sat_build.py) ----
   // The floor plans' "up" (-z) is true bearing 310 deg, so the River Erne runs down the east side, Castle Lane and the
   // Eisenhower Playing Fields lie to the north (up to Portora Castle and the lock), and Portora Gates are on Lough Shore Road to the south.
   var SITE = BC.SITE, WG = (function () { var b = atob(SITE.water), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; })();
   function waterDist(x, z) {   // + metres-ish (units) to the nearest water, - inside the water
     var fx = (x + SITE.ext) / SITE.cell - 0.5, fz = (z + SITE.ext) / SITE.cell - 0.5, i = Math.floor(fx), j = Math.floor(fz), n = SITE.n;
-    if (i < 0 || j < 0 || i >= n - 1 || j >= n - 1) return 200;
-    var tx = fx - i, tz = fz - j, v = function (a, b) { return (WG[b * n + a] - 128) * 2; };
+    if (fx < -40 || fz < -40 || fx > n + 40 || fz > n + 40) return 200;
+    i = Math.max(0, Math.min(n - 2, i)); j = Math.max(0, Math.min(n - 2, j));   // beyond the surveyed square the river carries straight on to the edge
+    var tx = Math.max(0, Math.min(1, fx - i)), tz = Math.max(0, Math.min(1, fz - j)), v = function (a, b) { return (WG[b * n + a] - 128) * 2; };
     return (v(i, j) * (1 - tx) + v(i + 1, j) * tx) * (1 - tz) + (v(i, j + 1) * (1 - tx) + v(i + 1, j + 1) * tx) * tz;
   }
   function UV(x, z) { return [(x - z) * 0.7071, (x + z) * 0.7071]; }
   function shoreU(v) { return 1e9; }   // (legacy) the water is now the satellite map: use waterDist / inLough
   function inLough(x, z) { return waterDist(x, z) < 0; }
-  function outOfBounds(x, z) { return Math.abs(x) > 700 || Math.abs(z) > 700; }
+  function outOfBounds(x, z) { return Math.abs(x) > 790 || Math.abs(z) > 790; }   // the Eisenhower fields reach almost 780 m south
   // ---- Portora Hill (heights from Google Earth: school ~71 m, west lawn ~58 m, playing fields ~53 m, river ~45 m) ----
   var FH_PLAN = 5.4, F = SITE.feat, TOWER_XZ = F.castle, HILL = 22, WATER_Y = -HILL - 3, PLAT = [-184, 140, -242, 36], TERR = [];
   // tarmac car parks from the architects' site renders: in front of Portora House, the main car park in front of the west block, the east car park beyond the east range
   var PAVE = [[-50, -2, 46, 28], [-160, -44, -100, 28], [108, -148, 140, -112],
     [-152, -120, -129, -92], [-175, -16, -159, 0], [-158, -56, -150, -44], [-158, -92, -150, -78], [-48, -62, 12, -36],
     [-120, -258, -80, -218, 1], [-131, -214, -60, -197.5], [-180, -230, -172, -70], [-77, -7, -49, 22]];   // ...bus loop, its forecourt and the west access road; kitchen service yard, turning head, link roads, lower-courtyard paving   // TERR: flat pads [cx,cz,hw,hd,ang,height]
+  function vhash(i, j) { var s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }
+  function vnoise(x, z) { var i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j; fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+    var a = vhash(i, j), b = vhash(i + 1, j), c = vhash(i, j + 1), e = vhash(i + 1, j + 1); return (a + (b - a) * fx + (c - a) * fz + (a - b - c + e) * fx * fz) * 2 - 1; }
   function sm(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   function rectOut(x, z, r) { var dx = Math.max(r[0] - x, 0, x - r[1]), dz = Math.max(r[2] - z, 0, z - r[3]); return Math.hypot(dx, dz); }
   function orOut(x, z, t) { var dx = x - t[0], dz = z - t[1], c = Math.cos(t[4]), s = Math.sin(t[4]), u = Math.abs(dx * c - dz * s) - t[2], v = Math.abs(dx * s + dz * c) - t[3]; return Math.hypot(Math.max(u, 0), Math.max(v, 0)); }
   function hAt(x, z) {
     var dw = waterDist(x, z);
     if (dw <= 0) return WATER_Y - 3 + Math.max(-4, dw * 0.15);   // river bed
-    var d = rectOut(x, z, PLAT), h = -HILL * sm(d / 95) + (Math.sin(x * 0.031) * Math.sin(z * 0.027) * 1.6 + Math.sin(x * 0.011 + z * 0.017) * 2) * sm(d / 50);
+    // Portora Hill is a drumlin: a long, smooth, rounded whaleback about 22 m above the lough (lough ~46 m OD, school ~68 m OD),
+    // gentle (about 8-13 degrees) on its flanks; gentle natural undulation on the slopes, none on the level school site
+    var d = rectOut(x, z, PLAT), u = d / 150, h = -HILL * (u >= 1 ? 1 : u * u * (3 - 2 * u) * 0.85 + 0.15 * Math.pow(u, 0.7) * u);
+    h += vnoise(x * 0.018, z * 0.018) * 2.2 * sm(d / 60) + vnoise(x * 0.06 + 7.3, z * 0.06 - 3.1) * 0.5 * sm(d / 40);
     h = Math.max(h, WATER_Y + 2.5);
     for (var i = 0; i < TERR.length; i++) { var t = TERR[i], w = 1 - sm(orOut(x, z, t) / 14); if (w > 0) h += (t[5] - h) * w; }
     var bank = 1 - (1 - sm(dw / 34)) * sm(d / 12); return WATER_Y + 0.7 + (h - WATER_Y - 0.7) * bank;   // wooded banks run down to the river
@@ -227,7 +234,7 @@
       PAVE.forEach(function (r) { if (r[4]) return; for (var x = Math.floor(r[0] / 4); x < Math.ceil(r[2] / 4); x++) for (var z = Math.floor(r[1] / 4); z < Math.ceil(r[3] / 4); z++) COV[x + ',' + z] = 1; });
       function covered(x, z) { return COV[Math.floor(x / 4) + ',' + Math.floor(z / 4)]; }
       function nrm(x, z) { var e = 1.5, dx = (hAt(x + e, z) - hAt(x - e, z)) / (2 * e), dz = (hAt(x, z + e) - hAt(x, z - e)) / (2 * e), l = Math.hypot(dx, 1, dz); return [-dx / l, 1 / l, -dz / l]; }
-      for (var gx = -712; gx < 712; gx += STEP) for (var gz = -712; gz < 712; gz += STEP) {
+      for (var gx = -800; gx < 800; gx += STEP) for (var gz = -800; gz < 800; gz += STEP) {
         var c = [[gx, gz], [gx, gz + STEP], [gx + STEP, gz + STEP], [gx + STEP, gz]], hs = c.map(function (q) { return hAt(q[0], q[1]); });
         var lo = Math.min.apply(null, hs); if (lo < WATER_Y - 3.5 && Math.max.apply(null, hs) < WATER_Y - 0.6) continue;   // deep under the lough
         if (BC.SCHOOL.inBase(gx + STEP / 2, gz + STEP / 2, 0.5)) continue;   // open over the basements and the sunken entrance stair
@@ -1145,16 +1152,50 @@
     for (var hf = 0; hf < 40; hf++) { var hx = HOCKEY[0] - HOCKEY[2] - 2 + (hf % 20) * (HOCKEY[2] * 2 + 4) / 19, hz = HOCKEY[1] + (hf < 20 ? -1 : 1) * (HOCKEY[3] + 2); B.mat = MT.metal; box(hx, 0, hz, 0.15, 5, 0.15, hex('#4d5656'), 0, false); B.mat = 0; }
     [-1, 1].forEach(function (e) { box(HOCKEY[0] + e * (HOCKEY[2] - 0.5), 0, HOCKEY[1], 1.2, 2.1, 5.8, hex('#2d3436', 0.1), 0, false); });
     [-1, 1].forEach(function (e) { pitchO(TENNIS[0], TENNIS[1] + e * 14, 55, 26, Math.PI / 2, hex('#3867b5'), hex('#ffffff', 0.4), false); box(TENNIS[0], 0, TENNIS[1] + e * 14, 0.1, 1, 25, hex('#dfe6e9'), 0, false); });
-    // the Eisenhower Playing Fields: 1st XV, Rugby 2, the cricket square, Rugby 3 (site access plan), along the field
+    // the Eisenhower Playing Fields: three full-size rugby pitches laid across the field (1st XV, Rugby 2, Rugby 3) and the cricket square
     (function () {
-      var n = 4, seg = FLD.L / n, pw = Math.min(FLD.W * 0.82, seg * 0.62);
-      frame(FLD.cx, FLD.cz, FLD.ang, function () { B.add(P.box(), M4.trs(0, 0.02, 0, 0, FLD.W, 0.04, FLD.L), hex('#6aaa4f'), MT.grass); });
-      ['1st XV', 'Rugby 2', 'cricket', 'Rugby 3'].forEach(function (nm, i) {
-        var t = -FLD.L / 2 + (i + 0.5) * seg, cx = FLD.cx + FLD.ux * t, cz = FLD.cz + FLD.uz * t;
-        if (nm === 'cricket') { frame(cx, cz, FLD.ang, function () { B.add(P.torus(48, 0.03), M4.trs(0, 0.1, 0, 0, seg * 0.85, 2, seg * 0.85), hex('#ffffff', 0.3)); B.add(P.box(), M4.trs(0, 0.08, 0, 0, 3, 0.03, 20), hex('#c8c08a'), MT.sand); }); return; }
-        pitchO(cx, cz, pw, seg * 0.86, FLD.ang, hex('#5fa04a'), hex('#ffffff', 0.5), true);
-        if (i === 0) self.spots.pitches = [cx + FLD.uz * (pw / 2 + 4), 0, cz - FLD.ux * (pw / 2 + 4)];
-        (self.pitchList = self.pitchList || []).push({ x: cx, z: cz, w: pw, d: seg * 0.86, ang: FLD.ang, name: nm });
+      frame(FLD.cx, FLD.cz, FLD.ang, function () { B.add(P.box(), M4.trs(0, 0.02, 0, 0, FLD.W, 0.04, FLD.L), hex('#5f9a45'), MT.grass); });
+      var PW = 68, PL = 100, IG = 7, WHITE = hex('#f4f6f2'), PAD = hex('#1d2b4f'), PAD2 = hex('#c0392b');
+      // a World Rugby pitch: 100 m between the try lines, 68 m wide, in-goal areas, all the line markings, H posts with padding, corner flags
+      function rugbyPitch(cx, cz, ang, name) {
+        frame(cx, cz, ang, function () {
+          var hw = PW / 2, hl = PL / 2, dl = hl + IG;
+          for (var s = 0; s < 12; s++) { var z0 = -dl + s * (2 * dl / 12); if (s % 2) B.add(P.box(), M4.trs(0, 0.045, z0 + dl / 12, 0, PW + 4, 0.02, 2 * dl / 12), hex('#69a84e'), MT.grass); }   // mowing stripes
+          function ln(x, z, w2, d2) { B.add(P.box(), M4.trs(x, 0.075, z, 0, w2, 0.02, d2), WHITE, MT.paint); }
+          function dash(x0, z0, x1, z1, on, off) { var L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L; for (var t = 0; t < L; t += on + off) { var e = Math.min(L, t + on), m = (t + e) / 2; ln(x0 + ux * m, z0 + uz * m, Math.abs(ux) > 0.5 ? e - t : 0.12, Math.abs(ux) > 0.5 ? 0.12 : e - t); } }
+          ln(-hw, 0, 0.12, 2 * dl); ln(hw, 0, 0.12, 2 * dl);                  // touch and touch-in-goal lines
+          [-dl, -hl, -hl + 22, 0, hl - 22, hl, dl].forEach(function (z) { ln(0, z, PW, 0.12); });   // dead-ball, try, 22 m and halfway lines
+          [-10, 10].forEach(function (z) { dash(-hw, z, hw, z, 1.5, 1.5); });                     // 10 m lines
+          [-hw + 5, -hw + 15, hw - 15, hw - 5].forEach(function (x) { dash(x, -hl + 2, x, hl - 2, 1.0, 3.0); });   // 5 m and 15 m lines
+          [-hl + 5, hl - 5].forEach(function (z) { dash(-hw + 2, z, hw - 2, z, 1.0, 3.0); });     // 5 m lines in front of the try lines
+          ln(0, 0, 0.12, 1.0);
+          [-1, 1].forEach(function (e) {   // H posts: uprights 5.6 m apart, crossbar at 3 m, 11 m tall, padded
+            var z = e * hl;
+            [-2.8, 2.8].forEach(function (x) {
+              B.mat = MT.paint; cyl(x, 0, z, 0.1, 11, WHITE, 10, false); B.mat = 0;
+              withMat(MT.plaster, function () { box(x, 0, z, 0.7, 1.9, 0.7, PAD, 0, true); box(x, 1.9, z, 0.72, 0.12, 0.72, PAD2, 0, false); });
+            });
+            B.add(P.box(), M4.trs(0, 3.0, z, 0, 5.6, 0.14, 0.14), WHITE, MT.paint);
+          });
+          [[-hw, -dl], [hw, -dl], [-hw, -hl], [hw, -hl], [-hw, hl], [hw, hl], [-hw, dl], [hw, dl], [-hw - 2, -hl + 22], [hw + 2, -hl + 22], [-hw - 2, 0], [hw + 2, 0], [-hw - 2, hl - 22], [hw + 2, hl - 22]].forEach(function (q, k) {   // flags
+            B.mat = MT.paint; cyl(q[0], 0, q[1], 0.03, 1.5, WHITE, 6, false); B.mat = 0; B.add(P.box(), M4.trs(q[0] + 0.2, 1.3, q[1], 0, 0.4, 0.28, 0.02), k < 8 ? hex('#c0392b') : hex('#1d2b4f'));
+          });
+          if (name === '1st XV') {   // dug-outs and a spectator rail on the near touchline
+            [-12, 12].forEach(function (z) { withMat(MT.metal, function () { box(-hw - 6, 0, z, 1.6, 2.2, 5, hex('#2d3436', 0.1), 0, true); }); withMat(MT.glass, function () { box(-hw - 5.2, 0.4, z, 0.05, 1.7, 4.8, hex('#cfe8ff', 0.2), 0, false); }); });
+            for (var r = -40; r <= 40; r += 2.5) { B.mat = MT.metal; box(-hw - 3, 0, r, 0.06, 1.1, 0.06, hex('#bdc3c7'), 0, false); B.mat = 0; }
+            B.add(P.box(), M4.trs(-hw - 3, 1.1, 0, 0, 0.06, 0.06, 80), hex('#bdc3c7'), MT.metal);
+          }
+        });
+        (self.pitchList = self.pitchList || []).push({ x: cx, z: cz, w: PW, d: PL, ig: IG, ang: ang, name: name });
+      }
+      var slots = [['1st XV', 68], ['gap', 14], ['Rugby 2', 68], ['cricket', 52], ['Rugby 3', 68]], tot = slots.reduce(function (a, s) { return a + s[1]; }, 0), t0 = -tot / 2;
+      slots.forEach(function (s) {
+        var t = t0 + s[1] / 2; t0 += s[1];
+        var cx = FLD.cx + FLD.ux * t, cz = FLD.cz + FLD.uz * t;
+        if (s[0] === 'gap') return;
+        if (s[0] === 'cricket') { frame(cx, cz, FLD.ang + Math.PI / 2, function () { B.add(P.torus(48, 0.03), M4.trs(0, 0.1, 0, 0, 44, 2, 44), hex('#ffffff', 0.3)); B.add(P.box(), M4.trs(0, 0.06, 0, 0, 3.05, 0.03, 20.1), hex('#c8c08a'), MT.sand); [-10.06, 10.06].forEach(function (z) { ln2(z); }); function ln2(z) { B.add(P.box(), M4.trs(0, 0.08, z, 0, 2.64, 0.02, 0.08), WHITE, MT.paint); } }); return; }
+        rugbyPitch(cx, cz, FLD.ang + Math.PI / 2, s[0]);
+        if (s[0] === '1st XV') { var a = FLD.ang + Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a); self.spots.pitches = [cx + (-PW / 2 - 4) * ca, 0, cz - (-PW / 2 - 4) * sa]; }
       });
       var px = FLD.cx + FLD.ux * (FLD.L / 2 + 10) - FLD.uz * (FLD.W / 2 - 8), pz = FLD.cz + FLD.uz * (FLD.L / 2 + 10) + FLD.ux * (FLD.W / 2 - 8);
       frame(px, pz, FLD.ang, function () { box(0, 0, 0, 12, 3.6, 7, hex('#d35400'), 0, true); roof(0, 3.6, 0, 12, 7, true, slate, 0.4); });   // proposed sports pavilion
@@ -1208,7 +1249,19 @@
         for (var pp = 0; pp < 4; pp++) [-3.7, -0.3].forEach(function (pz) { B.mat = MT.wood; box(18 + pp * 5.5, -1.5, pz, 0.3, 2.2, 0.3, hex('#5d4037'), 0, false); B.mat = 0; });
         box(-4, 7, 0, 1, 0.5, 6, hex('#2d3436'), 0, false);
       });
-      anchor = null; var sp = tp(0, 0); self.spots.boathouse = [sp[0], 0, sp[1]]; var wp = tp(30, 6); self.boatWater = [wp[0], wp[1], ang];
+      anchor = null; var sp = tp(0, 0); self.spots.boathouse = [sp[0], 0, sp[1]]; var wp = tp(30, 6); self.boatWater = [wp[0], wp[1], ang]; var pq = tp(22, -2); self.spots.pontoon = [pq[0], 1.3, pq[1]];
+      // the rowing course: the longest straight run of open water from the pontoon (clear of both banks by 12 m)
+      (function () {
+        var best = null;
+        for (var a = 0; a < 360; a += 3) {
+          var r = a * Math.PI / 180, ux = Math.sin(r), uz = Math.cos(r), L = 0;
+          while (L < 600) { var x = wp[0] + ux * (L + 1), z = wp[1] + uz * (L + 1); if (waterDist(x, z) > -12 || outOfBounds(x, z)) break; L += 1; }
+          if (!best || L > best.len) best = { x: wp[0], z: wp[1], ux: ux, uz: uz, len: L };
+        }
+        // the widest lane offset that stays in the water all the way
+        var half = 0; for (var o = 1; o <= 14; o++) { var ok = true; for (var t = 0; t <= best.len; t += 5) [-1, 1].forEach(function (e) { if (waterDist(best.x + best.ux * t + best.uz * o * e, best.z + best.uz * t - best.ux * o * e) > -3) ok = false; }); if (!ok) break; half = o; }
+        best.half = half; self.rowCourse = best;
+      })();
     })();
     // ---- trees, hedges and reeds where the satellite shows them ----
     (function () {
@@ -1388,8 +1441,8 @@
     // data for the GPU grass field: terrain heights on the terrain mesh's own grid, and where grass grows (and how long it is)
     (function () {
       var hD = new Uint8Array(256 * 256 * 4);
-      for (var j = 0; j < 179; j++) for (var i = 0; i < 179; i++) { var h = hAt(i * 8 - 712, j * 8 - 712), v = Math.max(0, Math.min(65535, Math.round((h + 64) / 128 * 65535))), o = (j * 256 + i) * 4; hD[o] = v >> 8; hD[o + 1] = v & 255; }
-      var RES = 640, X0 = -712, SZ = 1424, mD = new Uint8Array(RES * RES * 4), t0 = Date.now();
+      for (var j = 0; j < 201; j++) for (var i = 0; i < 201; i++) { var h = hAt(i * 8 - 800, j * 8 - 800), v = Math.max(0, Math.min(65535, Math.round((h + 64) / 128 * 65535))), o = (j * 256 + i) * 4; hD[o] = v >> 8; hD[o + 1] = v & 255; }
+      var RES = 720, X0 = -800, SZ = 1600, mD = new Uint8Array(RES * RES * 4), t0 = Date.now();
       for (var mj = 0; mj < RES; mj++) for (var mi = 0; mi < RES; mi++) {
         var x = X0 + (mi + 0.5) / RES * SZ, z = X0 + (mj + 0.5) / RES * SZ, o2 = (mj * RES + mi) * 4;
         if (waterDist(x, z) < 7 || blocked(x, z, true)) continue;
@@ -1406,7 +1459,7 @@
     o.onGround = false;
     var floor = -50, d = Math.hypot(o.x, o.z), dt = Math.hypot(o.x - TOWER.x, o.z - TOWER.z);
     var onIsland = !inLough(o.x, o.z) && !outOfBounds(o.x, o.z), onTowerIsland = dt < 25, onBridge = false;
-    if (outOfBounds(o.x, o.z)) { o.x = Math.max(-399, Math.min(399, o.x)); o.z = Math.max(-399, Math.min(399, o.z)); }
+    if (outOfBounds(o.x, o.z)) { o.x = Math.max(-785, Math.min(785, o.x)); o.z = Math.max(-785, Math.min(785, o.z)); }
     if ((onIsland || onTowerIsland) && !(this.underBase && this.underBase(o.x, o.z))) floor = hAt(o.x, o.z);
     if (onBridge) floor = Math.max(floor, 0.2);
     var cs = this.near(o.x, o.z);
