@@ -971,10 +971,15 @@
       box(-48.2, 0, -16, 3.4, 0.9, 0.3, REND, 0, true); box(-48.2, 0, -26, 3.4, 0.9, 0.3, REND, 0, true); box(-46.6, 0, -21, 0.3, 0.9, 10, REND, 0, true);   // planter by Steele Hall
       box(-48.2, 0.85, -21, 2.8, 0.06, 9.6, hex('#4a3a2c'), 0, false);
       [-18.5, -23.5].forEach(function (z) { blossom(-48.2, z); });
-      for (var f = 0; f < 12; f++) box(X0 + 0.3 + f * 0.42, 1.1, ZN + 0.4, 0.14, 6.4, 0.32, TIMB, 0, false);   // timber fins
-      box((X0 + X1) / 2, 0, ZN + 0.25, X1 - X0, 1.1, 0.5, hex('#6e5444'), 0, true);
-      box((X0 + X1) / 2, 3.4, ZN + 1.6, X1 - X0 + 2.4, 0.35, 3.2, CHAR, 0, false); box((X0 + X1) / 2, 3.0, ZN + 3.2, X1 - X0 + 2.4, 0.75, 0.12, CHAR, 0, false);
-      sign('ERGS VISITORS', (X0 + X1) / 2, 3.13, ZN + 3.28, 0, 0.07, 0.04, hex('#d8dde2'), MT.metal);
+      // as in the consultation video: timber fins on a brick plinth to the left (the hub's face, x -50..-42.4), the glazed double
+      // doors on the right under the black canopy lettered ENNISKILLEN ROYAL GRAMMAR, against Portora House's west wall
+      box(-46.2, 0, ZN + 0.2, 7.6, 1.1, 0.5, hex('#6e5444'), 0, true);                                   // brick plinth
+      for (var f = 0; f < 17; f++) box(-49.7 + f * 0.44, 1.1, ZN + 0.32, 0.14, 6.4, 0.3, TIMB, 0, false);   // timber fins
+      box(-46.2, 7.5, ZN + 0.25, 7.8, 0.5, 0.7, CHAR, 0, false);
+      box(-42.3, 0, ZN + 0.25, 0.4, 7.9, 0.6, CHAR, 0, true);                                           // frame between fins and doors
+      withMat(MT.glass, function () { box(-39.5, 2.75, ZN - 0.42, 3.9, 0.7, 0.06, hex('#2b3a48'), 0, false); });   // glazed transom over the doors
+      box((X0 + X1) / 2, 3.45, ZN + 1.6, X1 - X0, 0.35, 3.2, CHAR, 0, false); box((X0 + X1) / 2, 3.05, ZN + 3.2, X1 - X0, 0.75, 0.12, CHAR, 0, false);   // canopy and fascia
+      sign('ENNISKILLEN ROYAL GRAMMAR', (X0 + X1) / 2, 3.18, ZN + 3.28, 0, 0.034, 0.04, hex('#d8dde2'), MT.metal);
     })();
     // ---- car park in front of Portora House (tarmac to the building line, as on the parking plan), and the footpath to the entrance ----
     (function () {
@@ -1106,9 +1111,9 @@
     })();
     // the visitor court kit: wardrobe mirror, notice board, tuck-shop stall and data kiosk along Portora House's west wall
     box(-37.4, 0, -12, 1.2, 4, 2.6, hex('#a29bfe')); box(-38.05, 0.4, -12, 0.06, 3, 2.0, hex('#dfe9ff', 0.85), 0, false);
-    box(-37.2, 0, -22, 0.3, 2.6, 3.4, hex('#8d6e63')); box(-37.45, 1.1, -22, 0.05, 1.3, 3.0, hex('#fdf6e3', 0.25), 0, false);
+    box(-36.85, 0, -22, 0.3, 2.6, 3.4, hex('#8d6e63')); box(-37.05, 1.1, -22, 0.05, 1.3, 3.0, hex('#fdf6e3', 0.25), 0, false);
     box(-46, 0, -6.5, 3.4, 1.1, 1.2, hex('#8d6e63'), 0, true); B.add(P.cone(10), M4.trs(-46, 3.4, -6.5, 0, 4.0, 0.9, 4.0), hex('#c0392b'));
-    box(-37.4, 0, -29, 0.8, 2.2, 1.2, hex('#2d3436')); box(-37.85, 1.2, -29, 0.05, 0.8, 1.0, hex('#39ff9e', 0.9), 0, false);
+    box(-37.0, 0, -29, 0.8, 2.2, 1.2, hex('#2d3436')); box(-37.45, 1.2, -29, 0.05, 0.8, 1.0, hex('#39ff9e', 0.9), 0, false);
     anchor = null;
     // ---- outdoor features used by the story ----
     box(112, 0, -200, 12, 1, 10, hex('#2d3436')); box(112, 1, -200, 7, 0.5, 6, hex('#b2bec3')); box(112, 1.5, -200, 3.5, 0.3, 3, hex('#feca57', 0.8), 0, false);   // giant CPU model (T&D yard)
@@ -1123,7 +1128,7 @@
     ['#0984e3', '#00b894', '#fdcb6e', '#6d4c41'].forEach(function (cc, i) { box(-133 + i * 2.2, 0, -110, 1.6, 1.8, 1.6, hex(cc)); });   // bins by the kitchen
     [[-140, -130], [-140, -90], [70, -60], [70, -120], [-95, -230], [110, -230], [-30, 2], [30, 2]].forEach(function (q) { lamp(q[0], q[1]); });
     var SP = {
-      spawn: [-44, 0, 20], wardrobe: [-38.8, 0, -12], shop: [-46, 0, -8.6], board: [-38.6, 0, -22], academy: [-39.5, 0, -27], yt1: [-30, 0, 12], steele: [-55, 0, -4], kiosk: [-38.8, 0, -29],
+      spawn: [-44, 0, 20], wardrobe: [-38.8, 0, -12], shop: [-46, 0, -8.6], board: [-37.9, 0, -22], academy: [-39.5, 0, -27], yt1: [-30, 0, 12], steele: [-55, 0, -4], kiosk: [-38.2, 0, -29],
       studio: [-138, 0, -98], gallery: [-138, 0, -85], lighthouse: [-138, 0, -72], warehouse: [-140, 0, -105], dockmaster: [-138, 0, -92],
       cpu: [112, 0, -210], vault: [122, 0, -190], foreman: [104, 0, -190], robot: [100, 0, -204], softshop: [120, 0, -206],
       hub: [-100, 0, -194], servers: [-116, 0, -196], cloud: [-76, 0, -210], router: [-90, 0, -214], protocol: [-108, 0, -216], yt3: [-84, 0, -224],
@@ -1257,7 +1262,7 @@
       }
       self.spots.gate = [gx + Math.sin(ga) * 6, 0, gz + Math.cos(ga) * 6]; self.spots.gates = self.spots.gate;
     })();
-    var GROUNDS = [[-140, 112, -240, 8], [-64, 58, -6, 10], [HOCKEY[0] - HOCKEY[2] - 3, HOCKEY[0] + HOCKEY[2] + 3, HOCKEY[1] - HOCKEY[3] - 3, HOCKEY[1] + HOCKEY[3] + 3], [TENNIS[0] - 30, TENNIS[0] + 30, TENNIS[1] - 30, TENNIS[1] + 30], [-176, -144, -82, -50]].concat(PAVE.map(function (r) { return [r[0] - 2, r[2] + 2, r[1] - 2, r[3] + 2]; })).concat([[46, 64, -112, 30], [56, 108, -112, -104], [-100, -48, 20, 30], [-74.5, -51.5, -50.5, -6], [-40, -12, -150, -84], [-40, 16, -83, -77.5], [-40, 16, -44, -40.5], [-12, 16, -150, -144], [10, 16, -144, -84], [-34, -10, -127, -109]]);   // ...and the visitor-entrance court
+    var GROUNDS = [[-140, 112, -240, 8], [-64, 58, -6, 10], [HOCKEY[0] - HOCKEY[2] - 3, HOCKEY[0] + HOCKEY[2] + 3, HOCKEY[1] - HOCKEY[3] - 3, HOCKEY[1] + HOCKEY[3] + 3], [TENNIS[0] - 30, TENNIS[0] + 30, TENNIS[1] - 30, TENNIS[1] + 30], [-176, -144, -82, -50]].concat(PAVE.map(function (r) { return [r[0] - 2, r[2] + 2, r[1] - 2, r[3] + 2]; })).concat([[46, 64, -112, 30], [56, 108, -112, -104], [-100, -48, 20, 30], [-74.5, -51.5, -50.5, -6], [-50.6, -36.4, -35.4, -4.5], [-40, -12, -150, -84], [-40, 16, -83, -77.5], [-40, 16, -44, -40.5], [-12, 16, -150, -144], [10, 16, -144, -84], [-34, -10, -127, -109]]);   // ...and the visitor-entrance court
     function onGrounds(x, z, m) {
       m = m || 0; for (var i = 0; i < GROUNDS.length; i++) { var g = GROUNDS[i]; if (x > g[0] - m && x < g[1] + m && z > g[2] - m && z < g[3] + m) return true; }
       if (orOut(x, z, [FLD.cx, FLD.cz, FLD.W / 2, FLD.L / 2, FLD.ang]) < 2 + m) return true;

@@ -7,18 +7,33 @@ MAP={'L00_076':'rm_ict1','L01_055':'rm_ict2','L01_013':'rm_comp','L00_097':'rm_t
 FURN={'rm_td':'workshop','rm_store':'workshop','rm_art':'art','rm_chem':'lab','rm_ict1':'ict','rm_ict2':'ict','rm_comp':'ict','rm_phys2':'lab'}
 TALL={'rm_sports':2,'L00_011':2,'rm_dining':1.6}
 # stair cores from the plans (schedule areas ~14 and ~30 m2), the visitor-court stair down to Level 00, shared doors
-EXTRA={'nb0':{-5.4:{'rects':[[19,-64,24,-58.5,'stair','W'],[-48.5,-43,-42.5,-37,'stair','S']],'doors':[[-50,-31,2.4]]},
-              0.0:{'rects':[[19,-64,24,-58.5,'void'],[-48.5,-43,-42.5,-37,'void'],[12,-35.5,22,-34.75,'corr']],'doors':[[-45.25,-35,2.4],[17,-34.75,3]]}},
+EXTRA={'nb0':{-5.4:{'rects':[[19,-64,24,-58.5,'stair','W'],[-48.5,-46,-42.5,-40,'stair','S']],'doors':[[-50,-31,2.4]]},
+              0.0:{'rects':[[19,-64,24,-58.5,'void'],[-48.5,-40,-36.6,-35,'corr'],[-48.5,-46,-42.5,-40,'void'],[12,-35.5,22,-34.75,'corr']],'doors':[[-39.5,-35,4.0],[17,-34.75,3]]}},
        'nb1':{-5.4:{'rects':[[-68.5,-129,-64,-121.5,'stair','E']],'doors':[]},0.0:{'rects':[[-68.5,-129,-64,-121.5,'void'],[-64,-129,-62.5,-121,'corr']],'doors':[]}}}
 for fid,p in D['parts'].items():   # the tracer's own stair fragments become plain floor; real stair cores come from EXTRA
     for L in p['levels']:
         L['rects']=[r for r in L['rects'] if r[4]!='void']
         for r in L['rects']:
             if r[4]=='stair': r[4]='corr'; r[5]=''
+def sub(r,c):   # rect r minus rect c -> up to four pieces (same labels)
+    x0,z0,x1,z1=r[:4]; a0,b0,a1,b1=c[:4]
+    if a0>=x1 or a1<=x0 or b0>=z1 or b1<=z0: return [r]
+    out=[]
+    if b0>z0: out.append([x0,z0,x1,b0]+r[4:])
+    if b1<z1: out.append([x0,b1,x1,z1]+r[4:])
+    if a0>x0: out.append([x0,max(z0,b0),a0,min(z1,b1)]+r[4:])
+    if a1<x1: out.append([a1,max(z0,b0),x1,min(z1,b1)]+r[4:])
+    return [q for q in out if q[2]-q[0]>=0.5 and q[3]-q[1]>=0.5]
 for fid,p in D['parts'].items():
     for L in p['levels']:
         ex=EXTRA.get(fid,{}).get(L['y'])
-        if ex: L['rects']+=ex['rects']; L['doors']+=ex['doors']
+        if ex:
+            for c in ex['rects']:
+                L['rects']=[q for r in L['rects'] for q in sub(r,c)]
+            L['rects']+=ex['rects']; L['doors']+=ex['doors']
+# the visitor court is open ground at Portora House level: nothing of the lower floor may sit under it (it cut a hole in the court)
+for L in D['parts']['nb0']['levels']:
+    if L['y']<0: L['rects']=[r for r in L['rects'] if not (r[1]>=-35.01 and r[2]<=-35.5 and r[0]>=-51)]
 parts=[]
 for fid,p in D['parts'].items():
     tall=[]
