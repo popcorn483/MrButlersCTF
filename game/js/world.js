@@ -550,7 +550,7 @@
     var FLOORK = { corr: '#c9ccce', open: '#cfc9bd', stair: '#c9c3b6', wc: '#cdd5da' };
     var TYPEC = { changing: '#b9c3c9', lab: '#c5c9cc', ict: '#5c6676', class: '#6a7482', art: '#bcc1c4', library: '#7a6e64', workshop: '#9da2a6', office: '#717880', foyer: '#d3cdc1', sports: '#c8a26b', dining: '#c9ccc8', music: '#7a6668', assembly: '#a77d53', none: '#c9ccce' };
     var TYPEM = { ict: MT.carpet, class: MT.carpet, library: MT.carpet, office: MT.carpet, music: MT.carpet, assembly: MT.wood, sports: MT.wood, foyer: MT.paving };
-    self.corridors = [];
+    self.corridors = []; self.corrLines = [];
     function stairs(r, y, h, opt) {
       opt = opt || {};   // a switchback stair filling the stair core: flight away from the entrance side, half landing, flight back
       var xa = Math.min(r[0], r[2]), xb = Math.max(r[0], r[2]), za = Math.min(r[1], r[3]), zb = Math.max(r[1], r[3]), dir = r[5] || 'S';
@@ -633,7 +633,7 @@
           });
         });
         var hereTall = y === 0;
-        var EXTM = { ph: MT.ashlar, new: MT.brick, sh: MT.render };
+        var EXTM = { ph: MT.ashlar, new: MT.brick, sh: MT.render }, doorPts = [];
         runs.forEach(function (w) {
           B.mat = w.ext ? (EXTM[p.style] || MT.plaster) : MT.plaster;
           var th = w.ext ? 0.5 : 0.3, col = w.ext ? EXTC[p.style] : INW, mid = (w.s0 + w.s1) / 2, hh = h;
@@ -665,6 +665,7 @@
             if (Math.abs(ya - y) < 0.01) { B.mat = MT.paint; var st = th + (w.ext ? 0.14 : 0.06); if (w.v) box(w.c, ya, m, st, 0.14, len, SKIRT, 0, false); else box(m, ya, w.c, len, 0.14, st, SKIRT, 0, false); }
             B.mat = sm; }
           gaps.forEach(function (g) { var ga = Math.max(t, g[0]), gb = Math.min(w.s1, g[1]); if (gb <= ga) return; seg(t, ga, y, y + hh); seg(ga, gb, y + 3.6, y + hh); t = gb;
+            doorPts.push(w.v ? [w.c, (ga + gb) / 2] : [(ga + gb) / 2, w.c]);
             // door frame (architrave all round) and a door standing open against the reveal; a glazed panel over it
             var gw = gb - ga, fd = th + 0.12, sm = B.mat; B.mat = MT.wood;
             function fb(a, yy, hgt, along) { if (w.v) box(w.c, yy, a, fd, hgt, along, DFRAME, 0, false); else box(a, yy, w.c, along, hgt, fd, DFRAME, 0, false); }
@@ -703,11 +704,47 @@
           });
         });
         for (var c = 0; c < nx * nz; c++) if (lab[c] >= 0) { var ci = c % nx, cj = (c / nx) | 0, tl = hereTall ? tallAt(x0 + (ci + 0.5) * G, z0 + (cj + 0.5) * G) : 0; TOP[c] = Math.max(TOP[c], y + (tl || h)); }
+        // corridor fit-out: lockers, notice boards, display cases, benches, bins, extinguishers, plants, exit signs - kept clear of every doorway
+        function kindAt(px2, pz2) { var ci = Math.floor((px2 - x0) / G), cj = Math.floor((pz2 - z0) / G); if (ci < 0 || cj < 0 || ci >= nx || cj >= nz) return 'out'; var kk = lab[cj * nx + ci]; return kk >= 0 && R[kk] ? R[kk][4] : 'out'; }
+        function corridorFit(xa, xb, za, zb, y, h) {
+          var alongX = (xb - xa) >= (zb - za), L0 = alongX ? xa : za, L1 = alongX ? xb : zb, A0 = alongX ? za : xa, A1 = alongX ? zb : xb, wd = A1 - A0, seed = Math.abs(Math.round(xa * 13 + za * 7 + y));
+          if (wd < 2.4) return;
+          self.corrLines.push([alongX ? L0 + 1 : (A0 + A1) / 2, alongX ? (A0 + A1) / 2 : L0 + 1, alongX ? L1 - 1 : (A0 + A1) / 2, alongX ? (A0 + A1) / 2 : L1 - 1, y]);
+          function P3(t2, a2) { return alongX ? [t2, a2] : [a2, t2]; }
+          function put(t2, a2, ww2, dd2, yy, hh2, col2, solid, mat) { var q = P3(t2, a2); B.mat = mat || 0; box(q[0], yy, q[1], alongX ? ww2 : dd2, hh2, alongX ? dd2 : ww2, col2, 0, solid); B.mat = 0; }
+          [-1, 1].forEach(function (side) {
+            var face = side < 0 ? A0 + 0.17 : A1 - 0.17, outside = side < 0 ? A0 - 0.6 : A1 + 0.6, n2 = 0;
+            for (var t2 = L0 + 2.2; t2 < L1 - 2.2; t2 += 3.3, n2++) {
+              var q0 = P3(t2, outside), k2 = kindAt(q0[0], q0[1]); if (k2 === 'corr' || k2 === 'open' || k2 === 'stair' || k2 === 'void') continue;   // no wall here
+              var clear = true; doorPts.forEach(function (dp) { var q1 = P3(t2, face); if (Math.hypot(dp[0] - q1[0], dp[1] - q1[1]) < 2.4) clear = false; }); if (!clear) continue;
+              var kind = (n2 + seed + (side > 0 ? 2 : 0)) % 7, inn = side < 0 ? 1 : -1;
+              if (kind <= 2 && wd >= 3.2) {   // a bank of half-height lockers (fit under the windows)
+                for (var lk = 0; lk < 4; lk++) put(t2 - 0.9 + lk * 0.6, face + inn * 0.24, 0.56, 0.45, y, 1.15, hex(['#2e86de', '#1f6fb2', '#2e86de', '#3c7fc0'][lk]), true, MT.metal);
+                put(t2, face + inn * 0.24, 2.4, 0.47, y + 1.15, 0.04, hex('#2d3436'), false, MT.metal);
+              } else if (kind === 3) {   // notice board with pinned sheets
+                put(t2, face + inn * 0.03, 1.8, 0.04, y + 1.5, 1.1, hex('#b5835a'), false, MT.wood);
+                for (var ps = 0; ps < 5; ps++) put(t2 - 0.65 + ps * 0.33, face + inn * 0.055, 0.26, 0.01, y + 1.62 + (ps % 2) * 0.42, 0.34, hex(['#ffffff', '#feca57', '#48dbfb', '#ff6b81', '#ffffff'][ps]), false);
+              } else if (kind === 4 && wd >= 3.2) {   // trophy / work display cabinet
+                put(t2, face + inn * 0.25, 1.6, 0.45, y, 0.9, hex('#6d5a4a'), true, MT.wood);
+                put(t2, face + inn * 0.25, 1.6, 0.45, y + 0.9, 1.0, hex('#cfe8ff', 0.15), false, MT.glass);
+                for (var tr2 = 0; tr2 < 3; tr2++) { var qq = P3(t2 - 0.5 + tr2 * 0.5, face + inn * 0.25); cyl(qq[0], y + 0.92, qq[1], 0.09, 0.3 + tr2 * 0.08, hex('#f1c40f', 0.2), 10, false); }
+              } else if (kind === 5) {   // fire extinguisher and a recycling bin
+                var qe = P3(t2 - 0.6, face + inn * 0.12); cyl(qe[0], y + 0.25, qe[1], 0.14, 0.62, hex('#c0392b'), 10, false); put(t2 - 0.6, face + inn * 0.02, 0.3, 0.02, y + 1.0, 0.3, hex('#c0392b'), false);
+                put(t2 + 0.5, face + inn * 0.28, 0.5, 0.45, y, 0.85, hex(seed % 2 ? '#27ae60' : '#2d3436'), true, MT.metal);
+              } else if (wd >= 3.6) {   // bench and a plant
+                put(t2, face + inn * 0.3, 1.8, 0.5, y + 0.42, 0.08, hex('#a0764a'), true, MT.wood); put(t2 - 0.75, face + inn * 0.3, 0.08, 0.45, y, 0.42, hex('#2d3436'), false, MT.metal); put(t2 + 0.75, face + inn * 0.3, 0.08, 0.45, y, 0.42, hex('#2d3436'), false, MT.metal);
+                var qp = P3(t2 + 1.4, face + inn * 0.35); cyl(qp[0], y, qp[1], 0.28, 0.5, hex('#ecf0f1'), 10, false); ball(qp[0], y + 0.95, qp[1], 0.45, hex('#2f7a3a'), 0.75);
+              } else put(t2, face + inn * 0.02, 0.9, 0.02, y + 1.6, 1.2, hex(['#ff6b81', '#feca57', '#48dbfb', '#1dd1a1'][seed % 4], 0.08), false);   // poster
+            }
+          });
+          [L0 + 0.4, L1 - 0.4].forEach(function (te) { var q = P3(te, (A0 + A1) / 2); box(q[0], y + 3.05, q[1], alongX ? 0.06 : 0.9, 0.3, alongX ? 0.9 : 0.06, hex('#1abc58', 0.9), 0, false); });   // EXIT signs
+        }
         // stairs, rooms and corridors
         R.forEach(function (r) {
           var xa = Math.min(r[0], r[2]), xb = Math.max(r[0], r[2]), za = Math.min(r[1], r[3]), zb = Math.max(r[1], r[3]);
           if (r[4] === 'stair') stairs(r, y, h, { hollow: sameStair(below, r), under: sameStair(above, r) });
           if (r[4] === 'corr' && (xb - xa) * (zb - za) > 12) self.corridors.push([(xa + xb) / 2, y, (za + zb) / 2, p]);
+          if (r[4] === 'corr' && Math.max(xb - xa, zb - za) > 8) corridorFit(xa, xb, za, zb, y, h);
           if (r[4] === 'wc') { for (var s = xa + 1.2; s < xb - 1; s += 1.6) box(s, y, zb - 0.9, 0.08, 2.1, 1.6, hex('#9fb3c8'), 0, false); box((xa + xb) / 2, y, za + 0.5, xb - xa - 1.2, 0.85, 0.5, hex('#ffffff'), 0, false); }
           if (r[4] === 'room' || r[4] === 'corr' || r[4] === 'wc') {   // recessed LED ceiling panels on a grid
             var nxl = Math.max(1, Math.round((xb - xa) / 3.6)), nzl = Math.max(1, Math.round((zb - za) / 3.6)), ly2 = y + h - 0.37;
@@ -732,8 +769,9 @@
       });
     }
     SCH.parts.forEach(function (p) {
-      var corr0 = self.corridors.length;
+      var corr0 = self.corridors.length, cl0 = self.corrLines.length;
       frame(p.frame[0], p.frame[1], p.frame[2], function () { buildPart(p); });
+      for (var k3 = cl0; k3 < self.corrLines.length; k3++) { var c3 = self.corrLines[k3], a3 = p.frame[2], ca3 = Math.cos(a3), sa3 = Math.sin(a3); self.corrLines[k3] = [p.frame[0] + c3[0] * ca3 + c3[1] * sa3, p.frame[1] - c3[0] * sa3 + c3[1] * ca3, p.frame[0] + c3[2] * ca3 + c3[3] * sa3, p.frame[1] - c3[2] * sa3 + c3[3] * ca3, c3[4]]; }
       for (var i = corr0; i < self.corridors.length; i++) { var c = self.corridors[i], a = p.frame[2], ca = Math.cos(a), sa = Math.sin(a); self.corridors[i] = [p.frame[0] + c[0] * ca + c[2] * sa, c[1], p.frame[1] - c[0] * sa + c[2] * ca]; }
     });
     box(-81, SFH, -27.9, 14, 1.1, 0.12, hex('#7f8c8d'), 0, true);   // Steele Hall balcony rail

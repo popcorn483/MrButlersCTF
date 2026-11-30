@@ -90,7 +90,7 @@
     var steps = [
       ['Starting the graphics engine…', function () { applyQuality(); BC.Char.init(R); R.prim('beam', P.cyl(16, 1, 1, false)); }],
       ['Building Byte City…', function () { W = new BC.World(); W.build(R); }],
-      ['Waking up the citizens…', function () { setupNPCs(); setupRugby(); setupDepts(); setupEggs(); setupStations(); setupVaults(); PEOPLE = npcs.concat(citizens.map(function (c) { return { x: c.hx, z: c.hz }; }), deptHubs); bindInput(); loadPupilNames();
+      ['Waking up the citizens…', function () { setupNPCs(); setupRugby(); setupCorridorPupils(); setupDepts(); setupEggs(); setupStations(); setupVaults(); PEOPLE = npcs.concat(citizens.map(function (c) { return { x: c.hx, z: c.hz }; }), deptHubs); bindInput(); loadPupilNames();
     if (BC.Combat) BC.Combat.init({ R: R, W: W, player: player, cam: cam, FX: FX, Audio: Audio, G: function () { return G; }, mode: function () { return mode; }, T: function () { return T; },
       level: function () { return G ? level(G.xp) : 1; }, npcs: function () { return npcs.filter(function (n) { return npcVisible(n); }); }, people: function () { return PEOPLE; }, malware: function () { return SET.malware || 'calm'; }, toast: toast, banner: banner, burst: burst,
       shake: function (a) { shakeA = Math.max(shakeA, a); }, openPanel: openPanel, save: function () { saveGame(true); }, updateHUD: updateHUD }); }],
@@ -125,6 +125,17 @@
         look: { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'cap', 'beanie', 'tophat', 'headphones', 'quiff', 'spikes', 'bun'][Math.floor(rnd() * 8)], back: 'none', pattern: O.pattern[Math.floor(rnd() * O.pattern.length)].id, iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: O.colours[Math.floor(rnd() * 16)], c2: O.colours[Math.floor(rnd() * 16)], c3: O.colours[Math.floor(rnd() * 16)], scale: 0.9 }
       };
     });
+  }
+  // ---------------- pupils in uniform moving along the corridors between lessons ----------------
+  function setupCorridorPupils() {
+    var lines = (W.corrLines || []).filter(function (l) { return Math.hypot(l[2] - l[0], l[3] - l[1]) > 10; }), rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(777);
+    var O = BC.Char.OPTIONS, n = Math.min(44, lines.length * 2);
+    for (var i = 0; i < n; i++) {
+      var l = lines[i % lines.length], t = rnd(), x = l[0] + (l[2] - l[0]) * t, z = l[1] + (l[3] - l[1]) * t;
+      citizens.push({ citizen: true, extra: 'corridor', noTalk: true, id: 'pup' + i, name: 'Pupil', line: l, x: x, y: l[4], z: z, hx: x, hz: z, ry: 0, seed: 200 + i, tx: x, tz: z, wait: rnd() * 4, walk: 0,
+        look: { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'none', 'none', 'quiff', 'bun', 'spikes', 'headphones'][Math.floor(rnd() * 7)], back: rnd() < 0.6 ? 'pack' : 'none', pattern: 'none',
+          iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: '#1d2b4f', c2: rnd() < 0.5 ? '#c0392b' : '#ffffff', c3: '#2d3436', scale: 0.85 + rnd() * 0.15 } });
+    }
   }
   // ---------------- the 1st XV training on the Eisenhower Playing Fields ----------------
   function setupRugby() {
@@ -505,7 +516,7 @@
     if (s.kind === 'reach') { var p = spotPos(s.spot); return [p[0], p[1], p[2], 'Objective']; }
     if (s.kind === 'packets') return nearest(W.packets.filter(function (p) { return !G.packets[p.id] && reachableXZ(p.x, p.z); }), 'Data packet');
     if (s.kind === 'beacons') return nearest(W.beacons.filter(function (b) { return !G.beacons[b.id]; }), 'Beacon');
-    if (s.kind === 'citizens') return nearest(citizens.filter(function (c) { return !G.citizens[c.id] && reachableXZ(c.x, c.z); }), 'Citizen');
+    if (s.kind === 'citizens') return nearest(citizens.filter(function (c) { return !c.noTalk && !G.citizens[c.id] && reachableXZ(c.x, c.z); }), 'Citizen');
     if (s.kind === 'gallery') { var h = npcById('hue'); return [h.x, 0, h.z, 'Curator Hue']; }
     if (s.kind === 'stations') { var ns = npcs.filter(function (n) { return n.def.station && !(G.arcade && G.arcade[n.def.station.game] && G.arcade[n.def.station.game].done) && reachableXZ(n.x, n.z); }); return nearest(ns, 'ICT station'); }
     if (s.kind === 'cores') return nearest(W.cores.filter(function (c) { return !G.cores[c.id] && reachableXZ(c.x, c.z); }), 'Data Core');
@@ -846,7 +857,16 @@
     }
     // citizens wander
     citizens.forEach(function (c) {
-      if (c.extra === 'rugby') { updateRugby(c, dt); return; } if (c.extra) return;
+      if (c.extra === 'rugby') { updateRugby(c, dt); return; }
+      if (c.extra === 'corridor') {   // walk up and down the corridor's centre line, step aside for the player
+        var dPc = Math.hypot(player.x - c.x, player.z - c.z); if (dPc > 90) return;
+        if (c.wait > 0) { c.wait -= dt; c.walk *= 0.9; return; }
+        var ddx = c.tx - c.x, ddz = c.tz - c.z, ddl = Math.hypot(ddx, ddz);
+        if (ddl < 0.4) { c.wait = Math.random() < 0.3 ? 1 + Math.random() * 3 : 0; var tt = Math.random(), L = c.line, lat = (Math.random() - 0.5) * 1.0, ux = L[2] - L[0], uz = L[3] - L[1], ul = Math.hypot(ux, uz) || 1; c.tx = L[0] + ux * tt - uz / ul * lat; c.tz = L[1] + uz * tt + ux / ul * lat; return; }
+        var sp2 = dPc < 1.6 ? 0.6 : 1.6; c.x += ddx / ddl * sp2 * dt; c.z += ddz / ddl * sp2 * dt; c.walk = sp2 > 1 ? 0.45 : 0.2; c.ry = turn(c.ry, Math.atan2(ddx, ddz), dt * 6); c.y = c.line[4];
+        return;
+      }
+      if (c.extra) return;
       var dP = Math.hypot(player.x - c.x, player.z - c.z);
       if (dP < 4) { c.walk *= 0.9; c.ry = turn(c.ry, Math.atan2(player.x - c.x, player.z - c.z), dt * 6); return; }
       if (c.wait > 0) { c.wait -= dt; c.walk *= 0.9; return; }
@@ -1289,7 +1309,7 @@
     var list = G && mode !== 'title' && mode !== 'creator' ? npcs.concat(citizens) : [];
     var seen = {};
     list.forEach(function (n) {
-      if (!npcVisible(n)) return;
+      if (!npcVisible(n) || n.extra === 'corridor') return;   // background pupils carry no label
       var d = Math.hypot(n.x - player.x, n.z - player.z); if (d > 32) return;
       var head = n.def && n.def.object ? 3 : (n.id === 'glitch' ? 5.4 : 2.7);
       var p = R.project(n.x, n.y + head, n.z); if (!p) return;

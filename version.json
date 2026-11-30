@@ -1,16 +1,13 @@
 {
-  "version": "mbctf-v86",
+  "version": "mbctf-v87",
   "date": "2026-11-30",
   "notes": [
+    "🎒 The corridors are alive: pupils in navy blazers walk between lessons, and every corridor has lockers, notice boards, display cabinets, benches, plants, bins, fire extinguishers and green EXIT signs (all kept clear of the doors)",
     "🪟 Real windows: openings right through the outside walls with framed glass, so you can see out of every classroom and into the building from outside",
     "🧱 HD surfaces: mortar joints, stone courses, slate edges, paving and tarmac now have depth and catch the light",
     "🚪 Door frames, open doors and glazed fanlights in every doorway; skirting boards; LED ceiling panels; painted plaster inside the outside walls",
     "🟫 Proper floors: carpet tiles in classrooms and offices, safety vinyl in labs, art and changing rooms, timber in the halls",
     "🖼️ Whiteboards, posters, bookcases, pegs and mirrors now sit on the walls instead of floating in front of them",
-    "🧭 Every room still reachable (the walk check was re-run after the new furniture)",
-    "🧭 Every room can now be reached: an automatic check walks the whole school, both floors and the basements, and finds a way into every room, WC, corridor and stair",
-    "🏫 East range redrawn from the Level 00 sheet: rooms either side of a central corridor, the stairs in their drawn places, a side door to the courtyard, and it now runs right down to the access corridor into the back of Portora House",
-    "🔬 North wing is a straight double-loaded wing as drawn (the extra arm that wasn't on the plans is gone), with the link corridor down past the curved stair",
-    "🚪 Portora House: wider spine corridor, WCs off a lobby, the side door and Sixth Form rooms linked up; Steele Hall dressing rooms open onto the hall, the balcony gallery is reachable; the first-floor rooms over reception have a landing"
+    "🧭 Every room still reachable (the walk check was re-run after the new furniture)"
   ]
 }
