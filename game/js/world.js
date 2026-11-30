@@ -634,7 +634,14 @@
           var th = w.ext ? 0.5 : 0.3, col = w.ext ? EXTC[p.style] : INW, mid = (w.s0 + w.s1) / 2, hh = h;
           if (hereTall) { var px = w.v ? w.c : mid, pz = w.v ? mid : w.c, t1 = tallAt(px + (w.v ? 0.6 : 0), pz + (w.v ? 0 : 0.6)), t2 = tallAt(px - (w.v ? 0.6 : 0), pz - (w.v ? 0 : 0.6)); if (t1 || t2) hh = Math.max(t1, t2); }
           var gaps = w.gaps.sort(function (g1, g2) { return g1[0] - g2[0]; }), t = w.s0;
-          function seg(sa, sb, ya, yb) { if (sb - sa < 0.05 || yb - ya < 0.05) return; var m = (sa + sb) / 2, len = sb - sa;
+          // a wall running up through the floor above (tall halls) still needs the doorways of that floor
+          var upG = [];
+          if (hh > h + 0.1 && above && above.doors) above.doors.forEach(function (d) { var across = w.v ? d[0] : d[1], along = w.v ? d[1] : d[0]; if (Math.abs(across - w.c) < 0.8 && along > w.s0 - 0.5 && along < w.s1 + 0.5) upG.push([along - d[2] / 2, along + d[2] / 2]); });
+          function seg(sa, sb, ya, yb) { if (sb - sa < 0.05 || yb - ya < 0.05) return;
+            for (var u = 0; u < upG.length; u++) { var u0 = upG[u][0], u1 = upG[u][1], y0 = y + h, y1 = y + h + 3.6;
+              if (sb > u0 && sa < u1 && yb > y0 && ya < y1) { var ma = Math.max(sa, u0), mb = Math.min(sb, u1);
+                seg(sa, ma, ya, yb); seg(mb, sb, ya, yb); seg(ma, mb, ya, Math.min(yb, y0)); seg(ma, mb, Math.max(ya, y1), yb); return; } }
+            var m = (sa + sb) / 2, len = sb - sa;
             if (w.v) box(w.c, ya, m, th, yb - ya, len, col, 0, true); else box(m, ya, w.c, len, yb - ya, th, col, 0, true); }
           gaps.forEach(function (g) { var ga = Math.max(t, g[0]), gb = Math.min(w.s1, g[1]); if (gb <= ga) return; seg(t, ga, y, y + hh); seg(ga, gb, y + 3.6, y + hh); t = gb; });
           seg(t, w.s1, y, y + hh);
@@ -719,7 +726,7 @@
       roof(52, 11.2, 12.5, 104, 25, true, SLATE, 0.42); roof(11, 11.2, 52, 22, 54, false, SLATE, 0.42);
       for (var k = 0; k < 6; k++) box(110 + (k % 3) * 13, 11.2, 8 + (k / 3 | 0) * 22, 4, 0.7, 6, hex('#9ec5ff', 0.5), 0, false);
     });
-    roof(34.25, 11.2, -110, 32, 116, false, SLATE, 0.42);   // east range
+    roof(34.25, 11.2, -95, 32, 116, false, SLATE, 0.42);   // east range
     for (var rl = 0; rl < 8; rl++) box(-120 + (rl % 4) * 14, 11.6, -170 + (rl / 4 | 0) * 14, 6, 0.6, 3, hex('#9ec5ff', 0.5), 0, false);   // sports hall rooflights
     for (rl = 0; rl < 6; rl++) box(-104 + (rl % 3) * 15, 5.8, -140 + (rl / 3 | 0) * 10, 5, 0.6, 2.4, hex('#9ec5ff', 0.5), 0, false);     // dining hall rooflights
     roof(-81, 11.2, -28, 14, 40, false, SLATE, 0.62);        // Steele Hall
@@ -728,7 +735,7 @@
     function roofTop(x, z) { var best = 0; ROOFS.forEach(function (r) { if (inRect(r, x, z, 0)) best = Math.max(best, r[5]); }); return best; }
     function inBuilding(x, z) { for (var i = 0; i < FOOT.length; i++) if (inRect(FOOT[i], x, z, 1.5)) return true; return false; }
     self.inBuilding = inBuilding;
-    [['b0', 'Portora House roof', -6, -14], ['b1', 'Steele Hall roof', -81, -20], ['b2', 'T&D roof', 85, -175], ['b3', 'STEAM wing roof', 0, -205], ['b4', 'East range roof', 34, -110]].forEach(function (b) {
+    [['b0', 'Portora House roof', -6, -14], ['b1', 'Steele Hall roof', -81, -20], ['b2', 'T&D roof', 85, -175], ['b3', 'STEAM wing roof', 0, -205], ['b4', 'East range roof', 34, -95]].forEach(function (b) {
       self.beacons.push({ id: b[0], name: b[1], x: b[2], y: roofTop(b[2], b[3]) + 1, z: b[3] });
     });
     // ---- the courtyards (as drawn): steps and the curved ramp between the lower and upper courtyards ----
@@ -974,7 +981,7 @@
       [[-46, -112], [-44, -100], [-40, -86], [-48, -74], [6, -112], [10, -100], [9, -86], [-5, -128], [-28, -116], [-36, -72]].forEach(function (q, i) { if (i % 3 === 2) conifer(q[0], q[1], 1.2); else tree(q[0], q[1], 1.15); });
       for (var bb = 0; bb < 6; bb++) bench(-6 + (bb % 3) * 8, -118 + Math.floor(bb / 3) * 40, 0);
       // east range: brick ground floor with an arcade of piers to the courtyard (render d56147f4)
-      withMat(MT.brick, function () { for (var az = -160; az <= -56; az += 4) box(17.5, 0, az, 0.7, 3.8, 0.7, DBRICK, 0, true); box(17.5, 3.8, -108, 0.9, 0.5, 106, DBRICK, 0, false); });
+      withMat(MT.brick, function () { for (var az = -149; az <= -41; az += 4) { if (az > -81 && az < -73) continue; box(17.5, 0, az, 0.7, 3.8, 0.7, DBRICK, 0, true); } box(17.5, 3.8, -95, 0.9, 0.5, 108, DBRICK, 0, false); });
       // -- link bridge on pilotis from the PE block to the north wing (render e918266f) --
       (function () {
         var x0 = -72, x1 = -36.5, z = -188.5, y = SFH, H2 = SFH - 0.4;
@@ -1008,7 +1015,7 @@
     })();
     // the old forecourt kit, moved into the walled courtyard
     box(-69.5, 0, -24, 1.2, 4, 3, hex('#a29bfe')); box(-68.9, 0.4, -24, 0.06, 3, 2.2, hex('#dfe9ff', 0.85), 0, false);   // wardrobe mirror
-    box(-52.2, 0, -14, 0.3, 2.6, 4, hex('#8d6e63')); box(-52.4, 1.1, -14, 0.05, 1.3, 3.5, hex('#fdf6e3', 0.25), 0, false);   // notice board
+    box(-57.2, 0, -20, 0.3, 2.6, 4, hex('#8d6e63')); box(-57.4, 1.1, -20, 0.05, 1.3, 3.5, hex('#fdf6e3', 0.25), 0, false);   // notice board (clear of the Portora House side door)
     box(-68, 0, -12, 1.2, 1.1, 4, hex('#8d6e63'), 0, true); B.add(P.cone(10), M4.trs(-68, 3.4, -12, 0, 4.4, 0.9, 4.4), hex('#c0392b'));   // tuck-shop stall
     box(-53, 0, -29, 0.8, 2.2, 1.4, hex('#2d3436')); box(-53.42, 1.2, -29, 0.05, 0.8, 1.1, hex('#39ff9e', 0.9), 0, false);   // data kiosk
     anchor = null;
@@ -1025,7 +1032,7 @@
     ['#0984e3', '#00b894', '#fdcb6e', '#6d4c41'].forEach(function (cc, i) { box(-133 + i * 2.2, 0, -110, 1.6, 1.8, 1.6, hex(cc)); });   // bins by the kitchen
     [[-140, -130], [-140, -90], [70, -60], [70, -120], [-95, -230], [110, -230], [-30, 2], [30, 2]].forEach(function (q) { lamp(q[0], q[1]); });
     var SP = {
-      spawn: [-44, 0, 20], wardrobe: [-67.6, 0, -24], shop: [-65.6, 0, -12], board: [-54.4, 0, -14], academy: [-60.5, 0, -6], yt1: [-30, 0, 12], steele: [-82, 0, 6], kiosk: [-54.5, 0, -29],
+      spawn: [-44, 0, 20], wardrobe: [-67.6, 0, -24], shop: [-65.6, 0, -12], board: [-59.4, 0, -20], academy: [-60.5, 0, -6], yt1: [-30, 0, 12], steele: [-82, 0, 6], kiosk: [-54.5, 0, -29],
       studio: [-138, 0, -98], gallery: [-138, 0, -85], lighthouse: [-138, 0, -72], warehouse: [-140, 0, -105], dockmaster: [-138, 0, -92],
       cpu: [112, 0, -210], vault: [122, 0, -190], foreman: [104, 0, -190], robot: [100, 0, -204], softshop: [120, 0, -206],
       hub: [-100, 0, -194], servers: [-116, 0, -196], cloud: [-76, 0, -210], router: [-90, 0, -214], protocol: [-108, 0, -216], yt3: [-84, 0, -224],

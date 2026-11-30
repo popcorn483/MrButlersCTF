@@ -14,22 +14,22 @@
   var PH0 = [
     ph(245, 130, 560, 730, 'room', 'rm_sixth', 'library'),            // Sixth Form
     ph(245, 730, 560, 820, 'corr'), ph(245, 820, 560, 1000, 'stair', 'N'),   // Stairs (south-west)
-    ph(575, 130, 920, 440, 'room', 'rm_study', 'library'),            // Sixth Form Study
+    ph(560, 130, 920, 440, 'room', 'rm_study', 'library'),            // Sixth Form Study
     ph(560, 440, 945, 545, 'corr'),
-    ph(575, 545, 840, 870, 'room', 'rm_common', 'foyer'),             // Sixth Form Common Room
+    ph(560, 545, 840, 870, 'room', 'rm_common', 'foyer'),             // Sixth Form Common Room
     ph(590, 870, 840, 1000, 'open'),                                  // west portico
     ph(945, 130, 1040, 420, 'stair', 'S'), ph(1040, 130, 1140, 420, 'room', 'lift', 'office'), ph(945, 420, 1140, 520, 'corr'),   // Staircore + lift
-    ph(1145, 225, 1380, 335, 'wc'), ph(1145, 335, 1380, 445, 'wc'), ph(1145, 445, 1380, 520, 'corr'),   // Male / Female WC
-    ph(840, 520, 1720, 560, 'corr'),                                  // spine corridor
+    ph(1145, 225, 1290, 335, 'wc'), ph(1145, 335, 1290, 445, 'wc'), ph(1290, 225, 1380, 445, 'corr'), ph(1145, 445, 1380, 520, 'corr'),   // Male / Female WC
+    ph(840, 505, 1720, 560, 'corr'),                                  // spine corridor
     ph(850, 560, 1105, 1000, 'room', 'rm_careers', 'class'),           // Careers Suite
     ph(1110, 560, 1275, 680, 'room', 'rm_secretary', 'office'), ph(1110, 680, 1275, 760, 'corr'),
     ph(1110, 760, 1340, 1000, 'room', 'rm_principal', 'office'),       // Principal's Office
     ph(1275, 560, 1430, 760, 'corr'),
     ph(1430, 560, 1690, 725, 'room', 'rm_staff', 'office'),           // Kitchenette / Tea Point
     ph(1345, 760, 1690, 1000, 'room', 'rm_seale', 'office'),           // Seale Room
-    ph(1690, 410, 1960, 445, 'corr'), ph(1690, 445, 1725, 870, 'corr'),
-    ph(1725, 445, 1800, 610, 'stair', 'S'),
-    ph(1800, 445, 1960, 610, 'room', 'rm_vp1', 'office'), ph(1725, 610, 1960, 700, 'corr'),
+    ph(1690, 410, 1960, 462, 'corr'), ph(1690, 462, 1725, 870, 'corr'),
+    ph(1725, 462, 1800, 610, 'stair', 'S'),
+    ph(1800, 462, 1960, 610, 'room', 'rm_vp1', 'office'), ph(1725, 610, 1960, 700, 'corr'),
     ph(1725, 700, 1960, 870, 'room', 'rm_bursar', 'office'),
     ph(1700, 870, 1945, 1000, 'open'),                                // east portico
     ph(1960, 410, 2240, 560, 'room', 'rm_vp3', 'office'), ph(1960, 560, 2045, 720, 'corr'),
@@ -39,19 +39,19 @@
   var PH1 = [
     ph(245, 130, 560, 730, 'room', 'rm_library', 'library'),          // Library
     ph(245, 730, 560, 820, 'corr'), ph(245, 820, 560, 1000, 'void'),
-    ph(575, 130, 920, 440, 'room', 'rm_avict', 'ict'),                // AV / ICT Room, Group Activities
+    ph(560, 130, 920, 440, 'room', 'rm_avict', 'ict'),                // AV / ICT Room, Group Activities
     ph(560, 440, 945, 545, 'corr'),
-    ph(575, 545, 840, 870, 'room', 'rm_library2', 'library'),         // Library (second room)
+    ph(560, 545, 840, 870, 'room', 'rm_library2', 'library'),         // Library (second room)
     ph(945, 130, 1040, 420, 'void'), ph(1040, 130, 1140, 420, 'room', 'lift1', 'office'), ph(945, 420, 1140, 520, 'corr'),
-    ph(840, 520, 1720, 560, 'corr'),
+    ph(840, 505, 1720, 560, 'corr'),
     ph(850, 560, 1105, 1000, 'room', 'rm_ph1', 'class'),
     ph(1110, 560, 1340, 1000, 'room', 'rm_ph2', 'class'),
     ph(1275, 560, 1430, 760, 'corr'),
     ph(1430, 560, 1690, 760, 'room', 'rm_ph3', 'office'),
     ph(1340, 760, 1690, 1000, 'room', 'rm_ph4', 'class'),
-    ph(1690, 410, 1960, 445, 'corr'), ph(1690, 445, 1725, 870, 'corr'),
-    ph(1725, 445, 1800, 610, 'void'),
-    ph(1800, 445, 1960, 610, 'room', 'rm_ph5', 'office'), ph(1725, 610, 1960, 700, 'corr'),
+    ph(1690, 410, 1960, 462, 'corr'), ph(1690, 462, 1725, 870, 'corr'),
+    ph(1725, 462, 1800, 610, 'void'),
+    ph(1800, 462, 1960, 610, 'room', 'rm_ph5', 'office'), ph(1725, 610, 1960, 700, 'corr'),
     ph(1725, 700, 1960, 870, 'room', 'rm_ph6', 'office'),   // first floor stops at the back of the portico (photo)
     ph(1960, 410, 2240, 560, 'room', 'rm_ph7', 'office'), ph(1960, 560, 2045, 720, 'corr'),
     ph(2045, 560, 2240, 720, 'room', 'rm_ph8', 'office'),
@@ -68,16 +68,13 @@
     [0, 10.5, 124, 14, 'corr'],
     // long arm, south row
     [22, 14, 30, 25, 'wc'], [30, 14, 42, 25, 'room', 'rm_lab4', 'lab'], [42, 14, 54, 25, 'room', 'rm_lab5', 'lab'], [54, 14, 66, 25, 'room', 'rm_lab6', 'lab'],
-    [66, 14, 76, 25, 'room', 'rm_prep2', 'office'], [76, 14, 84, 25, 'room', 'rm_comp', 'ict'], [84, 14, 92, 44, 'corr'], [92, 14, 104, 25, 'room', 'rm_server', 'ict'],
+    [66, 14, 76, 25, 'room', 'rm_prep2', 'office'], [76, 14, 84, 25, 'room', 'rm_comp', 'ict'], [84, 14, 92, 52, 'corr'],   // link down past the curved stair to the east range [92, 14, 104, 25, 'room', 'rm_server', 'ict'],
     [92, 25, 104, 37, 'stair', 'W'],                                   // the primary circulation core by the courtyard
     // STEAM hub, ICT and Technology & Design
     [104, 0, 124, 25, 'open', 'rm_hub', 'foyer'], [124, 0, 150, 12, 'room', 'rm_stem', 'ict'], [124, 12, 150, 30, 'room', 'rm_td', 'workshop'],
     [104, 25, 120, 48, 'room', 'rm_dt', 'workshop'], [120, 25, 124, 48, 'corr'], [124, 30, 150, 48, 'room', 'rm_store', 'workshop'],
-    // west (science) arm
-    [0, 14, 22, 25, 'corr'], [9, 25, 13, 79, 'corr'],
-    [0, 25, 9, 37, 'room', 'rm_lab7', 'lab'], [0, 37, 9, 49, 'room', 'rm_lab8', 'lab'], [0, 49, 9, 61, 'room', 'rm_lab9', 'lab'], [0, 61, 9, 71, 'wc'],
-    [13, 25, 22, 40, 'room', 'rm_lab10', 'lab'], [13, 40, 22, 52, 'room', 'rm_prep3', 'office'], [13, 52, 22, 64, 'room', 'rm_lab11', 'lab'], [13, 64, 22, 79, 'stair', 'W'],
-    [0, 71, 9, 79, 'corr']                                             // pupil entrance lobby
+    // west end of the south row (the wing is a straight double-loaded bar on the plans)
+    [0, 14, 11, 25, 'room', 'rm_lab7', 'lab'], [11, 14, 22, 25, 'room', 'rm_lab8', 'lab']
   ];
   var NW1 = [
     [0, 0, 7, 10.5, 'void'], [7, 0, 22, 10.5, 'room', 'rm_he1', 'lab'], [22, 0, 36, 10.5, 'room', 'rm_he2', 'lab'], [36, 0, 50, 10.5, 'room', 'rm_he3', 'lab'],
@@ -85,31 +82,33 @@
     [104, 0, 120, 10.5, 'room', 'rm_bus1', 'class'], [120, 0, 135, 10.5, 'room', 'rm_bus2', 'class'], [135, 0, 150, 10.5, 'room', 'rm_bus3', 'class'],
     [0, 10.5, 150, 14, 'corr'],
     [22, 14, 36, 25, 'room', 'rm_he4', 'lab'], [36, 14, 50, 25, 'room', 'rm_he5', 'lab'], [50, 14, 62, 25, 'room', 'rm_art5', 'art'], [62, 14, 76, 25, 'room', 'rm_kiln', 'office'], [76, 14, 84, 25, 'wc'],
-    [84, 14, 92, 44, 'corr'], [92, 14, 104, 25, 'room', 'rm_artstore', 'office'], [92, 25, 104, 37, 'void'],
+    [84, 14, 92, 52, 'corr'], [92, 14, 104, 25, 'room', 'rm_artstore', 'office'], [92, 25, 104, 37, 'void'],
     [104, 14, 120, 25, 'room', 'rm_learn', 'class'], [120, 14, 124, 48, 'corr'], [124, 14, 150, 25, 'room', 'rm_hum', 'class'],
     [104, 25, 120, 48, 'room', 'rm_cad', 'ict'], [124, 25, 150, 48, 'room', 'rm_six2', 'class'],
-    [0, 14, 22, 25, 'corr'], [9, 25, 13, 79, 'corr'],
-    [0, 25, 9, 37, 'room', 'rm_maths5', 'class'], [0, 37, 9, 49, 'room', 'rm_study2', 'library'], [0, 49, 9, 61, 'room', 'rm_mathsb', 'class'], [0, 61, 9, 71, 'wc'],
-    [13, 25, 22, 40, 'room', 'rm_maths4', 'class'], [13, 40, 22, 52, 'room', 'rm_office2', 'office'], [13, 52, 22, 64, 'room', 'rm_mathsc', 'class'], [13, 64, 22, 79, 'void'],
-    [0, 71, 9, 79, 'room', 'rm_quiet', 'library']
+    [0, 14, 11, 25, 'room', 'rm_maths5', 'class'], [11, 14, 22, 25, 'room', 'rm_maths4', 'class']
   ];
   // ---- east range (English, Languages, ICT and classrooms on Level 00; Geography, History, Maths, ICT on Level 01) ----
   var ER0 = [
-    [18, -168, 32, -160, 'wc'], [18, -160, 32, -148, 'room', 'rm_eng1', 'class'], [18, -148, 32, -136, 'room', 'rm_eng2', 'class'], [18, -136, 32, -124, 'room', 'rm_eng3', 'class'],
-    [18, -124, 32, -112, 'room', 'rm_mfl', 'class'], [18, -112, 32, -100, 'room', 'rm_lang2', 'class'], [18, -100, 32, -96, 'room', 'rm_cleaner', 'office'], [18, -96, 32, -84, 'room', 'rm_eng4', 'class'],
-    [18, -84, 32, -72, 'room', 'rm_lang3', 'class'], [18, -72, 32, -52, 'room', 'rm_ictb', 'ict'],
-    [32, -168, 36.5, -52, 'corr'],
-    [36.5, -168, 50, -150, 'room', 'rm_lang4', 'class'], [36.5, -150, 50, -138, 'room', 'rm_class1', 'class'], [36.5, -138, 50, -126, 'room', 'rm_class2', 'class'], [36.5, -126, 50, -108, 'room', 'rm_class3', 'class'],
-    [36.5, -108, 50, -98, 'stair', 'W'], [36.5, -98, 50, -84, 'room', 'rm_class4', 'class'], [36.5, -84, 50, -64, 'room', 'rm_class5', 'class'], [36.5, -64, 50, -52, 'stair', 'W']
+    [18, -153, 32, -139.3, 'wc'], [18, -139.3, 32, -128.5, 'room', 'rm_eng1', 'class'], [18, -128.5, 24, -119.8, 'room', 'rm_lang1', 'office'], [24, -128.5, 32, -119.8, 'room', 'rm_eng2', 'class'],
+    [18, -119.8, 32, -113.2, 'room', 'rm_lang2', 'office'], [18, -113.2, 32, -106.6, 'room', 'rm_mfl', 'class'], [18, -106.6, 32, -94.6, 'room', 'rm_lang3', 'class'], [18, -94.6, 32, -79.6, 'room', 'rm_eng3', 'class'],
+    [18, -79.6, 32, -75.1, 'corr'],                                                                  // side entrance from the courtyard
+    [18, -75.1, 32, -61.8, 'room', 'rm_eng4', 'class'], [18, -61.8, 26, -51, 'room', 'rm_office3', 'office'], [26, -61.8, 32, -51, 'wc'], [18, -51, 32, -37, 'room', 'rm_ictb', 'ict'],
+    [32, -153, 36.5, -37, 'corr'],
+    [36.5, -153, 50, -136.4, 'room', 'rm_lang4', 'library'], [36.5, -136.4, 50, -131.4, 'room', 'rm_learn', 'office'], [36.5, -131.4, 50, -120.3, 'room', 'rm_class1', 'class'], [36.5, -120.3, 50, -105.7, 'room', 'rm_class2', 'class'],
+    [36.5, -105.7, 50, -99.1, 'room', 'rm_store4', 'office'], [36.5, -99.1, 50, -85.9, 'room', 'rm_class3', 'class'], [36.5, -85.9, 46, -78.8, 'stair', 'W'], [36.5, -78.8, 46, -75.1, 'room', 'rm_plant', 'office'],
+    [36.5, -75.1, 50, -62.3, 'room', 'rm_class4', 'class'], [36.5, -62.3, 50, -56, 'room', 'rm_hod', 'office'], [36.5, -56, 50, -46, 'room', 'rm_class5', 'class'], [36.5, -46, 50, -37, 'stair', 'W']
   ];
   var ER1 = [
-    [18, -168, 32, -160, 'wc'], [18, -160, 32, -148, 'room', 'rm_geo1', 'class'], [18, -148, 32, -136, 'room', 'rm_geo2', 'ict'], [18, -136, 32, -124, 'room', 'rm_geo3', 'class'],
-    [18, -124, 32, -112, 'room', 'rm_hist', 'class'], [18, -112, 32, -100, 'room', 'rm_pol', 'class'], [18, -100, 32, -96, 'room', 'rm_store3', 'office'], [18, -96, 32, -84, 'room', 'rm_rel', 'class'],
-    [18, -84, 32, -72, 'room', 'rm_exam', 'class'], [18, -72, 32, -52, 'room', 'rm_maths3', 'class'],
-    [32, -168, 36.5, -52, 'corr'],
-    [36.5, -168, 50, -150, 'room', 'rm_ict2', 'ict'], [36.5, -150, 50, -138, 'room', 'rm_learn2', 'office'], [36.5, -138, 50, -126, 'room', 'rm_maths1', 'class'], [36.5, -126, 50, -108, 'room', 'rm_maths2', 'class'],
-    [36.5, -108, 50, -98, 'void'], [36.5, -98, 50, -84, 'room', 'rm_mathsd', 'class'], [36.5, -84, 50, -64, 'room', 'rm_mathse', 'class'], [36.5, -64, 50, -52, 'void']
+    [18, -153, 32, -139.3, 'wc'], [18, -139.3, 32, -128.5, 'room', 'rm_geo1', 'class'], [18, -128.5, 24, -119.8, 'room', 'rm_store3', 'office'], [24, -128.5, 32, -119.8, 'room', 'rm_geo2', 'ict'],
+    [18, -119.8, 32, -113.2, 'room', 'rm_store7', 'office'], [18, -113.2, 32, -106.6, 'room', 'rm_geo3', 'class'], [18, -106.6, 32, -94.6, 'room', 'rm_hist', 'class'], [18, -94.6, 32, -79.6, 'room', 'rm_pol', 'class'],
+    [18, -79.6, 32, -75.1, 'room', 'rm_store5', 'office'], [18, -75.1, 32, -61.8, 'room', 'rm_exam', 'class'], [18, -61.8, 26, -51, 'room', 'rm_office5', 'office'], [26, -61.8, 32, -51, 'wc'], [18, -51, 32, -37, 'room', 'rm_maths3', 'class'],
+    [32, -153, 36.5, -37, 'corr'],
+    [36.5, -153, 50, -136.4, 'room', 'rm_ict2', 'ict'], [36.5, -136.4, 50, -131.4, 'room', 'rm_learn2', 'office'], [36.5, -131.4, 50, -120.3, 'room', 'rm_maths1', 'class'], [36.5, -120.3, 50, -105.7, 'room', 'rm_maths2', 'class'],
+    [36.5, -105.7, 50, -99.1, 'room', 'rm_store6', 'office'], [36.5, -99.1, 50, -85.9, 'room', 'rm_rel', 'class'], [36.5, -85.9, 46, -78.8, 'void'], [36.5, -78.8, 46, -75.1, 'room', 'rm_plant2', 'office'],
+    [36.5, -75.1, 50, -62.3, 'room', 'rm_mathsd', 'class'], [36.5, -62.3, 50, -56, 'room', 'rm_hod2', 'office'], [36.5, -56, 50, -46, 'room', 'rm_mathse', 'class'], [36.5, -46, 50, -37, 'void']
   ];
+  // the access corridor from the south end of the east range into the back of Portora House (by the kitchenette) - "Access room / corridor in eastern wing"
+  var LK0 = [[8, -37, 36.5, -33, 'corr'], [8, -33, 12, PZ(505), 'corr']];
   // ---- west block: sports hall, fitness, school meals, music, multi-purpose hall, WCs, reception and admin, main street ----
   var WB0 = [
     [-128, -180, -74, -148, 'room', 'rm_sports', 'sports'], [-74, -180, -61, -164, 'room', 'rm_fitness', 'sports'], [-74, -164, -61, -150, 'room', 'rm_pe', 'office'],
@@ -127,12 +126,12 @@
   ];
   var WB1 = [   // over the reception: staff and admin rooms
     [-128, -76, -61, -72, 'corr'], [-128, -72, -100, -60, 'room', 'rm_staff2', 'office'], [-100, -72, -88, -60, 'void'],
-    [-88, -72, -61, -66, 'corr'], [-88, -66, -74, -50, 'room', 'rm_pol2', 'office'], [-74, -66, -61, -50, 'room', 'rm_careers2', 'office']
+    [-88, -72, -61, -60, 'corr'], [-88, -60, -74, -50, 'room', 'rm_pol2', 'office'], [-74, -60, -61, -50, 'room', 'rm_careers2', 'office']
   ];
   // ---- Steele Hall (drama classroom with fixed stage at the south end, gallery above; stair core to the north) ----
   var SH0 = [[-88, -48, -81, -41, 'room', 'rm_dress1', 'changing'], [-81, -48, -74, -41, 'room', 'rm_dress2', 'changing'], [-88, -41, -74, -8, 'room', 'rm_drama', 'assembly'],
              [-74, -48, -67, -40, 'stair', 'S'], [-74, -40, -67, -36, 'corr']];                       // green / dressing rooms, drama classroom, new stair core
-  var SH1 = [[-88, -48, -74, -41, 'room', 'rm_shstore', 'office'], [-88, -41, -74, -28, 'open', 'rm_gallery'], [-88, -28, -74, -8, 'void'],   // balcony gallery over the hall
+  var SH1 = [[-88, -48, -74, -41, 'room', 'rm_shstore', 'office'], [-88, -41, -74, -28, 'corr'], [-88, -28, -74, -8, 'void'],   // balcony gallery over the hall
              [-74, -48, -67, -40, 'void'], [-74, -40, -67, -36, 'corr']];
   // SH_GA_Level_-01.5: media classroom, recording / editing, recording studio, storage; corridor to the stair core; basement entrance from the west
   var SHB = [[-88, -48, -74, -45, 'room', 'rm_shstore2', 'office'], [-88, -45, -77, -31, 'room', 'rm_media', 'ict'], [-77, -45, -74, -22, 'corr'],
@@ -143,7 +142,7 @@
     [-131, -197, -122, -188.5, 'room', 'rm_chgA', 'changing'], [-122, -197, -116, -188.5, 'wc'], [-116, -197, -107.5, -188.5, 'room', 'rm_chgB', 'changing'],
     [-107.5, -197, -96.5, -188.5, 'room', 'rm_peoffice', 'office'], [-96.5, -197, -88, -188.5, 'room', 'rm_chgC', 'changing'], [-88, -197, -81.5, -188.5, 'wc'], [-81.5, -197, -72, -188.5, 'room', 'rm_chgD', 'changing'],
     [-131, -188.5, -72, -185.5, 'corr'],
-    [-131, -185.5, -124.5, -180, 'room', 'rm_firstaid', 'office'], [-124.5, -185.5, -120, -180, 'room', 'rm_pest1', 'office'], [-120, -185.5, -116, -180, 'corr'],
+    [-131, -185.5, -124.5, -180, 'room', 'rm_firstaid', 'office'], [-124.5, -185.5, -120, -180, 'room', 'rm_pest1', 'none'], [-120, -185.5, -116, -180, 'corr'],
     [-116, -185.5, -106.5, -180, 'room', 'rm_pestore', 'office'], [-106.5, -185.5, -102, -180, 'corr'], [-102, -185.5, -93, -180, 'room', 'rm_pe2', 'office'],
     [-93, -185.5, -86, -180, 'room', 'rm_pest2', 'office'], [-86, -185.5, -80, -180, 'room', 'rm_pekit', 'office'], [-80, -185.5, -76, -180, 'corr'], [-76, -185.5, -72, -180, 'room', 'rm_pest3', 'office']
   ];
@@ -152,13 +151,14 @@
              [0, 14, 9, 25, 'room', 'rm_chg2', 'changing'], [9, 14, 15, 25, 'wc'], [15, 14, 22, 25, 'room', 'rm_chg3', 'changing']];
 
   var PARTS = [
-    { id: 'ph', frame: [0, 0, 0], style: 'ph', levels: [{ y: 0, h: FH, rects: PH0, doors: [[PX(715), PZ(870), 2.2], [PX(1820), PZ(870), 2.2], [PX(245), PZ(780), 2.2]] }, { y: FH, h: FH, rects: PH1 }] },
-    { id: 'nw', frame: [-39, -227, -0.27], style: 'new', levels: [{ y: -FH, h: FH, rects: NWB }, { y: 0, h: FH, rects: NW0, doors: [[0, 12.2, 3], [0, 75, 3], [11, 79, 4], [88, 44, 8], [150, 6, 3], [137, 48, 3]] }, { y: FH, h: FH, rects: NW1, doors: [[88, 44, 8]] }] },
-    { id: 'er', frame: [0, 0, 0], style: 'new', levels: [{ y: 0, h: FH, rects: ER0, doors: [[34.25, -168, 4.5], [34.25, -52, 4.5], [18, -102, 2.5]] }, { y: FH, h: FH, rects: ER1, doors: [[34.25, -168, 4.5]] }] },
+    { id: 'ph', frame: [0, 0, 0], style: 'ph', levels: [{ y: 0, h: FH, rects: PH0, doors: [[PX(715), PZ(870), 2.2], [PX(1820), PZ(870), 2.2], [PX(245), PZ(780), 2.2], [10, PZ(505), 3], [PX(560), PZ(775), 2.2]] }, { y: FH, h: FH, rects: PH1, doors: [[PX(560), PZ(775), 2.2]] }] },
+    { id: 'nw', frame: [-39, -227, -0.27], style: 'new', levels: [{ y: -FH, h: FH, rects: NWB }, { y: 0, h: FH, rects: NW0, doors: [[0, 12.2, 3], [88, 52, 8], [150, 6, 3], [137, 48, 3]] }, { y: FH, h: FH, rects: NW1, doors: [[88, 52, 8]] }] },
+    { id: 'er', frame: [0, 0, 0], style: 'new', levels: [{ y: 0, h: FH, rects: ER0, doors: [[34.25, -153, 4.5], [34.25, -37, 4.5], [18, -77.35, 2.6]] }, { y: FH, h: FH, rects: ER1, doors: [[34.25, -153, 4.5]] }] },
+    { id: 'lk', frame: [0, 0, 0], style: 'new', levels: [{ y: 0, h: FH, rects: LK0, doors: [[34.25, -37, 4.5], [10, PZ(505), 3]] }] },
     { id: 'wb', frame: [0, 0, 0], style: 'new', levels: [{ y: 0, h: FH, rects: WB0, doors: [[-118, -180, 3.4], [-104.2, -180, 3.4], [-78, -180, 3.4], [-57, -150, 8], [-57, -50, 6], [-74.5, -50, 6], [-128, -66, 3], [-128, -74, 3], [-61, -100, 3], [-40, -84, 2.2]] }, { y: FH, h: FH, rects: WB1 }],
       tall: [[-128, -180, -74, -148, 11.2], [-96, -116, -61, -78, 9.2]] },
-    { id: 'sh', frame: [0, 0, 0], style: 'sh', levels: [{ y: -FH, h: FH, rects: SHB, doors: [[-88, -18, 2.4]] }, { y: 0, h: FH, rects: SH0, doors: [[-70.5, -36, 2.6], [-81, -8, 2.4]] }, { y: FH, h: FH, rects: SH1 }], tall: [[-88, -41, -74, -8, 10.8]] },
-    { id: 'pe', frame: [0, 0, 0], style: 'new', levels: [{ y: 0, h: FH, rects: PE0, doors: [[-131, -187, 2.6], [-72, -187, 2.6], [-118, -180, 3.4], [-104.2, -180, 3.4], [-78, -180, 3.4]] }] }
+    { id: 'sh', frame: [0, 0, 0], style: 'sh', levels: [{ y: -FH, h: FH, rects: SHB, doors: [[-88, -18, 2.4]] }, { y: 0, h: FH, rects: SH0, doors: [[-70.5, -36, 2.6], [-81, -8, 2.4], [-84.5, -41, 1.8], [-77.5, -41, 1.8]] }, { y: FH, h: FH, rects: SH1, doors: [[-74, -38, 2], [-81, -41, 1.8]] }], tall: [[-88, -41, -74, -8, 10.8]] },
+    { id: 'pe', frame: [0, 0, 0], style: 'new', levels: [{ y: 0, h: FH, rects: PE0, doors: [[-131, -187, 2.6], [-72, -187, 2.6], [-120, -183, 1.6], [-118, -180, 3.4], [-104.2, -180, 3.4], [-78, -180, 3.4]] }] }
   ];
   // footprints in world space (for the terrain, the map and 'is this inside a building?')
   var WELL = [-96, -40, -88, -16];   // the sunken stair down to Steele Hall's basement entrance
@@ -177,5 +177,5 @@
   function inR(r, x, z, m) { var dx = x - r[0], dz = z - r[1], ca = Math.cos(r[4]), sa = Math.sin(r[4]); return Math.abs(dx * ca - dz * sa) < r[2] + m && Math.abs(dx * sa + dz * ca) < r[3] + m; }
   var BASE = foot(true);
   BC.SCHOOL = { FH: FH, parts: PARTS, PH: PHX, foot: foot(false), base: BASE, well: WELL,
-    inBase: function (x, z, m) { for (var i = 0; i < BASE.length; i++) if (inR(BASE[i], x, z, m || 0)) return true; return false; } };
+    inBase: function (x, z, m) { m = m === undefined ? 0.05 : m; for (var i = 0; i < BASE.length; i++) if (inR(BASE[i], x, z, m)) return true; return false; } };
 })(window.BC = window.BC || {});
