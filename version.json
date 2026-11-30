@@ -1,14 +1,15 @@
 {
-  "version": "mbctf-v79",
-  "date": "2026-11-29",
+  "version": "mbctf-v80",
+  "date": "2026-11-30",
   "notes": [
+    "🏫 The school rebuilt by hand from the Isherwood + Ellis plans: clean walls, a doorway into every room, corridors, and switchback stairs in the drawn stair cores",
+    "🏛️ Portora House front fixed: four Tuscan columns in a row on each portico, round-headed windows above, the seven-bay centre and quoined pavilions",
+    "🚪 New visitor entrance canopy between Steele Hall and Portora House, with the ERGS sign and the courtyard path to reception",
+    "🏠 Roofs as in the renders: pitched slate on the classroom wings and Steele Hall, flat roofs with rooflights on the sports hall, dining hall and STEAM hub",
+    "🎥 Fixed the camera locking in place when you were below the school on the hill",
+    "⚡ Loads about twice as fast",
     "🗺️ The real surroundings, traced from Google Maps satellite imagery: the River Erne, Lough Shore Road, Castle Lane, the Eisenhower Playing Fields, Portora Castle and the lock, the boat club and the woodland",
     "🏛️ Start at the famous Portora Gates on Lough Shore Road and walk up the tree-lined drive to the school",
-    "🚶 Walking reworked for Portora Hill: no more bouncing or falling animations on slopes; you slow down going uphill and lean into the climb",
-    "🪑 Every room is fitted out: PC suites, science labs with benches and fume cupboards, workshops, art studios, music rooms, the library, hall, gym and dining hall",
-    "🏉 The 1st XV training on the Eisenhower fields, crews rowing on the Erne by the boat club, teachers in classrooms or patrolling the corridors",
-    "🏫 The school is now traced wall-for-wall from the architects' floor plans: every corridor, classroom, doorway and stair core, on both floors, plus Steele Hall and Portora House (three levels each)",
-    "🏛️ Portora House rebuilt from photos: grey limestone, quoined pavilions, Tuscan porticoes with the green door, round-arched windows, the 7-bay centre with window hoods and the railed basement area",
-    "🚪 The main entrance is the glazed visitor entrance left of Portora House, through the walled courtyard — follow the footpath from the car park"
+    "🚶 Walking reworked for Portora Hill: no more bouncing or falling animations on slopes; you slow down going uphill and lean into the climb"
   ]
 }

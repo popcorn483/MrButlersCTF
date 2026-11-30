@@ -366,7 +366,7 @@
     if (e.kind === 'outbreak') e.items.forEach(function (it) { if (it.alive && Math.hypot(it.x - player.x, it.z - player.z) < 1.6 && Math.abs(it.y - (player.y + 0.9)) < 1.8) { it.alive = false; e.got++; Audio.play('hit'); burst(it.x, it.y, it.z, 20); } });
     if (e.kind === 'storm') {
       e.spawn -= dt; if (e.spawn <= 0) { e.spawn = 0.35; var a = Math.random() * 6.28, r = Math.random() * 14; e.items.push({ x: player.x + Math.sin(a) * r, y: 22, z: player.z + Math.cos(a) * r, alive: true, vy: -4 - Math.random() * 2 }); }
-      e.items.forEach(function (it) { if (!it.alive) return; it.y += it.vy * dt; if (it.y < 0.3) { it.alive = false; return; } if (Math.hypot(it.x - player.x, it.z - player.z) < 1.5 && Math.abs(it.y - (player.y + 1)) < 1.8) { it.alive = false; e.got++; G.bits += 1; Audio.play('coin'); } });
+      e.items.forEach(function (it) { if (!it.alive) return; it.y += it.vy * dt; if (it.y < W.groundAt(it.x, it.z) + 0.3) { it.alive = false; return; } if (Math.hypot(it.x - player.x, it.z - player.z) < 1.5 && Math.abs(it.y - (player.y + 1)) < 1.8) { it.alive = false; e.got++; G.bits += 1; Audio.play('coin'); } });
       e.items = e.items.filter(function (it) { return it.alive; });
     }
     if (e.kind === 'drone') {
@@ -882,7 +882,7 @@
       var k = Math.min(1, dt * 3); pix.x += (tx - pix.x) * k; pix.y += (ty - pix.y) * k; pix.z += (tz - pix.z) * k;
     }
     // confetti
-    confetti.forEach(function (c) { c.vy -= 14 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.life -= dt; c.r += dt * 8; if (c.y < 0) { c.y = 0; c.vy *= -0.3; c.vx *= 0.6; c.vz *= 0.6; } });
+    confetti.forEach(function (c) { c.vy -= 14 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.life -= dt; c.r += dt * 8; var cg = W ? W.groundAt(c.x, c.z) : 0; if (c.y < cg) { c.y = cg; c.vy *= -0.3; c.vx *= 0.6; c.vz *= 0.6; } });
     confetti = confetti.filter(function (c) { return c.life > 0; });
     glitchFx = Math.max(0, glitchFx - dt);
   }
@@ -951,7 +951,7 @@
       if (hit) { dist = Math.max(1.5, f - 0.6); break; }
     }
     cam.cur = cam.cur === undefined ? dist : cam.cur + (dist - cam.cur) * Math.min(1, dt * (dist < cam.cur ? 14 : 3));
-    var e = [tx + dx * cam.cur, Math.max(ty + dy * cam.cur, 0.4), tz + dz * cam.cur];
+    var e = [tx + dx * cam.cur, ty + dy * cam.cur, tz + dz * cam.cur];
     var gy = W.groundAt(e[0], e[2]) + 0.6; if (e[1] < gy) e[1] = gy;   // stay above the hillside
     cam.eye = e; cam.target = [tx, ty, tz];
     if (glitchFx > 0) { cam.eye[0] += (Math.random() - 0.5) * glitchFx * 0.3; cam.eye[1] += (Math.random() - 0.5) * glitchFx * 0.3; }
