@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ERGS — the new school, as drawn</title>
+<meta name="theme-color" content="#1b2430">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2430; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #top { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+  #where { background: rgba(20, 26, 34, 0.72); color: #fff; padding: 7px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+  button { pointer-events: auto; border: 0; border-radius: 12px; background: rgba(20, 26, 34, 0.78); color: #fff; font: 600 14px system-ui, sans-serif; padding: 9px 13px; }
+  button.on { background: #2e7d5b; }
+  #mode { margin-left: auto; }
+  #stick { position: fixed; left: 30px; bottom: 40px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); border: 2px solid rgba(255, 255, 255, 0.35); opacity: 0.35; pointer-events: none; }
+  #knob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255, 255, 255, 0.6); }
+  #vert { position: fixed; right: 16px; bottom: 40px; display: none; flex-direction: column; gap: 10px; }
+  body.fly #vert { display: flex; }
+  #vert button { width: 58px; height: 58px; font-size: 22px; }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; color: #fff; font-size: 16px; background: #1b2430; }
+  @media (hover: hover) { #stick { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top"><div id="where">Loading…</div><button id="run">🏃 Run</button><button id="mode">🚁 Drone</button></div>
+<div id="stick"><div id="knob"></div></div>
+<div id="vert"><button id="up">▲</button><button id="down">▼</button></div>
+<div id="load">Building the school from the plans…</div>
+<script src="js/engine.js"></script>
+<script src="data/school.js"></script>
+<script src="js/world.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

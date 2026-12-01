@@ -1,0 +1,150 @@
+/* School replica: walk round the new Enniskillen Royal Grammar School as drawn, or fly over it as a drone. */
+(function (BC) {
+  'use strict';
+  var canvas = document.getElementById('c'), R = new BC.Renderer(canvas), W, T = 0, last = performance.now();
+  var hud = document.getElementById('where'), modeBtn = document.getElementById('mode');
+  var me = { x: -6.8, y: 3.76, z: 6, vy: 0, yaw: Math.PI, pitch: 0.05, fly: false, onGround: false };
+  var RAD = 0.28, HEIGHT = 1.75, STEP = 0.42, EYE = 1.62;
+  var keys = {}, stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0 }, vert = 0;
+
+  function q() { var s = location.search; return function (k) { var m = s.match(new RegExp('[?&]' + k + '=([^&]*)')); return m ? decodeURIComponent(m[1]) : null; }; }
+  var Q = q();
+  if (Q('at')) { var a = Q('at').split(',').map(Number); me.x = a[0]; me.y = a[1]; me.z = a[2]; if (a.length > 3) me.yaw = a[3]; if (a.length > 4) me.pitch = a[4]; }
+  if (Q('fly')) me.fly = true;
+
+  // ---------- collision ----------
+  var stamp = 0;
+  function nearAll(x, z, r) {
+    var C = W.cols, out = [], s = ++stamp;
+    for (var gx = Math.floor((x - r) / C.S); gx <= Math.floor((x + r) / C.S); gx++)
+      for (var gz = Math.floor((z - r) / C.S); gz <= Math.floor((z + r) / C.S); gz++) {
+        var a = C.grid[gx + ',' + gz]; if (!a) continue;
+        for (var i = 0; i < a.length; i++) if (a[i]._s !== s) { a[i]._s = s; out.push(a[i]); }
+      }
+    return out;
+  }
+  function floorUnder(x, z, y, r) {   // the highest walkable top at or below y + STEP under the player's feet
+    var g = W.groundAt(x, z), L = nearAll(x, z, r), C = W.cols;
+    for (var i = 0; i < L.length; i++) {
+      var c = L[i]; if (c.y1 > y + STEP || c.y1 <= g) continue;
+      var l = C.local(c, x, z); if (Math.abs(l[0]) <= c.hw + r * 0.35 && Math.abs(l[1]) <= c.hd + r * 0.35) g = c.y1;
+    }
+    return g;
+  }
+  function pushOut(p) {
+    var C = W.cols;
+    for (var it = 0; it < 3; it++) {
+      var L = nearAll(p.x, p.z, RAD + 0.1), moved = false;
+      for (var i = 0; i < L.length; i++) {
+        var c = L[i]; if (c.y1 <= p.y + STEP || c.y0 >= p.y + HEIGHT) continue;
+        var l = C.local(c, p.x, p.z), qx = Math.max(-c.hw, Math.min(c.hw, l[0])), qz = Math.max(-c.hd, Math.min(c.hd, l[1]));
+        var dx = l[0] - qx, dz = l[1] - qz, d = Math.hypot(dx, dz);
+        if (d >= RAD) continue;
+        var nx, nz, pen;
+        if (d > 1e-6) { nx = dx / d; nz = dz / d; pen = RAD - d; }
+        else {   // centre inside the box: out through the nearest face
+          var ex = c.hw - Math.abs(l[0]), ez = c.hd - Math.abs(l[1]);
+          if (ex < ez) { nx = l[0] < 0 ? -1 : 1; nz = 0; pen = ex + RAD; } else { nx = 0; nz = l[1] < 0 ? -1 : 1; pen = ez + RAD; }
+        }
+        // back to world: local x axis = (ca, -sa), z axis = (sa, ca)
+        p.x += (nx * c.ca + nz * c.sa) * pen; p.z += (-nx * c.sa + nz * c.ca) * pen; moved = true;
+      }
+      if (!moved) break;
+    }
+  }
+
+  // ---------- input ----------
+  addEventListener('keydown', function (e) { keys[e.code] = true; if (e.code === 'KeyF') setFly(!me.fly); });
+  addEventListener('keyup', function (e) { keys[e.code] = false; });
+  var drag = null;
+  canvas.addEventListener('mousedown', function (e) { drag = { x: e.clientX, y: e.clientY }; });
+  addEventListener('mouseup', function () { drag = null; });
+  addEventListener('mousemove', function (e) { if (!drag) return; me.yaw -= (e.clientX - drag.x) * 0.005; me.pitch = Math.max(-1.45, Math.min(1.45, me.pitch + (e.clientY - drag.y) * 0.005)); drag = { x: e.clientX, y: e.clientY }; });
+  var stickEl = document.getElementById('stick'), knob = document.getElementById('knob');
+  function touchStart(e) {
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      if (t.target.closest && t.target.closest('button')) continue;
+      if (t.clientX < innerWidth * 0.45 && stick.id === null) { stick.id = t.identifier; stick.ox = t.clientX; stick.oy = t.clientY; stickEl.style.left = (t.clientX - 60) + 'px'; stickEl.style.top = (t.clientY - 60) + 'px'; stickEl.style.opacity = 1; }
+      else if (look.id === null) { look.id = t.identifier; look.x = t.clientX; look.y = t.clientY; }
+    }
+    e.preventDefault();
+  }
+  function touchMove(e) {
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      if (t.identifier === stick.id) { var dx = t.clientX - stick.ox, dy = t.clientY - stick.oy, l = Math.hypot(dx, dy), m = Math.min(l, 55) / (l || 1); stick.x = dx * m / 55; stick.y = dy * m / 55; knob.style.transform = 'translate(' + dx * m + 'px,' + dy * m + 'px)'; }
+      else if (t.identifier === look.id) { me.yaw -= (t.clientX - look.x) * 0.006; me.pitch = Math.max(-1.45, Math.min(1.45, me.pitch + (t.clientY - look.y) * 0.006)); look.x = t.clientX; look.y = t.clientY; }
+    }
+    e.preventDefault();
+  }
+  function touchEnd(e) {
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      if (t.identifier === stick.id) { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; stickEl.style.opacity = 0.35; }
+      if (t.identifier === look.id) look.id = null;
+    }
+  }
+  canvas.addEventListener('touchstart', touchStart, { passive: false }); canvas.addEventListener('touchmove', touchMove, { passive: false });
+  canvas.addEventListener('touchend', touchEnd); canvas.addEventListener('touchcancel', touchEnd);
+  function hold(id, v) { var b = document.getElementById(id); function on(e) { vert = v; e.preventDefault(); } function off() { vert = 0; }
+    b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off); b.addEventListener('mousedown', on); b.addEventListener('mouseup', off); b.addEventListener('mouseleave', off); }
+  hold('up', 1); hold('down', -1);
+  function setFly(f) { me.fly = f; document.body.classList.toggle('fly', f); modeBtn.textContent = f ? '🚶 Walk' : '🚁 Drone'; if (!f) me.vy = 0; }
+  modeBtn.addEventListener('click', function () { setFly(!me.fly); });
+  document.getElementById('run').addEventListener('click', function () { this.classList.toggle('on'); });
+
+  // ---------- where am I ----------
+  function storeyName(y) { if (y < 1.9) return 'Level 00'; if (y < 6.2) return 'Level 01'; return 'Level 02'; }
+  function where() {
+    var best = null, bd = 9e9;
+    W.labels.forEach(function (l) { if (Math.abs(l[2] - me.y) > 1.9) return; var d = Math.hypot(l[0] - me.x, l[1] - me.z); if (d < bd) { bd = d; best = l; } });
+    hud.textContent = (me.fly ? 'Drone · ' + Math.round(me.y + 71.2) + ' m above sea level' : storeyName(me.y)) + (best && bd < 7 && !me.fly ? ' · ' + best[4] : '');
+  }
+
+  // ---------- loop ----------
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+    var fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
+    var fz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
+    var run = keys.ShiftLeft || document.getElementById('run').classList.contains('on');
+    var sp = me.fly ? (run ? 24 : 9) : (run ? 3.6 : 1.6), sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
+    // forward is -z rotated by yaw
+    var mx = (-sy * fz + cy * fx) * sp * dt, mz = (-cy * fz - sy * fx) * sp * dt;
+    if (me.fly) {
+      me.x += mx; me.z += mz; me.y += ((keys.KeyE || keys.Space ? 1 : 0) - (keys.KeyQ ? 1 : 0) + vert) * sp * 0.7 * dt;
+      me.y = Math.max(W.groundAt(me.x, me.z) + 0.3, Math.min(160, me.y));
+    } else {
+      var nsub = Math.max(1, Math.ceil(Math.hypot(mx, mz) / 0.1));
+      for (var s = 0; s < nsub; s++) { me.x += mx / nsub; me.z += mz / nsub; pushOut(me); var g = floorUnder(me.x, me.z, me.y, RAD); if (g > me.y && g <= me.y + STEP) me.y = g; }
+      var gnd = floorUnder(me.x, me.z, me.y, RAD);
+      if (keys.Space && me.onGround) { me.vy = 4.2; me.onGround = false; }
+      me.vy -= 9.8 * dt; me.y += me.vy * dt;
+      if (me.y <= gnd) { me.y = gnd; me.vy = 0; me.onGround = true; } else me.onGround = me.y - gnd < 0.05;
+      if (me.y < -40) { me.x = -6.8; me.y = 3.76; me.z = 6; }
+    }
+    var eye = [me.x, me.y + (me.fly ? 0 : EYE), me.z], cp = Math.cos(me.pitch);
+    var tgt = [eye[0] - Math.sin(me.yaw) * cp, eye[1] - Math.sin(me.pitch), eye[2] - Math.cos(me.yaw) * cp];
+    var cam = { eye: eye, target: tgt, fov: 1.15 };
+    if (R.shadowsOn && R.beginShadow(me.x, me.y, me.z, me.fly ? 90 : 45, T)) { R.draw(W.mesh, BC.M4.ident()); R.endShadow(); }
+    R.begin(cam, T);
+    R.draw(W.ground, BC.M4.ident());
+    R.draw(W.mesh, BC.M4.ident());
+    R.alpha(true); R.draw(W.glass, BC.M4.ident(), [1, 1, 1, 0.32]); R.alpha(false);
+    R.finish();
+    if ((T * 4 | 0) !== ((T - dt) * 4 | 0)) where();
+    window.__state = { x: me.x, y: me.y, z: me.z, yaw: me.yaw, fly: me.fly };
+    requestAnimationFrame(frame);
+  }
+  function start() {
+    R.scale = Math.min(1, 2 / Math.min(devicePixelRatio || 1, 2)); R.setShadowSize(Math.min(2048, R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048));
+    R.env.fogR = [120, 420];
+    W = BC.buildSchool(R);
+    if (!Q('at')) { me.y = Math.max(me.y, W.groundAt(me.x, me.z)); }
+    setFly(me.fly);
+    document.getElementById('load').style.display = 'none';
+    BC.replica = { me: me, W: W, R: R, floorUnder: floorUnder, pushOut: pushOut };
+    requestAnimationFrame(frame);
+  }
+  setTimeout(start, 30);
+})(window.BC = window.BC || {});
