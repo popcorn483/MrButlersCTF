@@ -20,18 +20,76 @@
   // the box's local coordinates of a world point (box frame: x along hw, z along hd)
   Cols.prototype.local = function (c, x, z) { var dx = x - c.cx, dz = z - c.cz; return [dx * c.ca - dz * c.sa, dx * c.sa + dz * c.ca]; };
 
-  // ---------- the site: ground levels (approximate - the drawings give the floor levels, not a ground survey) ----------
+  // ---------- the grounds: surfaces from the architects' site plan, levels from the plans (Level 00 +71.20, ground floor of Portora
+  // House +74.96) and the lough (~45.5 m); between them Portora Hill falls away as a smooth drumlin (approximate: no survey) ----------
+  var GR = BC.GROUNDS, CLS = (function () { var b = atob(GR.cls), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; })();
+  var WD = (function () { var b = atob(GR.water.d), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; })();
+  var LOUGH = -25.7;
+  function clsAt(x, z) { var i = Math.floor(x - GR.x0), j = Math.floor(z - GR.z0); if (i < 0 || j < 0 || i >= GR.w || j >= GR.h) return 0; return CLS[j * GR.w + i]; }
+  function waterDist(x, z) {
+    var w = GR.water, fx = (x + w.ext) / w.cell - 0.5, fz = (z + w.ext) / w.cell - 0.5, n = w.n, i = Math.floor(fx), j = Math.floor(fz);
+    if (fx < -40 || fz < -40 || fx > n + 40 || fz > n + 40) return 200;
+    i = Math.max(0, Math.min(n - 2, i)); j = Math.max(0, Math.min(n - 2, j));
+    var tx = Math.max(0, Math.min(1, fx - i)), tz = Math.max(0, Math.min(1, fz - j)), v = function (a, b) { return (WD[b * n + a] - 128) * 2; };
+    return (v(i, j) * (1 - tx) + v(i + 1, j) * tx) * (1 - tz) + (v(i, j + 1) * (1 - tx) + v(i + 1, j + 1) * tx) * tz;
+  }
   function smooth(e0, e1, x) { var t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
-  function groundAt(x, z) {
-    var h = 0;                                                              // Level 00 ground (+71.20) round the new build
-    var front = smooth(-9, -5, z);                                           // the front (south) of Portora House at its ground floor (+74.96)
-    h = h * (1 - front) + 3.76 * front;
-    if (x > -42.6 && x < -36.4 && z > -35.2) h = 3.76;                       // the visitor court
-    if (z < -150) h -= (-150 - z) * 0.09;                                    // the hill falls away to the lough beyond the north wing
-    if (x < -95) h -= (-95 - x) * 0.05;
+  // the school plateau (from the site plan's developed area): Level 00 round the new build, rising to the ground floor of Portora
+  // House in front of it
+  var PLAT = [[-130, -215], [-70, -292], [100, -292], [102, -120], [78, -20], [40, 42], [-60, 62], [-126, 22]];
+  function polyDist(x, z, P) {   // signed: - inside
+    var inside = false, d = 1e9;
+    for (var i = 0, j = P.length - 1; i < P.length; j = i++) {
+      var a = P[i], b = P[j];
+      if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+      var ex = b[0] - a[0], ez = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez)));
+      d = Math.min(d, Math.hypot(x - a[0] - t * ex, z - a[1] - t * ez));
+    }
+    return inside ? -d : d;
+  }
+  function hash(i, j) { var s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }
+  function vnoise(x, z) { var i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j; fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+    var a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), e = hash(i + 1, j + 1); return (a + (b - a) * fx + (c - a) * fz + (a - b - c + e) * fx * fz) * 2 - 1; }
+  var FLAT = [];   // level pads (courtyard terraces etc.): [poly, y, blend metres]
+  // the courtyard (Level 00 drawing): the lower courtyard (Level 00) inside the curved bank, the bank rising to the upper courtyard
+  // (+73.00, the half level); tiered seating along the north-west block (built as steps, see build)
+  var CY_LOW = [[-21.5, -93.5], [-20.5, -98], [-19, -113.5], [5.5, -114.5], [7.2, -107], [3, -104], [2.8, -100], [1.5, -95.5], [-1, -92.5], [-4, -90.8], [-8, -90.1], [-14, -90.2], [-20, -90.6]];
+  var CY_UP = 1.8, NB1A = -0.3141592653589793;
+  function courtyard(x, z) {
+    if (x < -42 || x > 8 || z < -116 || z > -33) return null;
+    var c = Math.cos(NB1A), s = Math.sin(NB1A), lx = x * c - z * s, lz = x * s + z * c;
+    if (lx > -61.5 && lx < -47.5 && lz > -82.5 && lz < -71.7) return 0;          // under the tiered seating
+    var d = polyDist(x, z, CY_LOW); if (d <= 0) return 0;
+    return CY_UP * smooth(0, 7, d);
+  }
+  function terrain(x, z) {
+    var cy = courtyard(x, z); if (cy !== null) return cy;
+    var front = smooth(-36, -8, z) * (1 - smooth(46, 80, x));                      // Level 00 to the Portora House ground floor
+    var top = 3.76 * front;
+    var d = polyDist(x, z, PLAT), h = top;
+    if (d > 0) { var u = Math.min(1, d / 175); h = top + (LOUGH - top) * (u * u * (3 - 2 * u) * 0.8 + 0.2 * u) + vnoise(x * 0.02, z * 0.02) * 1.6 * smooth(0, 60, d); }
+    for (var k = 0; k < FLAT.length; k++) { var f = FLAT[k], e = polyDist(x, z, f[0]); if (e < f[2]) { var w = 1 - smooth(0, f[2], e); h += (f[1] - h) * w; } }
+    var dw = waterDist(x, z); if (dw < 30) h = LOUGH + 0.6 + (h - LOUGH - 0.6) * smooth(0, 30, dw);
+    if (dw <= 0) h = LOUGH - 2;
     return h;
   }
+  var HG = null;   // cached heights on a 1 m grid round the school (filled in build)
+  function groundAt(x, z) {
+    if (HG) { var fx = x - HG.x0, fz = z - HG.z0, i = Math.floor(fx), j = Math.floor(fz);
+      if (i >= 0 && j >= 0 && i < HG.w - 1 && j < HG.h - 1) { var tx = fx - i, tz = fz - j, a = HG.a, w = HG.w;
+        return (a[j * w + i] * (1 - tx) + a[j * w + i + 1] * tx) * (1 - tz) + (a[(j + 1) * w + i] * (1 - tx) + a[(j + 1) * w + i + 1] * tx) * tz; } }
+    return terrain(x, z);
+  }
 
+  // partial boxes (unit, centred): the top and four sides, the bottom alone, and a single side face
+  var PRIMS = (function () {
+    var h = 0.5, F = {
+      px: [[h, -h, -h], [h, h, -h], [h, h, h], [h, -h, h], [1, 0, 0]], nx: [[-h, -h, h], [-h, h, h], [-h, h, -h], [-h, -h, -h], [-1, 0, 0]],
+      py: [[-h, h, -h], [-h, h, h], [h, h, h], [h, h, -h], [0, 1, 0]], ny: [[-h, -h, h], [-h, -h, -h], [h, -h, -h], [h, -h, h], [0, -1, 0]],
+      pz: [[-h, -h, h], [h, -h, h], [h, h, h], [-h, h, h], [0, 0, 1]], nz: [[h, -h, -h], [-h, -h, -h], [-h, h, -h], [h, h, -h], [0, 0, -1]] };
+    function mk(list) { var p = [], n = []; list.forEach(function (k) { var q = F[k]; [[0, 1, 2], [0, 2, 3]].forEach(function (t) { t.forEach(function (i) { p.push(q[i]); n.push(q[4]); }); }); }); return { p: p, n: n }; }
+    return { topSides: mk(['px', 'nx', 'py', 'pz', 'nz']), bottom: mk(['ny']), sides: mk(['px', 'nx', 'pz', 'nz']), px: mk(['px']), nx: mk(['nx']), pz: mk(['pz']), nz: mk(['nz']), top: mk(['py']) };
+  })();
   function build(R) {
     var S = BC.SCHOOL, B = new BC.Builder(), G = new BC.Builder(), cols = new Cols(), info = { parts: {}, labels: S.labels };
     var COL = {
@@ -46,10 +104,10 @@
       var ang = part.ang || 0, ca = Math.cos(ang), sa = Math.sin(ang);
       function W(x, z) { return [x * ca + z * sa, -x * sa + z * ca]; }
       // a box in this part's frame (x0..x1, z0..z1 local), y0..y1
-      function box(b, x0, z0, x1, z1, y0, y1, col, mat, solid, kind) {
+      function box(b, x0, z0, x1, z1, y0, y1, col, mat, solid, kind, prim) {
         if (x1 - x0 < 1e-3 || z1 - z0 < 1e-3 || y1 - y0 < 1e-3) return;
         var c = W((x0 + x1) / 2, (z0 + z1) / 2);
-        b.add(P.box(), M4.trs(c[0], (y0 + y1) / 2, c[1], ang, x1 - x0, y1 - y0, z1 - z0), col, mat);
+        b.add(prim || P.box(), M4.trs(c[0], (y0 + y1) / 2, c[1], ang, x1 - x0, y1 - y0, z1 - z0), col, mat);
         if (solid) cols.add(c[0], c[1], (x1 - x0) / 2, (z1 - z0) / 2, ang, y0, y1, kind);
       }
       info.parts[part.id] = { ang: ang, W: W };
@@ -76,40 +134,51 @@
         });
         return out;
       }
+      // anything drawn inside a stair (treads, balustrades) is the stair itself, built below
+      function inStair(st, x, z) {
+        if (st.type === 'ucurve') { var c = st.c, d = Math.hypot(x - c[0], z - c[1]);
+          if (x >= c[0] && d > st.ri - 0.2 && d < st.ro + 0.25) return true;
+          return x > st.x0 - 0.2 && x < c[0] + 0.05 && ((z > c[1] + st.ri - 0.2 && z < c[1] + st.ro + 0.25) || (z < c[1] - st.ri + 0.2 && z > c[1] - st.ro - 0.25)); }
+        var r = st.r; return x > r[0] + 0.12 && x < r[2] - 0.12 && z > r[1] + 0.12 && z < r[3] - 0.12;
+      }
+      var myStairs = (S.stairs || []).filter(function (st) { return st.part === part.id; });
+      function stairAt(L, r) { var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2; return myStairs.some(function (st) { return L.y >= st.y0 - 0.01 && L.y <= st.y1 + 0.01 && inStair(st, x, z); }); }
       part.levels.forEach(function (L, li) {
         var y = L.y, h = L.h, top = y + h, upper = y > 0.1;
         // walls: full storey height; the outside face in the building's facing material, the inside plastered
         var EM = ext[0], EC = (part.kind === 'nb' && upper) ? ext[3] : ext[1];
         L.walls.forEach(function (w) {
+          if (stairAt(L, w)) return;
           var f = w[4];
-          if (!f) { box(B, w[0], w[1], w[2], w[3], y, top, COL.plaster, MT.plaster, true, 1); return; }
-          box(B, w[0], w[1], w[2], w[3], y, top, EC, EM, true, 1);
+          if (!f) { box(B, w[0], w[1], w[2], w[3], y, top, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
+          box(B, w[0], w[1], w[2], w[3], y, top, EC, EM, true, 1, PRIMS.topSides);
           var t = 0.015;   // plaster lining on the inside face
-          if (f === 1) box(B, w[2], w[1], w[2] + t, w[3], y, top, COL.plaster, MT.plaster, false);
-          else if (f === 2) box(B, w[0] - t, w[1], w[0], w[3], y, top, COL.plaster, MT.plaster, false);
-          else if (f === 3) box(B, w[0], w[3], w[2], w[3] + t, y, top, COL.plaster, MT.plaster, false);
-          else box(B, w[0], w[1] - t, w[2], w[1], y, top, COL.plaster, MT.plaster, false);
+          if (f === 1) box(B, w[2], w[1], w[2] + t, w[3], y, top, COL.plaster, MT.plaster, false, 0, PRIMS.px);
+          else if (f === 2) box(B, w[0] - t, w[1], w[0], w[3], y, top, COL.plaster, MT.plaster, false, 0, PRIMS.nx);
+          else if (f === 3) box(B, w[0], w[3], w[2], w[3] + t, y, top, COL.plaster, MT.plaster, false, 0, PRIMS.pz);
+          else box(B, w[0], w[1] - t, w[2], w[1], y, top, COL.plaster, MT.plaster, false, 0, PRIMS.nz);
         });
         // glazing: a frame at the floor and head, the pane between; spandrel panel to the floor above
         L.glass.forEach(function (g) {
+          if (stairAt(L, g)) return;
           var head = Math.min(top, y + 3.0), vert = (g[3] - g[1]) > (g[2] - g[0]);
           var cx0 = vert ? (g[0] + g[2]) / 2 - 0.03 : g[0], cx1 = vert ? (g[0] + g[2]) / 2 + 0.03 : g[2];
           var cz0 = vert ? g[1] : (g[1] + g[3]) / 2 - 0.03, cz1 = vert ? g[3] : (g[1] + g[3]) / 2 + 0.03;
-          box(B, g[0], g[1], g[2], g[3], y, y + 0.08, COL.frame, MT.metal, false);
-          box(B, g[0], g[1], g[2], g[3], head - 0.08, head, COL.frame, MT.metal, false);
-          if (top - head > 0.05) box(B, g[0], g[1], g[2], g[3], head, top, COL.plaster, MT.plaster, false);
+          var big = Math.max(g[2] - g[0], g[3] - g[1]) > 0.25;
+          if (big) { box(B, g[0], g[1], g[2], g[3], y, y + 0.08, COL.frame, MT.metal, false, 0, PRIMS.topSides); box(B, g[0], g[1], g[2], g[3], head - 0.08, head, COL.frame, MT.metal, false, 0, PRIMS.sides); }
+          if (top - head > 0.05) box(B, g[0], g[1], g[2], g[3], head, top, COL.plaster, MT.plaster, false, 0, PRIMS.topSides);
           box(G, cx0, cz0, cx1, cz1, y + 0.08, head - 0.08, COL.glass, MT.glass, false);
           cols.add.apply(cols, (function () { var c = W((g[0] + g[2]) / 2, (g[1] + g[3]) / 2); return [c[0], c[1], (g[2] - g[0]) / 2, (g[3] - g[1]) / 2, ang, y, top, 2]; })());
         });
         // floor slab (ceiling of the storey below underneath), with the stairwells left open
         cutRects(L.floor, holes[y]).forEach(function (f) {
-          box(B, f[0], f[1], f[2], f[3], y - 0.25, y, fm[1], fm[0], true, 3);
-          if (upper) box(B, f[0], f[1], f[2], f[3], y - 0.27, y - 0.25, COL.ceiling, MT.plaster, false);
+          box(B, f[0], f[1], f[2], f[3], y - 0.25, y, fm[1], fm[0], true, 3, upper ? PRIMS.topSides : PRIMS.top);
+          if (upper) box(B, f[0], f[1], f[2], f[3], y - 0.25, y, COL.ceiling, MT.plaster, false, 0, PRIMS.bottom);
         });
         // roofs over this storey where nothing stands above it
         (L.roof || []).forEach(function (r) {
-          box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.roof, MT.roof, true, 4);
-          box(B, r[0], r[1], r[2], r[3], top - 0.02, top, COL.ceiling, MT.plaster, false);
+          box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.roof, MT.roof, true, 4, PRIMS.topSides);
+          box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.ceiling, MT.plaster, false, 0, PRIMS.bottom);
         });
       });
       // stairs
@@ -150,19 +219,82 @@
         }
       });
     });
-    info.mesh = R.upload(B); info.glass = R.upload(G);
-    // ---------- ground ----------
-    var T = new BC.Builder(), X0 = -200, X1 = 160, Z0 = -280, Z1 = 60, GS = 2, nx = (X1 - X0) / GS, nz = (Z1 - Z0) / GS;
-    var Pm = { p: [], n: [] }, grass = hex('#6e9a4a'), pave = hex('#a6a29a');
-    for (var j = 0; j < nz; j++) for (var i2 = 0; i2 < nx; i2++) {
-      var xa = X0 + i2 * GS, za = Z0 + j * GS, xb = xa + GS, zb = za + GS;
-      var h00 = groundAt(xa, za) - 0.02, h10 = groundAt(xb, za) - 0.02, h01 = groundAt(xa, zb) - 0.02, h11 = groundAt(xb, zb) - 0.02;
-      var nrm = BC.norm([h00 - h10, GS, h00 - h01]);
-      Pm.p.push([xa, h00, za], [xa, h01, zb], [xb, h11, zb], [xa, h00, za], [xb, h11, zb], [xb, h10, za]);
-      for (var k2 = 0; k2 < 6; k2++) Pm.n.push(nrm);
+    // ---- the courtyard's tiered seating (as drawn: four seating tiers parallel to the north wing, up to the upper courtyard) ----
+    (function () { var W1 = info.parts.nb1.W, a1 = info.parts.nb1.ang;
+      for (var k = 1; k <= 4; k++) { var z0 = -81.7 + 2.5 * (k - 1) + 0.5, yt = CY_UP * k / 5, c = W1(-54.6, (z0 - 71.7) / 2);
+        B.add(P.box(), M4.trs(c[0], yt / 2, c[1], a1, 12.8, yt, -71.7 - z0), hex('#b9b2a4'), MT.concrete);
+        cols.add(c[0], c[1], 6.4, (-71.7 - z0) / 2, a1, -0.5, yt, 5);
+        var cs = W1(-54.6, z0 + 0.12); B.add(P.box(), M4.trs(cs[0], yt + 0.03, cs[1], a1, 12.8, 0.06, 0.3), hex('#8a6a4a'), MT.wood);   // timber seat edge
+      }
+    })();
+    // ---- roofs from the consultation video: the two teaching wings under charcoal pitched roofs with glazed monitor rooflights
+    //      along the ridge; Portora House under hipped slate roofs ----
+    function prism(W, ang, x0, z0, x1, z1, y, rise, alongX, col, mat, hipped) {
+      var L = alongX ? x1 - x0 : z1 - z0, D = alongX ? z1 - z0 : x1 - x0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, c = W(cx, cz);
+      var r = hipped ? Math.min(0.45, D / 2 / L) : 0, pr = P.hip(r), ry = ang + (alongX ? 0 : Math.PI / 2);
+      B.add(pr, M4.trs(c[0], y, c[1], ry, L, rise, D), col, mat);
+      cols.add(c[0], c[1], (x1 - x0) / 2, (z1 - z0) / 2, ang, y, y + rise * 0.5, 4);
     }
-    T.add(Pm, M4.ident(), grass, MT.grass);
-    info.ground = R.upload(T);
+    var RCH = hex('#3c3d41'), SLATE = hex('#4a4f57');
+    [['nb0', [7.3, -112.3, 27.2, -34.6]], ['nb1', [-72.2, -130.2, 14.2, -109.8]]].forEach(function (q) {
+      var p = info.parts[q[0]], r = q[1], alongX = (r[2] - r[0]) > (r[3] - r[1]), D = alongX ? r[3] - r[1] : r[2] - r[0], rise = D / 2 * Math.tan(0.5), y = 3.76 + 4.0 + 0.35;
+      prism(p.W, p.ang, r[0] - 0.3, r[1] - 0.3, r[2] + 0.3, r[3] + 0.3, y, rise, alongX, RCH, MT.slate, false);
+      var L = alongX ? r[2] - r[0] : r[3] - r[1];
+      for (var t = 6; t < L - 5; t += 9.5) {   // monitor rooflights astride the ridge
+        var mx = alongX ? r[0] + t : (r[0] + r[2]) / 2, mz = alongX ? (r[1] + r[3]) / 2 : r[1] + t, c = p.W(mx, mz), ry = p.ang + (alongX ? 0 : Math.PI / 2);
+        B.add(P.box(), M4.trs(c[0], y + rise * 0.95, c[1], ry, 3.4, 1.1, 3.0), RCH, MT.metal);
+        [-1, 1].forEach(function (e) { var o = alongX ? p.W(mx, mz + e * 1.52) : p.W(mx + e * 1.52, mz); G.add(P.box(), M4.trs(o[0], y + rise * 0.95 + 0.25, o[1], ry, 3.0, 0.5, 0.06), COL.glass, MT.glass); });
+      }
+    });
+    (function () { var p = info.parts.ph, y = 8.53 + 4.6 + 0.35;
+      [[-36.8, -31.2, -20.5, -5.4], [-20.7, -21.3, 5.0, -5.4], [5.0, -23.6, 19.6, -5.4]].forEach(function (r) {
+        var alongX = (r[2] - r[0]) > (r[3] - r[1]), D = alongX ? r[3] - r[1] : r[2] - r[0];
+        prism(p.W, p.ang, r[0], r[1], r[2], r[3], y, D / 2 * Math.tan(0.6), alongX, SLATE, MT.slate, true);
+      });
+    })();
+    info.mesh = R.upload(B); info.glass = R.upload(G);
+    // ---------- the grounds ----------
+    // under the buildings the ground drops out of sight (each storey has its own floor)
+    var UNDER = {};
+    S.parts.forEach(function (part) { var L0 = part.levels[0], W = info.parts[part.id].W;
+      L0.floor.concat(L0.walls).forEach(function (r) { for (var x = r[0]; x <= r[2] + 0.5; x += 0.7) for (var z = r[1]; z <= r[3] + 0.5; z += 0.7) { var p = W(Math.min(x, r[2]), Math.min(z, r[3])); UNDER[Math.floor(p[0]) + ',' + Math.floor(p[1])] = 1; } }); });
+    var gx0 = -170, gz0 = -330, gw = 300, gh = 460, A = new Float32Array(gw * gh);
+    for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) { var x = gx0 + i, z = gz0 + j, hh = terrain(x, z); if (UNDER[x + ',' + z] || UNDER[(x - 1) + ',' + z] || UNDER[x + ',' + (z - 1)] || UNDER[(x - 1) + ',' + (z - 1)]) hh = Math.min(hh, -0.4); A[j * gw + i] = hh; }
+    HG = { x0: gx0, z0: gz0, w: gw, h: gh, a: A };
+    var SURF = [[hex('#6f9a4c'), MT.grass], [hex('#5d8044'), MT.grass], [hex('#4f6c3b'), MT.grass], [hex('#4a4b4f'), MT.asphalt], [hex('#56585b'), MT.asphalt],
+      [hex('#86888b'), MT.asphalt], [hex('#bdb2a0'), MT.paving], [hex('#3f8e3c'), MT.paint], [hex('#3a6e8e'), MT.paint], [hex('#6c6f72'), MT.asphalt], [hex('#bdb2a0'), MT.paving]];
+    function tile(T, x0, z0, x1, z1, step) {
+      for (var z = z0; z < z1; z += step) for (var x = x0; x < x1; x += step) {
+        var xb = x + step, zb = z + step, c = clsAt(x + step / 2, z + step / 2), sf = SURF[c] || SURF[0];
+        var h00 = groundAt(x, z), h10 = groundAt(xb, z), h01 = groundAt(x, zb), h11 = groundAt(xb, zb);
+        if (Math.max(h00, h10, h01, h11) < LOUGH - 1.5) continue;
+        var nrm = BC.norm([h00 - h10 + h01 - h11, 2 * step, h00 - h01 + h10 - h11]), col = sf[0], v = 0.94 + hash(x, z) * 0.1;
+        T.add({ p: [[x, h00, z], [x, h01, zb], [xb, h11, zb], [x, h00, z], [xb, h11, zb], [xb, h10, z]], n: [nrm, nrm, nrm, nrm, nrm, nrm] }, M4.ident(), [col[0] * v, col[1] * v, col[2] * v, 0], sf[1]);
+      }
+    }
+    var T = new BC.Builder();
+    tile(T, -160, -320, 130, 120, 2);                                          // the school grounds, finely
+    var Tf = new BC.Builder();                                                   // the hillside and fields round about, coarsely
+    for (var z2 = -640; z2 < 420; z2 += 8) for (var x2 = -420; x2 < 520; x2 += 8) {
+      if (x2 >= -160 && x2 + 8 <= 130 && z2 >= -320 && z2 + 8 <= 120) continue;
+      var c2 = clsAt(x2 + 4, z2 + 4), sf2 = SURF[c2] || SURF[0], a00 = terrain(x2, z2), a10 = terrain(x2 + 8, z2), a01 = terrain(x2, z2 + 8), a11 = terrain(x2 + 8, z2 + 8);
+      if (Math.max(a00, a10, a01, a11) < LOUGH - 1.5) continue;
+      var n2 = BC.norm([a00 - a10 + a01 - a11, 16, a00 - a01 + a10 - a11]);
+      Tf.add({ p: [[x2, a00, z2], [x2, a01, z2 + 8], [x2 + 8, a11, z2 + 8], [x2, a00, z2], [x2 + 8, a11, z2 + 8], [x2 + 8, a10, z2]], n: [n2, n2, n2, n2, n2, n2] }, M4.ident(), sf2[0], sf2[1]);
+    }
+    // the lough
+    Tf.add(P.box(), M4.trs(50, LOUGH - 0.05, -110, 0, 1800, 0.1, 1800), hex('#3d5f74'), MT.water);
+    // trees from the site plan: trunk and crown
+    var TB = new BC.Builder(), leafC = [hex('#3f6b2f'), hex('#4b7a34'), hex('#557f3a'), hex('#38602b')], bark = hex('#5a4634');
+    GR.trees.forEach(function (t, k) {
+      var x = t[0], z = t[1], s = t[2] || 2, h = groundAt(x, z); if (h < LOUGH + 0.2) return;
+      if (UNDER[Math.floor(x) + ',' + Math.floor(z)]) return;
+      var th = 2.2 * s, cr = 1.6 * s;
+      TB.add(P.cyl(5, 0.6, 1, false), M4.trs(x, h + th / 2, z, 0, 0.25 * s, th, 0.25 * s), bark, MT.bark);
+      TB.add(P.sphere(6), M4.trs(x, h + th + cr * 0.6, z, k, cr * 1.1, cr * 1.05, cr * 1.1), leafC[k % 4], MT.leaf);
+      cols.add(x, z, 0.2 * s, 0.2 * s, 0, h - 1, h + th, 6);
+    });
+    info.ground = R.upload(T); info.far = R.upload(Tf); info.trees = R.upload(TB);
     info.cols = cols; info.groundAt = groundAt;
     return info;
   }
