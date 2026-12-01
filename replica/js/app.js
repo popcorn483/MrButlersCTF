@@ -112,7 +112,7 @@
     var fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
     var fz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
     var run = keys.ShiftLeft || document.getElementById('run').classList.contains('on');
-    var sp = me.fly ? (run ? 24 : 9) : (run ? 3.6 : 1.6), sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
+    var sp = me.fly ? (run ? 24 : 9) : (run ? 3.6 : 1.6) * (BC.speedMul || 1), sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
     // forward is -z rotated by yaw
     var mx = (-sy * fz + cy * fx) * sp * dt, mz = (-cy * fz - sy * fx) * sp * dt;
     if (me.fly) {
@@ -140,7 +140,7 @@
     R.alpha(true); R.draw(W.glass, BC.M4.ident(), [1, 1, 1, 0.32]); hook('alpha', R, cam, T); R.alpha(false);
     R.finish();
     if ((T * 4 | 0) !== ((T - dt) * 4 | 0) && !BC.gameOn) where();
-    window.__state = { x: me.x, y: me.y, z: me.z, yaw: me.yaw, fly: me.fly };
+    window.__state = { x: me.x, y: me.y, z: me.z, yaw: me.yaw, fly: me.fly, t: T };
     requestAnimationFrame(frame);
   }
   function start() {

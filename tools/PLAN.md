@@ -38,5 +38,9 @@ first name + initial; never type passwords; don't commit secrets; commits end wi
   x ~42), boat club sheds/clubhouse from feat.boathouses, gates -27.2,219 across feat gateDrive. Rugby: 3 slabs fitted to the landscape
   plan (grid a = -0.236), one levelled field at y -18; 3 pavilions from the plan's grey blocks. Pads: BC.ESTATE_PADS (applied after the
   drumlin hills); BC.ESTATE_GRASS polygons override the raster classes. Scaffolding to the boss arena: game mode only (later).
+- GAME (v106): replica/js/learn.js (KS3 / y11 Unit 1 / y12 Unit 4 (hex here + AS only) / AS banks; staff->room/subject/topics)
+  and replica/js/play.js (hooks in app.js: update/shadow/draw/alpha/fly/key/ready; colliders with .game only while BC.gameOn).
+  Robot looks + names from game/js/story.js NPCS (title + surname). /game redirects here; old game at game/classic.html.
+  Tests: test/gtest.py (?play=y11, steps js/key/down/up/gwait/shot) + test/gplay.js helpers (__t.near/ans/next).
 - postfix.unblock(): wall stubs/seal pieces cleared from doorways (54 + 54 reopened).
 - Video pose tool: test/rpose.py (one page, many poses; window.__fov). Frames: /home/claude/vid3/vNNN.jpg (1 fps).

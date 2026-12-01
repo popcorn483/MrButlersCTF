@@ -9,7 +9,7 @@
   var L = BC.LEARN; if (!L) return;
   var M4 = BC.M4, RP = null, W = null, R = null, me = null, T = 0;
   var KEY = 'ergs-glitch-1', G = null, started = false, gameOn = false, titleOpen = false, busy = 0;
-  var NPCS = [], BOTS = [], SHARDS = [], TRIALS = [], BOSS = null, SCAF = null, CASTLE = null, BUTLER0 = null, SPAWN = [-7, 1.95, 12, 0];
+  var RELAYS = [], NPCS = [], BOTS = [], SHARDS = [], TRIALS = [], BOSS = null, SCAF = null, CASTLE = null, BUTLER0 = null, SPAWN = [-7, 1.95, 12, 0];
   BC.gameOn = false;
   BC.uiBusy = function () { return busy > 0 || titleOpen; };
 
@@ -71,7 +71,7 @@
   function banner(title, sub) { toast('<b>' + esc(title) + '</b><small>' + (sub || '') + '</small>', 4200, 'gbanner'); }
 
   // ---------------- save ----------------
-  function fresh(level) { return { v: 1, level: level, xp: 0, bits: 0, integ: 100, main: 0, step: 0, assign: {}, shards: {}, shardN: 0, botN: 0, trials: {}, boss: false, topics: {}, seen: {}, notes: [], pos: null, done: false }; }
+  function fresh(level) { return { v: 1, level: level, xp: 0, bits: 0, integ: 100, main: 0, step: 0, relays: { court: true }, assign: {}, shards: {}, shardN: 0, botN: 0, trials: {}, boss: false, topics: {}, seen: {}, notes: [], pos: null, done: false }; }
   function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && s.v === 1 && L[s.level] ? s : null; } catch (e) { return null; } }
   function save() { if (!G) return; G.pos = [me.x, me.y, me.z, me.yaw]; try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) { } }
   function lvl() { return Math.floor(Math.sqrt(G.xp / 60)) + 1; }
@@ -178,6 +178,16 @@
     [[-34, null, -1], [-20, null, 30], [128, null, 62], [146, null, 96], [-27, null, 211], [-60, null, -610], [-111, null, -523], [-113, null, -443], [-60, null, -396], [12, null, -598], [60, null, -240], [-10, null, 80]].forEach(function (p) { pts.push([p[0], W.groundAt(p[0], p[2]), p[2]]); });
     pts.forEach(function (p, i) { var y = floorAt(p[0], p[2], p[1]); SHARDS.push({ i: i, x: p[0], y: y + 1.1, z: p[2], t: 0 }); });
   }
+  function placeRelays() {   // data relays: once found, fast travel between them from the journal
+    [['court', 'Visitor entrance', -33.5, -1.5], ['boat', 'Boat Club', 136, 66], ['gates', 'Portora Gates', -36, 204], ['field', 'Main sports field', 66, -205], ['rugby', 'Rugby pavilions', -70, -372], ['castle', 'Portora Castle', 0, 0]].forEach(function (r) {
+      var x = r[2], z = r[3]; if (r[0] === 'castle') { var S = BC.ESTATE_SITES && BC.ESTATE_SITES.castle; if (!S) return; x = S.x - 4; z = S.z + 17; }
+      RELAYS.push({ id: r[0], name: r[1], x: x, z: z, y: floorAt(x, z, W.groundAt(x, z) + 2) });
+    });
+  }
+  function travel(id) {
+    var r = RELAYS.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+    me.x = r.x + 1.6; me.z = r.z + 1.6; me.y = r.y + 0.05; me.vy = 0; me.yaw = Math.atan2(1.6, 1.6); save(); toast('⚡ Fast travel · <b>' + esc(r.name) + '</b>');
+  }
   function placeTrials() {
     TRIALS.push(
       { id: 'boat', name: 'The Boat Club', x: 131, z: 72, hint: 'Go down to the Enniskillen Royal Boat Club on the river bank below the school.' },
@@ -188,7 +198,7 @@
   }
 
   // ---------------- Portora Castle: scaffolding up to the boss arena (game only) ----------------
-  var PLAT = [[-6, 8.5, 0.7], [-6, 6, 1.4], [-3.6, 4.6, 2.1], [-1, 5.8, 2.8], [1.5, 7.4, 3.5], [4, 6, 4.2], [6, 3.8, 4.9], [6, 1.2, 5.6], [3.8, -0.4, 6.3], [1.2, 0.8, 7.0], [-1.4, -0.4, 7.7], [-3.9, 0.9, 8.4], [-6.2, -0.6, 9.1], [-6.2, -3.2, 9.8], [-3.6, -3.6, 10.5]];
+  var PLAT = [[-6, 8.5, 0.7], [-6, 6, 1.4], [-3.6, 4.6, 2.1], [-1, 5.8, 2.8], [1.5, 7.4, 3.5], [4, 6, 4.2], [6, 3.8, 4.9], [6, 1.2, 5.6], [3.8, -0.4, 6.3], [1.2, 0.8, 7.0], [-1.4, -0.4, 7.7], [-3.9, 0.9, 8.4], [-6.2, -0.6, 9.1], [-6.2, -3.1, 9.8], [-3.6, -3.25, 10.5]];
   var DECK = 11.2;
   function buildCastle() {
     var S = BC.ESTATE_SITES && BC.ESTATE_SITES.castle; if (!S) return;
@@ -199,12 +209,13 @@
     function tube(x, z, y0, y1) { B.add(CYL, M4.trs(S.x + x, gy + (y0 + y1) / 2, S.z + z, 0, 0.06, y1 - y0, 0.06), STEEL, MT.metal); }
     function col(x, z, hw, hd, y0, y1, kind) { var c = W.cols.add(S.x + x, S.z + z, hw, hd, 0, gy + y0, gy + y1, kind); c.game = true; return c; }
     PLAT.forEach(function (p, i) {
-      bx(p[0], p[2] - 0.04, p[1], 1.6, 0.08, 1.6, BOARD, MT.wood); col(p[0], p[1], 0.8, 0.8, p[2] - 0.1, p[2], 3);
-      [[-0.75, -0.75], [0.75, -0.75], [-0.75, 0.75], [0.75, 0.75]].forEach(function (o) { tube(p[0] + o[0], p[1] + o[1], 0, p[2] + (i === PLAT.length - 1 ? 0 : 0)); });
-      bx(p[0], p[2] - 0.2, p[1] - 0.78, 1.6, 0.06, 0.06, STEEL, MT.metal); bx(p[0], p[2] - 0.2, p[1] + 0.78, 1.6, 0.06, 0.06, STEEL, MT.metal);
-      bx(p[0] - 0.78, p[2] - 0.2, p[1], 0.06, 0.06, 1.6, STEEL, MT.metal); bx(p[0] + 0.78, p[2] - 0.2, p[1], 0.06, 0.06, 1.6, STEEL, MT.metal);
-      bx(p[0], p[2] + 0.06, p[1] - 0.8, 1.6, 0.12, 0.03, TOE, MT.paint);
-      for (var h = 2; h < p[2] - 0.3; h += 2) { bx(p[0], h, p[1] - 0.75, 1.5, 0.05, 0.05, STEEL, MT.metal); bx(p[0] - 0.75, h, p[1], 0.05, 0.05, 1.5, STEEL, MT.metal); }
+      var S2 = 1.9, H2 = S2 / 2;   // (boards 1.9 m square: a forgiving landing)
+      bx(p[0], p[2] - 0.04, p[1], S2, 0.08, S2, BOARD, MT.wood); col(p[0], p[1], H2, H2, p[2] - 0.1, p[2], 3);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (o) { tube(p[0] + o[0] * (H2 - 0.05), p[1] + o[1] * (H2 - 0.05), 0, p[2]); });
+      bx(p[0], p[2] - 0.2, p[1] - H2 + 0.02, S2, 0.06, 0.06, STEEL, MT.metal); bx(p[0], p[2] - 0.2, p[1] + H2 - 0.02, S2, 0.06, 0.06, STEEL, MT.metal);
+      bx(p[0] - H2 + 0.02, p[2] - 0.2, p[1], 0.06, 0.06, S2, STEEL, MT.metal); bx(p[0] + H2 - 0.02, p[2] - 0.2, p[1], 0.06, 0.06, S2, STEEL, MT.metal);
+      bx(p[0], p[2] + 0.02, p[1], S2 - 0.4, 0.005, 0.12, TOE, MT.paint);   // a yellow line: the way on
+      for (var h = 2; h < p[2] - 0.3; h += 2) { bx(p[0], h, p[1] - H2 + 0.05, S2 - 0.1, 0.05, 0.05, STEEL, MT.metal); bx(p[0] - H2 + 0.05, h, p[1], 0.05, 0.05, S2 - 0.1, STEEL, MT.metal); }
     });
     // the arena: a boarded deck across the tops of the ruined house's walls, railed, open where the scaffold arrives
     var X0 = -9.4, X1 = 9.4, Z0 = -12.0, Z1 = -4.4;
@@ -385,7 +396,7 @@
   function journal(tab) {
     if (!G) return; tab = tab || 'quests'; busy++; UI.jn.hidden = false;
     var B = bank(), h = '<div class="jn"><h2>📜 Journal</h2><small style="color:#9fb3c8">' + esc(B.long) + ' · ' + esc(B.spec) + ' · Level ' + lvl() + ' · ' + G.xp + ' XP</small>' +
-      '<div class="tabs"><button data-t="quests" class="' + (tab === 'quests' ? 'on' : '') + '">Quests</button><button data-t="spec" class="' + (tab === 'spec' ? 'on' : '') + '">Specification</button><button data-t="notes" class="' + (tab === 'notes' ? 'on' : '') + '">Notes</button><button data-t="x" style="margin-left:auto">Close ✕</button></div>';
+      '<div class="tabs"><button data-t="quests" class="' + (tab === 'quests' ? 'on' : '') + '">Quests</button><button data-t="spec" class="' + (tab === 'spec' ? 'on' : '') + '">Specification</button><button data-t="notes" class="' + (tab === 'notes' ? 'on' : '') + '">Notes</button><button data-t="travel" class="' + (tab === 'travel' ? 'on' : '') + '">⚡ Travel</button><button data-t="x" style="margin-left:auto">Close ✕</button></div>';
     if (tab === 'quests') {
       h += '<h3>Main quest · The Glitch Protocol</h3><ul>' + MAIN.map(function (q, i) { return '<li class="' + (i < G.main ? 'done' : '') + '">' + (i < G.main ? '✅ ' : i === G.main ? '▶ ' : '🔒 ') + '<b>' + esc(q.title) + '</b>' + (i === G.main ? '<small>' + esc(hintOf(curStep())) + '</small>' : '') + '</li>'; }).join('') + '</ul>';
       h += '<h3>Assignments (' + nAssign() + '/' + NPCS.filter(function (n) { return n.kind === 'staff'; }).length + ')</h3><ul>' + NPCS.filter(function (n) { return n.kind === 'staff'; }).map(function (n) {
@@ -396,11 +407,16 @@
       h += '<h3>' + esc(B.spec) + '</h3><p style="color:#9fb3c8;font-size:13px;margin:0 0 6px">Every answer you give is recorded against its topic. Aim for a green bar on each.</p>';
       B.topics.forEach(function (t, i) { var r = G.topics[G.level + ':' + i] || [0, 0], p = r[1] ? r[0] / r[1] : 0;
         h += '<div class="sp"><span>' + esc(t) + '</span><div class="gh-bar"><i style="width:' + (p * 100) + '%;background:' + (p >= 0.7 ? '#39ff9e' : p >= 0.4 ? '#ffd166' : '#ff6b81') + '"></i></div><small>' + r[0] + '/' + r[1] + '</small></div>'; });
+    } else if (tab === 'travel') {
+      G.relays = G.relays || { court: true };
+      h += '<h3>Fast travel</h3><p style="color:#9fb3c8;font-size:13px;margin:0 0 8px">Data relays you have found. Walk near a relay to add it.</p><ul>' + RELAYS.map(function (r) { var ok = G.relays[r.id];
+        return '<li class="' + (ok ? '' : 'done') + '" style="display:flex;justify-content:space-between;align-items:center">' + (ok ? '📡 ' : '❔ ') + esc(ok ? r.name : 'Not found yet') + (ok ? '<button data-go="' + r.id + '" style="background:#2e7d5b">Go ▸</button>' : '') + '</li>'; }).join('') + '</ul>';
     } else {
       h += '<h3>Revision notes from data shards</h3>' + (G.notes.length ? '<ul>' + G.notes.map(function (n) { return '<li><small>' + esc(B.topics[n[0]] || '') + '</small>' + esc(n[1]) + '</li>'; }).join('') + '</ul>' : '<p style="color:#9fb3c8">Collect data shards to unlock revision notes.</p>');
     }
     UI.jn.innerHTML = h + '</div>';
     UI.jn.querySelectorAll('.tabs button').forEach(function (b) { b.onclick = function () { var t = b.getAttribute('data-t'); UI.jn.hidden = true; busy--; if (t !== 'x') journal(t); }; });
+    UI.jn.querySelectorAll('button[data-go]').forEach(function (b) { b.onclick = function () { UI.jn.hidden = true; busy--; travel(b.getAttribute('data-go')); }; });
   }
 
   // ---------------- title ----------------
@@ -422,7 +438,7 @@
     $('gtTour').onclick = function () { closeTitle(); if (started) { save(); } started = false; setGame(false); RP.setFly(true); toast('🚁 Drone tour: fly anywhere. NPCs, tasks and scaffolding are switched off. <b>🎮 Menu</b> to play.'); };
   }
   function closeTitle() { titleOpen = false; UI.title.hidden = true; }
-  function setGame(on) { gameOn = on; BC.gameOn = on; BC.jumpV = on ? 4.8 : 4.2; document.body.classList.toggle('game', on); UI.hud.hidden = !on; UI.arrow.hidden = !on; if (!on) { UI.prompt.hidden = true; UI.labels.innerHTML = ''; } }
+  function setGame(on) { gameOn = on; BC.gameOn = on; BC.jumpV = on ? 4.8 : 4.2; BC.speedMul = on ? 1.4 : 1; document.body.classList.toggle('game', on); UI.hud.hidden = !on; UI.arrow.hidden = !on; if (!on) { UI.prompt.hidden = true; UI.labels.innerHTML = ''; } }
   function begin(save0) {
     G = save0; closeTitle(); started = true;
     if (G.main > 0) { var mb = npc('mrb'); if (mb && mb.home) { mb.x = mb.home[0]; mb.y = mb.home[1]; mb.z = mb.home[2]; mb.ry = mb.ry0 = mb.home[3]; } }
@@ -444,6 +460,7 @@
       SHARDS.forEach(function (s) { if (G.shards[s.i]) return; if (Math.hypot(s.x - me.x, s.z - me.z) < 1.3 && Math.abs(s.y - (me.y + 1)) < 1.6) {
         G.shards[s.i] = true; G.shardN++; reward(15, 5); var q = bank().qs.filter(function (x) { return x[5] === s.t; }), note = q.length ? q[(G.shardN * 7) % q.length][6] : '';
         if (note) G.notes.unshift([s.t, note]); toast('🔷 Data shard recovered · <b>' + esc(bank().topics[s.t]) + '</b><br>' + esc(note)); advance(); save(); } });
+      RELAYS.forEach(function (r) { if (G.relays && !G.relays[r.id] && Math.hypot(r.x - me.x, r.z - me.z) < 9) { G.relays[r.id] = true; toast('📡 Data relay found: <b>' + esc(r.name) + '</b>. Fast travel here from your journal (J).', 5000); save(); } });
       // glitch bots wander near home, face you when close; come back after a while
       BOTS.forEach(function (b) {
         if (b.dead) { if (T - b.dead > 150) b.dead = 0; return; }
@@ -523,6 +540,10 @@
       R.draw(MESH.cyl, M4.trs(tr.x, tr.y + 1.1, tr.z, 0, 0.32, 2.2, 0.32), [0.18, 0.2, 0.24, 1], 0);
       R.draw(MESH.oct, M4.trs(tr.x, tr.y + 2.7 + 0.15 * Math.sin(T * 2), tr.z, T, 0.35, 0.5, 0.35), col, 1.6);
       R.draw(MESH.tor, M4.trs(tr.x, tr.y + 1.6, tr.z, T * 0.7, 0.9, 0.9, 0.9, Math.PI / 2), col, 1.2); });
+    RELAYS.forEach(function (r) { if (Math.hypot(r.x - e[0], r.z - e[2]) > 200) return; var on = G.relays && G.relays[r.id];
+      R.draw(MESH.cyl, M4.trs(r.x, r.y + 0.9, r.z, 0, 0.5, 1.8, 0.5), [0.16, 0.18, 0.22, 1], 0);
+      R.draw(MESH.cyl, M4.trs(r.x, r.y + 2.3 + 0.1 * Math.sin(T * 2), r.z, T, 0.22, 1.0, 0.22), on ? [0.25, 0.95, 1, 1] : [0.5, 0.55, 0.6, 1], on ? 1.6 : 0.3);
+      R.draw(MESH.tor, M4.trs(r.x, r.y + 1.95, r.z, -T * 0.9, 0.7, 0.7, 0.7, Math.PI / 2), on ? [0.25, 0.95, 1, 1] : [0.5, 0.55, 0.6, 1], on ? 1.2 : 0.2); });
     // markers: the tracked objective, and the teachers with assignments waiting
     if (G.main >= 1) NPCS.forEach(function (n) { if (n.kind !== 'staff' || G.assign[n.id] || Math.hypot(n.x - e[0], n.z - e[2]) > 40) return; R.draw(MESH.oct, M4.trs(n.x, n.y + 2.55 + 0.08 * Math.sin(T * 3), n.z, T * 2, 0.16, 0.24, 0.16), [1, 0.82, 0.25, 1], 1.5); });
     var tg = target(); if (tg && Math.hypot(tg[0] - me.x, tg[2] - me.z) > 3) R.draw(MESH.oct, M4.trs(tg[0], tg[1] + 3.4 + 0.2 * Math.sin(T * 2.5), tg[2], T * 1.3, 0.4, 0.6, 0.4), [0.22, 1, 0.62, 1], 1.8);
@@ -543,7 +564,7 @@
     RP = rp; W = rp.W; R = rp.R; me = rp.me;
     if (BC.Char) BC.Char.init(R);
     BUTLER0 = null;
-    placeStaff(); placeBots(); placeShards(); placeTrials(); buildCastle();
+    placeStaff(); placeBots(); placeShards(); placeTrials(); placeRelays(); buildCastle();
     // Mr Butler waits at reception for a new pupil
     var mb = npc('mrb'), rec = W.labels.filter(function (l) { return /General Office/.test(l[4] || ''); })[0];
     if (mb && rec) { var rx = rec[0] - 4.2, rz = rec[1] - 3.2; mb.recep = [rx, floorAt(rx, rz, 0), rz]; mb.x = rx; mb.y = mb.recep[1]; mb.z = rz; mb.ry = mb.ry0 = Math.PI; }
@@ -558,5 +579,5 @@
     else if (!BC.tourOnly) showTitle();
   }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: update, draw: draw, shadow: shadow, fly: fly, key: key });
-  BC.game = { state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, interact: interact };
+  BC.game = { relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, interact: interact };
 })(window.BC = window.BC || {});
