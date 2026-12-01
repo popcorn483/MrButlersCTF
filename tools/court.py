@@ -29,6 +29,8 @@ def box(x0, z0, x1, z1, y0, y1, m, c, k, inv=False):
 def pad(x0, z0, x1, z1, y, m=PAVE, c=PCOL): box(x0, z0, x1, z1, BASE, y, m, c, 3)
 def slope(x0, z0, x1, z1, ax, ya, yb, m=PAVE, c=PCOL): SL.append([round(x0, 3), round(z0, 3), round(x1, 3), round(z1, 3), ax, round(ya, 3), round(yb, 3), m, c])
 def ypath(z): return max(0.0, min(YS, YS * (z - ZF) / (ZS - ZF)))
+XL0 = -56.0
+def ylawn(x): return -0.85 + 1.8 * (x - XL0) / 12.0 if x <= -44.0 else 0.95 + 0.9 * (x + 44.0) / (XC + 44.0)
 def ytop(z): return 1.1 + (ypath(ZPS) + 0.5 - 1.1) * (z - ZF) / (ZPS - ZF)   # the planter's soil: a metre over the path at the far end
 
 # ---- the path: street to entrance, one gentle fall (1:11) ----
@@ -39,14 +41,18 @@ slope(XK + 0.3, ZF, XC - 0.3, ZPS, 'z', ytop(ZF), ytop(ZPS), 'grass', GRASS)
 slope(XC - 0.3, ZF, XC, ZPS, 'z', ytop(ZF) + 0.1, ytop(ZPS) + 0.1, 'render', WHITE)        # its wall on the path side
 slope(XK, ZF, XK + 0.3, ZPS, 'z', ytop(ZF) + 0.1, ytop(ZPS) + 0.1, 'render', WHITE)        # and on the sunken side
 box(XK, ZF, XK + 0.3, ZPS, 0.0, ytop(ZF) + 1.2, 'render', WHITE, 1, True)                # (guard: no falling into the area)
-box(XS, ZPS - 0.3, XC, ZPS, BASE, ytop(ZPS) + 0.1, 'render', WHITE, 1)                    # the south end wall, across to Steele Hall
+box(XK, ZPS - 0.3, XC, ZPS, BASE, ytop(ZPS) + 0.1, 'render', WHITE, 1)                    # the planter's south end wall
 box(XS, ZPS - 0.3, XK, ZPS, 0.0, ytop(ZPS) + 1.2, 'render', WHITE, 1, True)
+box(XS, ZPS - 0.3, XK, ZPS, BASE, ylawn(XK) + 0.6, 'render', WHITE, 1)           # (lower over the sunken area)
 TREES = [[-44.6, z, ytop(z)] for z in (-12.6, -18.6, -24.6)]
 # ---- the sunken area along Steele Hall's east wall (Level 00, its ground-floor windows) ----
 pad(XS, ZF, XK, ZPS - 0.3, 0.0, PAVE, '#8b8a86')
 # ---- the lawn between the planter's end and the street ----
-slope(XS - 1.5, ZPS + 0.2, XC, ZS, 'z', ypath(ZPS + 0.2), YS, 'grass', GRASS)
-pad(XC, ZS - 0.05, XP, -5.15, YS)                                                # the path meets the street level
+# the lawn falls west to Steele Hall's front (meeting the ground there), and rises steeper at the path
+slope(-44.0, ZPS, XC, 0.5, 'x', ylawn(-44.0), ylawn(XC), 'grass', GRASS)
+slope(XS, ZPS, -44.0, 0.5, 'x', ylawn(XS), ylawn(-44.0), 'grass', GRASS)
+slope(XL0, -8.7, XS, 0.5, 'x', ylawn(XL0), ylawn(XS), 'grass', GRASS)
+pad(XC, ZS - 0.05, XP, 0.5, YS)                                                  # the path meets the street level
 
 # ---- the fin block: Staircore 1 and the bay between it and Steele Hall, dark, faced in vertical timber fins ----
 YT = 9.0
@@ -123,7 +129,7 @@ pad(-36.12, ZE, -32.1, -31.65, 0.0)
 box(-32.4, ZE, -32.1, -31.65, BASE, 1.0, 'concrete', '#b9b5ac', 1)
 
 OUT = {'boxes': B, 'slopes': SL, 'trees': [[round(v, 3) for v in t] for t in TREES],
-       'flat': [[XS, -34.45], [XP, -34.45], [XP, ZS], [XS, ZS]]}
+       'flat': [[XS, -34.45], [XP, -34.45], [XP, 0.5], [XL0, 0.5], [XL0, -8.7], [XS, -8.7]]}
 js = "/* The main/visitors' entrance between Steele Hall and Portora House (tools/court.py, from the architects' public consultation\n   walkthrough video, design concept and plans). */\n(function (BC) { BC.COURT = " + json.dumps(OUT, separators=(',', ':')) + "; })(window.BC = window.BC || {});\n"
 open('/home/claude/mrbutlersctf/replica/data/court.js', 'w').write(js)
 print(len(B), 'boxes', len(SL), 'slopes', len(TREES), 'trees')
