@@ -4,7 +4,7 @@
 #  - the movable partition between the Multi Purpose Hall and the circulation (dashed on the Level 00 plan) left open
 #  - no floor over the double-height halls
 #  - specks of wall too small to be walls (traced dots and text strokes) dropped
-import json, math, numpy as np, cv2
+import os, json, math, numpy as np, cv2
 F=np.load('/home/claude/plans/out/nb_footprint.npz'); FPN=F['fp']; FPO=F['old']; FX0,FZ0,FG=float(F['X0']),float(F['Z0']),float(F['G'])
 # the roof plan's registration (fitted on the new build) leaves the two listed buildings 1.4 m west and 0.7 m south of where the
 # Level 00/01 sheets (and the Stage 4 entrance drawings, which show both buildings and the court between them) put them: move the
@@ -224,6 +224,67 @@ def fill_floors(OUT):
             new=[r[:4] for r in merge_cells(add>0,X0,Z0)]
             L['floor']+=new
             print('floors filled',P['id'],L['y'],len(new),'pieces',round(float(add.sum())*GL*GL,1),'m2')
+def strays(OUT):
+    """Free-standing scraps of wall under 0.9 m that are not drawn as solid on the plans (seal pieces and jamb stubs left in
+    doorways, slivers): gone. Real columns are drawn solid and stay."""
+    LVI={-4.15:'-10.8',0.0:'-5.4',4.15:'0.0'}; n=0
+    for P in OUT['parts']:
+        if P['kind']!='nb': continue
+        for L in P['levels']:
+            key=LVI.get(round(L['y'],2))
+            if key is None or not os.path.exists('out/%s_%s.npz'%(P['id'],key)): continue
+            d=np.load('out/%s_%s.npz'%(P['id'],key)); X0,Z0,R=float(d['X0']),float(d['Z0']),float(d['res']); img=cv2.imread('out/%s_%s.jpg'%(P['id'],key),0)
+            W=L['walls']; keep=[]
+            for w in W:
+                if max(w[2]-w[0],w[3]-w[1])<=0.9 and not any(v is not w and v[0]<=w[2]+0.06 and v[2]>=w[0]-0.06 and v[1]<=w[3]+0.06 and v[3]>=w[1]-0.06 for v in W):
+                    u0,u1,v0,v1=int((w[0]-X0)/R),int((w[2]-X0)/R),int((w[1]-Z0)/R),int((w[3]-Z0)/R)
+                    pt=img[max(0,v0):max(0,v1),max(0,u0):max(0,u1)]
+                    if pt.size==0 or float((pt<150).mean())<0.35: n+=1; continue
+                keep.append(w)
+            L['walls']=keep
+    print('stray scraps removed:',n)
+def fill_corridors_nb(OUT):
+    """New build: corridors and passages (drawn white, so left unfloored by the tracing) are floored: within the storey's extent,
+    every unfloored strip narrower than 4.5 m; wider open areas (the voids over double-height halls) stay open."""
+    for P in OUT['parts']:
+        if P['kind']!='nb': continue
+        for L in P['levels']:
+            E=L.get('extent') or []
+            if not E: continue
+            X0=min(r[0] for r in E)-2; Z0=min(r[1] for r in E)-2; X1=max(r[2] for r in E)+2; Z1=max(r[3] for r in E)+2
+            NX=int((X1-X0)/GL)+1; NZ=int((Z1-Z0)/GL)+1
+            Em=raster(E,X0,Z0,NX,NZ); Fm=raster(L['floor'],X0,Z0,NX,NZ); Wm=raster(L['walls']+L['glass'],X0,Z0,NX,NZ)
+            add=(Em>0)&(Fm==0)&(Wm==0)
+            k=int(2.25/GL); wide=cv2.morphologyEx(add.astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*k+1,2*k+1)))>0
+            nar=(add&~wide).astype(np.uint8); nar=cv2.morphologyEx(nar,cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
+            new=[r[:4] for r in merge_cells(nar>0,X0,Z0)]
+            L['floor']+=new
+            print('nb corridors floored',P['id'],L['y'],len(new),'pieces',round(float(nar.sum())*GL*GL,1),'m2')
+def fill_floors_nb(OUT):
+    """New build: a space enclosed by walls that is partly floored is floored throughout (gaps the tracing left in corridors and
+    rooms); spaces with no floor at all (voids over double-height halls, atria) and big open areas are left as they are."""
+    for P in OUT['parts']:
+        if P['kind']!='nb': continue
+        for L in P['levels']:
+            R_=L['walls']+L['glass']
+            if not R_: continue
+            X0=min(r[0] for r in R_)-4; Z0=min(r[1] for r in R_)-4; X1=max(r[2] for r in R_)+4; Z1=max(r[3] for r in R_)+4
+            NX=int((X1-X0)/GL)+1; NZ=int((Z1-Z0)/GL)+1
+            Wm=raster(R_,X0,Z0,NX,NZ); Fm=raster(L['floor'],X0,Z0,NX,NZ)
+            k=int(0.7/GL); closed=cv2.morphologyEx(Wm,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*k+1,2*k+1)))
+            n,lab=cv2.connectedComponents((1-closed).astype(np.uint8),connectivity=4)
+            border=set(np.unique(np.concatenate([lab[0],lab[-1],lab[:,0],lab[:,-1]])).tolist())
+            area=np.bincount(lab.ravel(),minlength=n); fl=np.bincount(lab.ravel(),weights=Fm.ravel().astype(float),minlength=n)
+            ok=np.zeros(n,bool)
+            for c in range(1,n):
+                if c in border: continue
+                a=area[c]*GL*GL
+                if a<300 and fl[c]>=0.35*area[c]: ok[c]=True
+            add=(ok[lab]&(Fm==0)&(Wm==0)).astype(np.uint8)
+            add=cv2.morphologyEx(add,cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
+            new=[r[:4] for r in merge_cells(add>0,X0,Z0)]
+            L['floor']+=new
+            print('nb floor gaps filled',P['id'],L['y'],len(new),'pieces',round(float(add.sum())*GL*GL,1),'m2')
 # ---- Portora House and Steele Hall: every piece of solid grey masonry on their plans is a wall (the tracing missed a few: the
 #      west wing's north-west corner, stretches of the west wall upstairs) --------------------------------------------------------
 IMG_LV={'ph':{0.0:'-5.4',2.81:'0.0',7.58:'5.4'},'sh':{0.0:'-5.4',4.15:'0.0'}}

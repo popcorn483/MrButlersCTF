@@ -230,5 +230,8 @@ for P in OUT['parts']:
         print('B1 doorways cut',P['id'],nc,'of',len(L.get('doors',[])))
         P['levels'].insert(0,L)
 postfix.unblock(OUT)
+postfix.strays(OUT)
+postfix.fill_corridors_nb(OUT)
+postfix.fill_floors_nb(OUT)
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"
 open('/home/claude/mrbutlersctf/replica/data/school.js','w').write(js); print(len(js),'bytes', len(lab),'labels')
