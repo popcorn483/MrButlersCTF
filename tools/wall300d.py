@@ -36,7 +36,7 @@ def classify(c, glass=False, lat=None):
     hs,hg,hcol=wall300c.classify(c,True,lat)
     wv,gv,col=scan(c,1); wh,gh,_=scan(c,0)
     # keep only stretches that run along the wall for 0.35 m+ (vertical scans make vertical walls, etc.)
-    k=21; kw=53
+    k=21; kw=65   # walls run 1.1 m+ (door leaves drawn as thin 0.9 m rectangles do not)
     def along(m,n,vert): return cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((n,1) if vert else (1,n),np.uint8))
     def fill(m,n,vert): return cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((n,1) if vert else (1,n),np.uint8))
     # a wall runs on for 0.9 m+ (chairs and table ends do not); short breaks of up to 0.42 m in it (hatch, ticks) are closed first

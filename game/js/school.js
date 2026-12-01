@@ -131,7 +131,7 @@
   // ---- Steele Hall (drama classroom with fixed stage at the south end, gallery above; stair core to the north) ----
   // Steele Hall at its true footprint (Level 00 plan: 10.2 m x 26.8 m, east wall on the visitor court); its Level 00 is level with
   // Portora House (y 0), its Level -01 with the new build's ground floor (y -FH)
-  var SH0 = [[-60.2, -35.4, -50, -30, 'room', 'rm_dress1', 'changing'], [-60.2, -30, -50, -8.6, 'room', 'rm_drama', 'assembly']];
+  var SH0 = [[-50, -33.2, -49.5, -31.5, 'corr'], [-60.2, -35.4, -50, -30, 'room', 'rm_dress1', 'changing'], [-60.2, -30, -50, -8.6, 'room', 'rm_drama', 'assembly']];
   var SH1 = [[-60.2, -35.4, -50, -30, 'room', 'rm_shstore', 'office'], [-60.2, -30, -50, -8.6, 'void']];
   var SHB = [[-60.2, -35.4, -50, -27, 'room', 'rm_media', 'ict'], [-60.2, -27, -55, -8.6, 'room', 'rm_studio', 'music'], [-55, -27, -50, -8.6, 'corr']];
   // PE changing rooms north of the sports hall (Proposed Level -01 sheet): four changing rooms, showers, PE office; stores and first aid by the hall
@@ -152,6 +152,9 @@
     { id: 'sh', frame: [0, 0, 0], style: 'sh', levels: [{ y: -FH, h: FH, rects: SHB, doors: [[-50, -31, 2.4], [-60.2, -14, 2.4]] }, { y: 0, h: FH, rects: SH0, doors: [[-55, -8.6, 2.4], [-50, -20, 2.4], [-55, -30, 1.8]] }], tall: [[-60.2, -30, -50, -8.6, 10.8]] }
   ].concat((BC.PLAN ? BC.PLAN.parts : []).map(function (p) { return { id: p.id, frame: p.frame, style: 'new', tallY: -FH, tall: p.tall, levels: p.levels.map(function (L) { return { y: L.y, h: FH, rects: L.rects, doors: L.doors, walls: L.walls, gaps: L.gaps, xw: L.xw, xg: L.xg }; }) }; }));
   // Portora House from the architects' drawings (tools/gen_ph.py): three floors, its rooms named as before
+  // Steele Hall's walls exactly as drawn (tools/exact_sh.py): attached to its two storeys
+  if (BC.SH_X) BC.SH_X.levels.forEach(function (X) { PARTS[1].levels.forEach(function (L) { if (Math.abs(L.y - X.y) < 0.01) { L.xw = X.xw; L.xg = X.xg; } }); });
+  PARTS[1].levels.forEach(function (L) { if (L.y < 0) L.doors = [[-50, -31, 2.4], [-60.3, -22.45, 2.2]]; });
   if (BC.PH_PLAN) PARTS[0].levels = BC.PH_PLAN.levels.map(function (L) { return { y: L.y, h: FH, rects: L.rects, doors: L.doors, walls: L.walls, gaps: L.gaps, xw: L.xw, xg: L.xg }; });
   // footprints in world space (for the terrain, the map and 'is this inside a building?')
   var WELL = [-67, -30, -60.4, -12];   // the sunken stair down to Steele Hall's basement entrance

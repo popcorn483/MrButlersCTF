@@ -49,6 +49,8 @@ def sub(r,c):
 # stairs where the drawings have them (main curved stair; the north-east stair tower, ground to first floor)
 STAIRX={-5.4:[[-17.1,-25.3,-14.2,-20.7,'stair','S']],0.0:[[-17.1,-25.3,-14.2,-20.7,'stair','S'],[-8.1,-20.1,-4.6,-14.8,'stair','S'],[13.7,-26.1,18.2,-23.4,'stair','W']],5.4:[[-17.1,-25.3,-14.2,-20.7,'void'],[-8.1,-20.1,-4.6,-14.8,'void'],[13.7,-26.1,18.2,-23.4,'void']]}
 for L in PP['levels']:
+    if L['y']<-1: L['rects']=[r for r in L['rects'] if not (len(r)>5 and r[5] in ('rm_phb3','rm_phb13'))]
+for L in PP['levels']:
     L['rects']=[r for r in L['rects'] if not (r[4] in ('stair','void') and ((abs(r[0]+9.0)<0.01 and abs(r[1]+21.0)<0.01) or (abs(r[0]+17.4)<0.01 and abs(r[1]+24.6)<0.01)))]
     for st_ in STAIRX.get(L['y'],[]):
         if st_ in L['rects']: continue
@@ -89,12 +91,13 @@ for L in PP['levels']:
                 if int(np.count_nonzero(np.diff(np.concatenate(([0],dk.view(np.int8),[0])))==1))<2: continue
                 P[rr,a:e]=True
         P=P if ax==1 else P.T
-        k=np.ones((53,1),np.uint8) if ax==1 else np.ones((1,53),np.uint8)
+        k=np.ones((71,1),np.uint8) if ax==1 else np.ones((1,71),np.uint8)   # 1.2 m+: door leaves (0.9 m) are not partitions
         part|=cv2.morphologyEx(P.astype(np.uint8),cv2.MORPH_OPEN,k)>0
     part&=foot
     # new-build style walls inside the house (the link block, lift and stair: hatched partitions)
     import wall300c
     nb,_=wall300c.classify(c,white_bands=False)   # (hatched partitions only: shelves and fittings are not walls)
+    nbu=nb.astype(np.uint8); nb=(cv2.morphologyEx(nbu,cv2.MORPH_OPEN,np.ones((1,71),np.uint8))|cv2.morphologyEx(nbu,cv2.MORPH_OPEN,np.ones((71,1),np.uint8)))>0   # straight runs only (not door leaves)
     # new partitions drawn in blue (proposed works): solid blue bands 0.06 m+ thick running 0.9 m+ (furniture is thin blue line-work)
     blue=((b>=180)&(r<=80)&(g>=70)&(g<=170)).astype(np.uint8)
     blue=cv2.morphologyEx(blue,cv2.MORPH_OPEN,np.ones((4,4),np.uint8))
@@ -147,6 +150,7 @@ for L in PP['levels']:
     k_=int(round(0.5/RES)); fh,fw=foot.shape[0]//k_,foot.shape[1]//k_
     fc=foot[:fh*k_,:fw*k_].reshape(fh,k_,fw,k_).mean(axis=(1,3))>=0.5
     need=np.zeros_like(cov); need[:fh,:fw]=fc[:cov.shape[0],:cov.shape[1]]; need&=~cov
+    wc_=wall[:fh*k_,:fw*k_].reshape(fh,k_,fw,k_).mean(axis=(1,3))>=0.5; wcc=np.zeros_like(cov); wcc[:fh,:fw]=wc_[:cov.shape[0],:cov.shape[1]]; need&=~wcc   # (not under solid wall)
     for (j0,i0,j1,i1) in cover_cells(need): L['rects'].append([X0+i0*0.5,Z0+j0*0.5,X0+i1*0.5,Z0+j1*0.5,'corr','_fill'])
     ST=[q for q in L['rects'] if q[4] in ('stair','void')]
     ins=lambda w,q:q[0]+0.12<(w[0]+w[2])/2<q[2]-0.12 and q[1]+0.12<(w[1]+w[3])/2<q[3]-0.12
