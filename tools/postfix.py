@@ -171,6 +171,7 @@ def court(OUT):
             for k in ('walls','glass','floor','roof','parapet','doors','lintels'): L[k]=cut(L.get(k,[]),CLEAR)
             if P['id']=='nb0':   # the end of the Stage 3 core's east wall, where Staircore 1 now opens into the main street
                 for k in ('walls','glass'): L[k]=cut(L[k],[-43.42,-35.0,-41.95,-34.45])
+                for k in ('walls','glass','furn'): L[k]=cut(L[k],[-50.0,-34.95,-45.92,-34.45]) if k!='furn' else L[k]
             L['furn']=[f for f in L.get('furn',[]) if not (CLEAR[0]<f[0]<CLEAR[2] and CLEAR[1]<f[1]<CLEAR[3])]
             n[(P['id'],L['y'])]=k0-sum(len(L.get(k,[])) for k in ('walls','glass','floor','roof','parapet','doors'))
     c=CORE; t=c['t']; nb=[P for P in OUT['parts'] if P['id']=='nb0'][0]
@@ -184,6 +185,9 @@ def court(OUT):
             L['roof']=L.get('roof',[])+[[c['x0'],c['zn'],c['x1'],c['zs']]]
             L['parapet']=L.get('parapet',[])+[[c['x0'],c['zs']-0.3,c['x1'],c['zs']],[c['x0'],c['zn'],c['x0']+0.3,c['zs']],[c['x1']-0.3,c['zn'],c['x1'],c['zs']]]
         L['floor']+=[[c['x0']+t,c['zn'],c['x1']-t,c['zs']-t]]
+        if li==0:   # between Steele Hall and the core the new build comes forward to a wall facing the court (Stage 4, 9201)
+            L['walls']+=[[-50.0,-32.73,c['x0'],-32.47,4]]; L['floor']+=[[-50.0,-34.45,c['x0'],-32.73],[-50.0,-35.3,c['x1'],-34.45]]
+            L['roof']=L.get('roof',[])+[[-50.0,-34.45,c['x0'],-32.47]]
         # the core's landing strip runs on north into the main street (Level 00) and the lobby over it (Level 01)
         L['walls']=cut(L['walls'],[-43.42,-35.3,-41.69,-34.45]); L['glass']=cut(L['glass'],[-43.42,-35.3,-41.69,-34.45])
         L['floor']+=[[-43.42,-35.3,-41.69,-34.45]]; L.setdefault('doors',[]).append([-43.42,-35.3,-41.69,-34.45])
@@ -195,13 +199,23 @@ def fill_floors(OUT):
         for li,L in enumerate(P['levels']):
             R_=L['walls']+L['glass']
             if not R_: continue
-            X0=min(r[0] for r in R_)-2; Z0=min(r[1] for r in R_)-2; X1=max(r[2] for r in R_)+2; Z1=max(r[3] for r in R_)+2
+            X0=min(r[0] for r in R_)-4; Z0=min(r[1] for r in R_)-4; X1=max(r[2] for r in R_)+4; Z1=max(r[3] for r in R_)+4   # (margin wider than the 3 m closing)
             NX=int((X1-X0)/GL)+1; NZ=int((Z1-Z0)/GL)+1
             Wm=raster(R_,X0,Z0,NX,NZ); Fm=raster(L['floor'],X0,Z0,NX,NZ)
             k=int(0.7/GL); closed=cv2.morphologyEx(Wm,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*k+1,2*k+1)))
             n,lab=cv2.connectedComponents((1-closed).astype(np.uint8),connectivity=4)
             border=np.unique(np.concatenate([lab[0],lab[-1],lab[:,0],lab[:,-1]]))
             inside=(~np.isin(lab,border)).astype(np.uint8)|closed
+            if P['id']=='ph' and L['y']>2:   # the house's own outline (its roof on the roof plan): floored throughout, upstairs
+                xs=X0+(np.arange(NX)+0.5)*GL; zs=Z0+(np.arange(NZ)+0.5)*GL
+                ii=((xs-FX0)/FG).astype(int).clip(0,FPO.shape[1]-1); jj=((zs-FZ0)/FG).astype(int).clip(0,FPO.shape[0]-1)
+                o=cv2.erode(FPO.astype(np.uint8),np.ones((5,5),np.uint8))[np.ix_(jj,ii)]
+                kb=int(3.0/GL); hull=cv2.morphologyEx(Wm,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*kb+1,2*kb+1)))
+                nh,lh=cv2.connectedComponents((1-hull).astype(np.uint8),connectivity=4); bh=np.unique(np.concatenate([lh[0],lh[-1],lh[:,0],lh[:,-1]]))
+                hull=(hull>0)|~np.isin(lh,bh)   # within the house's outside walls (never the eaves beyond them)
+                porch=np.zeros_like(hull)
+                for px0,px1 in ((-27.69,-20.83),(4.27,10.51)): porch[np.ix_(zs>-9.45,(xs>px0)&(xs<px1))]=True   # the porticoes: open, roofed only over the columns
+                inside=inside|(o.astype(bool)&hull&~porch&~(cv2.dilate(Wm,np.ones((3,3),np.uint8))>0)).astype(np.uint8)
             add=inside&(1-Fm)&(1-Wm)
             add=cv2.morphologyEx(add,cv2.MORPH_OPEN,np.ones((5,5),np.uint8))
             new=[r[:4] for r in merge_cells(add>0,X0,Z0)]
@@ -254,6 +268,8 @@ PH_OPEN={0.0:[[-16.08,-20.5,-15.27,-19.2]],2.81:[[-17.05,-20.3,-15.6,-19.2]],7.5
 def annex(OUT):
     P=[q for q in OUT['parts'] if q['id']=='ph'][0]
     for L in P['levels']:
+        if L['y']==2.81:   # the pavilions' tripartite ground-floor windows (an opening in the front on the plans)
+            L['glass']+=[[-33.4,-6.46,-30.5,-5.95,1],[13.8,-6.46,16.6,-5.95,1]]
         for b in PH_OPEN.get(L['y'],[]):
             L['walls']=cut(L['walls'],b); L['glass']=cut(L['glass'],b); L['floor'].append(list(b)); L.setdefault('doors',[]).append(list(b))
         A=ANNEX.get(L['y'])
@@ -284,6 +300,106 @@ def inner_openings(OUT):
         for L in P['levels']:
             D=[[d[0]-0.35,d[1]-0.35,d[2]+0.35,d[3]+0.35] for d in L.get('doors',[])]
             L['furn']=[f for f in L.get('furn',[]) if not any(d[0]<f[0]<d[2] and d[1]<f[1]<d[3] for d in D)]
+# ---- new build corridors (the plans' circulation fill, light grey): no stray wall pieces standing in them (door leaves and swing
+#      lines the tracing took for wall), and a floor under every part of them inside the storey --------------------------------------
+NB_LV={0.0:'-5.4',4.15:'0.0'}
+def corridors(OUT):
+    for P in OUT['parts']:
+        if P['kind']!='nb': continue
+        for L in P['levels']:
+            lv=NB_LV[L['y']]; d=np.load('/home/claude/plans/out/%s_%s.npz'%(P['id'],lv)); X0,Z0,R=float(d['X0']),float(d['Z0']),float(d['res'])
+            im=cv2.imread('/home/claude/plans/out/%s_%s.jpg'%(P['id'],lv)).astype(np.int16)
+            C=(np.abs(im-208).max(2)<7).astype(np.uint8); C=cv2.morphologyEx(C,cv2.MORPH_CLOSE,np.ones((7,7),np.uint8))
+            n,lab,st,_=cv2.connectedComponentsWithStats(C,4); keep=np.zeros(n,bool); keep[1:]=st[1:,cv2.CC_STAT_AREA]*R*R>4; C=keep[lab].astype(np.uint8)
+            H,Wd=C.shape; NX=int(Wd*R/GL); NZ=int(H*R/GL)
+            Cg=cv2.resize(C.astype(np.float32),(NX,NZ),interpolation=cv2.INTER_AREA)>=0.5
+            k=int(0.3/GL); Ce=cv2.erode(Cg.astype(np.uint8),np.ones((2*k+1,2*k+1),np.uint8))>0
+            # stray walls: mostly inside the corridor, away from its edges
+            dropped=0; keepw=[]
+            for r in L['walls']+L['glass']:
+                i0,i1=int((r[0]-X0)/GL),int(np.ceil((r[2]-X0)/GL)); j0,j1=int((r[1]-Z0)/GL),int(np.ceil((r[3]-Z0)/GL))
+                sub=Ce[max(0,j0):max(0,j1),max(0,i0):max(0,i1)]
+                if sub.size and sub.mean()>0.3 and (r[2]-r[0])*(r[3]-r[1])<1.5 and not (len(r)>5 and r[5]=='seal'): dropped+=1; continue
+                keepw.append(r)
+            gl=set(map(id,L['glass'])); L['walls']=[r for r in keepw if id(r) not in gl]; L['glass']=[r for r in keepw if id(r) in gl]
+            # floor: corridor inside the storey's own floor area, not over a stair, not in the court or Portora House's extension
+            F=raster(L['floor'],X0,Z0,NX,NZ); kk=int(1.5/GL)
+            inside=cv2.morphologyEx(F,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*kk+1,2*kk+1)))
+            nn,lb=cv2.connectedComponents((1-inside).astype(np.uint8),connectivity=4); bd=np.unique(np.concatenate([lb[0],lb[-1],lb[:,0],lb[:,-1]]))
+            inside=(inside>0)|~np.isin(lb,bd)
+            if P['id']=='nb0' and L['y']>4:   # the landing round the top of the curved stair in the north-east foyer (Level 01)
+                bx_=[12.5,-115.5,26.5,-107.5]; m_=np.zeros_like(inside); m_[int((bx_[1]-Z0)/GL):int((bx_[3]-Z0)/GL),int((bx_[0]-X0)/GL):int((bx_[2]-X0)/GL)]=True; inside=inside|m_
+            add=Cg&inside&(F==0)
+            for st_ in OUT['stairs']:
+                if st_['part']!=P['id']: continue
+                b=st_.get('r') or st_.get('cut'); add[max(0,int((b[1]-Z0)/GL)-2):int((b[3]-Z0)/GL)+2,max(0,int((b[0]-X0)/GL)-2):int((b[2]-X0)/GL)+2]=False
+            for b in ([CLEAR[0],CLEAR[1]-0.6,CLEAR[2],CLEAR[3]],[-18.5,-32.0,-2.5,-19.0]):
+                if P['ang']==0: add[max(0,int((b[1]-Z0)/GL)):max(0,int((b[3]-Z0)/GL)),max(0,int((b[0]-X0)/GL)):max(0,int((b[2]-X0)/GL))]=False
+            add=cv2.morphologyEx(add.astype(np.uint8),cv2.MORPH_OPEN,np.ones((5,5),np.uint8))
+            n2,lb2,st2,_=cv2.connectedComponentsWithStats(add,4); kp=np.zeros(n2,bool); kp[1:]=st2[1:,cv2.CC_STAT_AREA]*GL*GL>=0.8; add=kp[lb2]
+            new=[r[:4] for r in merge_cells(add,X0,Z0)]; L['floor']+=new
+            print('corridors',P['id'],L['y'],'stray walls dropped',dropped,'floor added',round(float(add.sum())*GL*GL,1),'m2')
+# ---- doorways, last: each drawn door cut clean through its wall (both leaves of a double wall, door-leaf strokes left in the
+#      opening), with floor across it ------------------------------------------------------------------------------------------------
+def doors_final(OUT):
+    n=0
+    for P in OUT['parts']:
+        if P['kind']!='nb': continue
+        for L in P['levels']:
+            for d in L.get('doors',[]):
+                alx=(d[2]-d[0])>=(d[3]-d[1])
+                if alx: b=[d[0],d[1]-0.7,d[2],d[3]+0.7]; par=lambda r:(r[2]-r[0])>=(r[3]-r[1])
+                else:   b=[d[0]-0.7,d[1],d[2]+0.7,d[3]]; par=lambda r:(r[3]-r[1])>=(r[2]-r[0])
+                for k in ('walls','glass'):
+                    keep=[]
+                    for r in L[k]:
+                        hit=not (b[0]>=r[2] or b[2]<=r[0] or b[1]>=r[3] or b[3]<=r[1])
+                        inside_core=not (d[0]>=r[2] or d[2]<=r[0] or d[1]>=r[3] or d[3]<=r[1])
+                        if hit and (par(r) or inside_core or (r[2]-r[0])*(r[3]-r[1])<0.06): keep+=cut([r],b); n+=1
+                        else: keep.append(r)
+                    L[k]=keep
+                L['floor'].append([d[0],d[1],d[2],d[3]])
+    print('doorways cut clean:',n)
+# ---- no roof slab where the storey above has its floor (they stood 0.35 m proud of that floor) --------------------------------------
+def roofs_under_floors(OUT):
+    for P in OUT['parts']:
+        for i,L in enumerate(P['levels'][:-1]):
+            N=P['levels'][i+1]; keep=[]
+            for r in L.get('roof',[]):
+                a=(r[2]-r[0])*(r[3]-r[1]); ov=sum(max(0,min(r[2],f[2])-max(r[0],f[0]))*max(0,min(r[3],f[3])-max(r[1],f[1])) for f in N['floor'])
+                if a>0 and ov/a>0.3: continue
+                cx,cz=(r[0]+r[2])/2,(r[1]+r[3])/2
+                if any(q[0]-0.3<cx<q[2]+0.3 and q[1]-0.3<cz<q[3]+0.3 for q in N['walls']+N['floor']): continue
+                keep.append(r)
+            L['roof']=keep
+# ---- Portora House: every gap left in its outside walls is a window (sash), except its doors: the new west entrance from the court,
+#      the doors in the porticoes' recesses and the openings to its north extension ----------------------------------------------
+PH_DOORWAYS={2.81:[[-36.7,-12.95,-35.2,-11.65],[-27.69,-10.4,-20.83,-5.0],[4.27,-10.4,10.51,-5.0]]}
+def glaze_old(OUT):
+    P=[q for q in OUT['parts'] if q['id']=='ph'][0]
+    for L in P['levels']:
+        R_=L['walls']+L['glass']
+        X0=min(r[0] for r in R_)-4; Z0=min(r[1] for r in R_)-4; X1=max(r[2] for r in R_)+4; Z1=max(r[3] for r in R_)+4   # (margin wider than the 3 m closing)
+        NX=int((X1-X0)/GL)+1; NZ=int((Z1-Z0)/GL)+1
+        Wm=raster(R_+L.get('doors',[]),X0,Z0,NX,NZ)
+        k=int(1.0/GL); closed=cv2.morphologyEx(Wm,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*k+1,2*k+1)))
+        n,lab=cv2.connectedComponents((1-closed).astype(np.uint8),connectivity=4); bd=np.unique(np.concatenate([lab[0],lab[-1],lab[:,0],lab[:,-1]]))
+        kb=int(3.0/GL); hull=cv2.morphologyEx(Wm,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*kb+1,2*kb+1)))
+        nh,lh=cv2.connectedComponents((1-hull).astype(np.uint8),connectivity=4); bh=np.unique(np.concatenate([lh[0],lh[-1],lh[:,0],lh[:,-1]]))
+        outside=np.isin(lh,bh)&(hull==0)   # beyond the house's outside walls
+        gap=(closed>0)&(Wm==0)&(cv2.dilate(outside.astype(np.uint8),np.ones((9,9),np.uint8))>0)
+        xs=X0+(np.arange(NX)+0.5)*GL; zs=Z0+(np.arange(NZ)+0.5)*GL
+        for b in PH_DOORWAYS.get(L['y'],[])+PH_OPEN.get(L['y'],[])+[[-18.5,-31.5,-4.5,-19.6]]:
+            gap[np.ix_((zs>b[1])&(zs<b[3]),(xs>b[0])&(xs<b[2]))]=False
+        n2,lb2,st2,_=cv2.connectedComponentsWithStats(gap.astype(np.uint8),8); new=[]
+        for i in range(1,n2):
+            x,y,w,h,a=st2[i]
+            if a<6: continue
+            bw,bh=w*GL,h*GL
+            if min(bw,bh)>1.0 or max(bw,bh)<0.35 or max(bw,bh)>3.6: continue
+            new.append([round(X0+x*GL,3),round(Z0+y*GL,3),round(X0+(x+w)*GL,3),round(Z0+(y+h)*GL,3),1])   # one pane across the gap
+        L['glass']+=new
+        print('glazed gaps',P['id'],L['y'],len(new))
 _run0=run
 def run(OUT):
-    _run0(OUT); court(OUT); tidy(OUT); grey_walls(OUT); annex(OUT); fill_floors(OUT); inner_openings(OUT); seal(OUT)
+    _run0(OUT); court(OUT); tidy(OUT); corridors(OUT); grey_walls(OUT); annex(OUT); fill_floors(OUT); inner_openings(OUT); glaze_old(OUT); doors_final(OUT); roofs_under_floors(OUT); seal(OUT)
