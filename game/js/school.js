@@ -151,6 +151,8 @@
     { id: 'ph', frame: [0, 0, 0], style: 'ph', levels: [{ y: 0, h: FH, rects: PH0, doors: [[PX(715), PZ(870), 2.2], [PX(1820), PZ(870), 2.2], [PX(245), PZ(780), 2.2], [PX(560), PZ(775), 2.2], [17, PZ(130), 3]] }, { y: FH, h: FH, rects: PH1, doors: [[PX(560), PZ(775), 2.2]] }] },
     { id: 'sh', frame: [0, 0, 0], style: 'sh', levels: [{ y: -FH, h: FH, rects: SHB, doors: [[-50, -31, 2.4], [-60.2, -14, 2.4]] }, { y: 0, h: FH, rects: SH0, doors: [[-55, -8.6, 2.4], [-50, -20, 2.4], [-55, -30, 1.8]] }], tall: [[-60.2, -30, -50, -8.6, 10.8]] }
   ].concat((BC.PLAN ? BC.PLAN.parts : []).map(function (p) { return { id: p.id, frame: p.frame, style: 'new', tallY: -FH, tall: p.tall, levels: p.levels.map(function (L) { return { y: L.y, h: FH, rects: L.rects, doors: L.doors, walls: L.walls, gaps: L.gaps }; }) }; }));
+  // Portora House from the architects' drawings (tools/gen_ph.py): three floors, its rooms named as before
+  if (BC.PH_PLAN) PARTS[0].levels = BC.PH_PLAN.levels.map(function (L) { return { y: L.y, h: FH, rects: L.rects, doors: L.doors, walls: L.walls, gaps: L.gaps }; });
   // footprints in world space (for the terrain, the map and 'is this inside a building?')
   var WELL = [-67, -30, -60.4, -12];   // the sunken stair down to Steele Hall's basement entrance
   function foot(below) {

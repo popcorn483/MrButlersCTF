@@ -290,7 +290,7 @@
       for (var tries = 0; tries < 80 && !spot; tries++) {
         var a = (i * 2.399 + tries * 0.61) % (Math.PI * 2), r = d.r - 5 - (tries % 4) * 2.2, x = d.x + Math.sin(a) * r, z = d.z + Math.cos(a) * r;
         if (Math.hypot(x, z) < 14) continue;
-        var blocked = W.near(x, z).some(function (c) { return x > c.x0 - 2 && x < c.x1 + 2 && z > c.z0 - 2 && z < c.z1 + 2 && c.bottom < 2; });
+        var blocked = W.near(x, z).some(function (c) { return x > c.x0 - 2 && x < c.x1 + 2 && z > c.z0 - 2 && z < c.z1 + 2 && c.bottom < 2; }) || BC.SCHOOL.inBase(x, z, 2);
         if (blocked || used.some(function (u) { return Math.hypot(u[0] - x, u[1] - z) < 4.5; })) continue;
         spot = [x, z];
       }
@@ -306,7 +306,7 @@
   function setupVaults() {
     [['plaza', 'Academy Vault', 0.4], ['docks', 'Dockside Vault', 2.2], ['port', 'Harbour Vault', 4.1], ['campus', 'Campus Vault', 5.3], [null, 'Meadow Vault', 0, -48, -8]].forEach(function (v, i) {
       var d = v[0] ? BC.DISTRICTS.filter(function (x) { return x.id === v[0]; })[0] : null, cx, cz, ry;
-      if (d) { var found = false; for (var t = 0; t < 60 && !found; t++) { var a = v[2] + t * 0.37, r = d.r - 9 - (t % 3) * 2; cx = d.x + Math.sin(a) * r; cz = d.z + Math.cos(a) * r; ry = a; var ok = true; for (var k = -5; k <= 5; k++) { var px = cx + Math.cos(ry) * k * 1.1, pz = cz - Math.sin(ry) * k * 1.1; if (W.near(px, pz).some(function (c) { return px > c.x0 - 1 && px < c.x1 + 1 && pz > c.z0 - 1 && pz < c.z1 + 1 && c.bottom < 2; }) || npcs.some(function (n) { return Math.hypot(n.x - px, n.z - pz) < 2.5; })) ok = false; } found = ok; } }
+      if (d) { var found = false; for (var t = 0; t < 400 && !found; t++) { var a = v[2] + t * 0.37, r = Math.max(6, d.r - 9 - (t % 9) * 3 + (t > 200 ? 12 : 0)); cx = d.x + Math.sin(a) * r; cz = d.z + Math.cos(a) * r; ry = a; var ok = true; for (var k = -5; k <= 5; k++) { var px = cx + Math.cos(ry) * k * 1.1, pz = cz - Math.sin(ry) * k * 1.1; if (W.near(px, pz).some(function (c) { return px > c.x0 - 1 && px < c.x1 + 1 && pz > c.z0 - 1 && pz < c.z1 + 1 && c.bottom < 2; }) || BC.SCHOOL.inBase(px, pz, 2) || npcs.some(function (n) { return Math.hypot(n.x - px, n.z - pz) < 2.5; })) ok = false; } found = ok; } }
       else { cx = v[3]; cz = v[4]; ry = 0.3; }
       var target = [173, 90, 201, 57, 146][i];
       vaults.push({ id: 'vault' + i, name: v[1], x: cx, z: cz, ry: ry, target: target, bits: [0, 0, 0, 0, 0, 0, 0, 0], on: -1, open: 0, district: v[0] });

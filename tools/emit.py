@@ -10,6 +10,13 @@ TALL={'rm_sports':2,'L00_011':2,'rm_dining':1.6}
 # visitor entrance (consultation video): at the head of the court an open porch 4 m deep under a black soffit; at its back the glazed
 # visitor doors into the foyer, an open hall right through to the courtyard (as seen through the doors in the video); the top of the stair
 # core ('UP FROM LEVEL SH00') opens off it; the staff room is off its west side with its own door
+import pdfplumber, re, math
+RES=0.0254; IDT={}
+for _y,_f,_o in ((-5.4,'L00.pdf',(0,0)),(0.0,'L01.pdf',(384,206))):
+    with pdfplumber.open(_f) as _pdf:
+        IDT[_y]=[((w['x0']+w['x1'])/2*200/72+_o[0],(w['top']+w['bottom'])/2*200/72+_o[1],(w['x1']-w['x0'])>(w['bottom']-w['top']),w['text'])
+                 for w in _pdf.pages[0].extract_words() if re.match(r'^ID\d{2}-\d{3,4}',w['text'])]
+XMAN={'nb0':{-5.4:[[-78.4,-87.4,2.0],[-46.0,-74.75,1.5],[-42.22,-74.75,1.5]]}}   # kitchen service doors (west wall); the open arches either side of the WC lobby off the dining hall
 EXTRA={'nb0':{-5.4:{'rects':[[20.65,-66.2,24.1,-59.7,'stair','S'],[-47.6,-33.2,-43.8,-28.2,'stair','N'],[-49.5,-40,-42.4,-33.2,'corr']],'doors':[[-50,-31,2.4]]},
               0.0:{'rects':[[20.65,-66.2,24.1,-59.7,'void'],[-47.6,-33.2,-43.8,-28.2,'void'],[-49.5,-35,-42.4,-33.2,'corr'],[-49.5,-39,-42.4,-35,'corr'],[-42.4,-39,-36.6,-35,'hole'],[-45,-47,-30,-39,'corr'],[-42.5,-58,-30,-47,'corr'],[12,-35.5,22,-34.75,'corr']],
                    'doors':[[-39.5,-39,3.4],[-34,-58,6],[-45,-44,1.8],[17,-34.75,3]]}},
@@ -58,6 +65,26 @@ for fid,p in D['parts'].items():
             for dd in (d,[d[0]+o[0],d[1]+o[1],d[2]]):
                 if dd not in L['doors']: L['doors'].append(dd)
         L['gaps']=T['gaps']
+        # internal door tags (IDxx-nnnn) sit in the wall at each door on the drawings: open a door there in the traced wall
+        ang=p['frame'][2]; ca,sa=math.cos(ang),math.sin(ang); nid=0
+        for (sx,sy,wide,txt) in IDT.get(L['y'],[]):
+            wx=sx*RES-133.99; wz=sy*RES-167.96; lx=wx*ca-wz*sa; lz=wx*sa+wz*ca
+            best=None
+            for w in L['walls']:
+                if not (w[0]-0.7<=lx<=w[2]+0.7 and w[1]-0.7<=lz<=w[3]+0.7): continue
+                vert=(w[3]-w[1])>(w[2]-w[0])
+                if ang==0 and vert==wide: continue      # tag text runs along its wall
+                px=(w[0]+w[2])/2 if vert else min(max(lx,w[0]),w[2]); pz=min(max(lz,w[1]),w[3]) if vert else (w[1]+w[3])/2
+                d=(px-lx)**2+(pz-lz)**2
+                if best is None or d<best[0]: best=(d,px,pz)
+            if best and not any(abs(q[0]-best[1])<0.8 and abs(q[1]-best[2])<0.8 for q in L['doors']):
+                L['doors'].append([round(best[1],2),round(best[2],2),1.4]); nid+=1
+        print(fid,L['y'],'tagged inner doors',nid)
+        # untagged outside doors read off the drawing by eye (double doors with leaves shown, no EDxx tag)
+        for d in XMAN.get(fid,{}).get(L['y'],[]):
+            if d not in L['doors']: L['doors'].append(d)
+        for d in T.get('xdoors',[]):   # outside doors found on the drawing
+            if d not in L['doors']: L['doors'].append(d)
         # doorways on the drawings are real door widths (about 0.9 m); trim 0.2 m off every free wall end (one that meets no other
         # wall) so a player fits through; corners and T-junctions stay closed
         WS=L['walls']

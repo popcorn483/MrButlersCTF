@@ -84,6 +84,7 @@
   // courtyard at -5.4 (+71.2 m), the upper courtyard at -2.7 (+73.0 m), the visitor court level with Portora House
   TERR.push([-3, -96, 84, 59, 0, -5.4]);
   TERR.push([-17, -64, 21, 25, 0, -2.7]);
+  TERR.push([-64, -27, 5, 12, 0, 0]);   // beside Steele Hall, round the top of the sunken stair to its basement: ground level (plans)
   TERR.push([-43.3, -20, 7.5, 15.5, 0, 0]);   // bus drop-off and sports access loop (render 'Bus drop off & sports access')
   var BOAT = (function () { var bx = F.boat[0], bz = F.boat[1], e = 3, gx = waterDist(bx + e, bz) - waterDist(bx - e, bz), gz = waterDist(bx, bz + e) - waterDist(bx, bz - e), l = Math.hypot(gx, gz) || 1;
     var nx = -gx / l, nz = -gz / l, k = 0; while (k++ < 80 && waterDist(bx, bz) > 12) { bx += nx; bz += nz; } return [bx, bz, Math.atan2(-nz, nx)]; })();   // on the bank, facing the water
@@ -200,7 +201,10 @@
         if (!ry || Math.abs(Math.sin(ry * 2)) < 0.01) {
           var sw = (ry && Math.abs(Math.sin(ry)) > 0.7) ? d : w, sd = (ry && Math.abs(Math.sin(ry)) > 0.7) ? w : d;
           self.addCol(x - sw / 2, x + sw / 2, z - sd / 2, z + sd / 2, y + h, y, tag);
-        } else { var r = Math.max(w, d) * 0.6; self.addCol(x - r, x + r, z - r, z + r, y + h, y, tag); }
+        } else {   // turned at an odd angle (desks and benches in the angled wing): an oriented collider, not a big square
+          var fr = self._fr, q = fr ? fr.tp(x, z) : [x, z];
+          self.addColRot(q[0], q[1], w / 2, d / 2, (ry || 0) + (fr ? fr.ang : 0), y + h, y, tag);
+        }
       }
     }
     function cyl(x, y, z, r, h, col, seg, solid, rt) {
@@ -604,7 +608,8 @@
       function tp(x, z) { return [cx + x * ca + z * sa, cz - x * sa + z * ca]; }
       B.add = function (p, m, c, mt) { return _add.call(B, p, M4.mul(F, m), c, mt); };
       self.addCol = function (x0, x1, z0, z1, top, bottom, tag) { var c = tp((x0 + x1) / 2, (z0 + z1) / 2); return self.addColRot(c[0], c[1], Math.abs(x1 - x0) / 2, Math.abs(z1 - z0) / 2, ang, top, bottom, tag); };
-      try { fn(); } finally { B.add = _add; self.addCol = _addCol; }
+      var _fr = self._fr; self._fr = { tp: tp, ang: ang };
+      try { fn(); } finally { B.add = _add; self.addCol = _addCol; self._fr = _fr; }
       Object.keys(ROOMS).forEach(function (k) { if (k0.indexOf(k) >= 0) return; var p = tp(ROOMS[k][0], ROOMS[k][2]); ROOMS[k] = [p[0], ROOMS[k][1], p[1]]; });
       for (var i = nl; i < self.lamps.length; i++) { var p = tp(self.lamps[i][0], self.lamps[i][1]); self.lamps[i][0] = p[0]; self.lamps[i][1] = p[1]; }
       for (var j = nb; j < self.beacons.length; j++) { var q = tp(self.beacons[j].x, self.beacons[j].z); self.beacons[j].x = q[0]; self.beacons[j].z = q[1]; }
@@ -789,6 +794,8 @@
             TW.push([vert ? c - th / 2 : q[0], vert ? q[0] : c - th / 2, vert ? c + th / 2 : q[1], vert ? q[1] : c + th / 2, y]);
           });
         });
+        if (L.walls) (L.doors || []).forEach(function (d) { var e = d[2] / 2 + 0.35;   // the drawn doors through the traced walls stay clear too
+          KEEP.push({ v: true, c: d[0], a0: d[1] - e, a1: d[1] + e, y: y }); KEEP.push({ v: false, c: d[1], a0: d[0] - e, a1: d[0] + e, y: y }); });
         (L.gaps || []).forEach(function (g) { var v = !!g[3], along = v ? g[1] : g[0]; KEEP.push({ v: v, c: v ? g[0] : g[1], a0: along - g[2] / 2 - 0.35, a1: along + g[2] / 2 + 0.35, y: y }); });
         B.mat = 0;
         // floors: one surface per space, coloured by its use; slabs (with ceilings below) on upper storeys; stairwells left open
