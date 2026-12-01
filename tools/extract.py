@@ -33,7 +33,7 @@ def fill_small(m,maxa_px):
     edge=set(np.unique(np.concatenate([lab[0],lab[-1],lab[:,0],lab[:,-1]])).tolist())
     small=[i+1 for i,s in enumerate(sizes) if s<=maxa_px and (i+1) not in edge]
     return m|np.isin(lab,small)
-DOORS=json.load(open('/home/claude/doors/doors.json'))
+DOORS=json.load(open('/home/claude/doors/doors.json'))   # door_carve.py
 def cut(rects,b):   # rectangles minus box b (keeps any extra fields)
     out=[]
     for r in rects:
@@ -144,6 +144,7 @@ for pid,kind,levels in PARTS:
         # standing in the doorway is moved out of it
         for dr in DOORS:
             if dr['part']!=pid or dr['level']!=li: continue
+            if dr.get('refill'): q=dr['refill']; lvl['walls'].append([round(v,3) for v in q]+[0])
             b=dr['box']; lvl['walls']=cut(lvl['walls'],b); lvl['glass']=cut(lvl['glass'],b)
             m=1.1; ex=[b[0]-m,b[1]-0.35,b[2]+m,b[3]+0.35] if dr['along']=='z' else [b[0]-0.35,b[1]-m,b[2]+0.35,b[3]+m]
             lvl['furn']=[f for f in lvl['furn'] if not (ex[0]<f[0]<ex[2] and ex[1]<f[1]<ex[3])]
@@ -209,5 +210,6 @@ OUT['stairs']=[
  # the east porch: steps up from the front, and its floor behind the columns
  {'part':'ph','type':'straight','r':[4.9,-6.26,10.2,-3.9],'side':'S','y0':2.0,'y1':2.81,'ext':1},
  {'part':'ph','type':'flat','r':[4.82,-9.2,10.26,-6.26],'y0':1.55,'y1':2.81,'ext':1}]
+import postfix; postfix.run(OUT)
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"
 open('/home/claude/mrbutlersctf/replica/data/school.js','w').write(js); print(len(js),'bytes', len(lab),'labels')

@@ -192,7 +192,7 @@
           else box(B, w[0], w[1] - t, w[2], w[1], yb, top, COL.plaster, MT.plaster, false, 0, PRIMS.nz);
         });
         // over each door opening (door tags on the plans) the wall carries on above the door head
-        (L.doors || []).forEach(function (d) { var t2 = topAt(d, 0.3); if (t2 - (y + 2.15) > 0.05) box(B, d[0], d[1], d[2], d[3], y + 2.15, t2, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); });
+        (L.lintels || []).forEach(function (d) { var t2 = topAt(d, 0.3); if (t2 - (y + 2.15) > 0.05) box(B, d[0], d[1], d[2], d[3], y + 2.15, t2, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); });
         // glazing: a frame at the floor and head, the pane between; spandrel panel to the floor above
         L.glass.forEach(function (g) {
           if (stairAt(L, g)) return;
