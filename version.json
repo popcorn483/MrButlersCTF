@@ -1,7 +1,8 @@
 {
-  "version": "mbctf-v102",
+  "version": "mbctf-v103",
   "date": "2026-12-01",
   "notes": [
+    "🚪 Main entrance restored: the open porch at the head of the visitor court is clear again (a strip of room had been generated across its front, walling it shut with a window), and nothing of the building is generated inside the court",
     "🏛️ Portora House rebuilt from its own drawings (Levels -01, 00, 01): walls, rooms and the three stairs where the plans put them, front porticos open",
     "🚪 Doors now come from the drawings' door tags: every tagged outside door and internal door is opened in the traced walls; kitchen service doors and the open arches by the dining-hall toilets added",
     "🧭 Steele Hall basement reachable; desks in the angled wing no longer block whole aisles; Binary Vaults can no longer spawn inside the school",
@@ -9,7 +10,6 @@
     "🚪 Visitor entrance as in the video: open porch under a black soffit, glazed doors into an open foyer right through to the courtyard steps",
     "🚁 Drone mode works on phones: you become a drone, stick to fly, ▲▼ to climb and descend, ⚡ speed, ✕ to land",
     "🕳️ No more holes showing water along the walls; the hill falls away north of the school instead of leaving pits",
-    "🗺️ Site rebuilt to match the architects' fly-through and Proposed Site Plan: teardrop front drive and lawn, wooded hill (woodland, banks and parkland trees from the plan), pupils' hairpin drive to the bus turning circle with a covered walkway, west road and parking strip, east road and car park, five tennis courts and the astroturf beside the north wing",
-    "🏗️ New build as in the video: charcoal pitched roofs with monitor rooflights on the teaching wings, flat charcoal roofs on the halls, buff upper storey over rust-brown; the main courtyard with the lower plaza and play court, stepped seating, boulder bank, covered walkway and two lawns"
+    "🗺️ Site rebuilt to match the architects' fly-through and Proposed Site Plan: teardrop front drive and lawn, wooded hill (woodland, banks and parkland trees from the plan), pupils' hairpin drive to the bus turning circle with a covered walkway, west road and parking strip, east road and car park, five tennis courts and the astroturf beside the north wing"
   ]
 }

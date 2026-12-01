@@ -45,6 +45,11 @@ for fid,p in D['parts'].items():
 # the visitor court is open ground at Portora House level: nothing of the lower floor may sit under it (it cut a hole in the court)
 for L in D['parts']['nb0']['levels']:
     if L['y']<0: L['rects']=[r for r in L['rects'] if r[4]=='stair' or not (r[1]>=-35.01 and r[2]<=-35.5 and r[0]>=-51)]
+# ...and nothing of the upper floor either: the court and the open entrance porch at its head are outdoors (a room strip here walled the porch shut)
+COURT=[-50,-35.1,-36.6,-5.5,'x']; PORCH=[-42.4,-39,-36.6,-35.1,'x']
+for L in D['parts']['nb0']['levels']:
+    if L['y']==0:
+        for c in (COURT,PORCH): L['rects']=[q for r in L['rects'] for q in (sub(r,c) if r[4] not in ('stair','void') and r not in EXTRA['nb0'][0.0]['rects'] else [r])]
 # interior walls traced from the drawings (walls_gen.py): attached per level; nothing traced inside the spaces opened up on purpose
 # (EXTRA: the entrance porch, foyer and stair lobby, stair cores), and the drawn doorways
 WJ=json.load(open('walls.json')) if os.path.exists('walls.json') else {}
@@ -56,6 +61,7 @@ for fid,p in D['parts'].items():
         if not T: continue
         keep=[r for r in EXTRA.get(fid,{}).get(L['y'],{}).get('rects',[]) if r[4] in ('corr','void','stair','hole')]
         L['walls']=[w for w in T['walls'] if not any(inside(w,r) for r in keep)]
+        if fid=='nb0': L['walls']=[w for w in L['walls'] if not any(inside(w,r,0.0) for r in (COURT,PORCH))]
         # the entrance side of every stair core is open (the flights start and finish there): cut it through the traced walls
         for r in EXTRA.get(fid,{}).get(-5.4,{}).get('rects',[]):
             if r[4]!='stair': continue
