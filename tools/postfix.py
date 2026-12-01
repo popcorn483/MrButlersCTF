@@ -404,5 +404,38 @@ def glaze_old(OUT):
         L['glass']+=new
         print('glazed gaps',P['id'],L['y'],len(new))
 _run0=run
+def unblock(OUT):
+    """No stub of wall left standing in a doorway (seal pieces, slivers from the tracing)."""
+    n=0
+    for P in OUT['parts']:
+        for L in P['levels']:
+            D=L.get('doors',[])
+            if not D: continue
+            keep=[]
+            for w in L['walls']:
+                a=max(1e-6,(w[2]-w[0])*(w[3]-w[1])); small=max(w[2]-w[0],w[3]-w[1])<0.6 or (len(w)>5 and w[5]=='seal')
+                hit=False
+                for d in D:
+                    ox=min(w[2],d[2]+0.05)-max(w[0],d[0]-0.05); oz=min(w[3],d[3]+0.05)-max(w[1],d[1]-0.05)
+                    if ox>0 and oz>0 and small and ox*oz>0.4*a: hit=True; break
+                if hit: n+=1
+                else: keep.append(w)
+            L['walls']=keep
+    # seal pieces that close an inner doorway (floor on both sides): the doorway is real, open it again
+    m=0
+    for P in OUT['parts']:
+        for L in P['levels']:
+            F=L['floor']
+            def onf(x,z): return any(f[0]-0.02<=x<=f[2]+0.02 and f[1]-0.02<=z<=f[3]+0.02 for f in F)
+            keep=[]
+            for w in L['walls']:
+                if len(w)>5 and w[5]=='seal' and max(w[2]-w[0],w[3]-w[1])<=1.3:
+                    cx=(w[0]+w[2])/2; cz=(w[1]+w[3])/2
+                    if (w[2]-w[0])<(w[3]-w[1]): a,b=(cx-0.6,cz),(cx+0.6,cz)
+                    else: a,b=(cx,cz-0.6),(cx,cz+0.6)
+                    if onf(*a) and onf(*b): m+=1; L.setdefault('doors',[]).append(w[:4]); continue
+                keep.append(w)
+            L['walls']=keep
+    print('stubs cleared from doorways:',n,'inner doorways reopened:',m)
 def run(OUT):
-    _run0(OUT); court(OUT); tidy(OUT); corridors(OUT); grey_walls(OUT); annex(OUT); fill_floors(OUT); inner_openings(OUT); glaze_old(OUT); doors_final(OUT); roofs_under_floors(OUT); seal(OUT)
+    _run0(OUT); court(OUT); tidy(OUT); corridors(OUT); grey_walls(OUT); annex(OUT); fill_floors(OUT); inner_openings(OUT); glaze_old(OUT); doors_final(OUT); roofs_under_floors(OUT); seal(OUT); unblock(OUT)

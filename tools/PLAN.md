@@ -25,3 +25,13 @@ Order of work (publish after each stage; push without waiting for permission):
 
 Standing rules: teachers by title + surname only; hex only from Unit 4; fictional tech creators; pupils as
 first name + initial; never type passwords; don't commit secrets; commits end with the attribution lines.
+
+## Progress notes (for continuity)
+- Landscape plan registered: world (x,z) -> plan px at 150 dpi: U = 4550 + 5.906 (z + 5.85), V = 1632.5 - 5.906 (x + 8.39)
+  (plan north = world -x). tools/land_build.py -> replica/data/fine.js (0.5 m classes); world.js draws crisp surfaces.
+- Room reachability (test/racc2.py): 186/188 labels reached. The 2 unreached are Level B1 rooms: **Level B1 (+68.00,
+  y -4.15) is not built yet** - sports hall (floor at B1, double height), changing rooms north of it, rooms west of it,
+  the north wing's B1 rooms, lower-courtyard stair. Sheets: /home/claude/b1/b1i-1.png (300 dpi, vector-stripped,
+  same frame as L00i-1.png, offset 0,0). nb0 B1 extent approx x -86..-30, z -132..-55.
+- postfix.unblock(): wall stubs/seal pieces cleared from doorways (54 + 54 reopened).
+- Video pose tool: test/rpose.py (one page, many poses; window.__fov). Frames: /home/claude/vid3/vNNN.jpg (1 fps).
