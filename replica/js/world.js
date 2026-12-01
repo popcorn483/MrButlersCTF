@@ -64,7 +64,10 @@
     var a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), e = hash(i + 1, j + 1); return (a + (b - a) * fx + (c - a) * fz + (a - b - c + e) * fx * fz) * 2 - 1; }
   // level pads written on the plans: [poly, y, blend metres]. The new courtyard/cloister west of Portora House at +73.00 ('New
   // Architecturally Integrated Stair to new Courtyard/Cloister Level 73.00m', Level 01 drawing)
-  var FLAT = [[[[-49.3, -34], [-38.1, -34], [-38.1, -15.8], [-49.3, -15.8]], 0.85, 3]];
+  var FLAT = [[[[-50.5, -6.3], [-30.5, -6.3], [-30.5, 0.5], [-50.5, 0.5]], 2.0, 5]];   // the street in front of the entrance pavilion (+74.15)
+  // the visitors' entrance court between Steele Hall and Portora House (data/court.js) is built up from made ground below its
+  // lowest landing; applied last, over the survey
+  var COURTPAD = BC.COURT && BC.COURT.flat ? [BC.COURT.flat, -0.95, 0.4] : null;
   // the courtyard (Level 00 drawing): the lower courtyard (Level 00) inside the curved bank, the bank rising to the upper courtyard
   // (+73.00, the half level); tiered seating along the north-west block (built as steps, see build)
   var CY_LOW = [[-21.5, -93.5], [-20.5, -98], [-19, -113.5], [5.5, -114.5], [7.2, -107], [3, -104], [2.8, -100], [1.5, -95.5], [-1, -92.5], [-4, -90.8], [-8, -90.1], [-14, -90.2], [-20, -90.6]];
@@ -86,6 +89,7 @@
     if (sv) h += (sv[0] - h) * sv[1];                                             // the survey
     for (var k = 0; k < FLAT.length; k++) { var f = FLAT[k], e = polyDist(x, z, f[0]); if (e < f[2]) { var w = 1 - smooth(0, f[2], e); h += (f[1] - h) * w; } }
     if (sv) h += (0 - h) * sv[2];                                                   // made up to Level 00 round the new build
+    if (COURTPAD) { var ec = polyDist(x, z, COURTPAD[0]); if (ec < COURTPAD[2]) h += (COURTPAD[1] - h) * (1 - smooth(0, COURTPAD[2], ec)); }
     var dw = waterDist(x, z); h = Math.max(h, LOUGH + 1.5); if (dw < 30) h = LOUGH + 0.6 + (h - LOUGH - 0.6) * smooth(0, 30, dw);
     if (dw <= 0) h = LOUGH - 2;
     return h;
@@ -179,10 +183,14 @@
         function zoneY(x, z) { for (var q = 0; q < ZN.length; q++) { var t = ZN[q]; if (x > t[0] && x < t[2] && z > t[1] && z < t[3]) return t[4]; } return y; }
         // walls: full storey height; the outside face in the building's facing material, the inside plastered
         var EM = ext[0], EC = (part.kind === 'nb' && upper) ? ext[3] : ext[1];
+        // (an upper storey's outside walls with no storey built under them stand on the ground, as Portora House's west wing does)
+        var LOW = part.levels.slice(0, li);
+        function builtBelow(w) { var cx = (w[0] + w[2]) / 2, cz = (w[1] + w[3]) / 2;
+          return LOW.some(function (M) { return M.floor.concat(M.walls).some(function (q) { return cx > q[0] - 0.4 && cx < q[2] + 0.4 && cz > q[1] - 0.4 && cz < q[3] + 0.4; }); }); }
         L.walls.forEach(function (w) {
           if (stairAt(L, w)) return;
           var f = w[4], top = topAt(w, 0.45), yb = (ZN.length && nearZone(w, 0.6)) ? ylow : y;
-          if (li === 0 && f) { var wc = W((w[0] + w[2]) / 2, (w[1] + w[3]) / 2); yb = Math.min(yb, terrain(wc[0], wc[1]) - 0.15); }
+          if (f && (li === 0 || !builtBelow(w))) { var wc = W((w[0] + w[2]) / 2, (w[1] + w[3]) / 2); yb = Math.min(yb, terrain(wc[0], wc[1]) - 0.15); }
           if (!f) { box(B, w[0], w[1], w[2], w[3], yb, top, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
           box(B, w[0], w[1], w[2], w[3], yb, top, EC, EM, true, 1, PRIMS.topSides);
           var t = 0.015;   // plaster lining on the inside face
@@ -284,8 +292,9 @@
             return;
           }
           var n = Math.round(rise / 2 / 0.17), rh = rise / (2 * n), land = Math.min(1.6, Lr * 0.3), run = (Lr - land) / n, fw = Wd / 2;
-          for (var i = 0; i < n; i++) blk(i * run, (i + 1) * run, 0, fw, y0, y0 + (i + 1) * rh, COL.stair, MT.concrete, true);
-          blk(n * run, Lr, 0, Wd, y0, y0 + rise / 2, COL.stair, MT.concrete, true);
+          // (each flight and landing a slab 0.35 m thick under its treads, so that flights stacked storey over storey leave headroom)
+          for (var i = 0; i < n; i++) blk(i * run, (i + 1) * run, 0, fw, Math.max(y0, y0 + (i + 1) * rh - 0.35), y0 + (i + 1) * rh, COL.stair, MT.concrete, true);
+          blk(n * run, Lr, 0, Wd, Math.max(y0, y0 + rise / 2 - 0.35), y0 + rise / 2, COL.stair, MT.concrete, true);
           for (var k = 0; k < n; k++) blk((n - 1 - k) * run, (n - k) * run, fw, Wd, y0 + rise / 2 + k * rh - 0.3, y0 + rise / 2 + (k + 1) * rh, COL.stair, MT.concrete, true);
           blk(0, n * run, fw - 0.03, fw + 0.03, y0 + rise / 2, y0 + rise / 2 + 1.0, COL.rail, MT.metal, true);
         } else if (st.type === 'ucurve') {
@@ -307,6 +316,33 @@
         }
       });
     });
+    // ---- the visitors' entrance court (data/court.js, from the Stage 4 entrance drawings): paving, switch-back ramps and stairs,
+    //      board-marked concrete walls, planting, Stair 1 to Portora House, Stair 6 to Steele Hall's basement, the entrance pavilion
+    //      and the covered entrance ----
+    (function () { var CT = BC.COURT; if (!CT) return;
+      CT.boxes.forEach(function (b) {
+        var x0 = b[0], z0 = b[1], x1 = b[2], z1 = b[3], y0 = b[4], y1 = b[5], k = b[8];
+        if (b[9] !== 'invisible') B.add(PRIMS.topSides, M4.trs((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0, x1 - x0, y1 - y0, z1 - z0), hex(b[7]), MT[b[6]]);
+        if (k) cols.add((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y0, y1, k);
+      });
+      CT.slopes.forEach(function (sl) {   // a ramp: one sloping slab to look at, short level strips to walk on
+        var x0 = sl[0], z0 = sl[1], x1 = sl[2], z1 = sl[3], ax = sl[4], ya = sl[5], yb = sl[6], yB = -0.95, col = hex(sl[8]), mat = MT[sl[7]];
+        function hy(x, z) { var t = ax === 'x' ? (x - x0) / (x1 - x0) : (z - z0) / (z1 - z0); return ya + (yb - ya) * t; }
+        var q = [[x0, z0], [x0, z1], [x1, z1], [x1, z0]].map(function (p) { return [p[0], hy(p[0], p[1]), p[1]]; });
+        var nrm = ax === 'x' ? BC.norm([-(yb - ya) / (x1 - x0), 1, 0]) : BC.norm([0, 1, -(yb - ya) / (z1 - z0)]), pr = { p: [], n: [] };
+        [[0, 1, 2], [0, 2, 3]].forEach(function (t) { t.forEach(function (i) { pr.p.push(q[i]); pr.n.push(nrm); }); });
+        var sides = [[q[0], q[1], [0, -1, 0]], [q[1], q[2], [0, 0, 1]], [q[2], q[3], [1, 0, 0]], [q[3], q[0], [0, 0, -1]]];
+        sides.forEach(function (sd) { var a = sd[0], b = sd[1], dx = b[2] - a[2], dz = a[0] - b[0], n = BC.norm([dz, 0, -dx]);
+          [[a, [a[0], yB, a[2]], [b[0], yB, b[2]]], [a, [b[0], yB, b[2]], b]].forEach(function (tr) { tr.forEach(function (v) { pr.p.push(v); pr.n.push(n); }); }); });
+        B.add(pr, M4.ident(), col, mat);
+        var L2 = ax === 'x' ? x1 - x0 : z1 - z0, n2 = Math.max(2, Math.ceil(L2 / 0.25)), st = L2 / n2;
+        for (var i = 0; i < n2; i++) {
+          var a0 = (ax === 'x' ? x0 : z0) + i * st, cx = ax === 'x' ? a0 + st / 2 : (x0 + x1) / 2, cz = ax === 'x' ? (z0 + z1) / 2 : a0 + st / 2;
+          cols.add(cx, cz, ax === 'x' ? st / 2 : (x1 - x0) / 2, ax === 'x' ? (z1 - z0) / 2 : st / 2, 0, yB, hy(cx, cz) + 0.01, 3);
+        }
+      });
+      EXTS.push([-51.5, -35.5, -32.0, -3.0]);   // (keep the court's made ground as it is)
+    })();
     // ---- parapets: round the flat roofs, except where the roof meets the wall of another building (Steele Hall, the link, Portora House)
     PAR.forEach(function (q) {
       var r = q.r, c = q.W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), hw = (r[2] - r[0]) / 2 + 0.3, hd = (r[3] - r[1]) / 2 + 0.3;

@@ -188,7 +188,7 @@ OUT['tall']=[['nb0',0.0,-77.9,-113.5,-42.5,-93.2,8.0],['nb0',0.0,-63.9,-66.1,-42
 # ucurve: centre, inner/outer radius, legs. y0 -> y1 (heights above Level 00).
 OUT['stairs']=[
  {'part':'nb0','type':'switch','r':[20.65,-66.2,24.1,-62.9],'side':'S','y0':0,'y1':4.15},
- {'part':'nb0','type':'switch','r':[-47.3,-32.3,-42.6,-27.3],'side':'W','y0':0,'y1':4.15},
+ {'part':'nb0','type':'switch','r':[-45.62,-34.4,-43.42,-30.0],'side':'S','y0':0,'y1':4.15},   # Staircore 1 (Stage 4)
  {'part':'nb0','type':'switch','r':[20.9,-37.0,26.5,-34.1],'side':'W','y0':0,'y1':4.15},
  {'part':'nb0','type':'switch','r':[-76.1,-82.7,-72.0,-79.9],'side':'W','y0':0,'y1':4.15},
  {'part':'nb0','type':'ucurve','c':[20.2,-113.6],'ri':2.3,'ro':3.9,'x0':18.2,'y0':0,'y1':4.15,'cut':[18.2,-117.5,24.2,-109.7]},
@@ -199,11 +199,7 @@ OUT['stairs']=[
  {'part':'ph','type':'switch','r':[13.7,-26.1,18.2,-23.4],'side':'W','y0':2.81,'y1':7.58},
  {'part':'ph','type':'switch','r':[-35.9,-9.4,-30.6,-6.9],'side':'E','y0':2.81,'y1':7.58},
  {'part':'ph','type':'straight','r':[3.2,-21.4,4.4,-17.2],'side':'S','y0':0,'y1':2.81},
- # outside Portora House (Level 01 drawing): the 'New Architecturally Integrated Stair to new Courtyard/Cloister Level 73.00m' at the
- # west end: a flight up from the cloister (+73.00) to a landing at the west door (+74.70), and a ramp down from it to the front
- {'part':'ph','type':'straight','r':[-37.82,-15.58,-36.39,-13.51],'side':'N','y0':0.85,'y1':2.55,'ext':1},
- {'part':'ph','type':'flat','r':[-37.9,-13.51,-36.3,-11.53],'y0':0.6,'y1':2.55,'ext':1},
- {'part':'ph','type':'ramp','r':[-37.95,-11.53,-36.36,-5.98],'side':'S','y0':1.87,'y1':2.55,'ext':1},
+ # (Portora House's west entrance, its landing and Stair 1 are part of the visitors' entrance court: court.py)
  # the west porch: steps up from the front (survey ~74.17) to the ground floor (+74.96), and its floor behind the columns
  {'part':'ph','type':'straight','r':[-27.4,-7.0,-21.0,-4.6],'side':'S','y0':2.0,'y1':2.81,'ext':1},
  {'part':'ph','type':'flat','r':[-27.4,-9.31,-21.0,-7.0],'y0':1.55,'y1':2.81,'ext':1},
