@@ -3,11 +3,12 @@
 # +68.00 and Level 01 +76.30). Each part has its own frame (the north wing is turned 18 degrees).
 import json, math, re, numpy as np, cv2
 from scipy import ndimage as ndi
-LV={'nb':{-5.4:0.0,0.0:4.15},   # Level 00 +72.15, Level 01 +76.30 (building sections)
+LV={'nb':{-10.8:-4.15,-5.4:0.0,0.0:4.15},   # Level B1 +68.00, Level 00 +72.15, Level 01 +76.30
+       # Level 00 +72.15, Level 01 +76.30 (building sections)
     'ph':{-5.4:0.0,0.0:2.81,5.4:7.58},   # Portora House basement = new Level 00 (L00 sheet note); ground floor +74.96 (L01 drawing)
     'sh':{-5.4:0.0,0.0:4.15}}             # Steele Hall Level 00 = new Level 00 (L00 sheet note); its upper floor meets the new Level 01
 TOPH={'nb':4.0,'ph':4.6,'sh':7.2}   # storey height of the top floor (to the roof): approximate, from the consultation video
-PARTS=[('nb0','nb',(-5.4,0.0)),('nb1','nb',(-5.4,0.0)),('ph','ph',(-5.4,0.0,5.4)),('sh','sh',(-5.4,0.0))]
+PARTS=[('nb0','nb',(-10.8,-5.4,0.0)),('nb1','nb',(-10.8,-5.4,0.0)),('ph','ph',(-5.4,0.0,5.4)),('sh','sh',(-5.4,0.0))]
 def merge_rects(cells,X0,Z0,G):
     Hc,Wc=cells.shape; out=[]; active={}
     for j in range(Hc+1):
@@ -191,6 +192,12 @@ OUT['stairs']=[
  {'part':'nb0','type':'switch','r':[-45.62,-34.4,-43.42,-30.0],'side':'S','y0':0,'y1':4.15},   # Staircore 1 (Stage 4)
  {'part':'nb0','type':'switch','r':[20.9,-37.0,26.5,-34.1],'side':'W','y0':0,'y1':4.15},
  {'part':'nb0','type':'switch','r':[-76.1,-82.7,-72.0,-79.9],'side':'W','y0':0,'y1':4.15},
+ # Level B1 (sports hall, changing rooms, the rooms beside them, the north wing's lower floor): the cores carried down, and the flight
+ # from the lower courtyard side (B1 sheet, ERGS-IEA-G-(00)-B1-1400)
+ {'part':'nb0','type':'switch','r':[-76.0,-85.0,-71.4,-80.0],'side':'W','y0':-4.15,'y1':0},
+ {'part':'nb0','type':'straight','r':[-42.0,-90.1,-39.6,-79.0],'side':'N','y0':-4.15,'y1':0},
+ {'part':'nb1','type':'switch','r':[-70.3,-129.3,-66.0,-124.0],'side':'E','y0':-4.15,'y1':0},
+ {'part':'nb1','type':'switch','r':[-18.5,-117.6,-14.4,-112.0],'side':'S','y0':-4.15,'y1':0},
  {'part':'nb0','type':'ucurve','c':[20.2,-113.6],'ri':2.3,'ro':3.9,'x0':18.2,'y0':0,'y1':4.15,'cut':[18.2,-117.5,24.2,-109.7]},
  {'part':'nb1','type':'switch','r':[-71.0,-129.1,-67.3,-124.3],'side':'E','y0':0,'y1':4.15},
  {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-20.7],'side':'S','y0':0,'y1':2.81},
@@ -206,6 +213,22 @@ OUT['stairs']=[
  # the east porch: steps up from the front, and its floor behind the columns
  {'part':'ph','type':'straight','r':[4.9,-6.26,10.2,-3.9],'side':'S','y0':2.0,'y1':2.81,'ext':1},
  {'part':'ph','type':'flat','r':[4.82,-9.2,10.26,-6.26],'y0':1.55,'y1':2.81,'ext':1}]
-import postfix; postfix.run(OUT)
+import postfix
+B1={}   # (the passes below were written for Level 00 and 01; Level B1 joins afterwards)
+for P in OUT['parts']:
+    if P['kind']=='nb' and P['levels'] and abs(P['levels'][0]['y']+4.15)<0.01: B1[P['id']]=P['levels'].pop(0)
+postfix.run(OUT)
+for P in OUT['parts']:
+    if P['id'] in B1:
+        L=B1[P['id']]; nc=0
+        for d in L.get('doors',[]):   # Level B1's doorways cut clean through the traced walls
+            w_,h_=d[2]-d[0],d[3]-d[1]
+            if w_>=h_: dd=[d[0]+0.05,d[1]-0.4,d[2]-0.05,d[3]+0.4]   # (the drawn door rectangle can sit beside the wall line: reach across it)
+            else: dd=[d[0]-0.4,d[1]+0.05,d[2]+0.4,d[3]-0.05]
+            n0=len(L['walls']); L['walls']=postfix.cut(L['walls'],dd); L['glass']=postfix.cut(L['glass'],dd); nc+=len(L['walls'])!=n0
+            L['floor'].append(d[:4])
+        print('B1 doorways cut',P['id'],nc,'of',len(L.get('doors',[])))
+        P['levels'].insert(0,L)
+postfix.unblock(OUT)
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"
 open('/home/claude/mrbutlersctf/replica/data/school.js','w').write(js); print(len(js),'bytes', len(lab),'labels')

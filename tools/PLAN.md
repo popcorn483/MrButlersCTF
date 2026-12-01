@@ -29,8 +29,8 @@ first name + initial; never type passwords; don't commit secrets; commits end wi
 ## Progress notes (for continuity)
 - Landscape plan registered: world (x,z) -> plan px at 150 dpi: U = 4550 + 5.906 (z + 5.85), V = 1632.5 - 5.906 (x + 8.39)
   (plan north = world -x). tools/land_build.py -> replica/data/fine.js (0.5 m classes); world.js draws crisp surfaces.
-- Room reachability (test/racc2.py): 186/188 labels reached. The 2 unreached are Level B1 rooms: **Level B1 (+68.00,
-  y -4.15) is not built yet** - sports hall (floor at B1, double height), changing rooms north of it, rooms west of it,
+- Room reachability: ALL 188 labelled rooms (L00/L01; 'LB1_' codes = Learning Block 1, not Level B1) and all 8 Level B1
+  spaces reachable (test/racc2.py, test/racc_b1.py). Level B1 (+68.00, y -4.15) BUILT from the B1 sheet (exact_b1.py) - sports hall (floor at B1, double height), changing rooms north of it, rooms west of it,
   the north wing's B1 rooms, lower-courtyard stair. Sheets: /home/claude/b1/b1i-1.png (300 dpi, vector-stripped,
   same frame as L00i-1.png, offset 0,0). nb0 B1 extent approx x -86..-30, z -132..-55.
 - postfix.unblock(): wall stubs/seal pieces cleared from doorways (54 + 54 reopened).

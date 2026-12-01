@@ -68,7 +68,9 @@
     var a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), e = hash(i + 1, j + 1); return (a + (b - a) * fx + (c - a) * fz + (a - b - c + e) * fx * fz) * 2 - 1; }
   // level pads written on the plans: [poly, y, blend metres]. The new courtyard/cloister west of Portora House at +73.00 ('New
   // Architecturally Integrated Stair to new Courtyard/Cloister Level 73.00m', Level 01 drawing)
-  var FLAT = [[[[-41.44, -6.3], [-30.5, -6.3], [-30.5, 0.5], [-41.44, 0.5]], 2.0, 4]   // the street in front of the entrance pavilion (+74.15)
+  var FLAT = [[[[-41.44, -6.3], [-30.5, -6.3], [-30.5, 0.5], [-41.44, 0.5]], 2.0, 4],
+              // the ground along the sports block's west and north sides at Level B1 (+68.00): its lower storey opens onto it (B1 sheet)
+              [[[-98, -50], [-77.5, -50], [-77.5, -92], [-84.2, -92], [-84.2, -133.5], [-40, -133.5], [-40, -142], [-98, -142]], -4.2, 8]   // the street in front of the entrance pavilion (+74.15)
 ];   // (Portora House's basement area has its own floor: data AREAS, kept clear of the ground)
   // the visitors' entrance court between Steele Hall and Portora House (data/court.js) is built up from made ground below its
   // lowest landing; applied last, over the survey
@@ -92,8 +94,8 @@
     if (d > 0) { var u = Math.min(1, d / 175); h = top + (LOUGH - top) * (u * u * (3 - 2 * u) * 0.8 + 0.2 * u) + vnoise(x * 0.02, z * 0.02) * 1.6 * smooth(0, 60, d); }
     var sv = survey(x, z);
     if (sv) h += (sv[0] - h) * sv[1];                                             // the survey
-    for (var k = 0; k < FLAT.length; k++) { var f = FLAT[k], e = polyDist(x, z, f[0]); if (e < f[2]) { var w = 1 - smooth(0, f[2], e); h += (f[1] - h) * w; } }
     if (sv) h += (0 - h) * sv[2];                                                   // made up to Level 00 round the new build
+    for (var k = 0; k < FLAT.length; k++) { var f = FLAT[k], e = polyDist(x, z, f[0]); if (e < f[2]) { var w = 1 - smooth(0, f[2], e); h += (f[1] - h) * w; } }
     var dd = Math.hypot(x + 10, z + 60);   // the drumlin country round about, rising beyond the school's own hill
     if (dd > 260) h += (15 * (vnoise(x * 0.0032, z * 0.0032) + 1) + 7 * (vnoise(x * 0.0085 + 7.1, z * 0.0085 - 3.3) + 1)) * smooth(260, 950, dd);
     var dw = waterDist(x, z); h = Math.max(h, LOUGH + 1.5); if (dw < 30) h = LOUGH + 0.6 + (h - LOUGH - 0.6) * smooth(0, 30, dw);
@@ -102,15 +104,17 @@
   }
   var HG = null;   // cached heights on a 1 m grid round the school (filled in build)
   var FPM = null;  // the buildings' lowest floors on a 0.25 m grid (filled in build): the ground stays under them
-  function inFoot(x, z) { if (!FPM) return false; var i = Math.floor((x - FPM.x0) * 4), j = Math.floor((z - FPM.z0) * 4);
-    return i >= 0 && j >= 0 && i < FPM.w && j < FPM.h && FPM.a[j * FPM.w + i] === 1; }
+  function footCode(x, z) { if (!FPM) return 0; var i = Math.floor((x - FPM.x0) * 4), j = Math.floor((z - FPM.z0) * 4);
+    return i >= 0 && j >= 0 && i < FPM.w && j < FPM.h ? FPM.a[j * FPM.w + i] : 0; }
+  function inFoot(x, z) { return footCode(x, z) > 0; }
+  function footY(x, z) { var c = footCode(x, z); return c === 2 ? -4.2 : -0.05; }   // (the ground under Level B1 rooms is below their floor)
   function groundRaw(x, z) {
     if (HG) { var fx = x - HG.x0, fz = z - HG.z0, i = Math.floor(fx), j = Math.floor(fz);
       if (i >= 0 && j >= 0 && i < HG.w - 1 && j < HG.h - 1) { var tx = fx - i, tz = fz - j, a = HG.a, w = HG.w;
         return (a[j * w + i] * (1 - tx) + a[j * w + i + 1] * tx) * (1 - tz) + (a[(j + 1) * w + i] * (1 - tx) + a[(j + 1) * w + i + 1] * tx) * tz; } }
     return terrain(x, z);
   }
-  function groundAt(x, z) { var h = groundRaw(x, z); return inFoot(x, z) ? Math.min(h, -0.05) : h; }
+  function groundAt(x, z) { var h = groundRaw(x, z); return inFoot(x, z) ? Math.min(h, footY(x, z)) : h; }
 
   // partial boxes (unit, centred): the top and four sides, the bottom alone, and a single side face
   var PRIMS = (function () {
@@ -549,8 +553,8 @@
     // ---------- the grounds ----------
     // under the buildings the ground drops out of sight (each storey has its own floor)
     var UNDER = {};
-    S.parts.forEach(function (part) { var L0 = part.levels[0], W = info.parts[part.id].W;
-      L0.floor.concat(L0.walls).forEach(function (r) { for (var x = r[0]; x <= r[2] + 0.5; x += 0.7) for (var z = r[1]; z <= r[3] + 0.5; z += 0.7) { var p = W(Math.min(x, r[2]), Math.min(z, r[3])); UNDER[Math.floor(p[0]) + ',' + Math.floor(p[1])] = 1; } }); });
+    S.parts.forEach(function (part) { var W = info.parts[part.id].W;
+      part.levels.filter(function (L, li) { return li === 0 || L.y <= 0.1; }).forEach(function (L0) { L0.floor.concat(L0.walls).forEach(function (r) { for (var x = r[0]; x <= r[2] + 0.5; x += 0.7) for (var z = r[1]; z <= r[3] + 0.5; z += 0.7) { var p = W(Math.min(x, r[2]), Math.min(z, r[3])); UNDER[Math.floor(p[0]) + ',' + Math.floor(p[1])] = 1; } }); }); });
     // (where the ground outside stands above the lowest floor, as round the basements of Portora House and Steele Hall, it falls to
     // that floor at the walls, like the old houses' basement areas)
     var gx0 = -170, gz0 = -330, gw = 300, gh = 460, A = new Float32Array(gw * gh);
@@ -558,8 +562,9 @@
     HG = { x0: gx0, z0: gz0, w: gw, h: gh, a: A };
     // the lowest floor of every building, 0.25 m cells: the ground is kept below it there (and not drawn), and nowhere else
     var fw = 300 * 4, fh = 460 * 4, FA = new Uint8Array(fw * fh);
-    S.parts.forEach(function (part) { var L0 = part.levels[0], W = info.parts[part.id].W;
-      L0.floor.forEach(function (r) { for (var x = r[0]; x < r[2]; x += 0.2) for (var z = r[1]; z < r[3]; z += 0.2) { var p = W(x + 0.1 < r[2] ? x + 0.1 : (x + r[2]) / 2, z + 0.1 < r[3] ? z + 0.1 : (z + r[3]) / 2), i = Math.floor((p[0] - gx0) * 4), j = Math.floor((p[1] - gz0) * 4); if (i >= 0 && j >= 0 && i < fw && j < fh) FA[j * fw + i] = 1; } }); });
+    S.parts.forEach(function (part) { var W = info.parts[part.id].W;
+      part.levels.forEach(function (L0, li) { if (li > 0 && L0.y > 0.1) return; var code = L0.y < -1 ? 2 : 1;   // (every storey at or below Level 00: B1 = 2)
+        L0.floor.forEach(function (r) { for (var x = r[0]; x < r[2]; x += 0.2) for (var z = r[1]; z < r[3]; z += 0.2) { var p = W(x + 0.1 < r[2] ? x + 0.1 : (x + r[2]) / 2, z + 0.1 < r[3] ? z + 0.1 : (z + r[3]) / 2), i = Math.floor((p[0] - gx0) * 4), j = Math.floor((p[1] - gz0) * 4); if (i >= 0 && j >= 0 && i < fw && j < fh && FA[j * fw + i] < code) FA[j * fw + i] = code; } }); }); });
     AREAS.forEach(function (r) { for (var ax = r[0] + 0.125; ax < r[2]; ax += 0.25) for (var az = r[1] + 0.125; az < r[3]; az += 0.25) FA[Math.floor((az - gz0) * 4) * fw + Math.floor((ax - gx0) * 4)] = 1; });
     if (COURTPAD) {   // the entrance court between the houses is built ground of its own (data/court.js): no survey ground in it
       var cp = COURTPAD[0], cx0 = Math.min.apply(null, cp.map(function (q) { return q[0]; })), cx1 = Math.max.apply(null, cp.map(function (q) { return q[0]; }));
@@ -567,7 +572,7 @@
       for (var cx = cx0 + 0.125; cx < cx1; cx += 0.25) for (var cz = cz0 + 0.125; cz < cz1; cz += 0.25) if (polyDist(cx, cz, cp) < -0.35) { var ci = Math.floor((cx - gx0) * 4), cj = Math.floor((cz - gz0) * 4); FA[cj * fw + ci] = 1; }
     }
     var FE = new Uint8Array(fw * fh);   // a cell's in only with its four neighbours in (floors drawn a little past their walls)
-    for (var ej = 1; ej < fh - 1; ej++) for (var ei = 1; ei < fw - 1; ei++) { var ek = ej * fw + ei; if (FA[ek] && FA[ek - 1] && FA[ek + 1] && FA[ek - fw] && FA[ek + fw]) FE[ek] = 1; }
+    for (var ej = 1; ej < fh - 1; ej++) for (var ei = 1; ei < fw - 1; ei++) { var ek = ej * fw + ei; if (FA[ek] && FA[ek - 1] && FA[ek + 1] && FA[ek - fw] && FA[ek + fw]) FE[ek] = FA[ek]; }
     FPM = { x0: gx0, z0: gz0, w: fw, h: fh, a: FE };
     var SURF = [[hex('#6f9a4c'), MT.grass], [hex('#5d8044'), MT.grass], [hex('#4f6c3b'), MT.grass], [hex('#4a4b4f'), MT.asphalt], [hex('#56585b'), MT.asphalt],
       [hex('#86888b'), MT.asphalt], [hex('#bdb2a0'), MT.paving], [hex('#3f8e3c'), MT.paint], [hex('#3a6e8e'), MT.paint], [hex('#6c6f72'), MT.asphalt], [hex('#bdb2a0'), MT.paving]];
@@ -598,7 +603,7 @@
         for (var a = 0; a <= 4 && !near; a++) for (var b = 0; b <= 4 && !near; b++) if (inFoot(x + a * step / 4, z + b * step / 4)) near = true;
         if (!near) { quad(T, x, z, step, groundRaw(x, z), groundRaw(x + step, z), groundRaw(x, z + step), groundRaw(x + step, z + step)); continue; }
         var n = Math.round(step / 0.25), s = step / n, H = [], I = [], all = true;
-        for (var j = 0; j <= n; j++) for (var i = 0; i <= n; i++) { var vx = x + i * s, vz = z + j * s, inn = interior(vx, vz), h = groundRaw(vx, vz); I.push(inn); H.push(inn ? Math.min(h, -0.05) : h); all = all && inn; }
+        for (var j = 0; j <= n; j++) for (var i = 0; i <= n; i++) { var vx = x + i * s, vz = z + j * s, inn = interior(vx, vz), h = groundRaw(vx, vz); I.push(inn); H.push(inn ? Math.min(h, footY(vx, vz)) : h); all = all && inn; }
         if (all) { quad(T, x, z, step, H[0], H[n], H[n * (n + 1)], H[(n + 1) * (n + 1) - 1]); continue; }   // (wholly under a floor: kept below it, never a hole)
         for (j = 0; j < n; j++) for (i = 0; i < n; i++) {
           var k0 = j * (n + 1) + i, k1 = k0 + 1, k2 = k0 + n + 1, k3 = k2 + 1;

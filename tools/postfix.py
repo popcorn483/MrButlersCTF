@@ -404,8 +404,15 @@ def glaze_old(OUT):
         L['glass']+=new
         print('glazed gaps',P['id'],L['y'],len(new))
 _run0=run
+# doorways read off the drawings where the traced walls closed a room off (door swing drawn; wing frame, storey y)
+DOORCUTS={('nb0',-4.15):[[-78.5,-69.7,-77.4,-67.8],[-78.5,-64.7,-77.4,-62.8]],('nb0',0.0):[[14.15,-90.95,14.85,-89.8],[15.55,-101.35,16.65,-100.15],[-38.45,-41.35,-37.7,-40.3],[-37.75,-40.65,-35.45,-40.22],[-35.45,-40.65,-34.4,-40.15]]}
 def unblock(OUT):
     """No stub of wall left standing in a doorway (seal pieces, slivers from the tracing)."""
+    for P in OUT['parts']:
+        for L in P['levels']:
+            for b in DOORCUTS.get((P['id'],round(L['y'],2)),[]):
+                L['walls']=cut(L['walls'],b); L['glass']=cut(L['glass'],b)
+                if b not in L.setdefault('doors',[]): L['doors'].append(b); L['floor'].append(b)
     n=0
     for P in OUT['parts']:
         for L in P['levels']:
