@@ -1,0 +1,160 @@
+/* Trees as the architects' walkthrough renders them: broadleaf trees with a real trunk dividing into limbs, branches and twigs,
+   and a dense crown of thousands of small leaves, each lit with the crown (dark inside and underneath, bright and yellower on top,
+   the sun glowing through at the edges). A few shared tree meshes (several species shapes, three levels of detail) are drawn at
+   every tree's place: full leaves close by, bigger leaf sprays further off, a light version on the horizon. */
+(function (BC) {
+  'use strict';
+  var M4 = BC.M4;
+  function rng(seed) { var s = (seed * 2654435761) >>> 0 || 1; return function () { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+  function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function mul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+  function len(a) { return Math.hypot(a[0], a[1], a[2]); }
+  function nrm(a) { var l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function sstep(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+  function hx(h) { var v = parseInt(h.slice(1), 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; }
+  var LEAF = 13, BARK = 14;
+
+  function Mesh() { this.p = []; this.n = []; this.c = []; this.m = []; this.count = 0; }
+  Mesh.prototype.v = function (p, n, c, m, a) { this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.c.push(c[0], c[1], c[2], a || 0); this.m.push(m); this.count++; };
+
+  // a tapered limb from a (radius ra) to b (radius rb)
+  function limb(M, a, b, ra, rb, col, sides) {
+    var ax = nrm(sub(b, a)), up = Math.abs(ax[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], u = nrm(cross(ax, up)), w = cross(ax, u), ring = [];
+    for (var i = 0; i <= sides; i++) { var t = i / sides * Math.PI * 2, d = add(mul(u, Math.cos(t)), mul(w, Math.sin(t))); ring.push(d); }
+    for (i = 0; i < sides; i++) {
+      var d0 = ring[i], d1 = ring[i + 1];
+      var p00 = add(a, mul(d0, ra)), p01 = add(a, mul(d1, ra)), p10 = add(b, mul(d0, rb)), p11 = add(b, mul(d1, rb));
+      M.v(p00, d0, col, BARK); M.v(p10, d0, col, BARK); M.v(p11, d1, col, BARK);
+      M.v(p00, d0, col, BARK); M.v(p11, d1, col, BARK); M.v(p01, d1, col, BARK);
+    }
+  }
+  // a lumpy ball of dark inner foliage (stops the eye seeing sky through the middle of the crown)
+  function blob(M, c, r, col) {
+    var seg = 6, rows = 4;
+    function P(i, j) { var th = j / rows * Math.PI, ph = i / seg * Math.PI * 2, d = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)]; return [add(c, [d[0] * r, d[1] * r * 0.85, d[2] * r]), d]; }
+    for (var j = 0; j < rows; j++) for (var i = 0; i < seg; i++) {
+      var a = P(i, j), b = P(i + 1, j), d = P(i + 1, j + 1), e = P(i, j + 1);
+      M.v(a[0], a[1], col, LEAF); M.v(d[0], d[1], col, LEAF); M.v(b[0], b[1], col, LEAF);
+      M.v(a[0], a[1], col, LEAF); M.v(e[0], e[1], col, LEAF); M.v(d[0], d[1], col, LEAF);
+    }
+  }
+
+  // ---- one tree's structure: trunk, limbs, branches, twigs; the leaf clusters at the twigs ----
+  function skeleton(sp, seed) {
+    var R = rng(seed), H = sp.H, CY = H * sp.cy, CRX = H * sp.rx, CRY = H * sp.ry, segs = [], clusters = [], inner = [];
+    var C = [0, CY, 0];
+    function inEnv(p) { var q = [(p[0]) / CRX, (p[1] - CY) / CRY, (p[2]) / CRX]; return len(q); }
+    function toEnv(p, k) { var d = sub(p, C), q = inEnv(p) || 1e-3; return add(C, mul(d, k / q)); }
+    // trunk and leader, gently leaning and curving
+    var lean = [(R() - 0.5) * 0.06 * H, 0, (R() - 0.5) * 0.06 * H], base = [0, -0.4, 0], fork = [lean[0] * 0.5, H * sp.fork, lean[2] * 0.5];
+    var rT = sp.rT * H;
+    segs.push([base, [lean[0] * 0.15, H * sp.fork * 0.5, lean[2] * 0.15], rT * 1.18, rT * 0.98, 0], [[lean[0] * 0.15, H * sp.fork * 0.5, lean[2] * 0.15], fork, rT * 0.98, rT * 0.85, 0]);
+    var top = [lean[0], CY + CRY * 0.72, lean[2]];
+    if (sp.leader) segs.push([fork, mix(fork, top, 0.5), rT * 0.8, rT * 0.55, 1], [mix(fork, top, 0.5), top, rT * 0.55, rT * 0.2, 1]);
+    clusters.push([top, 0.95, 0]);
+    var NL = sp.limbs + Math.floor(R() * 2), a0 = R() * 6.283;
+    for (var i = 0; i < NL; i++) {
+      var az = a0 + i / NL * 6.283 + (R() - 0.5) * 0.7, el = sp.el + (R() - 0.5) * 0.5;
+      var at = sp.leader ? mix(fork, top, R() * 0.55) : add(fork, [(R() - 0.5) * 0.3, R() * 0.4, (R() - 0.5) * 0.3]);
+      var dir = nrm([Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)]);
+      var end = toEnv(add(at, mul(dir, H)), 0.7 + R() * 0.12), mid = add(mix(at, end, 0.5), [0, (R() - 0.2) * 0.06 * H, 0]);
+      var r0 = rT * (sp.leader ? 0.5 : 0.68) * (0.8 + R() * 0.3);
+      segs.push([at, mid, r0, r0 * 0.68, 1], [mid, end, r0 * 0.68, r0 * 0.4, 1]);
+      inner.push([mix(at, end, 0.75), 0.55]);
+      clusters.push([end, 0.9 + R() * 0.25, 1], [mix(at, end, 0.55 + R() * 0.15), 0.85 + R() * 0.2, 1], [mix(mid, end, 0.5), 0.8, 1]);
+      var NB = sp.br + Math.floor(R() * 2);
+      for (var j = 0; j < NB; j++) {
+        var t = 0.35 + 0.6 * (j + R() * 0.6) / NB, from = t < 0.5 ? mix(at, mid, t * 2) : mix(mid, end, (t - 0.5) * 2);
+        var bd = nrm(add(add(dir, mul(nrm([R() - 0.5, R() * 0.9 - 0.15, R() - 0.5]), 1.1)), mul(nrm(sub(from, C)), 0.6)));
+        var bend = toEnv(add(from, mul(bd, H)), 0.86 + R() * 0.14), bmid = mix(from, bend, 0.55);
+        var rb = r0 * 0.4 * (1 - t * 0.4);
+        segs.push([from, bmid, rb, rb * 0.65, 2], [bmid, bend, rb * 0.65, rb * 0.3, 2]);
+        clusters.push([bend, 0.8 + R() * 0.3, 2], [mix(bmid, bend, 0.3 + R() * 0.3), 0.6 + R() * 0.25, 2]);
+        var NT = 2 + Math.floor(R() * 2);
+        for (var k = 0; k < NT; k++) {   // twigs filling out the shell
+          var f2 = mix(from, bend, 0.35 + R() * 0.6), td = nrm(add(nrm(sub(f2, C)), mul(nrm([R() - 0.5, R() - 0.3, R() - 0.5]), 0.8)));
+          var tend = toEnv(add(f2, mul(td, H)), 0.9 + R() * 0.16);
+          if (len(sub(tend, f2)) > H * 0.25) tend = add(f2, mul(nrm(sub(tend, f2)), H * 0.25));
+          segs.push([f2, tend, rb * 0.35, 0.012 * H / 10, 3]);
+          clusters.push([tend, 0.55 + R() * 0.3, 3]);
+        }
+      }
+    }
+    return { segs: segs, clusters: clusters, inner: inner, C: C, CRX: CRX, CRY: CRY, H: H, inEnv: inEnv };
+  }
+
+  // ---- leaves on the skeleton, at a level of detail ----
+  var GREENS = ['#717d45', '#66743d', '#7a8549', '#5f6c39', '#808b4c', '#6a763f'].map(hx);
+  function build(sp, seed, lod) {
+    var S = skeleton(sp, seed), R = rng(seed * 7 + lod), M = new Mesh(), H = S.H;
+    var bark = hx(sp.bark), sides = [7, 5, 4][lod];
+    S.segs.forEach(function (s) {
+      if (lod === 1 && s[4] >= 3) return; if (lod === 2 && s[4] >= 2) return;
+      limb(M, s[0], s[1], s[2], Math.max(s[3], 0.006 * H), mix(bark, [0.18, 0.15, 0.12], s[4] * 0.12), sides);
+    });
+    var dark = hx('#22331a');
+    // leaf cards (a spray of leaves each, cut out in the shader): bigger cards further off, the same leaves on them
+    var CS = [sp.card, sp.card * 1.8, sp.card * 3.2][lod], LC = [1, 1 / 3.24, 1 / 10.24][lod], lev = lod;
+    var up = [0, 1, 0], sunTop = hx('#a4a65f');
+    S.clusters.forEach(function (cl) {
+      var c = cl[0], rc = cl[1] * H * sp.clr * (0.75 + R() * 0.55), n = Math.max(1, Math.round(sp.dens * rc * rc * LC * (0.85 + R() * 0.3)));
+      var g = GREENS[Math.floor(R() * GREENS.length)], cOut = nrm(sub(c, S.C));
+      for (var i = 0; i < n; i++) {
+        var d = nrm([R() * 2 - 1, R() * 2 - 1, R() * 2 - 1]);
+        d = nrm(add(d, mul(cOut, 0.5)));                                      // more on the cluster's outer side
+        var clump = 0.62 + 0.38 * sstep(-0.75, 0.75, d[1] * 0.75 + (d[0] * cOut[0] + d[2] * cOut[2]) * 0.4);   // each clump lit on top, shaded under
+        var p = add(c, mul(d, rc * (0.25 + 0.75 * Math.sqrt(R()))));
+        var q = S.inEnv(p); if (q > 1.22) p = add(S.C, mul(sub(p, S.C), 1.22 / q));
+        var out = nrm(add(add(mul(nrm(sub(p, S.C)), 0.65), mul(d, 0.35)), [0, 0.3, 0]));
+        var pn = nrm(add(out, mul(nrm([R() - 0.5, R() - 0.5, R() - 0.5]), 1.3)));   // the card's plane, loosely facing out
+        var t = nrm(cross(pn, Math.abs(pn[1]) > 0.9 ? [1, 0, 0] : up)), rot = R() * 6.283;
+        t = nrm(add(mul(t, Math.cos(rot)), mul(cross(pn, t), Math.sin(rot)))); var b = cross(pn, t);
+        var h = CS * (0.8 + R() * 0.4) * 0.5;
+        var qq = S.inEnv(p), yv = (p[1] - S.C[1]) / S.CRY, ao = 0.3 + 0.7 * sstep(0.4, 1.0, qq);
+        ao *= 0.72 + 0.28 * sstep(-0.9, 0.55, yv);
+        var col = mix(g, sunTop, 0.3 * sstep(0.1, 1.0, yv) * sstep(0.75, 1.05, qq));
+        col = mul(col, ao * clump * (0.88 + R() * 0.24));
+        var nn = nrm(add(mul(out, 0.85), mul(pn, 0.15)));
+        var P0 = add(add(p, mul(t, -h)), mul(b, -h)), P1 = add(add(p, mul(t, h)), mul(b, -h)), P2 = add(add(p, mul(t, h)), mul(b, h)), P3 = add(add(p, mul(t, -h)), mul(b, h));
+        function V(P, u, v) { M.v(P, nn, col, 13.05 + 0.4 * u, lev * 0.25 + v * 0.24); }
+        V(P0, 0, 0); V(P1, 1, 0); V(P2, 1, 1); V(P0, 0, 0); V(P2, 1, 1); V(P3, 0, 1);
+      }
+    });
+    return M;
+  }
+
+  // species shapes (H: height at scale 1; cy, rx, ry: the crown's centre and radii as fractions of the height)
+  var SPECIES = {
+    broad: { H: 12, cy: 0.6, rx: 0.4, ry: 0.36, fork: 0.36, rT: 0.026, limbs: 5, el: 0.55, br: 3, leader: false, card: 0.95, clr: 0.13, dens: 30, bark: '#5d5048' },
+    oval:  { H: 13, cy: 0.62, rx: 0.3, ry: 0.36, fork: 0.24, rT: 0.022, limbs: 6, el: 0.75, br: 3, leader: true, card: 0.95, clr: 0.12, dens: 32, bark: '#625750' },
+    young: { H: 6.4, cy: 0.56, rx: 0.36, ry: 0.42, fork: 0.2, rT: 0.024, limbs: 5, el: 0.65, br: 3, leader: true, card: 0.72, clr: 0.15, dens: 55, bark: '#5a4e46' }
+  };
+  var KINDS = [['broad', 11], ['broad', 23], ['oval', 5], ['oval', 19], ['young', 3], ['young', 29]];
+
+  // ---- the forest: meshes uploaded once, every tree drawn where it stands ----
+  BC.Trees = function (R) {
+    this.R = R; this.meshes = KINDS.map(function (k) { return [0, 1, 2].map(function (l) { return R.upload(build(SPECIES[k[0]], k[1], l)); }); });
+    this.list = [];
+  };
+  // kind: 'broad'/'oval' (mature) or 'young'; s: scale on the species height
+  BC.Trees.prototype.add = function (x, y, z, kind, s, k) {
+    var ids = [], i; for (i = 0; i < KINDS.length; i++) if (KINDS[i][0] === kind || (kind === 'mature' && KINDS[i][0] !== 'young')) ids.push(i);
+    var v = ids[(k >>> 0) % ids.length], sp = SPECIES[KINDS[v][0]], yaw = ((k * 2.399) % 6.283);
+    var r = rng(k * 13 + 7), tint = [0.9 + r() * 0.16, 0.94 + r() * 0.1, 0.88 + r() * 0.16, 1];   // tree-to-tree variety
+    this.list.push({ x: x, y: y, z: z, v: v, r: sp.H * s * 0.5, cy: y + sp.H * sp.cy * s, m: M4.trs(x, y, z, yaw, s, s, s), tint: tint });
+  };
+  // near: full leaves; to 160 m bigger leaf sprays; beyond, the light version
+  BC.Trees.prototype.draw = function (eye, shadow, shadowR) {
+    var R = this.R, gl = R.gl, M = this.meshes; gl.disable(gl.CULL_FACE);
+    for (var i = 0; i < this.list.length; i++) {
+      var t = this.list[i], dx = t.x - eye[0], dz = t.z - eye[2], dy = t.cy - eye[1], d = Math.sqrt(dx * dx + dz * dz + dy * dy);
+      if (shadow) { if (d > shadowR + t.r) continue; R.draw(M[t.v][1], t.m); continue; }
+      if (d > 760 || !R.inView(t.x, t.cy, t.z, t.r * 1.2)) continue;
+      R.draw(M[t.v][d < 70 ? 0 : d < 200 ? 1 : 2], t.m, t.tint);
+    }
+    gl.enable(gl.CULL_FACE); if (shadow) gl.cullFace(gl.FRONT);
+  };
+})(window.BC = window.BC || {});

@@ -65,8 +65,8 @@
   // level pads written on the plans: [poly, y, blend metres]. The new courtyard/cloister west of Portora House at +73.00 ('New
   // Architecturally Integrated Stair to new Courtyard/Cloister Level 73.00m', Level 01 drawing)
   var FLAT = [[[[-50.5, -6.3], [-30.5, -6.3], [-30.5, 0.5], [-50.5, 0.5]], 2.0, 5],   // the street in front of the entrance pavilion (+74.15)
-              [[[-20.83, -5.9], [4.27, -5.9], [4.27, -3.65], [-20.83, -3.65]], -0.3, 0.2],    // Portora House's basement area
-              [[[10.51, -5.9], [19.71, -5.9], [19.71, -3.65], [10.51, -3.65]], -0.3, 0.2]];
+              [[[-20.78, -5.9], [4.22, -5.9], [4.22, -3.72], [-20.78, -3.72]], -0.3, 0.06],   // Portora House's basement area (inside its walls)
+              [[[10.56, -5.9], [19.66, -5.9], [19.66, -3.72], [10.56, -3.72]], -0.3, 0.06]];
   // the visitors' entrance court between Steele Hall and Portora House (data/court.js) is built up from made ground below its
   // lowest landing; applied last, over the survey
   var COURTPAD = BC.COURT && BC.COURT.flat ? [BC.COURT.flat, -0.95, 0.4] : null;
@@ -97,12 +97,16 @@
     return h;
   }
   var HG = null;   // cached heights on a 1 m grid round the school (filled in build)
-  function groundAt(x, z) {
+  var FPM = null;  // the buildings' lowest floors on a 0.25 m grid (filled in build): the ground stays under them
+  function inFoot(x, z) { if (!FPM) return false; var i = Math.floor((x - FPM.x0) * 4), j = Math.floor((z - FPM.z0) * 4);
+    return i >= 0 && j >= 0 && i < FPM.w && j < FPM.h && FPM.a[j * FPM.w + i] === 1; }
+  function groundRaw(x, z) {
     if (HG) { var fx = x - HG.x0, fz = z - HG.z0, i = Math.floor(fx), j = Math.floor(fz);
       if (i >= 0 && j >= 0 && i < HG.w - 1 && j < HG.h - 1) { var tx = fx - i, tz = fz - j, a = HG.a, w = HG.w;
         return (a[j * w + i] * (1 - tx) + a[j * w + i + 1] * tx) * (1 - tz) + (a[(j + 1) * w + i] * (1 - tx) + a[(j + 1) * w + i + 1] * tx) * tz; } }
     return terrain(x, z);
   }
+  function groundAt(x, z) { var h = groundRaw(x, z); return inFoot(x, z) ? Math.min(h, -0.05) : h; }
 
   // partial boxes (unit, centred): the top and four sides, the bottom alone, and a single side face
   var PRIMS = (function () {
@@ -118,6 +122,7 @@
   function underPitch(pid, r) { var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2; return PITCH.some(function (p) { return p[0] === pid && x > p[1] - 0.6 && x < p[3] + 0.6 && z > p[2] - 0.6 && z < p[4] + 0.6; }); }
   function build(R) {
     var EXTS = [];
+    var FOREST = new BC.Trees(R);
     var S = BC.SCHOOL, PAR = [], B = new BC.Builder(), G = new BC.Builder(), FB = new BC.Builder(), cols = new Cols(), info = { parts: {}, labels: S.labels };
     var COL = {
       brick: hex('#6b4a3a'), buff: hex('#c9b99f'), stone: hex('#77716a'), render: hex('#ece8df'), plaster: hex('#f0efea'),
@@ -219,6 +224,9 @@
           box(G, cx0, cz0, cx1, cz1, y + sill, head - 0.08, COL.glass, MT.glass, false);
           cols.add.apply(cols, (function () { var c = W((g[0] + g[2]) / 2, (g[1] + g[3]) / 2); return [c[0], c[1], (g[2] - g[0]) / 2, (g[3] - g[1]) / 2, ang, y, top, 2]; })());
         });
+        // (the lowest storey stands on its foundations: under its windows and doorways too, where the ground falls away)
+        if (li === 0) L.glass.concat(L.doors || []).forEach(function (r) { var c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), t = terrain(c[0], c[1]);
+          if (t < y - 0.2) box(B, r[0], r[1], r[2], r[3], t - 0.3, y - 0.26, EC, EM, true, 1, PRIMS.topSides); });
         // floor slab (ceiling of the storey below underneath), with the stairwells left open
         var FL = cutRects(L.floor, holes[y]), FZ = [];
         ZN.forEach(function (t) {   // the re-levelled rooms: their part of each slab, set at the new level
@@ -344,10 +352,8 @@
         }
       });
       (CT.trees || []).forEach(function (t, k) {   // the planter's three trees
-        var x = t[0], z = t[1], h = t[2], sz = 2.3, th = 2.2 * sz, cr = 1.6 * sz;
-        B.add(P.cyl(6, 0.6, 1, false), M4.trs(x, h + th / 2, z, 0, 0.25 * sz, th, 0.25 * sz), hex('#5a4634'), MT.bark);
-        B.add(P.sphere(7), M4.trs(x, h + th + cr * 0.55, z, k, cr * 1.15, cr * 1.1, cr * 1.15), [hex('#4b7a34'), hex('#3f6b2f'), hex('#557f3a')][k % 3], MT.leaf);
-        cols.add(x, z, 0.3, 0.3, 0, h - 1, h + th, 6);
+        FOREST.add(t[0], t[2], t[1], 'young', 0.95 + 0.06 * (k % 2), k + 1);
+        cols.add(t[0], t[1], 0.25, 0.25, 0, t[2] - 1, t[2] + 2.5, 6);
       });
       EXTS.push([-51.5, -35.5, -32.0, -3.0]);   // (keep the court's made ground as it is)
     })();
@@ -540,10 +546,13 @@
     // (where the ground outside stands above the lowest floor, as round the basements of Portora House and Steele Hall, it falls to
     // that floor at the walls, like the old houses' basement areas)
     var gx0 = -170, gz0 = -330, gw = 300, gh = 460, A = new Float32Array(gw * gh);
-    for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) { var x = gx0 + i, z = gz0 + j, hh = terrain(x, z);
-      var nearExt = EXTS.some(function (e) { return x > e[0] && x < e[2] && z > e[1] && z < e[3]; });
-      if (!nearExt && (UNDER[x + ',' + z] || UNDER[(x - 1) + ',' + z] || UNDER[x + ',' + (z - 1)] || UNDER[(x - 1) + ',' + (z - 1)])) hh = Math.min(hh, -0.05); A[j * gw + i] = hh; }
+    for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) A[j * gw + i] = terrain(gx0 + i, gz0 + j);
     HG = { x0: gx0, z0: gz0, w: gw, h: gh, a: A };
+    // the lowest floor of every building, 0.25 m cells: the ground is kept below it there (and not drawn), and nowhere else
+    var fw = 300 * 4, fh = 460 * 4, FA = new Uint8Array(fw * fh);
+    S.parts.forEach(function (part) { var L0 = part.levels[0], W = info.parts[part.id].W;
+      L0.floor.forEach(function (r) { for (var x = r[0]; x < r[2]; x += 0.2) for (var z = r[1]; z < r[3]; z += 0.2) { var p = W(x + 0.1 < r[2] ? x + 0.1 : (x + r[2]) / 2, z + 0.1 < r[3] ? z + 0.1 : (z + r[3]) / 2), i = Math.floor((p[0] - gx0) * 4), j = Math.floor((p[1] - gz0) * 4); if (i >= 0 && j >= 0 && i < fw && j < fh) FA[j * fw + i] = 1; } }); });
+    FPM = { x0: gx0, z0: gz0, w: fw, h: fh, a: FA };
     var SURF = [[hex('#6f9a4c'), MT.grass], [hex('#5d8044'), MT.grass], [hex('#4f6c3b'), MT.grass], [hex('#4a4b4f'), MT.asphalt], [hex('#56585b'), MT.asphalt],
       [hex('#86888b'), MT.asphalt], [hex('#bdb2a0'), MT.paving], [hex('#3f8e3c'), MT.paint], [hex('#3a6e8e'), MT.paint], [hex('#6c6f72'), MT.asphalt], [hex('#bdb2a0'), MT.paving]];
     // per-vertex surface colours blended over the neighbouring 1 m cells of the site plan (soft edges, no stair-stepping)
@@ -557,8 +566,12 @@
     }
     function tile(T, x0, z0, x1, z1, step) {
       for (var z = z0; z < z1; z += step) for (var x = x0; x < x1; x += step) {
+        if (step > 0.6) { var near = false;   // a building's edge in this square: draw it in 0.5 m pieces, leaving out those under floors
+          for (var a = 0; a <= 4 && !near; a++) for (var b = 0; b <= 4 && !near; b++) if (inFoot(x + a * step / 4, z + b * step / 4)) near = true;
+          if (near) { for (var a2 = 0; a2 < 4; a2++) for (var b2 = 0; b2 < 4; b2++) { var sx = x + a2 * step / 4, sz = z + b2 * step / 4; if (!inFoot(sx + step / 8, sz + step / 8)) tile(T, sx, sz, sx + step / 4 - 1e-6, sz + step / 4 - 1e-6, step / 4); } continue; }
+        }
         var xb = x + step, zb = z + step, c = clsAt(x + step / 2, z + step / 2), sf = SURF[c] || SURF[0];
-        var h00 = groundAt(x, z), h10 = groundAt(xb, z), h01 = groundAt(x, zb), h11 = groundAt(xb, zb);
+        var h00 = groundRaw(x, z), h10 = groundRaw(xb, z), h01 = groundRaw(x, zb), h11 = groundRaw(xb, zb);
         if (Math.max(h00, h10, h01, h11) < LOUGH - 1.5) continue;
         var nrm = BC.norm([h00 - h10 + h01 - h11, 2 * step, h00 - h01 + h10 - h11]);
         var V = [[x, h00, z], [x, h01, zb], [xb, h11, zb], [x, h00, z], [xb, h11, zb], [xb, h10, z]];
@@ -578,17 +591,14 @@
     }
     // the lough
     Tf.add(P.box(), M4.trs(50, LOUGH - 0.05, -110, 0, 1800, 0.1, 1800), hex('#3d5f74'), MT.water);
-    // trees from the site plan: trunk and crown
-    var TB = new BC.Builder(), leafC = [hex('#3f6b2f'), hex('#4b7a34'), hex('#557f3a'), hex('#38602b')], bark = hex('#5a4634');
+    // trees from the site plan: broadleaf trees as the walkthrough shows them (js/trees.js)
     GR.trees.forEach(function (t, k) {
       var x = t[0], z = t[1], s = t[2] || 2, h = groundAt(x, z); if (h < LOUGH + 0.2) return;
       if (UNDER[Math.floor(x) + ',' + Math.floor(z)]) return;
-      var th = 2.2 * s, cr = 1.6 * s;
-      TB.add(P.cyl(5, 0.6, 1, false), M4.trs(x, h + th / 2, z, 0, 0.25 * s, th, 0.25 * s), bark, MT.bark);
-      TB.add(P.sphere(6), M4.trs(x, h + th + cr * 0.6, z, k, cr * 1.1, cr * 1.05, cr * 1.1), leafC[k % 4], MT.leaf);
-      cols.add(x, z, 0.2 * s, 0.2 * s, 0, h - 1, h + th, 6);
+      FOREST.add(x, h, z, 'mature', s / 2.5 * (0.9 + 0.2 * ((k * 0.618) % 1)), k);
+      cols.add(x, z, 0.12 * s, 0.12 * s, 0, h - 1, h + 3, 6);
     });
-    info.ground = R.upload(T); info.far = R.upload(Tf); info.trees = R.upload(TB);
+    info.ground = R.upload(T); info.far = R.upload(Tf); info.forest = FOREST;
     info.cols = cols; info.groundAt = groundAt;
     return info;
   }

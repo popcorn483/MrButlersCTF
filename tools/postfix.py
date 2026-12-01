@@ -176,11 +176,14 @@ def court(OUT):
             n[(P['id'],L['y'])]=k0-sum(len(L.get(k,[])) for k in ('walls','glass','floor','roof','parapet','doors'))
     c=CORE; t=c['t']; nb=[P for P in OUT['parts'] if P['id']=='nb0'][0]
     for li,L in enumerate(nb['levels']):
-        L['walls']+=[[c['x0'],c['zn'],c['x0']+t,c['zs'],1],[c['x1']-t,c['zn'],c['x1'],c['zs'],2],[c['x0'],c['zn']-0.3,-43.42,c['zn'],0]]
+        L['walls']+=[[c['x0'],c['zn'],c['x0']+t,c['zs'],1],[c['x0'],c['zn']-0.3,-43.42,c['zn'],0]]
+        # (east side: at Level 00 the glazed wall over dark brick on the entrance porch, built with the porch in court.js; at Level 01
+        #  a door into the glazed link over the porch; south side: the fin wall, no door, the planter against it outside)
         if li==0:
-            L['walls']+=[[c['x0'],c['zs']-t,c['door'][0],c['zs'],4],[c['door'][1],c['zs']-t,c['x1'],c['zs'],4]]
-            L['doors']=L.get('doors',[])+[[c['door'][0],c['zs']-t,c['door'][1],c['zs']]]
+            L['walls']+=[[c['x0'],c['zs']-t,c['x1'],c['zs'],4]]; L['glass']+=[[c['x1']-t,c['zn'],c['x1'],c['zs'],1]]
         else:
+            L['walls']+=[[c['x1']-t,c['zn'],c['x1'],-32.6,2],[c['x1']-t,-31.4,c['x1'],c['zs'],2]]
+            L['doors']=L.get('doors',[])+[[c['x1']-t,-32.6,c['x1'],-31.4]]; L['floor']+=[[c['x1']-t,-32.6,c['x1'],-31.4]]
             L['walls']+=[[c['x0'],c['zs']-t,c['x1'],c['zs'],4]]
             L['roof']=L.get('roof',[])+[[c['x0'],c['zn'],c['x1'],c['zs']]]
             L['parapet']=L.get('parapet',[])+[[c['x0'],c['zs']-0.3,c['x1'],c['zs']],[c['x0'],c['zn'],c['x0']+0.3,c['zs']],[c['x1']-0.3,c['zn'],c['x1'],c['zs']]]
@@ -374,7 +377,7 @@ def roofs_under_floors(OUT):
             L['roof']=keep
 # ---- Portora House: every gap left in its outside walls is a window (sash), except its doors: the new west entrance from the court,
 #      the doors in the porticoes' recesses and the openings to its north extension ----------------------------------------------
-PH_DOORWAYS={2.81:[[-36.7,-12.95,-35.2,-11.65],[-27.69,-10.4,-20.83,-5.0],[4.27,-10.4,10.51,-5.0]]}
+PH_DOORWAYS={2.81:[[-27.69,-10.4,-20.83,-5.0],[4.27,-10.4,10.51,-5.0]]}   # (the west door of the Stage 4 drawings is not in the walkthrough: a window)
 def glaze_old(OUT):
     P=[q for q in OUT['parts'] if q['id']=='ph'][0]
     for L in P['levels']:
