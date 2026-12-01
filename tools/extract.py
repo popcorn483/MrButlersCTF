@@ -1,9 +1,11 @@
 # Exact school geometry for the replica, from the architects' drawings (outputs of exact_walls.py / exact_ph.py / exact_sh.py in out/).
-# Metres; y = height above the new build's Level 00 (+71.20 AOD). Each part has its own frame (the north wing is turned 18 degrees).
+# Metres; y = height above the new build's Level 00 (+72.15 AOD: Proposed Building Sections, ERGS-IEA-G-(00)-SE-1500, with Level B1
+# +68.00 and Level 01 +76.30). Each part has its own frame (the north wing is turned 18 degrees).
 import json, math, re, numpy as np, cv2
 from scipy import ndimage as ndi
-LV={'nb':{-5.4:0.0,0.0:3.5},   # new build Level 01 = 74.70 (PH rooms are lowered / raised 'to 74.7m' to meet it: L01 drawing)
-    'ph':{-5.4:0.0,0.0:3.76,5.4:8.53},'sh':{-5.4:0.0,0.0:3.76}}
+LV={'nb':{-5.4:0.0,0.0:4.15},   # Level 00 +72.15, Level 01 +76.30 (building sections)
+    'ph':{-5.4:0.0,0.0:2.81,5.4:7.58},   # Portora House basement = new Level 00 (L00 sheet note); ground floor +74.96 (L01 drawing)
+    'sh':{-5.4:0.0,0.0:4.15}}             # Steele Hall Level 00 = new Level 00 (L00 sheet note); its upper floor meets the new Level 01
 TOPH={'nb':4.0,'ph':4.6,'sh':7.2}   # storey height of the top floor (to the roof): approximate, from the consultation video
 PARTS=[('nb0','nb',(-5.4,0.0)),('nb1','nb',(-5.4,0.0)),('ph','ph',(-5.4,0.0,5.4)),('sh','sh',(-5.4,0.0))]
 def merge_rects(cells,X0,Z0,G):
@@ -31,7 +33,16 @@ def fill_small(m,maxa_px):
     edge=set(np.unique(np.concatenate([lab[0],lab[-1],lab[:,0],lab[:,-1]])).tolist())
     small=[i+1 for i,s in enumerate(sizes) if s<=maxa_px and (i+1) not in edge]
     return m|np.isin(lab,small)
-OUT={'datum':71.2,'parts':[]}
+DOORS=json.load(open('/home/claude/doors/doors.json'))
+def cut(rects,b):   # rectangles minus box b (keeps any extra fields)
+    out=[]
+    for r in rects:
+        if b[0]>=r[2] or b[2]<=r[0] or b[1]>=r[3] or b[3]<=r[1]: out.append(r); continue
+        ex=r[4:]
+        for q in ([r[0],r[1],r[2],b[1]],[r[0],b[3],r[2],r[3]],[r[0],max(r[1],b[1]),b[0],min(r[3],b[3])],[b[2],max(r[1],b[1]),r[2],min(r[3],b[3])]):
+            if q[2]-q[0]>0.02 and q[3]-q[1]>0.02: out.append([round(v,3) for v in q]+ex)
+    return out
+OUT={'datum':72.15,'parts':[]}
 for pid,kind,levels in PARTS:
     P={'id':pid,'kind':kind,'levels':[]}
     for li,lv in enumerate(levels):
@@ -129,6 +140,14 @@ for pid,kind,levels in PARTS:
             r.append(1 if o>0.5 else 0)
         lvl={'y':y,'h':round((nxt-y) if nxt is not None else TOPH[kind],2),'walls':walls,'glass':glz,
              'floor':merge_rects(cf,X0,Z0,G),'extent':merge_rects(ce&~cf,X0,Z0,G),'src':lv,'furn':furn}
+        # doors at every door tag on the plans (door_carve.py): the wall and glazing across the opening are cut away, and furniture
+        # standing in the doorway is moved out of it
+        for dr in DOORS:
+            if dr['part']!=pid or dr['level']!=li: continue
+            b=dr['box']; lvl['walls']=cut(lvl['walls'],b); lvl['glass']=cut(lvl['glass'],b)
+            m=1.1; ex=[b[0]-m,b[1]-0.35,b[2]+m,b[3]+0.35] if dr['along']=='z' else [b[0]-0.35,b[1]-m,b[2]+0.35,b[3]+m]
+            lvl['furn']=[f for f in lvl['furn'] if not (ex[0]<f[0]<ex[2] and ex[1]<f[1]<ex[3])]
+            lvl.setdefault('doors',[]).append(b)
         np.save('out/ext_%s_%s.npy'%(pid,lv),np.packbits(ce)); json.dump({'X0':X0,'Z0':Z0,'G':G,'shape':list(ce.shape)},open('out/ext_%s_%s.json'%(pid,lv),'w'))
         lvl['_ce']=ce; lvl['_g']=(X0,Z0,G)
         P['levels'].append(lvl)
@@ -151,44 +170,44 @@ for pid,kind,levels in PARTS:
     OUT['parts'].append(P)
 # room names from the drawings' room tags (L00/L01 sheets; the Portora House insets are registered to their true position)
 lab=[]
-for sheet,off,y in (('L00',(0,0),0.0),('L01',(192,103),3.76)):
+for sheet,off,y in (('L00',(0,0),0.0),('L01',(192,103),4.15)):
     for t in json.load(open('%s_tags.json'%sheet)):
         if not t.get('name') or not re.match(r'^(L0[01]|LB1)_',t['code']): continue
         x=(t['x']+off[0])*0.0508-133.99; z=(t['y']+off[1])*0.0508-167.96
         lab.append([round(x,2),round(z,2),y,t['code'],t['name'],t.get('area')])
 OUT['labels']=lab
 # level changes written on the plans (L01 drawing, Portora House): rooms lowered from 74.96 m / raised from 74.21 m to 74.70 m.
-# [part, storey y, x0, z0, x1, z1 (world = PH frame), floor y above +71.20]
-OUT['zones']=[['ph',3.76,-27.7,-30.9,-18.0,-22.6,3.5,'Floor in room lowered from 74.96 m to 74.7 m'],
-              ['ph',3.76,-27.7,-22.6,-18.0,-20.3,3.5,'Floor in room lowered from 74.96 m to 74.7 m'],
-              ['ph',3.76,-36.6,-30.9,-28.7,-9.8,3.5,'Floor in room raised from 74.21 m to 74.7 m']]
+# [part, storey y, x0, z0, x1, z1 (world = PH frame), floor y above Level 00 (+72.15)]
+OUT['zones']=[['ph',2.81,-27.7,-30.9,-18.0,-22.6,2.55,'Floor in room lowered from 74.96 m to 74.7 m'],
+              ['ph',2.81,-27.7,-22.6,-18.0,-20.3,2.55,'Floor in room lowered from 74.96 m to 74.7 m'],
+              ['ph',2.81,-36.6,-30.9,-28.7,-9.8,2.55,'Floor in room raised from 74.21 m to 74.7 m']]
 # double-height halls (approximate heights, from the consultation video): [part, level y, x0,z0,x1,z1 (part frame), height]
 OUT['tall']=[['nb0',0.0,-77.9,-113.5,-42.5,-93.2,8.0],['nb0',0.0,-63.9,-66.1,-42.2,-46.9,7.5],['nb0',0.0,-62.5,-92.9,-42.2,-76.4,6.0]]
 # stairs as drawn (part-local metres). switch: [x0,z0,x1,z1] with the side the flights start from; straight: bottom side;
 # ucurve: centre, inner/outer radius, legs. y0 -> y1 (heights above Level 00).
 OUT['stairs']=[
- {'part':'nb0','type':'switch','r':[20.65,-66.2,24.1,-62.9],'side':'S','y0':0,'y1':3.5},
- {'part':'nb0','type':'switch','r':[-47.3,-32.3,-42.6,-27.3],'side':'W','y0':0,'y1':3.5},
- {'part':'nb0','type':'switch','r':[20.9,-37.0,26.5,-34.1],'side':'W','y0':0,'y1':3.5},
- {'part':'nb0','type':'switch','r':[-76.1,-82.7,-72.0,-79.9],'side':'W','y0':0,'y1':3.5},
- {'part':'nb0','type':'ucurve','c':[20.2,-113.6],'ri':2.3,'ro':3.9,'x0':18.2,'y0':0,'y1':3.5,'cut':[18.2,-117.5,24.2,-109.7]},
- {'part':'nb1','type':'switch','r':[-71.0,-129.1,-67.3,-124.3],'side':'E','y0':0,'y1':3.5},
- {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-20.7],'side':'S','y0':0,'y1':3.76},
- {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-20.7],'side':'S','y0':3.76,'y1':8.53},
- {'part':'ph','type':'switch','r':[-8.1,-20.1,-4.6,-14.8],'side':'S','y0':3.76,'y1':8.53},
- {'part':'ph','type':'switch','r':[13.7,-26.1,18.2,-23.4],'side':'W','y0':3.76,'y1':8.53},
- {'part':'ph','type':'switch','r':[-35.9,-9.4,-30.6,-6.9],'side':'E','y0':3.76,'y1':8.53},
- {'part':'ph','type':'straight','r':[3.2,-21.4,4.4,-17.2],'side':'S','y0':0,'y1':3.76},
+ {'part':'nb0','type':'switch','r':[20.65,-66.2,24.1,-62.9],'side':'S','y0':0,'y1':4.15},
+ {'part':'nb0','type':'switch','r':[-47.3,-32.3,-42.6,-27.3],'side':'W','y0':0,'y1':4.15},
+ {'part':'nb0','type':'switch','r':[20.9,-37.0,26.5,-34.1],'side':'W','y0':0,'y1':4.15},
+ {'part':'nb0','type':'switch','r':[-76.1,-82.7,-72.0,-79.9],'side':'W','y0':0,'y1':4.15},
+ {'part':'nb0','type':'ucurve','c':[20.2,-113.6],'ri':2.3,'ro':3.9,'x0':18.2,'y0':0,'y1':4.15,'cut':[18.2,-117.5,24.2,-109.7]},
+ {'part':'nb1','type':'switch','r':[-71.0,-129.1,-67.3,-124.3],'side':'E','y0':0,'y1':4.15},
+ {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-20.7],'side':'S','y0':0,'y1':2.81},
+ {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-20.7],'side':'S','y0':2.81,'y1':7.58},
+ {'part':'ph','type':'switch','r':[-8.1,-20.1,-4.6,-14.8],'side':'S','y0':2.81,'y1':7.58},
+ {'part':'ph','type':'switch','r':[13.7,-26.1,18.2,-23.4],'side':'W','y0':2.81,'y1':7.58},
+ {'part':'ph','type':'switch','r':[-35.9,-9.4,-30.6,-6.9],'side':'E','y0':2.81,'y1':7.58},
+ {'part':'ph','type':'straight','r':[3.2,-21.4,4.4,-17.2],'side':'S','y0':0,'y1':2.81},
  # outside Portora House (Level 01 drawing): the 'New Architecturally Integrated Stair to new Courtyard/Cloister Level 73.00m' at the
  # west end: a flight up from the cloister (+73.00) to a landing at the west door (+74.70), and a ramp down from it to the front
- {'part':'ph','type':'straight','r':[-37.82,-15.58,-36.39,-13.51],'side':'N','y0':1.8,'y1':3.5,'ext':1},
- {'part':'ph','type':'flat','r':[-37.9,-13.51,-36.3,-11.53],'y0':1.5,'y1':3.5,'ext':1},
- {'part':'ph','type':'ramp','r':[-37.95,-11.53,-36.36,-5.98],'side':'S','y0':2.82,'y1':3.5,'ext':1},
+ {'part':'ph','type':'straight','r':[-37.82,-15.58,-36.39,-13.51],'side':'N','y0':0.85,'y1':2.55,'ext':1},
+ {'part':'ph','type':'flat','r':[-37.9,-13.51,-36.3,-11.53],'y0':0.6,'y1':2.55,'ext':1},
+ {'part':'ph','type':'ramp','r':[-37.95,-11.53,-36.36,-5.98],'side':'S','y0':1.87,'y1':2.55,'ext':1},
  # the west porch: steps up from the front (survey ~74.17) to the ground floor (+74.96), and its floor behind the columns
- {'part':'ph','type':'straight','r':[-27.4,-7.0,-21.0,-4.6],'side':'S','y0':2.95,'y1':3.76,'ext':1},
- {'part':'ph','type':'flat','r':[-27.4,-9.31,-21.0,-7.0],'y0':2.5,'y1':3.76,'ext':1},
+ {'part':'ph','type':'straight','r':[-27.4,-7.0,-21.0,-4.6],'side':'S','y0':2.0,'y1':2.81,'ext':1},
+ {'part':'ph','type':'flat','r':[-27.4,-9.31,-21.0,-7.0],'y0':1.55,'y1':2.81,'ext':1},
  # the east porch: steps up from the front, and its floor behind the columns
- {'part':'ph','type':'straight','r':[4.9,-6.26,10.2,-3.9],'side':'S','y0':2.95,'y1':3.76,'ext':1},
- {'part':'ph','type':'flat','r':[4.82,-9.2,10.26,-6.26],'y0':2.5,'y1':3.76,'ext':1}]
+ {'part':'ph','type':'straight','r':[4.9,-6.26,10.2,-3.9],'side':'S','y0':2.0,'y1':2.81,'ext':1},
+ {'part':'ph','type':'flat','r':[4.82,-9.2,10.26,-6.26],'y0':1.55,'y1':2.81,'ext':1}]
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"
 open('/home/claude/mrbutlersctf/replica/data/school.js','w').write(js); print(len(js),'bytes', len(lab),'labels')
