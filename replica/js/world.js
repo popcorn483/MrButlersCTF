@@ -41,7 +41,12 @@
   var FN = BC.FINE, FC = null, F2O = [0, 1, 2, 3, 6, 8, 7, 9, 10];
   if (FN) { var rb = atob(FN.rle); FC = new Uint8Array(FN.w * FN.h); for (var ri = 0, rp = 0; ri < rb.length; ri += 2) { var rv = rb.charCodeAt(ri), rn = rb.charCodeAt(ri + 1); FC.fill(rv, rp, rp + rn); rp += rn; } }
   function fineAt(x, z) { if (!FC) return -1; var i = Math.floor((x - FN.x0) / FN.res), j = Math.floor((z - FN.z0) / FN.res); if (i < 0 || j < 0 || i >= FN.w || j >= FN.h) return -1; return FC[j * FN.w + i]; }
-  function clsAt(x, z) { var f = fineAt(x, z); if (f >= 0) return F2O[f]; var i = Math.floor(x - GR.x0), j = Math.floor(z - GR.z0); if (i < 0 || j < 0 || i >= GR.w || j >= GR.h) return 0; return CLS[j * GR.w + i]; }
+  // (the estate's pitches and the castle's ground are grass whatever the plan's raster says: its line-work read as hard surface)
+  var EG = (BC.ESTATE_GRASS || []).map(function (P) { var b = [1e9, 1e9, -1e9, -1e9]; P.forEach(function (p) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); }); return { P: P, b: b }; });
+  function inEG(x, z) { for (var k = 0; k < EG.length; k++) { var g = EG[k], b = g.b, P = g.P, ins = false; if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue;
+      for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins;
+      if (ins) return true; } return false; }
+  function clsAt(x, z) { if (EG.length && inEG(x, z)) return 0; var f = fineAt(x, z); if (f >= 0) return F2O[f]; var i = Math.floor(x - GR.x0), j = Math.floor(z - GR.z0); if (i < 0 || j < 0 || i >= GR.w || j >= GR.h) return 0; return CLS[j * GR.w + i]; }
   function waterDist(x, z) {
     var w = GR.water, fx = (x + w.ext) / w.cell - 0.5, fz = (z + w.ext) / w.cell - 0.5, n = w.n, i = Math.floor(fx), j = Math.floor(fz);
     if (fx < -40 || fz < -40 || fx > n + 40 || fz > n + 40) return 200;
@@ -71,7 +76,7 @@
   var FLAT = [[[[-41.44, -6.3], [-30.5, -6.3], [-30.5, 0.5], [-41.44, 0.5]], 2.0, 4],
               // the ground along the sports block's west and north sides at Level B1 (+68.00): its lower storey opens onto it (B1 sheet)
               [[[-98, -50], [-77.5, -50], [-77.5, -92], [-84.2, -92], [-84.2, -133.5], [-40, -133.5], [-40, -142], [-98, -142]], -4.2, 8]   // the street in front of the entrance pavilion (+74.15)
-];   // (Portora House's basement area has its own floor: data AREAS, kept clear of the ground)
+].concat(BC.ESTATE_PADS || []);   // (and the estate's level pads, js/estate.js; Portora House's basement area has its own floor)
   // the visitors' entrance court between Steele Hall and Portora House (data/court.js) is built up from made ground below its
   // lowest landing; applied last, over the survey
   var COURTPAD = BC.COURT && BC.COURT.flat ? [BC.COURT.flat] : null;
@@ -95,9 +100,10 @@
     var sv = survey(x, z);
     if (sv) h += (sv[0] - h) * sv[1];                                             // the survey
     if (sv) h += (0 - h) * sv[2];                                                   // made up to Level 00 round the new build
-    for (var k = 0; k < FLAT.length; k++) { var f = FLAT[k], e = polyDist(x, z, f[0]); if (e < f[2]) { var w = 1 - smooth(0, f[2], e); h += (f[1] - h) * w; } }
     var dd = Math.hypot(x + 10, z + 60);   // the drumlin country round about, rising beyond the school's own hill
     if (dd > 260) h += (15 * (vnoise(x * 0.0032, z * 0.0032) + 1) + 7 * (vnoise(x * 0.0085 + 7.1, z * 0.0085 - 3.3) + 1)) * smooth(260, 950, dd);
+    // (then the level pads: the court, B1's apron and the estate's terraces)
+    for (var k = 0; k < FLAT.length; k++) { var f = FLAT[k], e = polyDist(x, z, f[0]); if (e < f[2]) { var w = 1 - smooth(0, f[2], e); h += (f[1] - h) * w; } }
     var dw = waterDist(x, z); h = Math.max(h, LOUGH + 1.5); if (dw < 30) h = LOUGH + 0.6 + (h - LOUGH - 0.6) * smooth(0, 30, dw);
     if (dw <= 0) h = LOUGH - 2;
     return h;
@@ -549,6 +555,7 @@
         for (var q = 0; q < 3; q++) B.add(P.cyl(8, 1, 1, true), M4.trs(c[0] - 0.6 + q * 0.6, c[2] + 5.85, c[1], 0, 0.36, 0.7, 0.36), hex('#b5651d'), MT.brick);
       });
     })();
+    if (BC.estate) BC.estate({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt, letters: function (s, p, ux, uz, nx, nz, y, px, col) { BC.blockText(B, s, p, ux, uz, nx, nz, y, px, col, MT); } });   // (js/estate.js)
     if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
     info.mesh = R.upload(B); info.glass = R.upload(G); info.furn = R.upload(FB);
     // ---------- the grounds ----------
