@@ -125,7 +125,7 @@
     }
     var eye = [me.x, me.y + (me.fly ? 0 : EYE), me.z], cp = Math.cos(me.pitch);
     var tgt = [eye[0] - Math.sin(me.yaw) * cp, eye[1] - Math.sin(me.pitch), eye[2] - Math.cos(me.yaw) * cp];
-    var cam = { eye: eye, target: tgt, fov: 1.15 };
+    var cam = { eye: eye, target: tgt, fov: window.__fov || 1.15 };
     if (R.shadowsOn && R.beginShadow(me.x, me.y, me.z, me.fly ? 90 : 45, T)) { R.draw(W.mesh, BC.M4.ident()); W.forest.draw(eye, true, me.fly ? 90 : 45); R.endShadow(); }
     R.begin(cam, T);
     R.draw(W.ground, BC.M4.ident()); R.draw(W.far, BC.M4.ident()); W.forest.draw(eye, false);
@@ -138,7 +138,7 @@
   }
   function start() {
     R.scale = Math.min(1, 2 / Math.min(devicePixelRatio || 1, 2)); R.setShadowSize(Math.min(2048, R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048));
-    R.env.fogR = [160, 700];
+    R.env.fogR = [420, 2300];   // (a clear day: the lough and the hills beyond in view, as in the walkthrough)
     W = BC.buildSchool(R);
     if (!Q('at')) { me.y = Math.max(me.y, W.groundAt(me.x, me.z)); }
     setFly(me.fly);

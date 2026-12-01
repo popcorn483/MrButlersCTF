@@ -87,7 +87,7 @@
   }
 
   // ---- leaves on the skeleton, at a level of detail ----
-  var GREENS = ['#717d45', '#66743d', '#7a8549', '#5f6c39', '#808b4c', '#6a763f'].map(hx);
+  var GREENS = ['#66763d', '#5b6c37', '#6f7e42', '#556533', '#738346', '#607039'].map(hx);
   function build(sp, seed, lod) {
     var S = skeleton(sp, seed), R = rng(seed * 7 + lod), M = new Mesh(), H = S.H;
     var bark = hx(sp.bark), sides = [7, 5, 4][lod];
@@ -115,7 +115,7 @@
         var h = CS * (0.8 + R() * 0.4) * 0.5;
         var qq = S.inEnv(p), yv = (p[1] - S.C[1]) / S.CRY, ao = 0.3 + 0.7 * sstep(0.4, 1.0, qq);
         ao *= 0.72 + 0.28 * sstep(-0.9, 0.55, yv);
-        var col = mix(g, sunTop, 0.3 * sstep(0.1, 1.0, yv) * sstep(0.75, 1.05, qq));
+        var col = mix(g, sunTop, 0.14 * sstep(0.1, 1.0, yv) * sstep(0.75, 1.05, qq));
         col = mul(col, ao * clump * (0.88 + R() * 0.24));
         var nn = nrm(add(mul(out, 0.85), mul(pn, 0.15)));
         var P0 = add(add(p, mul(t, -h)), mul(b, -h)), P1 = add(add(p, mul(t, h)), mul(b, -h)), P2 = add(add(p, mul(t, h)), mul(b, h)), P3 = add(add(p, mul(t, -h)), mul(b, h));
@@ -152,7 +152,7 @@
     for (var i = 0; i < this.list.length; i++) {
       var t = this.list[i], dx = t.x - eye[0], dz = t.z - eye[2], dy = t.cy - eye[1], d = Math.sqrt(dx * dx + dz * dz + dy * dy);
       if (shadow) { if (d > shadowR + t.r) continue; R.draw(M[t.v][1], t.m); continue; }
-      if (d > 760 || !R.inView(t.x, t.cy, t.z, t.r * 1.2)) continue;
+      if (d > 1500 || !R.inView(t.x, t.cy, t.z, t.r * 1.2)) continue;
       R.draw(M[t.v][d < 70 ? 0 : d < 200 ? 1 : 2], t.m, t.tint);
     }
     gl.enable(gl.CULL_FACE); if (shadow) gl.cullFace(gl.FRONT);
