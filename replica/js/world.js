@@ -69,7 +69,7 @@
     var d = polyDist(x, z, PLAT), h = top;
     if (d > 0) { var u = Math.min(1, d / 175); h = top + (LOUGH - top) * (u * u * (3 - 2 * u) * 0.8 + 0.2 * u) + vnoise(x * 0.02, z * 0.02) * 1.6 * smooth(0, 60, d); }
     for (var k = 0; k < FLAT.length; k++) { var f = FLAT[k], e = polyDist(x, z, f[0]); if (e < f[2]) { var w = 1 - smooth(0, f[2], e); h += (f[1] - h) * w; } }
-    var dw = waterDist(x, z); if (dw < 30) h = LOUGH + 0.6 + (h - LOUGH - 0.6) * smooth(0, 30, dw);
+    var dw = waterDist(x, z); h = Math.max(h, LOUGH + 1.5); if (dw < 30) h = LOUGH + 0.6 + (h - LOUGH - 0.6) * smooth(0, 30, dw);
     if (dw <= 0) h = LOUGH - 2;
     return h;
   }
@@ -91,7 +91,7 @@
     return { topSides: mk(['px', 'nx', 'py', 'pz', 'nz']), bottom: mk(['ny']), sides: mk(['px', 'nx', 'pz', 'nz']), px: mk(['px']), nx: mk(['nx']), pz: mk(['pz']), nz: mk(['nz']), top: mk(['py']) };
   })();
   function build(R) {
-    var S = BC.SCHOOL, B = new BC.Builder(), G = new BC.Builder(), cols = new Cols(), info = { parts: {}, labels: S.labels };
+    var S = BC.SCHOOL, B = new BC.Builder(), G = new BC.Builder(), FB = new BC.Builder(), cols = new Cols(), info = { parts: {}, labels: S.labels };
     var COL = {
       brick: hex('#6b4a3a'), buff: hex('#c9b99f'), stone: hex('#a8a296'), render: hex('#ece8df'), plaster: hex('#f0efea'),
       vinyl: hex('#c8cbcc'), timber: hex('#a07b55'), ceiling: hex('#f4f4f2'), roof: hex('#45464a'), frame: hex('#30343a'),
@@ -145,11 +145,14 @@
       function stairAt(L, r) { var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2; return myStairs.some(function (st) { return L.y >= st.y0 - 0.01 && L.y <= st.y1 + 0.01 && inStair(st, x, z); }); }
       part.levels.forEach(function (L, li) {
         var y = L.y, h = L.h, top = y + h, upper = y > 0.1;
+        var TZ = (S.tall || []).filter(function (t) { return t[0] === part.id && Math.abs(t[1] - y) < 0.01; });
+        function topAt(r, m) { var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2; m = m || 0;
+          for (var q = 0; q < TZ.length; q++) { var t = TZ[q]; if (x > t[2] - m && x < t[4] + m && z > t[3] - m && z < t[5] + m) return y + t[6]; } return top; }
         // walls: full storey height; the outside face in the building's facing material, the inside plastered
         var EM = ext[0], EC = (part.kind === 'nb' && upper) ? ext[3] : ext[1];
         L.walls.forEach(function (w) {
           if (stairAt(L, w)) return;
-          var f = w[4];
+          var f = w[4], top = topAt(w, 0.45);
           if (!f) { box(B, w[0], w[1], w[2], w[3], y, top, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
           box(B, w[0], w[1], w[2], w[3], y, top, EC, EM, true, 1, PRIMS.topSides);
           var t = 0.015;   // plaster lining on the inside face
@@ -161,24 +164,62 @@
         // glazing: a frame at the floor and head, the pane between; spandrel panel to the floor above
         L.glass.forEach(function (g) {
           if (stairAt(L, g)) return;
-          var head = Math.min(top, y + 3.0), vert = (g[3] - g[1]) > (g[2] - g[0]);
+          var top = topAt(g, 0.45);
+          var head = part.kind === 'nb' ? Math.min(top, y + 3.0) : Math.max(y + 2.4, top - 0.75), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
           var cx0 = vert ? (g[0] + g[2]) / 2 - 0.03 : g[0], cx1 = vert ? (g[0] + g[2]) / 2 + 0.03 : g[2];
           var cz0 = vert ? g[1] : (g[1] + g[3]) / 2 - 0.03, cz1 = vert ? g[3] : (g[1] + g[3]) / 2 + 0.03;
           var big = Math.max(g[2] - g[0], g[3] - g[1]) > 0.25;
           if (big) { box(B, g[0], g[1], g[2], g[3], y, y + 0.08, COL.frame, MT.metal, false, 0, PRIMS.topSides); box(B, g[0], g[1], g[2], g[3], head - 0.08, head, COL.frame, MT.metal, false, 0, PRIMS.sides); }
           if (top - head > 0.05) box(B, g[0], g[1], g[2], g[3], head, top, COL.plaster, MT.plaster, false, 0, PRIMS.topSides);
-          box(G, cx0, cz0, cx1, cz1, y + 0.08, head - 0.08, COL.glass, MT.glass, false);
+          var sill = part.kind === 'nb' ? 0.08 : 0.85;   // the old houses' sash windows sit on a sill; the new build's glazing runs to the floor
+          if (sill > 0.1) box(B, g[0], g[1], g[2], g[3], y, y + sill, EC, EM, false, 0, PRIMS.topSides);
+          box(G, cx0, cz0, cx1, cz1, y + sill, head - 0.08, COL.glass, MT.glass, false);
           cols.add.apply(cols, (function () { var c = W((g[0] + g[2]) / 2, (g[1] + g[3]) / 2); return [c[0], c[1], (g[2] - g[0]) / 2, (g[3] - g[1]) / 2, ang, y, top, 2]; })());
         });
         // floor slab (ceiling of the storey below underneath), with the stairwells left open
         cutRects(L.floor, holes[y]).forEach(function (f) {
-          box(B, f[0], f[1], f[2], f[3], y - 0.25, y, fm[1], fm[0], true, 3, upper ? PRIMS.topSides : PRIMS.top);
-          if (upper) box(B, f[0], f[1], f[2], f[3], y - 0.25, y, COL.ceiling, MT.plaster, false, 0, PRIMS.bottom);
+          var hall = topAt(f) > top + 0.01;
+          box(B, f[0], f[1], f[2], f[3], y - 0.25, y, hall ? COL.timber : fm[1], hall ? MT.wood : fm[0], true, 3, upper ? PRIMS.topSides : PRIMS.top);
+          if (upper) box(B, f[0], f[1], f[2], f[3], y - 0.25, y, COL.ceiling, MT.paint, false, 0, PRIMS.bottom);
+        });
+        // furniture where the plans draw it: tables and desks (with legs), worktops and counters, chairs, round tables
+        (L.furn || []).forEach(function (f, k) {
+          var c = W(f[0], f[1]), a = ang - f[4], w = f[2] - 0.05, d = f[3] - 0.05, sh = (k * 0.618) % 1;
+          if (f[5] === 'chair') {
+            var cc = [hex('#2f5d8a'), hex('#3a3f46'), hex('#b4413a'), hex('#2f7a55')][(part.kind === 'nb' ? k : 1) % 4];
+            var sw = Math.min(w, 0.44), sd = Math.min(d, 0.42), cA = Math.cos(a), sA = Math.sin(a), at = function (lx, lz) { return [c[0] + lx * cA + lz * sA, c[1] - lx * sA + lz * cA]; };
+            // which side is the back: the long side of the drawn chair symbol faces the desk; put the back on the far side from the
+            // nearest table (unknown here), so use the drawn orientation: back along the local -z edge
+            FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.45, c[1], a, sw, 0.04, sd), cc, MT.paint);
+            var bk = at(0, -sd / 2 + 0.02); FB.add(PRIMS.topSides, M4.trs(bk[0], y + 0.68, bk[1], a, sw, 0.42, 0.03), cc, MT.paint);
+            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var q = at(e[0] * (sw / 2 - 0.03), e[1] * (sd / 2 - 0.03)); FB.add(PRIMS.sides, M4.trs(q[0], y + 0.22, q[1], a, 0.025, 0.44, 0.025), hex('#4a4f55'), MT.metal); });
+            return;
+          }
+          if (f[5] === 'counter') {
+            FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.44, c[1], a, w, 0.88, d), hex('#e9e6df'), MT.paint);
+            FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.9, c[1], a, w + 0.04, 0.04, d + 0.04), hex('#8b8f94'), MT.tile);
+            cols.add(c[0], c[1], w / 2, d / 2, a, y, y + 0.92, 7); return;
+          }
+          var top = hex(sh < 0.5 ? '#d9c7a6' : '#e8e3d8');
+          if (f[5] === 'round') {
+            FB.add(P.cyl(12, 1, 1, true), M4.trs(c[0], y + 0.72, c[1], 0, w, 0.04, d), top, MT.wood);
+            FB.add(P.cyl(6, 1, 1, false), M4.trs(c[0], y + 0.36, c[1], 0, 0.08, 0.7, 0.08), hex('#555a60'), MT.metal);
+          } else {
+            FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.72, c[1], a, w, 0.04, d), top, MT.wood);
+            var ca2 = Math.cos(a), sa2 = Math.sin(a);
+            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var lx = e[0] * (w / 2 - 0.05), lz = e[1] * (d / 2 - 0.05);
+              FB.add(PRIMS.sides, M4.trs(c[0] + lx * ca2 + lz * sa2, y + 0.35, c[1] - lx * sa2 + lz * ca2, a, 0.04, 0.7, 0.04), hex('#555a60'), MT.metal); });
+          }
+          cols.add(c[0], c[1], w / 2, d / 2, a, y, y + 0.74, 7);
         });
         // roofs over this storey where nothing stands above it
-        (L.roof || []).forEach(function (r) {
+        function atGround(r, t) { var c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2); return terrain(c[0], c[1]) > t - 0.6; }   // a 'roof' at ground level is paving
+        (L.roof || []).forEach(function (r) { var top = topAt(r); if (atGround(r, top)) return;
           box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.roof, MT.roof, true, 4, PRIMS.topSides);
-          box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.ceiling, MT.plaster, false, 0, PRIMS.bottom);
+          box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.ceiling, MT.paint, false, 0, PRIMS.bottom);
+        });
+        (L.parapet || []).forEach(function (r) { var top = topAt(r, 0.3); if (atGround(r, top)) return;
+          box(B, r[0], r[1], r[2], r[3], top + 0.35, top + 1.05, EC, EM, true, 1, PRIMS.topSides);
         });
       });
       // stairs
@@ -252,24 +293,39 @@
         prism(p.W, p.ang, r[0], r[1], r[2], r[3], y, D / 2 * Math.tan(0.6), alongX, SLATE, MT.slate, true);
       });
     })();
-    info.mesh = R.upload(B); info.glass = R.upload(G);
+    info.mesh = R.upload(B); info.glass = R.upload(G); info.furn = R.upload(FB);
     // ---------- the grounds ----------
     // under the buildings the ground drops out of sight (each storey has its own floor)
     var UNDER = {};
     S.parts.forEach(function (part) { var L0 = part.levels[0], W = info.parts[part.id].W;
       L0.floor.concat(L0.walls).forEach(function (r) { for (var x = r[0]; x <= r[2] + 0.5; x += 0.7) for (var z = r[1]; z <= r[3] + 0.5; z += 0.7) { var p = W(Math.min(x, r[2]), Math.min(z, r[3])); UNDER[Math.floor(p[0]) + ',' + Math.floor(p[1])] = 1; } }); });
+    // (only well inside the footprint: one metre in from its edge the ground stays at its own level, so nothing opens up round the walls)
+    var UN2 = {}; Object.keys(UNDER).forEach(function (k) { var q = k.split(','), x = +q[0], z = +q[1], ok = true;
+      for (var dz = -1; dz <= 1 && ok; dz++) for (var dx = -1; dx <= 1; dx++) if (!UNDER[(x + dx) + ',' + (z + dz)]) { ok = false; break; }
+      if (ok) UN2[k] = 1; });
     var gx0 = -170, gz0 = -330, gw = 300, gh = 460, A = new Float32Array(gw * gh);
-    for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) { var x = gx0 + i, z = gz0 + j, hh = terrain(x, z); if (UNDER[x + ',' + z] || UNDER[(x - 1) + ',' + z] || UNDER[x + ',' + (z - 1)] || UNDER[(x - 1) + ',' + (z - 1)]) hh = Math.min(hh, -0.4); A[j * gw + i] = hh; }
+    for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) { var x = gx0 + i, z = gz0 + j, hh = terrain(x, z); if (UN2[x + ',' + z] && UN2[(x - 1) + ',' + z] && UN2[x + ',' + (z - 1)] && UN2[(x - 1) + ',' + (z - 1)]) hh = Math.min(hh, -0.4); A[j * gw + i] = hh; }
     HG = { x0: gx0, z0: gz0, w: gw, h: gh, a: A };
     var SURF = [[hex('#6f9a4c'), MT.grass], [hex('#5d8044'), MT.grass], [hex('#4f6c3b'), MT.grass], [hex('#4a4b4f'), MT.asphalt], [hex('#56585b'), MT.asphalt],
       [hex('#86888b'), MT.asphalt], [hex('#bdb2a0'), MT.paving], [hex('#3f8e3c'), MT.paint], [hex('#3a6e8e'), MT.paint], [hex('#6c6f72'), MT.asphalt], [hex('#bdb2a0'), MT.paving]];
+    // per-vertex surface colours blended over the neighbouring 1 m cells of the site plan (soft edges, no stair-stepping)
+    var VC = {};
+    function vcol(x, z) {
+      var k = x + ',' + z; if (VC[k]) return VC[k];
+      var r = 0, g = 0, b = 0, n = 0;
+      for (var dz = -1.5; dz <= 1.5; dz += 1) for (var dx = -1.5; dx <= 1.5; dx += 1) { var c = (SURF[clsAt(x + dx, z + dz)] || SURF[0])[0]; r += c[0]; g += c[1]; b += c[2]; n++; }
+      var v = 0.95 + hash(x * 0.37, z * 0.37) * 0.08;
+      return (VC[k] = [r / n * v, g / n * v, b / n * v]);
+    }
     function tile(T, x0, z0, x1, z1, step) {
       for (var z = z0; z < z1; z += step) for (var x = x0; x < x1; x += step) {
         var xb = x + step, zb = z + step, c = clsAt(x + step / 2, z + step / 2), sf = SURF[c] || SURF[0];
         var h00 = groundAt(x, z), h10 = groundAt(xb, z), h01 = groundAt(x, zb), h11 = groundAt(xb, zb);
         if (Math.max(h00, h10, h01, h11) < LOUGH - 1.5) continue;
-        var nrm = BC.norm([h00 - h10 + h01 - h11, 2 * step, h00 - h01 + h10 - h11]), col = sf[0], v = 0.94 + hash(x, z) * 0.1;
-        T.add({ p: [[x, h00, z], [x, h01, zb], [xb, h11, zb], [x, h00, z], [xb, h11, zb], [xb, h10, z]], n: [nrm, nrm, nrm, nrm, nrm, nrm] }, M4.ident(), [col[0] * v, col[1] * v, col[2] * v, 0], sf[1]);
+        var nrm = BC.norm([h00 - h10 + h01 - h11, 2 * step, h00 - h01 + h10 - h11]);
+        var V = [[x, h00, z], [x, h01, zb], [xb, h11, zb], [x, h00, z], [xb, h11, zb], [xb, h10, z]];
+        for (var q = 0; q < 6; q++) { var p = V[q], cc = vcol(p[0], p[2]); T.p.push(p[0], p[1], p[2]); T.n.push(nrm[0], nrm[1], nrm[2]); T.c.push(cc[0], cc[1], cc[2], 0); T.m.push(sf[1]); }
+        T.count += 6;
       }
     }
     var T = new BC.Builder();

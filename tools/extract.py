@@ -36,6 +36,15 @@ for pid,kind,levels in PARTS:
     for li,lv in enumerate(levels):
         d=np.load('out/%s_%s.npz'%(pid,lv)); wall=d['wall']; glass=d['glass']; colm=d['colm']; X0=float(d['X0']); Z0=float(d['Z0']); RES=float(d['res']); ang=float(d['ang'])
         P['ang']=ang; G=3*RES; px_m2=RES*RES
+        if kind in ('ph','sh'):   # masonry is drawn solid grey; anything white taken as wall must be a straight partition 1 m+ long
+            img0=cv2.imread('out/%s_%s.jpg'%(pid,lv)); g0=img0.min(axis=2)
+            greyw=wall&(g0<225); ww=(wall&~greyw).astype(np.uint8); L1=int(1.0/RES)
+            ww=(cv2.morphologyEx(ww,cv2.MORPH_OPEN,np.ones((1,L1),np.uint8))|cv2.morphologyEx(ww,cv2.MORPH_OPEN,np.ones((L1,1),np.uint8)))>0
+            wall=greyw|ww
+        # drop drawn door leaves standing open (thin diagonal strokes picked up as wall): keep only wall pixels on a horizontal or
+        # vertical run of 0.15 m or more (real walls, even angled ones, are thicker than that across)
+        wu=wall.astype(np.uint8); k9=max(5,int(0.15/RES))
+        wall=wall&((cv2.morphologyEx(wu,cv2.MORPH_OPEN,np.ones((1,k9),np.uint8))|cv2.morphologyEx(wu,cv2.MORPH_OPEN,np.ones((k9,1),np.uint8)))>0)
         if kind=='nb':
             mine=d['mine']; base=(colm|wall|glass)&mine
             u=base.astype(np.uint8); L=int(0.9/RES)|1
@@ -57,13 +66,41 @@ for pid,kind,levels in PARTS:
                 o=outc[ja:jb,ia:ib].mean() if ib>ia and jb>ja else 1.0
                 if o>best: best=o; f=k+1
             r.append(f)
+        # furniture as drawn: white objects inside the coloured rooms (tables, desks, worktops, benches, chairs)
+        img=cv2.imread('out/%s_%s.jpg'%(pid,lv)); mnc=img.min(axis=2); mxc=img.max(axis=2)
+        wht=((mnc>=236)&(mxc-mnc<14)&floor&~wall&~glass).astype(np.uint8)
+        wht=cv2.morphologyEx(wht,cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
+        nn,lab_,st_,cen_=cv2.connectedComponentsWithStats(wht,4)
+        roomc=cv2.dilate(colm.astype(np.uint8),np.ones((9,9),np.uint8))>0
+        furn=[]
+        for k in range(1,nn):
+            a_=st_[k,4]*px_m2
+            if a_<0.1 or a_>7.0: continue
+            m_=(lab_==k); x_,y_,w_,h_=st_[k,0],st_[k,1],st_[k,2],st_[k,3]
+            p_=24; ya,yb,xa,xb=max(0,y_-p_),y_+h_+p_,max(0,x_-p_),x_+w_+p_
+            sub=m_[ya:yb,xa:xb]
+            ring=(cv2.dilate(sub.astype(np.uint8),np.ones((41,41),np.uint8))>0)&~sub
+            if not ring.any() or roomc[ya:yb,xa:xb][ring].mean()<0.3: continue      # not standing in a coloured room
+            x_,y_=xa,ya
+            cnts,_=cv2.findContours(sub.astype(np.uint8),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)
+            (cx_,cy_),(rw,rh),ra=cv2.minAreaRect(cnts[0])
+            if rw*rh<=0 or a_/(rw*rh*px_m2)<0.68: continue
+            mo=cv2.moments(sub.astype(np.uint8)); bx_,by_,bw_,bh_=cv2.boundingRect(cnts[0])
+            if mo['m00']>0 and max(abs(mo['m10']/mo['m00']-(bx_+bw_/2))/bw_,abs(mo['m01']/mo['m00']-(by_+bh_/2))/bh_)>0.035: continue   # lopsided: a door swing, not furniture                     # not box-shaped (symbols, text, door swings)
+            W_=(rw+3)*RES; D_=(rh+3)*RES                                     # (the outline is part of the object)
+            mn_=min(W_,D_); mx_=max(W_,D_)
+            if mn_<0.36: continue                                              # (door leaves and thresholds are thinner)
+            kind_='chair' if a_<0.3 and mx_<0.75 else ('counter' if mn_<0.75 and mx_>1.5 else 'table')
+            if kind_=='table' and abs(rw-rh)/max(rw,rh)<0.15 and a_/(rw*rh*px_m2)<0.86: kind_='round'
+            furn.append([round(X0+(x_+cx_)*RES,3),round(Z0+(y_+cy_)*RES,3),round(W_,2),round(D_,2),round(math.radians(ra),4),kind_])
         y=LV[kind][lv]; nxt=LV[kind].get(levels[li+1]) if li+1<len(levels) else None
+
         lvl={'y':y,'h':round((nxt-y) if nxt is not None else TOPH[kind],2),'walls':walls,'glass':merge_rects(cg,X0,Z0,G),
-             'floor':merge_rects(cf,X0,Z0,G),'extent':merge_rects(ce&~cf,X0,Z0,G),'src':lv}
+             'floor':merge_rects(cf,X0,Z0,G),'extent':merge_rects(ce&~cf,X0,Z0,G),'src':lv,'furn':furn}
         np.save('out/ext_%s_%s.npy'%(pid,lv),np.packbits(ce)); json.dump({'X0':X0,'Z0':Z0,'G':G,'shape':list(ce.shape)},open('out/ext_%s_%s.json'%(pid,lv),'w'))
         lvl['_ce']=ce; lvl['_g']=(X0,Z0,G)
         P['levels'].append(lvl)
-        print(pid,lv,'walls',len(walls),'glass',len(lvl['glass']),'floor',len(lvl['floor']),'voids',len(lvl['extent']))
+        print(pid,lv,'furn',len(furn),'walls',len(walls),'glass',len(lvl['glass']),'floor',len(lvl['floor']),'voids',len(lvl['extent']))
     # roofs: over each storey's extent where the storey above does not cover it (at the top of that storey)
     for li,L in enumerate(P['levels']):
         ce=L.pop('_ce'); X0,Z0,G=L.pop('_g'); up=None
@@ -76,6 +113,8 @@ for pid,kind,levels in PARTS:
         roof=ce&~up if up is not None else ce
         roof=cv2.morphologyEx(roof.astype(np.uint8),cv2.MORPH_OPEN,np.ones((5,5),np.uint8))>0
         L['roof']=merge_rects(roof,X0,Z0,G)
+        par=roof&~(cv2.erode(roof.astype(np.uint8),np.ones((11,11),np.uint8))>0)   # a parapet round every flat roof (0.25 m)
+        L['parapet']=merge_rects(par,X0,Z0,G)
     OUT['parts'].append(P)
 # room names from the drawings' room tags (L00/L01 sheets; the Portora House insets are registered to their true position)
 lab=[]
@@ -85,6 +124,8 @@ for sheet,off,y in (('L00',(0,0),0.0),('L01',(192,103),3.76)):
         x=(t['x']+off[0])*0.0508-133.99; z=(t['y']+off[1])*0.0508-167.96
         lab.append([round(x,2),round(z,2),y,t['code'],t['name'],t.get('area')])
 OUT['labels']=lab
+# double-height halls (approximate heights, from the consultation video): [part, level y, x0,z0,x1,z1 (part frame), height]
+OUT['tall']=[['nb0',0.0,-77.9,-113.5,-42.5,-93.2,8.0],['nb0',0.0,-63.9,-66.1,-42.2,-46.9,7.5],['nb0',0.0,-62.5,-92.9,-42.2,-76.4,6.0]]
 # stairs as drawn (part-local metres). switch: [x0,z0,x1,z1] with the side the flights start from; straight: bottom side;
 # ucurve: centre, inner/outer radius, legs. y0 -> y1 (heights above Level 00).
 OUT['stairs']=[
@@ -98,7 +139,7 @@ OUT['stairs']=[
  {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-20.7],'side':'S','y0':3.76,'y1':8.53},
  {'part':'ph','type':'switch','r':[-8.1,-20.1,-4.6,-14.8],'side':'S','y0':3.76,'y1':8.53},
  {'part':'ph','type':'switch','r':[13.7,-26.1,18.2,-23.4],'side':'W','y0':3.76,'y1':8.53},
- {'part':'ph','type':'switch','r':[-35.5,-9.5,-31.0,-5.8],'side':'N','y0':3.76,'y1':8.53},
+ {'part':'ph','type':'switch','r':[-35.9,-9.4,-30.6,-6.9],'side':'E','y0':3.76,'y1':8.53},
  {'part':'ph','type':'straight','r':[3.2,-21.4,4.4,-17.2],'side':'S','y0':0,'y1':3.76}]
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"
 open('/home/claude/mrbutlersctf/replica/data/school.js','w').write(js); print(len(js),'bytes', len(lab),'labels')
