@@ -17,10 +17,10 @@ for _y,_f,_o in ((-5.4,'L00.pdf',(0,0)),(0.0,'L01.pdf',(384,206))):
         IDT[_y]=[((w['x0']+w['x1'])/2*200/72+_o[0],(w['top']+w['bottom'])/2*200/72+_o[1],(w['x1']-w['x0'])>(w['bottom']-w['top']),w['text'])
                  for w in _pdf.pages[0].extract_words() if re.match(r'^ID\d{2}-\d{3,4}',w['text'])]
 XMAN={'nb0':{-5.4:[[-78.4,-87.4,2.0],[-46.0,-74.75,1.5],[-42.22,-74.75,1.5]]}}   # kitchen service doors (west wall); the open arches either side of the WC lobby off the dining hall
-EXTRA={'nb0':{-5.4:{'rects':[[20.65,-66.2,24.1,-59.7,'stair','S'],[-47.6,-33.2,-43.8,-28.2,'stair','N'],[-49.5,-40,-42.4,-33.2,'corr']],'doors':[[-50,-31,2.4]]},
-              0.0:{'rects':[[20.65,-66.2,24.1,-59.7,'void'],[-47.6,-33.2,-43.8,-28.2,'void'],[-49.5,-35,-42.4,-33.2,'corr'],[-49.5,-39,-42.4,-35,'corr'],[-42.4,-39,-36.6,-35,'hole'],[-45,-47,-30,-39,'corr'],[-42.5,-58,-30,-47,'corr'],[12,-35.5,22,-34.75,'corr']],
+EXTRA={'nb0':{-5.4:{'rects':[[20.65,-66.2,24.1,-62.9,'stair','S'],[20.65,-62.9,24.1,-59.7,'corr'],[20.9,-37.0,26.5,-34.1,'stair','W'],[-47.3,-32.3,-42.6,-27.3,'stair','W'],[-49.5,-40,-42.4,-33.2,'corr']],'doors':[[-50,-31,2.4]]},
+              0.0:{'rects':[[20.65,-66.2,24.1,-62.9,'void'],[20.65,-62.9,24.1,-59.7,'corr'],[20.9,-37.0,26.5,-34.1,'void'],[-47.3,-32.3,-42.6,-27.3,'void'],[-49.5,-35,-42.4,-33.2,'corr'],[-49.5,-39,-42.4,-35,'corr'],[-42.4,-39,-36.6,-35,'hole'],[-45,-47,-30,-39,'corr'],[-42.5,-58,-30,-47,'corr'],[12,-35.5,22,-34.75,'corr']],
                    'doors':[[-39.5,-39,3.4],[-34,-58,6],[-45,-44,1.8],[17,-34.75,3]]}},
-       'nb1':{-5.4:{'rects':[[-70.8,-129.8,-64.8,-124.7,'stair','E']],'doors':[]},0.0:{'rects':[[-70.8,-129.8,-64.8,-124.7,'void'],[-64.8,-129.8,-63.3,-124.2,'corr']],'doors':[]}}}
+       'nb1':{-5.4:{'rects':[[-71.0,-129.1,-67.3,-124.3,'stair','E']],'doors':[]},0.0:{'rects':[[-71.0,-129.1,-67.3,-124.3,'void'],[-67.3,-129.1,-64.5,-124.3,'corr']],'doors':[]}}}
 for fid,p in D['parts'].items():   # the tracer's own stair fragments become plain floor; real stair cores come from EXTRA
     for L in p['levels']:
         L['rects']=[r for r in L['rects'] if r[4]!='void']
@@ -110,6 +110,19 @@ for fid,p in D['parts'].items():
                 if not near_other(w[2],cz,w): w[2]-=0.2
             if max(w[2]-w[0],w[3]-w[1])>=0.3: out.append([round(v,2) for v in w])
         L['walls']=out
+# the walls exactly as drawn (exact_walls.py): every wall body and pane of glazing of the colour plans replaces the traced pieces
+if os.path.exists('walls_exact.json'):
+    WX=json.load(open('walls_exact.json'))
+    for fid,p in D['parts'].items():
+        for L in p['levels']:
+            E=WX.get(fid,{}).get(str(float(L['y'])))
+            if not E: continue
+            L['xw']=[[round(v,3) for v in r[:4]]+[r[4]] for r in E['rects']]; L['xg']=[[round(v,3) for v in r[:4]] for r in E['glass']]
+            L.pop('walls',None); L['gaps']=[]
+            # nothing drawn inside a stair core or a stairwell (balustrades, flight edges): the game builds the stair itself
+            ST=[r for r in EXTRA.get(fid,{}).get(L['y'],{}).get('rects',[]) if r[4] in ('stair','void')]
+            ins=lambda w,r:r[0]+0.12<(w[0]+w[2])/2<r[2]-0.12 and r[1]+0.12<(w[1]+w[3])/2<r[3]-0.12
+            L['xw']=[w for w in L['xw'] if not any(ins(w,r) for r in ST)]; L['xg']=[w for w in L['xg'] if not any(ins(w,r) for r in ST)]
 parts=[]
 for fid,p in D['parts'].items():
     tall=[]

@@ -856,7 +856,7 @@
     for (var s = 0; s < sub; s++) {
       player.x += player.vx * dt / sub; player.z += player.vz * dt / sub; player.y += player.vy * dt / sub;
       var wasAir = !player.onGround, vyb = player.vy;
-      W.collide(player, 0.42, 1.7);
+      W.collide(player, 0.32, 1.7);
       if (player.onGround && wasAir && vyb < -6) {
         player.squash = 0.25; FX.dust(player.x, player.y, player.z, vyb < -14 ? 14 : 7);
         if (player.pound) { player.pound = false; glitchFx = 0.25; Audio.play('hit'); FX.dust(player.x, player.y, player.z, 24); W.crates.forEach(function (c) { if (c.alive && Math.hypot(c.x - player.x, c.z - player.z) < 3.4) breakCrate(c); }); }
@@ -866,7 +866,7 @@
     }
     // stay glued to the hillside when walking downhill (no false "falling" frames, no bouncing camera)
     if (!player.onGround && player.coyote > 0.06 && player.vy <= 0 && !player.onMover) {
-      var probe = { x: player.x, y: player.y - 1.0, z: player.z, vy: -1 }; W.collide(probe, 0.42, 1.7);
+      var probe = { x: player.x, y: player.y - 1.0, z: player.z, vy: -1 }; W.collide(probe, 0.32, 1.7);
       if (probe.onGround && probe.y > player.y - 1.0 && probe.y <= player.y + 0.05) { player.y = probe.y; player.vy = 0; player.onGround = true; player.jumps = 0; }
     }
     player.coyote = player.onGround ? 0.12 : Math.max(0, (player.coyote || 0) - dt);

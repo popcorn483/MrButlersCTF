@@ -1,15 +1,17 @@
 {
-  "version": "mbctf-v103",
+  "version": "mbctf-v104",
   "date": "2026-12-01",
   "notes": [
+    "📐 Walls rebuilt straight from the architects' colour drawings at full resolution: every wall body, every door opening and every glazed screen of the new build (Levels 00 and 01) and of Portora House (Levels -01, 00, 01) is where the drawing has it - checked section by section with the game's own collision walls laid over the drawings",
+    "🏛️ Portora House: masonry exactly as drawn, windows glazed, the two porticos open with their columns, front doors where the plans put them, new partitions (blue on the plans) built",
+    "🪜 Stair cores moved to their drawn positions; the south-east stair of the east wing and the north-east stair tower of Portora House added",
+    "🚫 Canopies that are not on the drawings removed (the covered walkway across the courtyard, the walkway from the bus circle)",
+    "🚶 Player collision slimmed to a person's width so the drawn 0.9 m doorways can be walked through",
     "🚪 Main entrance restored: the open porch at the head of the visitor court is clear again (a strip of room had been generated across its front, walling it shut with a window), and nothing of the building is generated inside the court",
     "🏛️ Portora House rebuilt from its own drawings (Levels -01, 00, 01): walls, rooms and the three stairs where the plans put them, front porticos open",
     "🚪 Doors now come from the drawings' door tags: every tagged outside door and internal door is opened in the traced walls; kitchen service doors and the open arches by the dining-hall toilets added",
     "🧭 Steele Hall basement reachable; desks in the angled wing no longer block whole aisles; Binary Vaults can no longer spawn inside the school",
     "📐 New build interior rebuilt from the architects' Level 00 and Level 01 drawings: every room is the space the drawn walls enclose, the walls are traced from the drawings' wall lines (with their door openings), all three stair cores where the drawings put them",
-    "🚪 Visitor entrance as in the video: open porch under a black soffit, glazed doors into an open foyer right through to the courtyard steps",
-    "🚁 Drone mode works on phones: you become a drone, stick to fly, ▲▼ to climb and descend, ⚡ speed, ✕ to land",
-    "🕳️ No more holes showing water along the walls; the hill falls away north of the school instead of leaving pits",
-    "🗺️ Site rebuilt to match the architects' fly-through and Proposed Site Plan: teardrop front drive and lawn, wooded hill (woodland, banks and parkland trees from the plan), pupils' hairpin drive to the bus turning circle with a covered walkway, west road and parking strip, east road and car park, five tennis courts and the astroturf beside the north wing"
+    "🚪 Visitor entrance as in the video: open porch under a black soffit, glazed doors into an open foyer right through to the courtyard steps"
   ]
 }

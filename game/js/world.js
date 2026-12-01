@@ -668,7 +668,7 @@
       function sameStair(L2, r) { return L2 && L2.rects.some(function (q) { return q[4] === 'stair' && q[0] === r[0] && q[1] === r[1] && q[2] === r[2] && q[3] === r[3]; }); }
       p.levels.forEach(function (L, li) {
         var below = p.levels[li - 1], above = p.levels[li + 1];
-        var R = L.rects, y = L.y, h = L.h, lab = new Int16Array(nx * nz).fill(-1);
+        var R = L.rects, y = L.y, h = L.h, lab = new Int16Array(nx * nz).fill(-1), XW = L.xw;   // XW: the walls exactly as drawn (tools/exact_walls.py)
         R.forEach(function (r, k) {
           var a0 = Math.round((Math.min(r[0], r[2]) - x0) / G), a1 = Math.round((Math.max(r[0], r[2]) - x0) / G), b0 = Math.round((Math.min(r[1], r[3]) - z0) / G), b1 = Math.round((Math.max(r[1], r[3]) - z0) / G);
           for (var j = b0; j < b1; j++) for (var i = a0; i < a1; i++) lab[j * nx + i] = k;
@@ -676,7 +676,7 @@
         function K(k) { return k < 0 ? 'out' : R[k][4]; }
         var CIRC = { corr: 1, open: 1, void: 1, stair: 1 };
         function needWall(a, b) {
-          if (a === b) return false; var ka = K(a), kb = K(b);
+          if (XW || a === b) return false; var ka = K(a), kb = K(b);
           if (L.walls && a >= 0 && b >= 0) return false;   // inside the building the walls are traced from the drawings (below)
           if (a >= 0 && b >= 0 && R[a][4] !== 'stair' && R[a][5] && R[a][5] === R[b][5]) return false;   // pieces of one room (from the plans)
           if (CIRC[ka] && CIRC[kb]) return false;
@@ -779,6 +779,30 @@
           });
         });
         B.mat = 0;
+        // ---- the walls exactly as the architects drew them: every wall body of the colour plans (hatched partitions, masonry, the
+        //      outside walls with their brick or cladding face out and plaster in), door openings wherever the drawing has none,
+        //      glazing where it draws glass ----
+        if (XW) {
+          var XM = EXTM[p.style] || MT.plaster, XC = p.style === 'new' && y >= -0.1 ? EXTC.newUp : EXTC[p.style];
+          var hgt = function (cx, cz) { if (!hereTall) return h; var t = tallAt(cx, cz) || Math.max(tallAt(cx + 0.7, cz), tallAt(cx - 0.7, cz), tallAt(cx, cz + 0.7), tallAt(cx, cz - 0.7)); return t || h; };
+          XW.forEach(function (r) {
+            var xa = r[0], za = r[1], xb = r[2], zb = r[3], f = r[4], cx = (xa + xb) / 2, cz = (za + zb) / 2, hh = hgt(cx, cz);
+            B.mat = f ? XM : MT.plaster; box(cx, y, cz, xb - xa, hh, zb - za, f ? XC : INW, 0, true);
+            if (f) { B.mat = MT.plaster;   // the inside face is plastered
+              if (f === 1) box(xb + 0.012, y, cz, 0.02, hh, zb - za, LINING, 0, false); else if (f === 2) box(xa - 0.012, y, cz, 0.02, hh, zb - za, LINING, 0, false);
+              else if (f === 3) box(cx, y, zb + 0.012, xb - xa, hh, 0.02, LINING, 0, false); else box(cx, y, za - 0.012, xb - xa, hh, 0.02, LINING, 0, false); }
+            TW.push([xa, za, xb, zb, y]);
+          });
+          (L.xg || []).forEach(function (r) {   // glazing: frame rails, glass to 3.4 m, a panel over it to the ceiling
+            var xa = r[0], za = r[1], xb = r[2], zb = r[3], cx = (xa + xb) / 2, cz = (za + zb) / 2, w = xb - xa, d = zb - za, hh = hgt(cx, cz), FC = WFRAME[p.style];
+            B.mat = MT.metal; box(cx, y, cz, w, 0.12, d, FC, 0, false); box(cx, y + 3.3, cz, w, 0.12, d, FC, 0, false);
+            B.mat = MT.glass; box(cx, y + 0.12, cz, w < d ? Math.min(w, 0.06) : w, 3.18, w < d ? d : Math.min(d, 0.06), GLASS, 0, false);
+            B.mat = MT.plaster; if (hh > 3.45) box(cx, y + 3.42, cz, w, hh - 3.42, d, INW, 0, false);
+            self.addCol(xa, xb, za, zb, y + hh, y);
+            TW.push([xa, za, xb, zb, y]);
+          });
+          B.mat = 0;
+        }
         // ---- interior walls traced from the architects' drawings (tools/walls_gen.py): built where the drawing has them, door gaps
         //      where the drawing has them; doorways defined in the plan data (entrances, the open foyer) cut through them ----
         (L.walls || []).forEach(function (w) {
@@ -794,7 +818,7 @@
             TW.push([vert ? c - th / 2 : q[0], vert ? q[0] : c - th / 2, vert ? c + th / 2 : q[1], vert ? q[1] : c + th / 2, y]);
           });
         });
-        if (L.walls) (L.doors || []).forEach(function (d) { var e = d[2] / 2 + 0.35;   // the drawn doors through the traced walls stay clear too
+        if (L.walls || XW) (L.doors || []).forEach(function (d) { var e = d[2] / 2 + 0.35;   // the drawn doors through the traced walls stay clear too
           KEEP.push({ v: true, c: d[0], a0: d[1] - e, a1: d[1] + e, y: y }); KEEP.push({ v: false, c: d[1], a0: d[0] - e, a1: d[0] + e, y: y }); });
         (L.gaps || []).forEach(function (g) { var v = !!g[3], along = v ? g[1] : g[0]; KEEP.push({ v: v, c: v ? g[0] : g[1], a0: along - g[2] / 2 - 0.35, a1: along + g[2] / 2 + 0.35, y: y }); });
         B.mat = 0;
@@ -813,6 +837,7 @@
         function corridorFit(xa, xb, za, zb, y, h) {
           var alongX = (xb - xa) >= (zb - za), L0 = alongX ? xa : za, L1 = alongX ? xb : zb, A0 = alongX ? za : xa, A1 = alongX ? zb : xb, wd = A1 - A0, seed = Math.abs(Math.round(xa * 13 + za * 7 + y));
           if (wd < 2.4) return;
+          if (XW) { self.corrLines.push([alongX ? L0 + 1 : (A0 + A1) / 2, alongX ? (A0 + A1) / 2 : L0 + 1, alongX ? L1 - 1 : (A0 + A1) / 2, alongX ? (A0 + A1) / 2 : L1 - 1, y]); return; }   // (no invented fit-out against walls that are where the drawing puts them)
           self.corrLines.push([alongX ? L0 + 1 : (A0 + A1) / 2, alongX ? (A0 + A1) / 2 : L0 + 1, alongX ? L1 - 1 : (A0 + A1) / 2, alongX ? (A0 + A1) / 2 : L1 - 1, y]);
           function P3(t2, a2) { return alongX ? [t2, a2] : [a2, t2]; }
           function put(t2, a2, ww2, dd2, yy, hh2, col2, solid, mat) { var q = P3(t2, a2); B.mat = mat || 0; box(q[0], yy, q[1], alongX ? ww2 : dd2, hh2, alongX ? dd2 : ww2, col2, 0, solid); B.mat = 0; }
@@ -849,13 +874,13 @@
           if (r[4] === 'stair') stairs(r, y, h, { hollow: sameStair(below, r), under: sameStair(above, r) });
           if (r[4] === 'corr' && (xb - xa) * (zb - za) > 12) self.corridors.push([(xa + xb) / 2, y, (za + zb) / 2, p]);
           if (r[4] === 'corr' && Math.max(xb - xa, zb - za) > 8) { FURN++; corridorFit(xa, xb, za, zb, y, h); FURN--; }
-          if (r[4] === 'wc') { for (var s = xa + 1.2; s < xb - 1; s += 1.6) box(s, y, zb - 0.9, 0.08, 2.1, 1.6, hex('#9fb3c8'), 0, false); box((xa + xb) / 2, y, za + 0.5, xb - xa - 1.2, 0.85, 0.5, hex('#ffffff'), 0, false); }
+          if (r[4] === 'wc' && !XW) { for (var s = xa + 1.2; s < xb - 1; s += 1.6) box(s, y, zb - 0.9, 0.08, 2.1, 1.6, hex('#9fb3c8'), 0, false); box((xa + xb) / 2, y, za + 0.5, xb - xa - 1.2, 0.85, 0.5, hex('#ffffff'), 0, false); }
           if (r[4] === 'room' || r[4] === 'corr' || r[4] === 'wc') {   // recessed LED ceiling panels on a grid
             var nxl = Math.max(1, Math.round((xb - xa) / 3.6)), nzl = Math.max(1, Math.round((zb - za) / 3.6)), ly2 = y + h - 0.37;
             for (var li2 = 0; li2 < nxl; li2++) for (var lj = 0; lj < nzl; lj++) box(xa + (li2 + 0.5) * (xb - xa) / nxl, ly2, za + (lj + 0.5) * (zb - za) / nzl, 1.0, 0.03, 1.0, hex('#f4f8ff', 0.85), 0, false);
           }
           if (r[4] === 'room' || (r[4] === 'open' && r[5])) {
-            if (r[6] && Math.min(xb - xa, zb - za) > 4.2) furnish(r[6], xa + 1.4, xb - 1.4, za + 1.4, zb - 1.4, y, 'N', 1.4);
+            if (r[6] && !XW && Math.min(xb - xa, zb - za) > 4.2) furnish(r[6], xa + 1.4, xb - 1.4, za + 1.4, zb - 1.4, y, 'N', 1.4);
             if (r[5]) ROOMS[r[5]] = [(xa + xb) / 2, y, za + Math.min(2.4, (zb - za) / 2)];
           }
         });
@@ -1112,9 +1137,7 @@
       B.add(P.box(), M4.trs(-7, YU + 0.03, -74, 0, 26, 0.06, 22), hex('#6f9a44'), MT.grass);
       B.add(P.box(), M4.trs(-6, YU + 0.03, -46.5, 0, 22, 0.06, 20), hex('#6f9a44'), MT.grass);
       // the covered walkway across the courtyard (dark steel canopy on slim posts), from the halls to the east range
-      var CW = [-38, -61.2, 8, -58.2], cy = YU + 3.3;
-      B.add(P.box(), M4.trs((CW[0] + CW[2]) / 2, cy, (CW[1] + CW[3]) / 2, 0, CW[2] - CW[0], 0.3, CW[3] - CW[1]), CH, MT.metal);
-      withMat(MT.metal, function () { for (var px = CW[0] + 2; px < CW[2]; px += 4) [CW[1] + 0.2, CW[3] - 0.2].forEach(function (pz) { box(px, YU, pz, 0.16, 3.3, 0.16, CH, 0, true); }); });
+      // (no covered walkway: the drawings show none across the courtyard)
       // benches round the lawns
       anchor = YU; for (var bz = -82; bz < -64; bz += 6) bench(-21.5, bz, Math.PI / 2); anchor = 0;
     })();
@@ -1360,7 +1383,7 @@
     // the bus turning circle at the top of the pupils' drive (site plan / video): a ring of road round a planted island, and the covered
     // walkway from it to the halls
     B.add(P.cyl(40), M4.trs(-54, 0.06, -160, 0, 27, 0.08, 27), road, MT.asphalt); B.add(P.cyl(30), M4.trs(-54, 0.1, -160, 0, 13, 0.16, 13), hex('#557f3c'), MT.grass); tree(-54, -160, 1.6);
-    canopy(-56, -132, 4, 26, 3.4);
+    // (the covered walkway from the bus circle is not on the architects' drawings: removed - it ran into the outbuilding north of the sports hall)
     // Portora Gates: the gate screen of paired Corinthian columns (from Innismore Hall) on Lough Shore Road, and the drive up the hill
     (function () {
       var gx = F.gates[0], gz = F.gates[1], d0 = GDRIVE[2], ga = Math.atan2(d0[0] - gx, d0[1] - gz);   // the gates face down the drive
