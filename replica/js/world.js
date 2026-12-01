@@ -597,11 +597,11 @@
         var near = false;
         for (var a = 0; a <= 4 && !near; a++) for (var b = 0; b <= 4 && !near; b++) if (inFoot(x + a * step / 4, z + b * step / 4)) near = true;
         if (!near) { quad(T, x, z, step, groundRaw(x, z), groundRaw(x + step, z), groundRaw(x, z + step), groundRaw(x + step, z + step)); continue; }
-        var n = Math.round(step / 0.25), s = step / n, H = [], I = [];
-        for (var j = 0; j <= n; j++) for (var i = 0; i <= n; i++) { var vx = x + i * s, vz = z + j * s, inn = interior(vx, vz), h = groundRaw(vx, vz); I.push(inn); H.push(inn ? Math.min(h, -0.05) : h); }
+        var n = Math.round(step / 0.25), s = step / n, H = [], I = [], all = true;
+        for (var j = 0; j <= n; j++) for (var i = 0; i <= n; i++) { var vx = x + i * s, vz = z + j * s, inn = interior(vx, vz), h = groundRaw(vx, vz); I.push(inn); H.push(inn ? Math.min(h, -0.05) : h); all = all && inn; }
+        if (all) { quad(T, x, z, step, H[0], H[n], H[n * (n + 1)], H[(n + 1) * (n + 1) - 1]); continue; }   // (wholly under a floor: kept below it, never a hole)
         for (j = 0; j < n; j++) for (i = 0; i < n; i++) {
           var k0 = j * (n + 1) + i, k1 = k0 + 1, k2 = k0 + n + 1, k3 = k2 + 1;
-          if (I[k0] && I[k1] && I[k2] && I[k3]) continue;
           quad(T, x + i * s, z + j * s, s, H[k0], H[k1], H[k2], H[k3]);
         }
       }
@@ -625,7 +625,7 @@
       var GROUPS = [{ c: 3, col: hex('#4a4c50'), mat: MT.asphalt, kerb: true, dy: 0.07 }, { c: 4, col: hex('#b9b5ac'), mat: MT.paving, dy: 0.06 },
         { c: 7, col: hex('#8f8d88'), mat: MT.paving, dy: 0.065 }, { c: 8, col: hex('#cdb999'), mat: MT.paving, dy: 0.06 },
         { c: 5, col: hex('#3c4743'), mat: MT.paint, dy: 0.06 }, { c: 6, col: hex('#557d48'), mat: MT.paint, dy: 0.06 },
-        { c: 2, col: hex('#2f4a26'), mat: MT.leaf, dy: 0.55, side: true }];
+        { c: 2, col: hex('#4a3a2c'), mat: MT.sand, dy: 0.05 }];   // (planting beds: bark mulch, the shrubs on it below)
       var KC = hex('#cfccc5');
       GROUPS.forEach(function (g) {
         var CV = new Float32Array((NW + 1) * (NH + 1)), i, j;
@@ -655,6 +655,16 @@
           }
         }
       });
+    })();
+    // shrubs in the planting beds, one every couple of square metres, a little jittered
+    if (FC) (function () { var pts = [];
+      for (var j = 0; j < FN.h; j += 3) for (var i = 0; i < FN.w; i += 3) {
+        var c = FC[j * FN.w + i]; if (c !== 2) continue;
+        var x = FN.x0 + (i + 0.5 + (hash(i, j) - 0.5) * 2) * FN.res, z = FN.z0 + (j + 0.5 + (hash(j, i) - 0.5) * 2) * FN.res;
+        if (fineAt(x, z) !== 2 || inFoot(x, z)) continue;
+        pts.push([x, groundRaw(x, z), z, 0.8 + hash(i * 3, j * 7) * 0.6]);
+      }
+      FOREST.shrubs(pts);
     })();
     var Tf = new BC.Builder();                                                   // the hillside and fields round about, coarsely
     for (var z2 = -640; z2 < 420; z2 += 8) for (var x2 = -420; x2 < 520; x2 += 8) {

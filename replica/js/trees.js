@@ -130,6 +130,7 @@
   var SPECIES = {
     broad: { H: 12, cy: 0.6, rx: 0.4, ry: 0.36, fork: 0.36, rT: 0.026, limbs: 5, el: 0.55, br: 3, leader: false, card: 0.95, clr: 0.13, dens: 30, bark: '#5d5048' },
     oval:  { H: 13, cy: 0.62, rx: 0.3, ry: 0.36, fork: 0.24, rT: 0.022, limbs: 6, el: 0.75, br: 3, leader: true, card: 0.95, clr: 0.12, dens: 32, bark: '#625750' },
+    shrub: { H: 1.1, cy: 0.5, rx: 0.62, ry: 0.42, fork: 0.05, rT: 0.03, limbs: 3, el: 0.4, br: 1, leader: false, card: 0.42, clr: 0.45, dens: 9, bark: '#4a3f36' },
     young: { H: 6.4, cy: 0.56, rx: 0.36, ry: 0.42, fork: 0.2, rT: 0.024, limbs: 5, el: 0.65, br: 3, leader: true, card: 0.72, clr: 0.15, dens: 55, bark: '#5a4e46' }
   };
   var KINDS = [['broad', 11], ['broad', 23], ['oval', 5], ['oval', 19], ['young', 3], ['young', 29]];
@@ -140,6 +141,19 @@
     this.list = [];
   };
   // kind: 'broad'/'oval' (mature) or 'young'; s: scale on the species height
+  // planting beds: shrubs baked into one mesh (a few hundred bushes of leaf cards, varied in size, turn and green)
+  BC.Trees.prototype.shrubs = function (pts) {
+    var tmpl = [build(SPECIES.shrub, 41, 0), build(SPECIES.shrub, 77, 0)], M = new Mesh();
+    pts.forEach(function (q, k) {
+      var T = tmpl[k % 2], s = q[3] || 1, a = (k * 2.399) % 6.283, ca = Math.cos(a), sa = Math.sin(a), tint = 0.85 + ((k * 0.618) % 1) * 0.3;
+      for (var i = 0; i < T.count; i++) {
+        var x = T.p[i * 3], y = T.p[i * 3 + 1], z = T.p[i * 3 + 2], nx = T.n[i * 3], nz = T.n[i * 3 + 2];
+        M.p.push(q[0] + (x * ca + z * sa) * s, q[1] + y * s, q[2] + (-x * sa + z * ca) * s); M.n.push(nx * ca + nz * sa, T.n[i * 3 + 1], -nx * sa + nz * ca);
+        M.c.push(T.c[i * 4] * tint, T.c[i * 4 + 1] * tint, T.c[i * 4 + 2] * tint, T.c[i * 4 + 3]); M.m.push(T.m[i]); M.count++;
+      }
+    });
+    this.shrubMesh = M.count ? this.R.upload(M) : null;
+  };
   BC.Trees.prototype.add = function (x, y, z, kind, s, k) {
     var ids = [], i; for (i = 0; i < KINDS.length; i++) if (KINDS[i][0] === kind || (kind === 'mature' && KINDS[i][0] !== 'young')) ids.push(i);
     var v = ids[(k >>> 0) % ids.length], sp = SPECIES[KINDS[v][0]], yaw = ((k * 2.399) % 6.283);
@@ -149,6 +163,7 @@
   // near: full leaves; to 160 m bigger leaf sprays; beyond, the light version
   BC.Trees.prototype.draw = function (eye, shadow, shadowR) {
     var R = this.R, gl = R.gl, M = this.meshes; gl.disable(gl.CULL_FACE);
+    if (this.shrubMesh) R.draw(this.shrubMesh, M4.ident());
     for (var i = 0; i < this.list.length; i++) {
       var t = this.list[i], dx = t.x - eye[0], dz = t.z - eye[2], dy = t.cy - eye[1], d = Math.sqrt(dx * dx + dz * dz + dy * dy);
       if (shadow) { if (d > shadowR + t.r) continue; R.draw(M[t.v][1], t.m); continue; }
