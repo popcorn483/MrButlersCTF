@@ -5,12 +5,15 @@
   var hud = document.getElementById('where'), modeBtn = document.getElementById('mode');
   var me = { x: -7, y: 1.95, z: 12, vy: 0, yaw: 0, pitch: 0.04, fly: false, onGround: false };
   var RAD = 0.28, HEIGHT = 1.75, STEP = 0.42, EYE = 1.62;
+  var HOOKS = BC.hooks = BC.hooks || [];   // the game layer (js/play.js): update / shadow / draw / alpha / fly
+  function hook(n, a1, a2, a3) { for (var i = 0; i < HOOKS.length; i++) if (HOOKS[i][n]) HOOKS[i][n](a1, a2, a3); }
   var keys = {}, stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0 }, vert = 0;
 
   function q() { var s = location.search; return function (k) { var m = s.match(new RegExp('[?&]' + k + '=([^&]*)')); return m ? decodeURIComponent(m[1]) : null; }; }
   var Q = q();
   if (Q('at')) { var a = Q('at').split(',').map(Number); me.x = a[0]; me.y = a[1]; me.z = a[2]; if (a.length > 3) me.yaw = a[3]; if (a.length > 4) me.pitch = a[4]; }
   if (Q('fly')) me.fly = true;
+  BC.tourOnly = !!(Q('fly') || Q('at') || Q('tour'));   // (straight into the tour: no title, no game)
 
   // ---------- collision ----------
   var stamp = 0;
@@ -19,7 +22,7 @@
     for (var gx = Math.floor((x - r) / C.S); gx <= Math.floor((x + r) / C.S); gx++)
       for (var gz = Math.floor((z - r) / C.S); gz <= Math.floor((z + r) / C.S); gz++) {
         var a = C.grid[gx + ',' + gz]; if (!a) continue;
-        for (var i = 0; i < a.length; i++) if (a[i]._s !== s) { a[i]._s = s; out.push(a[i]); }
+        for (var i = 0; i < a.length; i++) if (a[i]._s !== s) { a[i]._s = s; if (a[i].game && !BC.gameOn) continue; out.push(a[i]); }
       }
     return out;
   }
@@ -54,7 +57,7 @@
   }
 
   // ---------- input ----------
-  addEventListener('keydown', function (e) { keys[e.code] = true; if (e.code === 'KeyF') setFly(!me.fly); });
+  addEventListener('keydown', function (e) { if (BC.uiBusy && BC.uiBusy()) return; keys[e.code] = true; if (e.code === 'KeyF') setFly(!me.fly); hook('key', e); });
   addEventListener('keyup', function (e) { keys[e.code] = false; });
   var drag = null;
   canvas.addEventListener('mousedown', function (e) { drag = { x: e.clientX, y: e.clientY }; });
@@ -90,7 +93,7 @@
   function hold(id, v) { var b = document.getElementById(id); function on(e) { vert = v; e.preventDefault(); } function off() { vert = 0; }
     b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off); b.addEventListener('mousedown', on); b.addEventListener('mouseup', off); b.addEventListener('mouseleave', off); }
   hold('up', 1); hold('down', -1);
-  function setFly(f) { me.fly = f; document.body.classList.toggle('fly', f); modeBtn.textContent = f ? '🚶 Walk' : '🚁 Drone'; if (!f) me.vy = 0; }
+  function setFly(f) { me.fly = f; document.body.classList.toggle('fly', f); modeBtn.textContent = f ? '🚶 Walk' : '🚁 Drone'; if (!f) me.vy = 0; hook('fly', f); }
   modeBtn.addEventListener('click', function () { setFly(!me.fly); });
   document.getElementById('run').addEventListener('click', function () { this.classList.toggle('on'); });
 
@@ -105,6 +108,7 @@
   // ---------- loop ----------
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+    var frozen = BC.uiBusy && BC.uiBusy(); if (frozen) { keys = {}; stick.x = stick.y = 0; }
     var fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
     var fz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
     var run = keys.ShiftLeft || document.getElementById('run').classList.contains('on');
@@ -118,21 +122,24 @@
       var nsub = Math.max(1, Math.ceil(Math.hypot(mx, mz) / 0.1));
       for (var s = 0; s < nsub; s++) { me.x += mx / nsub; me.z += mz / nsub; pushOut(me); var g = floorUnder(me.x, me.z, me.y, RAD); if (g > me.y && g <= me.y + STEP) me.y = g; }
       var gnd = floorUnder(me.x, me.z, me.y, RAD);
-      if (keys.Space && me.onGround) { me.vy = 4.2; me.onGround = false; }
+      if ((keys.Space || BC.jumpReq) && me.onGround) { me.vy = BC.jumpV || 4.2; me.onGround = false; } BC.jumpReq = false;
       me.vy -= 9.8 * dt; me.y += me.vy * dt;
       if (me.y <= gnd) { me.y = gnd; me.vy = 0; me.onGround = true; } else me.onGround = me.y - gnd < 0.05;
       if (me.y < -40) { me.x = -7; me.y = 1.95; me.z = 12; me.vy = 0; }
+      me.speed = Math.hypot(mx, mz) / Math.max(dt, 1e-3);
     }
     var eye = [me.x, me.y + (me.fly ? 0 : EYE), me.z], cp = Math.cos(me.pitch);
     var tgt = [eye[0] - Math.sin(me.yaw) * cp, eye[1] - Math.sin(me.pitch), eye[2] - Math.cos(me.yaw) * cp];
     var cam = { eye: eye, target: tgt, fov: window.__fov || 1.15 };
-    if (R.shadowsOn && R.beginShadow(me.x, me.y, me.z, me.fly ? 90 : 45, T)) { R.draw(W.mesh, BC.M4.ident()); W.forest.draw(eye, true, me.fly ? 90 : 45); R.endShadow(); }
+    hook('update', me, dt, T);
+    if (R.shadowsOn && R.beginShadow(me.x, me.y, me.z, me.fly ? 90 : 45, T)) { R.draw(W.mesh, BC.M4.ident()); W.forest.draw(eye, true, me.fly ? 90 : 45); hook('shadow', R); R.endShadow(); }
     R.begin(cam, T);
     R.draw(W.ground, BC.M4.ident()); R.draw(W.far, BC.M4.ident()); W.forest.draw(eye, false);
     R.draw(W.mesh, BC.M4.ident()); if (!me.fly || me.y < 30) R.draw(W.furn, BC.M4.ident()); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt);
-    R.alpha(true); R.draw(W.glass, BC.M4.ident(), [1, 1, 1, 0.32]); R.alpha(false);
+    hook('draw', R, cam, T);
+    R.alpha(true); R.draw(W.glass, BC.M4.ident(), [1, 1, 1, 0.32]); hook('alpha', R, cam, T); R.alpha(false);
     R.finish();
-    if ((T * 4 | 0) !== ((T - dt) * 4 | 0)) where();
+    if ((T * 4 | 0) !== ((T - dt) * 4 | 0) && !BC.gameOn) where();
     window.__state = { x: me.x, y: me.y, z: me.z, yaw: me.yaw, fly: me.fly };
     requestAnimationFrame(frame);
   }
@@ -143,7 +150,8 @@
     if (!Q('at')) { me.y = Math.max(me.y, W.groundAt(me.x, me.z)); }
     setFly(me.fly);
     document.getElementById('load').style.display = 'none';
-    BC.replica = { me: me, W: W, R: R, floorUnder: floorUnder, pushOut: pushOut };
+    BC.replica = { me: me, W: W, R: R, floorUnder: floorUnder, pushOut: pushOut, setFly: setFly, nearAll: nearAll, keys: function () { return keys; } };
+    hook('ready', BC.replica);
     requestAnimationFrame(frame);
   }
   setTimeout(start, 30);

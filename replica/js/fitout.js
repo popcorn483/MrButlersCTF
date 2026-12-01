@@ -49,7 +49,7 @@
       var r1 = ray(x, z, y, ex[0], ex[1]), r2 = ray(x, z, y, -ex[0], -ex[1]), r3 = ray(x, z, y, ez[0], ez[1]), r4 = ray(x, z, y, -ez[0], -ez[1]);
       var wX = r1[0] + r2[0], wZ = r3[0] + r4[0]; if (wX > 15 || wZ > 15 || wX * wZ < 7) return;
       var cxl = (r1[0] - r2[0]) / 2, czl = (r3[0] - r4[0]) / 2, cx = x + ex[0] * cxl + ez[0] * czl, cz = z + ex[1] * cxl + ez[1] * czl;
-      ROOMS.push({ name: name, x: cx, z: cz, y: y, ang: ang, wX: wX, wZ: wZ, ex: ex, ez: ez });
+      var RM = { name: name, x: cx, z: cz, y: y, ang: ang, wX: wX, wZ: wZ, ex: ex, ez: ez }; ROOMS.push(RM);
       var isClass = /class|ict|english|science|lab|art|music|business|math|tech|drama|geog|hist|i d|s c|studi|computing|digital|room|teach|seminar|language|french|spanish|irish|re |religi|home|food|textile|design|library/.test(nm) && !/staff|office|hod|rec\. rm|resource|meeting|interview|medic|chill|sen|office/.test(nm);
       var isOffice = /office|hod|staff|meeting|interview|resource|reprograph|medic|head|deputy|bursar|reception|sen/.test(nm);
       var isArt = /art/.test(nm), isICT = /ict|computing|digital|i d|business|it suite|hub/.test(nm);
@@ -60,6 +60,7 @@
       var g2 = glassAlong(e2[0] - Bv[0] * wid * 0.4, e2[1] - Bv[1] * wid * 0.4, e2[0] + Bv[0] * wid * 0.4, e2[1] + Bv[1] * wid * 0.4, y);
       var fr = g1 <= g2 ? e1 : e2, inn = g1 <= g2 ? [-A[0], -A[1]] : [A[0], A[1]];   // front wall point, and the way into the room
       var sx = Bv[0], sz = Bv[1];
+      RM.front = fr; RM.inn = inn; RM.side = [sx, sz]; RM.cls = isClass ? (isArt ? 'art' : isICT ? 'ict' : 'class') : isOffice ? 'office' : 'other';
       if (isClass) {
         stats.rooms++;
         var fw = [fr[0] + inn[0] * 0.03, fr[1] + inn[1] * 0.03];
@@ -170,7 +171,7 @@
       return R.upload(b);
     }
     var MESH = { wood: leafMesh(false), glass: leafMesh(true) };
-    info.doors = { list: DOORS, mesh: MESH };
+    info.doors = { list: DOORS, mesh: MESH }; info.rooms = ROOMS;
     if (window.console) console.log('fit-out: classrooms', stats.rooms, 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length);
   };
   // each frame: doors open as you come within reach (swing about the hinge; the entrance pair slides apart) and close behind you
