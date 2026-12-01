@@ -3,7 +3,7 @@
   'use strict';
   var canvas = document.getElementById('c'), R = new BC.Renderer(canvas), W, T = 0, last = performance.now();
   var hud = document.getElementById('where'), modeBtn = document.getElementById('mode');
-  var me = { x: -7, y: 3.76, z: 12, vy: 0, yaw: 0, pitch: 0.04, fly: false, onGround: false };
+  var me = { x: -7, y: 2.9, z: 12, vy: 0, yaw: 0, pitch: 0.04, fly: false, onGround: false };
   var RAD = 0.28, HEIGHT = 1.75, STEP = 0.42, EYE = 1.62;
   var keys = {}, stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0 }, vert = 0;
 
@@ -121,7 +121,7 @@
       if (keys.Space && me.onGround) { me.vy = 4.2; me.onGround = false; }
       me.vy -= 9.8 * dt; me.y += me.vy * dt;
       if (me.y <= gnd) { me.y = gnd; me.vy = 0; me.onGround = true; } else me.onGround = me.y - gnd < 0.05;
-      if (me.y < -40) { me.x = -7; me.y = 3.76; me.z = 12; me.vy = 0; }
+      if (me.y < -40) { me.x = -7; me.y = 2.9; me.z = 12; me.vy = 0; }
     }
     var eye = [me.x, me.y + (me.fly ? 0 : EYE), me.z], cp = Math.cos(me.pitch);
     var tgt = [eye[0] - Math.sin(me.yaw) * cp, eye[1] - Math.sin(me.pitch), eye[2] - Math.cos(me.yaw) * cp];

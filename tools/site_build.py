@@ -47,7 +47,8 @@ enc=base64.b64encode(cls.tobytes()).decode()
 src=open('/home/claude/mrbutlersctf/game/js/site.js').read(); SITE=json.loads(src[src.index('BC.SITE = ')+10:src.rindex('; })')])
 src=open('/home/claude/mrbutlersctf/game/js/trees.js').read(); TREES=json.loads(src[src.index('BC.TREES = ')+11:src.rindex('; })')])
 js="/* The grounds (tools/replica/site_build.py): surfaces from the architects' Proposed Site Plan 04 (1 m), the lough from the satellite map, trees from the plan. */\n"
-js+="(function (BC) { BC.GROUNDS = "+json.dumps({'x0':X0,'z0':Z0,'w':W,'h':H,'cls':enc,'water':{'ext':SITE['ext'],'cell':SITE['cell'],'n':SITE['n'],'d':SITE['water']},'trees':TREES},separators=(',',':'))+"; })(window.BC = window.BC || {});\n"
+HG_=json.load(open('out/hgt.json'))
+js+="(function (BC) { BC.GROUNDS = "+json.dumps({'x0':X0,'z0':Z0,'w':W,'h':H,'cls':enc,'hgt':HG_,'water':{'ext':SITE['ext'],'cell':SITE['cell'],'n':SITE['n'],'d':SITE['water']},'trees':TREES},separators=(',',':'))+"; })(window.BC = window.BC || {});\n"
 open('/home/claude/mrbutlersctf/replica/data/site.js','w').write(js); print(len(js), np.bincount(cls.ravel(),minlength=11))
 v=np.array([[120,170,90],[95,130,85],[60,100,50],[90,90,95],[130,130,135],[200,200,200],[220,200,160],[60,160,40],[40,110,140],[200,100,200],[255,255,255]],np.uint8)
 cv2.imwrite('/tmp/cls.png',v[cls][::,:,::-1])
