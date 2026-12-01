@@ -129,7 +129,7 @@
     if (R.shadowsOn && R.beginShadow(me.x, me.y, me.z, me.fly ? 90 : 45, T)) { R.draw(W.mesh, BC.M4.ident()); W.forest.draw(eye, true, me.fly ? 90 : 45); R.endShadow(); }
     R.begin(cam, T);
     R.draw(W.ground, BC.M4.ident()); R.draw(W.far, BC.M4.ident()); W.forest.draw(eye, false);
-    R.draw(W.mesh, BC.M4.ident()); if (!me.fly || me.y < 30) R.draw(W.furn, BC.M4.ident());
+    R.draw(W.mesh, BC.M4.ident()); if (!me.fly || me.y < 30) R.draw(W.furn, BC.M4.ident()); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt);
     R.alpha(true); R.draw(W.glass, BC.M4.ident(), [1, 1, 1, 0.32]); R.alpha(false);
     R.finish();
     if ((T * 4 | 0) !== ((T - dt) * 4 | 0)) where();

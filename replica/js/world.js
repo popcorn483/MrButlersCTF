@@ -549,6 +549,7 @@
         for (var q = 0; q < 3; q++) B.add(P.cyl(8, 1, 1, true), M4.trs(c[0] - 0.6 + q * 0.6, c[2] + 5.85, c[1], 0, 0.36, 0.7, 0.36), hex('#b5651d'), MT.brick);
       });
     })();
+    if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
     info.mesh = R.upload(B); info.glass = R.upload(G); info.furn = R.upload(FB);
     // ---------- the grounds ----------
     // under the buildings the ground drops out of sight (each storey has its own floor)

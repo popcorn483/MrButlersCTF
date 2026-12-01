@@ -1,0 +1,193 @@
+/* Fitting out the rooms the plans name: every classroom gets its interactive display and whiteboards on the front wall, the
+   teacher's desk at the front with a monitor and chair, displays and pupils' art on the walls; the ICT rooms a monitor on every
+   desk; offices a desk and monitor; the sports hall a sprung timber floor with court markings; every room its name on a sign by
+   its door. And the doors themselves: leaves that swing open as you come to them, the main entrance's glass doors sliding apart. */
+(function (BC) {
+  'use strict';
+  var M4 = BC.M4;
+  // ---- a small block font (3x5) for door signs ----
+  var F = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100',
+    G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111',
+    M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '010101101110011', R: '110101110101101',
+    S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101',
+    Y: '101101010010010', Z: '111001010100111', '0': '111101101101111', '1': '010110010010111', '2': '110001010100111', '3': '110001010001110',
+    '4': '101101111001001', '5': '111100110001110', '6': '011100111101111', '7': '111001010010010', '8': '111101111101111', '9': '111101111001110',
+    '.': '000000000000010', '-': '000000111000000', '/': '001001010100100', '&': '010101010101011', ' ': '000000000000000' };
+  function quad(B, p, ux, uz, w, h, y0, col, mat, nx, nz) {   // a vertical rectangle facing (nx,nz), centred at p (x,z), w along (ux,uz)
+    var a = [p[0] - ux * w / 2, p[1] - uz * w / 2], b = [p[0] + ux * w / 2, p[1] + uz * w / 2], n = [nx, 0, nz];
+    var P1 = [a[0], y0, a[1]], P2 = [b[0], y0, b[1]], P3 = [b[0], y0 + h, b[1]], P4 = [a[0], y0 + h, a[1]];
+    var prim = (ux * nz - uz * nx) > 0 ? { p: [P1, P2, P3, P1, P3, P4], n: [n, n, n, n, n, n] } : { p: [P1, P3, P2, P1, P4, P3], n: [n, n, n, n, n, n] };
+    B.add(prim, M4.ident(), col, mat);
+  }
+  function text(B, s, p, ux, uz, nx, nz, y, px, col, MT) {   // block letters on a wall, centred at p, baseline y
+    s = s.toUpperCase().replace(/[^A-Z0-9 .\-\/&]/g, ''); var cw = 4 * px, x0 = -(s.length * cw - px) / 2;
+    for (var i = 0; i < s.length; i++) { var g = F[s[i]] || F[' '];
+      for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (g[r * 3 + c] === '1') {
+        var off = x0 + i * cw + (c + 0.5) * px; quad(B, [p[0] + ux * off + nx * 0.004, p[1] + uz * off + nz * 0.004], ux, uz, px, px, y + (4 - r) * px, col, MT.paint, nx, nz); } }
+  }
+
+  BC.fitout = function (ctx) {
+    var S = ctx.S, info = ctx.info, FB = ctx.FB, cols = ctx.cols, PRIMS = ctx.PRIMS, hex = ctx.hex, MT = ctx.MT, P = ctx.P, R = ctx.R;
+    var walls = function (x, z, y) { return cols.near(x, z).filter(function (c) { return (c.kind === 1 || c.kind === 2) && c.y0 <= y + 1.2 && c.y1 >= y + 1.2; }); };
+    function hitWall(x, z, y) { var L = walls(x, z, y); for (var i = 0; i < L.length; i++) { var c = L[i], l = cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) return c; } return null; }
+    function ray(x, z, y, dx, dz) { for (var t = 0.1; t < 16; t += 0.08) { var c = hitWall(x + dx * t, z + dz * t, y); if (c) return [t, c]; } return [16, null]; }
+    function glassAlong(x0, z0, x1, z1, y) { var n = 0; for (var t = 0; t <= 1; t += 0.1) { var c = hitWall(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, y); if (c && c.kind === 2) n++; } return n; }
+    var WHITE = hex('#f4f4f2'), FRAME = hex('#9aa0a6'), BLACK = hex('#121416'), DESK = hex('#c9b48e'), DARK = hex('#2a2d31');
+    var POSTER = ['#d8553f', '#2f78b7', '#f2c14e', '#4aa36b', '#8e5aa8', '#e98a3c', '#3fb0b0', '#c7d1d9', '#f0e6c8'].map(hex);
+    var stats = { rooms: 0, ict: 0, signs: 0 }, ROOMS = [];
+    S.labels.forEach(function (lab, k) {
+      var x = lab[0], z = lab[1], y = lab[2], name = lab[4] || '', area = lab[5] || 0;
+      if (y > 3 && y < 5) y = 4.15;
+      var nm = name.toLowerCase();
+      if (/wc|toilet|store|st\.|plant|circ|corridor|lift|stair|riser|clean|shower|chang|lobby|void|duct|bin|kitchen|server/.test(nm) && !/class|ict/.test(nm)) return;
+      // the room's own frame: the rotated wing or the main grid (whichever the nearest wall follows)
+      var ang = 0, nr = null;
+      for (var d = 0.5; d < 8 && !nr; d += 0.5) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) { if (!nr) nr = hitWall(x + v[0] * d, z + v[1] * d, y); });
+      if (nr && Math.abs(Math.abs(nr.ang) - 0.314) < 0.05) ang = nr.ang;
+      var ca = Math.cos(ang), sa = Math.sin(ang), ex = [ca, -sa], ez = [sa, ca];   // the frame's +x and +z in world
+      var r1 = ray(x, z, y, ex[0], ex[1]), r2 = ray(x, z, y, -ex[0], -ex[1]), r3 = ray(x, z, y, ez[0], ez[1]), r4 = ray(x, z, y, -ez[0], -ez[1]);
+      var wX = r1[0] + r2[0], wZ = r3[0] + r4[0]; if (wX > 15 || wZ > 15 || wX * wZ < 7) return;
+      var cxl = (r1[0] - r2[0]) / 2, czl = (r3[0] - r4[0]) / 2, cx = x + ex[0] * cxl + ez[0] * czl, cz = z + ex[1] * cxl + ez[1] * czl;
+      ROOMS.push({ name: name, x: cx, z: cz, y: y, ang: ang, wX: wX, wZ: wZ, ex: ex, ez: ez });
+      var isClass = /class|ict|english|science|lab|art|music|business|math|tech|drama|geog|hist|i d|s c|studi|computing|digital|room|teach|seminar|language|french|spanish|irish|re |religi|home|food|textile|design|library/.test(nm) && !/staff|office|hod|rec\. rm|resource|meeting|interview|medic|chill|sen|office/.test(nm);
+      var isOffice = /office|hod|staff|meeting|interview|resource|reprograph|medic|head|deputy|bursar|reception|sen/.test(nm);
+      var isArt = /art/.test(nm), isICT = /ict|computing|digital|i d|business|it suite|hub/.test(nm);
+      // the front wall: one end of the long axis, the one with less glazing
+      var longX = wX >= wZ, A = longX ? ex : ez, Bv = longX ? ez : ex, half = (longX ? wX : wZ) / 2, wid = longX ? wZ : wX;
+      var e1 = [cx + A[0] * (half - 0.02), cz + A[1] * (half - 0.02)], e2 = [cx - A[0] * (half - 0.02), cz - A[1] * (half - 0.02)];
+      var g1 = glassAlong(e1[0] - Bv[0] * wid * 0.4, e1[1] - Bv[1] * wid * 0.4, e1[0] + Bv[0] * wid * 0.4, e1[1] + Bv[1] * wid * 0.4, y);
+      var g2 = glassAlong(e2[0] - Bv[0] * wid * 0.4, e2[1] - Bv[1] * wid * 0.4, e2[0] + Bv[0] * wid * 0.4, e2[1] + Bv[1] * wid * 0.4, y);
+      var fr = g1 <= g2 ? e1 : e2, inn = g1 <= g2 ? [-A[0], -A[1]] : [A[0], A[1]];   // front wall point, and the way into the room
+      var sx = Bv[0], sz = Bv[1];
+      if (isClass) {
+        stats.rooms++;
+        var fw = [fr[0] + inn[0] * 0.03, fr[1] + inn[1] * 0.03];
+        quad(FB, fw, sx, sz, 1.95, 1.12, y + 0.98, BLACK, MT.glass, inn[0], inn[1]);                                   // interactive display
+        quad(FB, [fw[0] + inn[0] * 0.003, fw[1] + inn[1] * 0.003], sx, sz, 2.03, 1.2, y + 0.94, DARK, MT.paint, inn[0], inn[1]);
+        if (wid > 5.5) [-1, 1].forEach(function (s) { var p = [fw[0] + sx * s * 1.75, fw[1] + sz * s * 1.75];
+          quad(FB, p, sx, sz, 1.3, 1.15, y + 0.95, WHITE, MT.paint, inn[0], inn[1]); quad(FB, [p[0] - inn[0] * 0.002, p[1] - inn[1] * 0.002], sx, sz, 1.38, 1.23, y + 0.91, FRAME, MT.metal, inn[0], inn[1]); });
+        // the teacher's desk at the front, to one side, its monitor and chair
+        var dp = [fr[0] + inn[0] * 1.35 + sx * wid * 0.26, fr[1] + inn[1] * 1.35 + sz * wid * 0.26], da = Math.atan2(sx, sz);
+        FB.add(PRIMS.topSides, M4.trs(dp[0], y + 0.72, dp[1], da, 1.5, 0.04, 0.75), DESK, MT.wood);
+        FB.add(PRIMS.topSides, M4.trs(dp[0] + sx * 0.5, y + 0.36, dp[1] + sz * 0.5, da, 0.42, 0.68, 0.7), hex('#d9d6cf'), MT.paint);      // pedestal drawers
+        [-1, 1].forEach(function (s) { FB.add(PRIMS.sides, M4.trs(dp[0] - sx * 0.7 + inn[0] * s * 0.32, y + 0.35, dp[1] - sz * 0.7 + inn[1] * s * 0.32, da, 0.04, 0.7, 0.04), hex('#555a60'), MT.metal); });
+        var mp = [dp[0] - inn[0] * 0.15, dp[1] - inn[1] * 0.15];
+        FB.add(PRIMS.topSides, M4.trs(mp[0], y + 1.0, mp[1], da, 0.58, 0.36, 0.03), BLACK, MT.glass);                         // monitor
+        FB.add(PRIMS.topSides, M4.trs(mp[0], y + 0.8, mp[1], da, 0.05, 0.12, 0.05), DARK, MT.metal);
+        FB.add(PRIMS.topSides, M4.trs(dp[0] + inn[0] * 0.15, y + 0.745, dp[1] + inn[1] * 0.15, da, 0.45, 0.02, 0.15), DARK, MT.paint); // keyboard
+        var chp = [dp[0] - inn[0] * 0.75, dp[1] - inn[1] * 0.75];
+        FB.add(PRIMS.topSides, M4.trs(chp[0], y + 0.48, chp[1], da, 0.5, 0.06, 0.5), hex('#2b3440'), MT.paint);
+        FB.add(PRIMS.topSides, M4.trs(chp[0] - inn[0] * 0.24, y + 0.8, chp[1] - inn[1] * 0.24, da, 0.48, 0.55, 0.05), hex('#2b3440'), MT.paint);
+        FB.add(P.cyl(6, 1, 1, false), M4.trs(chp[0], y + 0.24, chp[1], 0, 0.06, 0.46, 0.06), DARK, MT.metal);
+        ctx.cols.add(dp[0], dp[1], 0.75, 0.38, da, y, y + 0.76, 7);
+      }
+      if (isClass || isOffice) {
+        // displays and work on the side walls (framed paintings in the art rooms)
+        [-1, 1].forEach(function (s) {
+          var wallp = [cx + Bv[0] * s * (wid / 2 - 0.03), cz + Bv[1] * s * (wid / 2 - 0.03)], nI = [-Bv[0] * s, -Bv[1] * s], L2 = longX ? wX : wZ;
+          if (glassAlong(wallp[0] - A[0] * L2 * 0.4, wallp[1] - A[1] * L2 * 0.4, wallp[0] + A[0] * L2 * 0.4, wallp[1] + A[1] * L2 * 0.4, y) > 3) return;   // (the window wall)
+          var n = Math.max(1, Math.floor(L2 / 1.6)) - 1;
+          for (var i = 0; i < n; i++) {
+            var off = -L2 / 2 + 1.2 + i * (L2 - 2.4) / Math.max(1, n - 1), p = [wallp[0] + A[0] * off, wallp[1] + A[1] * off], h = (k * 7 + i * 3) % 9;
+            if (hitWall(p[0] + nI[0] * 0.3, p[1] + nI[1] * 0.3, y)) continue;
+            if (isArt) { quad(FB, p, A[0], A[1], 0.9, 0.7, y + 1.35, hex('#6b4e2e'), MT.wood, nI[0], nI[1]);
+              for (var q = 0; q < 6; q++) { var pp = [p[0] + A[0] * (((q * 0.37 + h * 0.11) % 0.7) - 0.35) + nI[0] * 0.005, p[1] + A[1] * (((q * 0.37 + h * 0.11) % 0.7) - 0.35) + nI[1] * 0.005];
+                quad(FB, pp, A[0], A[1], 0.12 + (q % 3) * 0.08, 0.1 + ((q + h) % 4) * 0.08, y + 1.42 + ((q * 0.23 + h * 0.07) % 0.4), POSTER[(q + h) % POSTER.length], MT.paint, nI[0], nI[1]); } }
+            else { quad(FB, p, A[0], A[1], 0.62, 0.86, y + 1.25, POSTER[h], MT.paint, nI[0], nI[1]);
+              quad(FB, [p[0] + nI[0] * 0.004, p[1] + nI[1] * 0.004], A[0], A[1], 0.48, 0.1, y + 1.95, WHITE, MT.paint, nI[0], nI[1]);
+              quad(FB, [p[0] + nI[0] * 0.004, p[1] + nI[1] * 0.004], A[0], A[1], 0.5, 0.42, y + 1.4, hex('#eeeae0'), MT.paint, nI[0], nI[1]); }
+          }
+        });
+      }
+      if (isOffice && !isClass) {
+        var op = [cx + inn[0] * 0.6, cz + inn[1] * 0.6], oa = Math.atan2(sx, sz);
+        FB.add(PRIMS.topSides, M4.trs(op[0], y + 1.0, op[1], oa, 0.55, 0.34, 0.03), BLACK, MT.glass);
+      }
+      if (isICT) stats.ict++;
+      ROOMS[ROOMS.length - 1].ict = isICT;
+    });
+    // monitors on every desk in the ICT rooms (the desks the plans draw)
+    S.parts.forEach(function (part) { var W = info.parts[part.id].W, pa = part.ang || 0;
+      part.levels.forEach(function (L) { (L.furn || []).forEach(function (f, k) {
+        if (f[5] !== 'table' || f[2] * f[3] > 2.2) return;
+        var c = W(f[0], f[1]), rm = null;
+        ROOMS.forEach(function (r) { if (r.ict && Math.abs(r.y - L.y) < 1 && Math.abs((c[0] - r.x) * r.ex[0] + (c[1] - r.z) * r.ex[1]) < r.wX / 2 && Math.abs((c[0] - r.x) * r.ez[0] + (c[1] - r.z) * r.ez[1]) < r.wZ / 2) rm = r; });
+        if (!rm) return;
+        var a = pa - f[4], along = f[2] >= f[3], n = Math.max(1, Math.round((along ? f[2] : f[3]) / 0.75)), ca = Math.cos(a), sa = Math.sin(a);
+        for (var i = 0; i < n; i++) { var lx = along ? (i + 0.5) / n * f[2] - f[2] / 2 : 0, lz = along ? -f[3] * 0.18 : (i + 0.5) / n * f[3] - f[3] / 2;
+          var p = [c[0] + lx * ca + lz * sa, c[1] - lx * sa + lz * ca];
+          FB.add(PRIMS.topSides, M4.trs(p[0], L.y + 0.98, p[1], a + (along ? 0 : Math.PI / 2), 0.52, 0.33, 0.03), BLACK, MT.glass);
+          FB.add(PRIMS.topSides, M4.trs(p[0], L.y + 0.8, p[1], a, 0.05, 0.12, 0.05), DARK, MT.metal); }
+      }); }); });
+    // ---- doors: every doorway the plans give gets its leaf (or pair), and a sign with the room's name beside the nearest one ----
+    var DOORS = [];
+    S.parts.forEach(function (part) { var W = info.parts[part.id].W, pa = part.ang || 0;
+      part.levels.forEach(function (L) { (L.doors || []).forEach(function (d) {
+        var w = d[2] - d[0], h = d[3] - d[1], along = w >= h, len = along ? w : h; if (len < 0.7 || len > 3.2 || Math.min(w, h) > 0.8) return;
+        var c = W((d[0] + d[2]) / 2, (d[1] + d[3]) / 2), a = pa + (along ? 0 : -Math.PI / 2), y = L.y + (part.id === 'ph' && L.y > 2 && L.y < 3 ? -0.26 : 0);
+        var glassy = hitWall(c[0] + Math.cos(a) * (len / 2 + 0.15), c[1] - Math.sin(a) * (len / 2 + 0.15), y);
+        DOORS.push({ x: c[0], z: c[1], y: y, a: a, len: len, pair: len > 1.45, glass: !!(glassy && glassy.kind === 2) || part.kind !== 'nb' && false, t: 0, slide: false });
+      }); }); });
+    // the main entrance: automatic sliding glass doors (Level 00, the entrance screen at the back of the porch)
+    DOORS.forEach(function (d) { if (Math.abs(d.x + 40.05) < 0.7 && Math.abs(d.z + 34.7) < 0.6 && Math.abs(d.y) < 0.1) { d.slide = true; d.glass = true; } });
+    // signs: each fitted room's name by its nearest doorway, on the corridor side
+    ROOMS.forEach(function (r) {
+      var best = null, bd = 1e9;
+      DOORS.forEach(function (d) { if (Math.abs(d.y - r.y) > 0.4) return; var lx = (d.x - r.x) * r.ex[0] + (d.z - r.z) * r.ex[1], lz = (d.x - r.x) * r.ez[0] + (d.z - r.z) * r.ez[1];
+        if (Math.abs(lx) > r.wX / 2 + 0.6 || Math.abs(lz) > r.wZ / 2 + 0.6) return; var e = Math.min(Math.abs(Math.abs(lx) - r.wX / 2), Math.abs(Math.abs(lz) - r.wZ / 2)); if (e < bd) { bd = e; best = d; } });
+      if (!best || bd > 0.7) return;
+      var ux = Math.cos(best.a), uz = -Math.sin(best.a), nx = -uz, nz = ux;   // along the door, and its normal
+      if ((best.x - r.x) * nx + (best.z - r.z) * nz < 0) { nx = -nx; nz = -nz; }   // outwards from the room
+      var p = [best.x + ux * (best.len / 2 + 0.38) + nx * 0.16, best.z + uz * (best.len / 2 + 0.38) + nz * 0.16];
+      if (hitWall(p[0] + nx * 0.2, p[1] + nz * 0.2, r.y)) return;
+      var label = r.name.replace(/\b(\d{3,4})\b/g, '').replace(/m2/gi, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+      if (!label) return;
+      var px = 0.012, W2 = Math.max(0.3, label.length * 4 * px + 0.06);
+      quad(FB, p, ux, uz, W2, 0.12, r.y + 1.48, hex('#e8eef2'), MT.paint, nx, nz);
+      quad(FB, [p[0] - nx * 0.003, p[1] - nz * 0.003], ux, uz, W2 + 0.02, 0.14, r.y + 1.47, hex('#1f4e79'), MT.paint, nx, nz);
+      text(FB, label, [p[0] + nx * 0.002, p[1] + nz * 0.002], ux, uz, nx, nz, r.y + 1.51, px, hex('#1b2a38'), MT);
+      stats.signs++;
+    });
+    // the sports hall: a sprung timber floor with court markings (Level B1)
+    (function () { var x0 = -77.6, x1 = -42.5, z0 = -113.0, z1 = -93.1, y = -4.15 + 0.012;
+      FB.add(PRIMS.topSides, M4.trs((x0 + x1) / 2, y, (z0 + z1) / 2, 0, x1 - x0, 0.02, z1 - z0), hex('#c99a5e'), MT.wood);
+      var LC = hex('#f3f3f0'), RC = hex('#d64541'), BL = hex('#2f6db5');
+      function line(ax, az, bx, bz, col) { var cx = (ax + bx) / 2, cz = (az + bz) / 2, L = Math.hypot(bx - ax, bz - az); FB.add(PRIMS.topSides, M4.trs(cx, y + 0.012, cz, Math.atan2(bz - az, bx - ax) * -1, L, 0.004, 0.05), col, MT.paint); }
+      var mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+      [[x0 + 1, z0 + 1, x1 - 1, z0 + 1], [x0 + 1, z1 - 1, x1 - 1, z1 - 1], [x0 + 1, z0 + 1, x0 + 1, z1 - 1], [x1 - 1, z0 + 1, x1 - 1, z1 - 1], [mx, z0 + 1, mx, z1 - 1]].forEach(function (l) { line(l[0], l[1], l[2], l[3], LC); });
+      for (var i = 0; i < 24; i++) { var t0 = i / 24 * 6.283, t1 = (i + 1) / 24 * 6.283; line(mx + Math.cos(t0) * 1.8, mz + Math.sin(t0) * 1.8, mx + Math.cos(t1) * 1.8, mz + Math.sin(t1) * 1.8, LC); }
+      [[x0 + 4, z0 + 2, x0 + 4, z1 - 2], [x1 - 4, z0 + 2, x1 - 4, z1 - 2]].forEach(function (l) { line(l[0], l[1], l[2], l[3], RC); });
+      [[x0 + 1, mz - 3, x0 + 6, mz - 3], [x0 + 1, mz + 3, x0 + 6, mz + 3], [x1 - 6, mz - 3, x1 - 1, mz - 3], [x1 - 6, mz + 3, x1 - 1, mz + 3], [x0 + 6, mz - 3, x0 + 6, mz + 3], [x1 - 6, mz - 3, x1 - 6, mz + 3]].forEach(function (l) { line(l[0], l[1], l[2], l[3], BL); });
+    })();
+    // the door leaves: one timber leaf (vision panel, steel handle) and one glazed leaf, drawn at every doorway
+    function leafMesh(glass) {
+      var b = new BC.Builder();
+      if (glass) { b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 1, 1, 0.7), hex('#22282e'), MT.metal); b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 0.86, 0.92, 0.9), hex('#203040'), MT.glass); }
+      else { b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 1, 1, 1), hex('#b48a5c'), MT.wood);
+        [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.62, 0.62, s * 0.52, 0, 0.16, 0.42, 0.06), hex('#203040'), MT.glass); }); }
+      [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.9, 0.48, s * 1.6, 0, 0.1, 0.012, 1.2), hex('#c9ccd0'), MT.metal); });
+      return R.upload(b);
+    }
+    var MESH = { wood: leafMesh(false), glass: leafMesh(true) };
+    info.doors = { list: DOORS, mesh: MESH };
+    if (window.console) console.log('fit-out: classrooms', stats.rooms, 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length);
+  };
+  // each frame: doors open as you come within reach (swing about the hinge; the entrance pair slides apart) and close behind you
+  BC.drawDoors = function (R, D, me, dt) {
+    if (!D) return; var M = D.mesh, H = 2.1, T = 0.045;
+    for (var i = 0; i < D.list.length; i++) {
+      var d = D.list[i], dx = me.x - d.x, dz = me.z - d.z, dist = Math.hypot(dx, dz), dy = me.y - d.y;
+      if (dist > 45 || Math.abs(dy) > 6) continue;
+      var want = dist < (d.slide ? 3.2 : 2.0) && dy > -1 && dy < 2.5 ? 1 : 0; d.t += (want - d.t) * Math.min(1, dt * (d.slide ? 3 : 4));
+      if (!R.inView(d.x, d.y + 1, d.z, d.len)) continue;
+      var ca = Math.cos(d.a), sa = Math.sin(d.a), leaves = d.pair ? 2 : 1, lw = d.len / leaves, mesh = d.glass ? M.glass : M.wood;
+      var side = (dx * -sa + dz * -ca) > 0 ? -1 : 1;   // swing away from the person coming through
+      for (var k = 0; k < leaves; k++) {
+        var s = k === 0 ? -1 : 1, hx = d.x + ca * s * d.len / 2, hz = d.z - sa * s * d.len / 2, m;
+        if (d.slide) { var off = d.t * lw * 0.95, o = s < 0 ? -lw - off : off; m = M4.trs(d.x + ca * o, d.y, d.z - sa * o, d.a, lw, H, T); }
+        else { var rot = d.a + (s < 0 ? 0 : Math.PI) + side * s * d.t * 1.45; m = M4.trs(hx, d.y, hz, rot, lw, H, T); }
+        R.draw(mesh, m);
+      }
+    }
+  };
+})(window.BC = window.BC || {});
