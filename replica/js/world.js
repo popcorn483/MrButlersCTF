@@ -343,6 +343,12 @@
           cols.add(cx, cz, ax === 'x' ? st / 2 : (x1 - x0) / 2, ax === 'x' ? (z1 - z0) / 2 : st / 2, 0, yB, hy(cx, cz) + 0.01, 3);
         }
       });
+      (CT.trees || []).forEach(function (t, k) {   // the planter's three trees
+        var x = t[0], z = t[1], h = t[2], sz = 2.3, th = 2.2 * sz, cr = 1.6 * sz;
+        B.add(P.cyl(6, 0.6, 1, false), M4.trs(x, h + th / 2, z, 0, 0.25 * sz, th, 0.25 * sz), hex('#5a4634'), MT.bark);
+        B.add(P.sphere(7), M4.trs(x, h + th + cr * 0.55, z, k, cr * 1.15, cr * 1.1, cr * 1.15), [hex('#4b7a34'), hex('#3f6b2f'), hex('#557f3a')][k % 3], MT.leaf);
+        cols.add(x, z, 0.3, 0.3, 0, h - 1, h + th, 6);
+      });
       EXTS.push([-51.5, -35.5, -32.0, -3.0]);   // (keep the court's made ground as it is)
     })();
     // ---- parapets: round the flat roofs, except where the roof meets the wall of another building (Steele Hall, the link, Portora House)
@@ -390,7 +396,7 @@
     //      round-headed windows over the porticoes, the basement area and its railings, hipped slate roofs and chimneys ----
     (function () {
       // (photographs: smooth grey render, sandstone quoins and columns, paler architraves, white sashes, green railings and doors)
-      var FZ = -5.85, F0 = FZ + 0.05, STONE = COL.stone, DRESS = hex('#a39882'), ARCH = hex('#8f897d'), COLS = hex('#a59c8b'), SASHC = hex('#f4f1ea'), GLC = hex('#2b3a48'), LEAD = hex('#7d8790'), RAILC = hex('#1f5f3a');
+      var FZ = -5.85, F0 = FZ + 0.05, STONE = COL.stone, DRESS = hex('#998e78'), ARCH = hex('#8f897d'), COLS = hex('#a59c8b'), SASHC = hex('#f4f1ea'), GLC = hex('#2b3a48'), LEAD = hex('#7d8790'), RAILC = hex('#1f5f3a');
       var GND = 2.0, G0 = 2.81, F1 = 7.58, T1 = 12.18, TOPC = 15.1, TOPP = 13.6, RZ = -9.31, BACKC = -20.15;
       var PAVW = [-36.48, -27.69], PORW = [-27.69, -20.83], CEN = [-20.83, 4.27], PORE = [4.27, 10.51], PAVE = [10.51, 19.71];
       var HALF = (function () {
@@ -416,7 +422,7 @@
         q(x - w / 2 - 0.25, x + w / 2 + 0.25, y - 0.22, y - 0.02, 0, 0.35, ARCH, MT.render);
         if (round && o.ax === 'z') { B.add(HALF.disc, M4.trs(x, y + h, o.face + 0.06, 0, w, w, 1), GLC, MT.glass); B.add(HALF.ring, M4.trs(x, y + h, o.face + 0.07, 0, w + 0.36, w + 0.36, 1), ARCH, MT.render); }
       }
-      function quoins(x, y0, y1) { for (var y = y0, k = 0; y < y1 - 0.3; y += 0.6, k++) { var w = k % 2 ? 0.8 : 1.25; bx(x - w / 2, x + w / 2, y + 0.03, y + 0.57, F0 - 0.05, F0 + 0.07, DRESS, MT.ashlar); } }
+      function quoins(x, y0, y1) { for (var y = y0, k = 0; y < y1 - 0.3; y += 0.5, k++) { var w = k % 2 ? 0.6 : 0.95; bx(x - w / 2, x + w / 2, y + 0.03, y + 0.47, F0 - 0.05, F0 + 0.06, DRESS, MT.ashlar); } }
       function cornice(x0, x1, y) { bx(x0 - 0.4, x1 + 0.4, y - 0.27, y + 0.28, F0 - 0.15, F0 + 0.55, DRESS, MT.ashlar); }
       function inSpan(g, sp) { var c = (g[0] + g[2]) / 2; return c > sp[0] && c < sp[1]; }
       // the windows of the front wall, where the plans put them
@@ -469,20 +475,22 @@
       // centre: a third storey (above the plans' levels, outside only) with its own row of sashes, quoins, string course, cornice
       bx(CEN[0], CEN[1], T1, TOPC, BACKC, FZ, STONE, MT.render, 1);
       centreBays.forEach(function (b) { sashW(b[0], T1 + 0.27, b[1], 1.8, 2); });   // the short top-floor sashes
-      quoins(CEN[0] + 0.5, GND, TOPC); quoins(CEN[1] - 0.5, GND, TOPC); cornice(CEN[0], CEN[1], TOPC - 0.15);
+      quoins(CEN[0] + 0.48, GND, TOPC); quoins(CEN[1] - 0.48, GND, TOPC); cornice(CEN[0], CEN[1], TOPC - 0.15);
       // the end pavilions: a parapeted attic storey to their cornice, quoins
       [[PAVW, -31.25], [PAVE, -23.6]].forEach(function (q) { var Pv = q[0];
         bx(Pv[0], Pv[1], T1, TOPP, q[1], FZ, STONE, MT.render, 1);   // parapet over the first floor
-        quoins(Pv[0] + 0.5, GND, TOPP); quoins(Pv[1] - 0.5, GND, TOPP); cornice(Pv[0], Pv[1], TOPP - 0.2);
+        quoins(Pv[0] + 0.48, GND, TOPP); quoins(Pv[1] - 0.48, GND, TOPP); cornice(Pv[0], Pv[1], TOPP - 0.2);
       });
       // porticoes: four Tuscan columns on plinths, entablature and lead roof back to the recessed front, cornice over the set-back bay
       [PORW, PORE].forEach(function (Lp) {
         var w = Lp[1] - Lp[0], cz = -7.45;
-        for (var c = 0; c < 4; c++) { var px = Lp[0] + 0.9 + c * (w - 1.8) / 3;
-          bx(px - 0.5, px + 0.5, G0, G0 + 0.55, cz - 0.5, cz + 0.5, COLS, MT.ashlar, 1);
-          B.add(P.cyl(14, 1, 1, true), M4.trs(px, (G0 + 0.55 + 7.0) / 2, cz, 0, 0.78, 7.0 - G0 - 0.55, 0.78), COLS, MT.ashlar);
-          cols.add(px, cz, 0.4, 0.4, 0, G0, 7.0, 1);
-          bx(px - 0.48, px + 0.48, 7.0, 7.3, cz - 0.48, cz + 0.48, COLS, MT.ashlar); }
+        // slender Tuscan columns, evenly spaced with wide gaps between them (photographs)
+        for (var c = 0; c < 4; c++) { var px = Lp[0] + 0.55 + c * (w - 1.1) / 3;
+          bx(px - 0.37, px + 0.37, G0, G0 + 0.5, cz - 0.37, cz + 0.37, COLS, MT.ashlar, 1);
+          B.add(P.cyl(16, 1, 1, true), M4.trs(px, (G0 + 0.5 + 6.9) / 2, cz, 0, 0.56, 6.9 - G0 - 0.5, 0.56), COLS, MT.ashlar);
+          cols.add(px, cz, 0.28, 0.28, 0, G0, 7.0, 1);
+          B.add(P.cyl(16, 1, 1, true), M4.trs(px, 6.95, cz, 0, 0.66, 0.1, 0.66), COLS, MT.ashlar);
+          bx(px - 0.38, px + 0.38, 7.0, 7.3, cz - 0.38, cz + 0.38, COLS, MT.ashlar); }
         bx(Lp[0], Lp[1], 7.3, 8.15, RZ, FZ + 0.1, COLS, MT.ashlar);
         bx(Lp[0], Lp[1], 8.15, 8.35, RZ, FZ + 0.2, LEAD, MT.metal);
         bx(Lp[0] - 0.2, Lp[1] + 0.2, T1 - 0.2, T1 + 0.35, RZ - 0.05, RZ + 0.6, ARCH, MT.render);
