@@ -1,7 +1,8 @@
 {
- "version": "mbctf-v112",
+ "version": "mbctf-v113",
  "date": "2026-12-02",
  "notes": [
+  "🪟 Windows, walls and the staff room stair: the new build's windows sit on sills (floor-to-ceiling glass only round the entrance doors, a high band in the halls); glass lines between rooms are walls now; holes in the outside walls are closed - walled, a window in the long ones, a door where they lead somewhere; the stair from the main street up to the staff room is laid out properly with a landing at its doors and a rail at the top",
   "🚪 Corridors and rooms clear: doors swing away from you (they were swinging out into the corridor towards you) and only open when you walk up to them; desks and tables leave room to squeeze past; stray drawing lines, stubs and furniture taken out of every doorway; the basement changing rooms, a ground-floor WC and two stores can now be reached; doorways that open over a drop are glazed",
   "✨ Walk into a room and its name glows up on screen for a moment - names from the architects' room schedules on every floor, the basement included (Sports Hall, changing rooms, PE stores...); the location bar shows it too",
   "🎥 No more juddering: walls, roof lines and shadows no longer flicker as you pass them, the camera glides in and out round corners and doorways instead of jumping, and sliding along a wall or climbing stairs is smooth",

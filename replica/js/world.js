@@ -316,6 +316,11 @@
         // drawn as glass) and stubs in its way are left out, and where the tag sits in an uncut wall the opening is cut, with
         // the wall carried on above the door head
         var DW = DOORW[part.id + ':' + y] || { DP: [], DC: [] }, DP = DW.DP, DC = DW.DC;
+        function onAnyFloor(lx, lz) {   // a floor at this storey here - this wing's or another's
+          if (L.floor.some(function (f) { return lx > f[0] && lx < f[2] && lz > f[1] && lz < f[3]; })) return true;
+          var wc = W(lx, lz);
+          return S.parts.some(function (q) { if (q === part) return false; var a2 = q.ang || 0, c2 = Math.cos(a2), s2 = Math.sin(a2), qx = wc[0] * c2 - wc[1] * s2, qz = wc[0] * s2 + wc[1] * c2;
+            return q.levels.some(function (M) { return Math.abs(M.y - y) < 0.1 && (M.floor || []).some(function (f) { return f && qx > f[0] - 0.15 && qx < f[2] + 0.15 && qz > f[1] - 0.15 && qz < f[3] + 0.15; }); }); }); }
         function ovl(a, b) { var x0 = Math.max(a[0], b[0]), z0 = Math.max(a[1], b[1]), x1 = Math.min(a[2], b[2]), z1 = Math.min(a[3], b[3]); return x1 > x0 && z1 > z0 ? (x1 - x0) * (z1 - z0) : 0; }
         function inPassage(r, thin) { var A = (r[2] - r[0]) * (r[3] - r[1]), mn = Math.min(r[2] - r[0], r[3] - r[1]), mx = Math.max(r[2] - r[0], r[3] - r[1]);
           if (!(mn <= (thin || 0.08) || mx < 0.5)) return false;
@@ -349,9 +354,31 @@
         CUTS.forEach(function (q) { var top = y + h; if (top - (y + 2.15) > 0.05) box(B, q[0], q[1], q[2], q[3], y + 2.15, top, q[4] ? EC : COL.plaster, q[4] ? EM : MT.plaster, true, 1, PRIMS.topSides); });
         WL.forEach(function (w0) {
           if (stairAt(L, w0) || inShaft(L, w0)) return;
+          if (!w0[4] && Math.min(w0[2] - w0[0], w0[3] - w0[1]) <= 0.1) { var wx0 = (w0[0] + w0[2]) / 2, wz0 = (w0[1] + w0[3]) / 2;   // (a drawn line standing out past the floor's edge - a fin, a reveal - is no wall)
+            if (!L.floor.some(function (f) { return wx0 > f[0] - 0.05 && wx0 < f[2] + 0.05 && wz0 > f[1] - 0.05 && wz0 < f[3] + 0.05; })) return; }
           zsplit(w0, 0.45).forEach(function (pc) { var w = pc[0], top = pc[1]; if (pc[2]) RAISED.push([w, pc[2]]);
           var f = w[4], yb = (ZN.length && nearZone(w, 0.6)) ? ylow : y;
           if (li === 0 || !builtBelow(w)) yb = Math.min(yb, tmin(w) - 0.15);   // (every wall with nothing built under it stands on the ground)
+          if (!f && (w[5] === 'gapfill' || w[5] === 'seal')) {   // (an outer-wall opening closed - here or by the seal pass: the outside finish, not white plaster)
+            var wl = Math.max(w[2] - w[0], w[3] - w[1]), wax = (w[2] - w[0]) >= (w[3] - w[1]), th = Math.min(w[2] - w[0], w[3] - w[1]);
+            cols.add.apply(cols, (function () { var c = W((w[0] + w[2]) / 2, (w[1] + w[3]) / 2); return [c[0], c[1], (w[2] - w[0]) / 2, (w[3] - w[1]) / 2, ang, yb, top, 1]; })());
+            // a long run of the new build's wall gets windows like its others: 1.8 m wide, on a 0.9 m sill, up to 2.75 m, 3 m apart
+            var nwin = part.kind === 'nb' && th >= 0.04 && wl >= 2.6 && top - y > 3.2 ? Math.floor((wl - 0.8) / 3.0) + 1 : 0, wsp = nwin ? (wl - 0.8) / nwin : 0;
+            function seg(a0, a1, y0, y1, col, mat) { if (a1 - a0 < 0.01 || y1 - y0 < 0.01) return; if (wax) box(B, w[0] + a0, w[1], w[0] + a1, w[3], y0, y1, col, mat, false, 0, PRIMS.topSides); else box(B, w[0], w[1] + a0, w[2], w[1] + a1, y0, y1, col, mat, false, 0, PRIMS.topSides); }
+            if (!nwin) { seg(0, wl, yb, top, EC, EM); return; }
+            var pos = 0;
+            for (var wi = 0; wi < nwin; wi++) { var c0 = 0.4 + wsp * (wi + 0.5), a0 = c0 - Math.min(0.9, wsp / 2 - 0.3), a1 = c0 + Math.min(0.9, wsp / 2 - 0.3);
+              seg(pos, a0, yb, top, EC, EM); seg(a0, a1, yb, y + 0.9, EC, EM); seg(a0, a1, y + 2.75, top, EC, EM);
+              var gq = wax ? [w[0] + a0, (w[1] + w[3]) / 2 - 0.03, w[0] + a1, (w[1] + w[3]) / 2 + 0.03] : [(w[0] + w[2]) / 2 - 0.03, w[1] + a0, (w[0] + w[2]) / 2 + 0.03, w[1] + a1];
+              box(G, gq[0], gq[1], gq[2], gq[3], y + 0.9, y + 2.67, COL.glass, MT.glass, false);
+              seg(a0, a1, y + 0.82, y + 0.9, COL.frame, MT.metal); seg(a0, a1, y + 2.67, y + 2.75, COL.frame, MT.metal);
+              pos = a1; }
+            seg(pos, wl, yb, top, EC, EM); return; }
+          if (!f) {   // (a wall the drawings mark as inside but with no floor on one side of it is in the outside wall: its finish is the outside's)
+            var wAx = (w[2] - w[0]) >= (w[3] - w[1]), wcx = (w[0] + w[2]) / 2, wcz = (w[1] + w[3]) / 2, wth = Math.min(w[2] - w[0], w[3] - w[1]) / 2 + 0.3;
+            var fl = onAnyFloor;
+            if (Math.max(w[2] - w[0], w[3] - w[1]) > 0.4 && !(wAx ? fl(wcx, wcz + wth) && fl(wcx, wcz - wth) : fl(wcx + wth, wcz) && fl(wcx - wth, wcz)) && (wAx ? fl(wcx, wcz + wth) || fl(wcx, wcz - wth) : fl(wcx + wth, wcz) || fl(wcx - wth, wcz))) {
+              box(B, w[0], w[1], w[2], w[3], yb, top, EC, EM, true, 1, PRIMS.topSides); return; } }
           if (!f) { if (yb < y - 0.05) { box(B, w[0], w[1], w[2], w[3], yb, y, EC, EM, true, 1, PRIMS.topSides); yb = y; }
             var st = y + h;   // (an inside wall risen with a hall shows its outside face above the roofs round it)
             if (top > st + 0.05) { box(B, w[0], w[1], w[2], w[3], yb, st, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); box(B, w[0], w[1], w[2], w[3], st, top, EC, EM, true, 1, PRIMS.topSides); return; }
@@ -380,14 +407,31 @@
           if (Math.min(g0[2] - g0[0], g0[3] - g0[1]) <= 0.2 && Math.max(g0[2] - g0[0], g0[3] - g0[1]) < 2.5) { var gc = W((g0[0] + g0[2]) / 2, (g0[1] + g0[3]) / 2); if (inGP(gc[0], gc[1], y)) return; }
           if (part.id === 'ph' && Math.abs(y - 2.81) < 0.01 && g0[1] > -9.32 && g0[3] < -6.8 && ((g0[0] > -27.7 && g0[2] < -20.7) || (g0[0] > 3.95 && g0[2] < 10.85))) return;   // (door swings drawn in the porches)
           zsplit(g0, 0.45).forEach(function (pc) { var g = pc[0], top = pc[1]; if (pc[2]) RAISED.push([g, pc[2]]);
-          var head = part.kind === 'nb' ? Math.min(top, y + 3.0) : Math.max(y + 2.4, top - 0.75), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
+          // glazing inside the building (the drawings' lines between rooms) is built as wall: classrooms are not walled in glass
+          if (g[4] !== 1 && Math.max(g[2] - g[0], g[3] - g[1]) < 0.8) { box(B, g[0], g[1], g[2], g[3], y, top, EC, EM, true, 1, PRIMS.topSides); return; }   // (the short lines between window panes: mullions, in the wall's own finish)
+          // (glazing the drawings mark as inside but with no floor on one side of it is in the outside wall: a window after all)
+          var gIn = g[4] !== 1;
+          if (gIn) { var gAx = (g[2] - g[0]) >= (g[3] - g[1]), gcx = (g[0] + g[2]) / 2, gcz = (g[1] + g[3]) / 2;
+            var onFl = onAnyFloor;
+            var e1 = gAx ? onFl(gcx, g[3] + 0.4) : onFl(g[2] + 0.4, gcz), e2 = gAx ? onFl(gcx, g[1] - 0.4) : onFl(g[0] - 0.4, gcz);
+            if (!(e1 && e2)) { gIn = false; g = g.slice(0, 4).concat([1]); } }
+          if (gIn) { var gx = (g[0] + g[2]) / 2, gz = (g[1] + g[3]) / 2;
+            if (!L.floor.some(function (f) { return gx > f[0] && gx < f[2] && gz > f[1] && gz < f[3]; })) return;   // (lines out past the floor's edge - reveals, mullions - are no wall at all)
+            box(B, g[0], g[1], g[2], g[3], ZN.length && nearZone(g, 0.6) ? ylow : y, top, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
+          // the new build's windows, as in the architects' views: punched windows on a sill (0.9 m) up to 2.75 m; a clerestory band
+          // high in the halls; full height only in the screens round its entrance doors on the ground floor
+          var gAlongX = (g[2] - g[0]) >= (g[3] - g[1]), gLine = gAlongX ? (g[1] + g[3]) / 2 : (g[0] + g[2]) / 2;
+          var hall = !!pc[2], entr = !hall && y < 0.5 && (L.doors || []).some(function (d) {   // (a door in the same outside wall, beside it)
+            var dl = gAlongX ? (d[1] + d[3]) / 2 : (d[0] + d[2]) / 2; if (Math.abs(dl - gLine) > 0.5) return false;
+            return gAlongX ? (d[0] < g[2] + 1.5 && d[2] > g[0] - 1.5) : (d[1] < g[3] + 1.5 && d[3] > g[1] - 1.5); });
+          var head = part.kind === 'nb' ? (hall ? top - 0.4 : entr ? Math.min(top, y + 3.0) : Math.min(top, y + 2.75)) : Math.max(y + 2.4, top - 0.75), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
           var cx0 = vert ? (g[0] + g[2]) / 2 - 0.03 : g[0], cx1 = vert ? (g[0] + g[2]) / 2 + 0.03 : g[2];
           var cz0 = vert ? g[1] : (g[1] + g[3]) / 2 - 0.03, cz1 = vert ? g[3] : (g[1] + g[3]) / 2 + 0.03;
           var big = Math.max(g[2] - g[0], g[3] - g[1]) > 0.25;
-          if (big) { box(B, g[0], g[1], g[2], g[3], y, y + 0.08, COL.frame, MT.metal, false, 0, PRIMS.topSides); box(B, g[0], g[1], g[2], g[3], head - 0.08, head, COL.frame, MT.metal, false, 0, PRIMS.sides); }
           var outside = g[4] === 1, PC = outside ? EC : COL.plaster, PM = outside ? EM : MT.plaster;
           if (top - head > 0.05) box(B, g[0], g[1], g[2], g[3], head, top, PC, PM, false, 0, PRIMS.topSides);
-          var sill = part.kind === 'nb' ? 0.08 : 0.85;   // the old houses' sash windows sit on a sill; the new build's glazing runs to the floor
+          var sill = part.kind === 'nb' ? (hall ? Math.max(0.9, head - 2.0 - y) : entr ? 0.08 : 0.9) : 0.85;   // the old houses' sash windows sit on a sill
+          if (big) { box(B, g[0], g[1], g[2], g[3], y + sill - 0.08, y + sill, COL.frame, MT.metal, false, 0, PRIMS.topSides); box(B, g[0], g[1], g[2], g[3], head - 0.08, head, COL.frame, MT.metal, false, 0, PRIMS.sides); }
           var sb = ZN.length && nearZone(g, 0.6) ? ylow : y;
           if (outside && (li === 0 || !builtBelow(g))) sb = Math.min(sb, tmin(g) - 0.15);   // (down to the ground: no gap under a window)
           if (sill > 0.1) box(B, g[0], g[1], g[2], g[3], sb, y + sill, PC, PM, false, 0, PRIMS.topSides);
@@ -518,6 +562,11 @@
           blk(n * run, Lr, 0, Wd, Math.max(y0, y0 + rise / 2 - 0.35), y0 + rise / 2, COL.stair, MT.concrete, true);
           for (var k = 0; k < n; k++) blk((n - 1 - k) * run, (n - k) * run, fw, Wd, y0 + rise / 2 + k * rh - 0.3, y0 + rise / 2 + (k + 1) * rh, COL.stair, MT.concrete, true);
           blk(0, n * run, fw - 0.03, fw + 0.03, y0 + rise / 2, y0 + rise / 2 + 1.0, COL.rail, MT.metal, true);
+          // a rail across the head of the first flight on the floor it climbs to (the stairwell's open edge), unless the next
+          // stair up starts there
+          if (!(S.stairs || []).some(function (o) { return o !== st && o.part === st.part && o.r && Math.abs(o.r[0] - r[0]) < 0.05 && Math.abs(o.r[1] - r[1]) < 0.05 && Math.abs(o.y0 - y1) < 0.05; }))
+            for (var rv = 0; rv < 8; rv++) { var rc = P2(-0.025, (rv + 0.5) * fw / 8), rw = W(rc[0], rc[1]);   // (in pieces, leaving a doorway's way through)
+              if (!inGP(rw[0], rw[1], y1)) blk(-0.05, 0, rv * fw / 8, (rv + 1) * fw / 8, y1, y1 + 1.0, COL.rail, MT.metal, true); }
         } else if (st.type === 'ucurve') {
           // a U-shaped stair round a lift: a straight leg, a half turn, a straight leg back (as drawn)
           var c = st.c, ri = st.ri, ro = st.ro, rm = (ri + ro) / 2, leg = c[0] - st.x0, nArc = 16, nLeg = 4, N = nLeg * 2 + nArc, rh2 = rise / N, q = 0;

@@ -190,7 +190,7 @@ OUT['tall']=[['nb0',0.0,-77.9,-113.5,-42.5,-93.2,8.0],['nb0',0.0,-63.9,-66.1,-42
 # ucurve: centre, inner/outer radius, legs. y0 -> y1 (heights above Level 00).
 OUT['stairs']=[
  {'part':'nb0','type':'switch','r':[20.65,-66.2,24.1,-62.9],'side':'S','y0':0,'y1':4.15},
- {'part':'nb0','type':'switch','r':[-45.62,-34.4,-43.42,-30.0],'side':'N','y0':0,'y1':4.15},   # Staircore 1 (Stage 4): foot and head at its door to the main street
+ {'part':'nb0','type':'switch','r':[-45.62,-33.15,-43.0,-29.25],'side':'N','y0':0,'y1':4.15},   # Staircore 1 (Stage 4): a floor-level landing across the core's north end on both floors (z -34.45..-33.15), where its doors are (main street below, staff room above); the flights south from there, the half landing at the far end
  {'part':'nb0','type':'switch','r':[20.9,-37.0,26.5,-34.1],'side':'W','y0':0,'y1':4.15},
  # (the kitchen block's stair core goes down to Level B1 only: nothing is built over it at Level 01 - its up flight led onto the roof)
  # Level B1 (sports hall, changing rooms, the rooms beside them, the north wing's lower floor): the cores carried down, and the flight
@@ -241,5 +241,6 @@ postfix.close_ceilings(OUT)
 postfix.connect_rooms(OUT)
 # rooms the fine walk audit (tools/raudit.py, G=0.15) finds nobody can get into: a doorway each, through the thinnest wall to a neighbour
 postfix.connect_rooms(OUT, parts=('nb0','nb1'), focus=[(4.15,10.6,-100.8),(0,22.6,-57.2),(4.15,38.13,-110.77),(-4.15,10.94,-115.08)])   # (rooms the access audit found sealed: Level 00 male WC, Level 01 special materials store, the B1 cleaners' store)
+import gaps; gaps.find(OUT, fix=True)   # (openings in the outer walls with no door or window: walled, a window in the long ones)
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"
 open('/home/claude/mrbutlersctf/replica/data/school.js','w').write(js); print(len(js),'bytes', len(lab),'labels')
