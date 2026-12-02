@@ -192,7 +192,7 @@
   var FSMAIN = [
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
     'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith;',
-    'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime;',
+    'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip;',
     'uniform sampler2D uShadow; uniform float uShadowOn; uniform float uShadowTexel; uniform float uNight;',
     NOISE, LEAFFN,
     'float hgt(float m, vec2 u){',
@@ -221,7 +221,7 @@
     '  return mix(1.0, s, e.x * e.y);',
     '}',
     'vec3 skyCol(vec3 d){ float t = clamp(d.y, 0.0, 1.0); return mix(uFog, uZenith, pow(t, 0.55)); }',
-    'void main(){',
+    'void main(){ if (vW.y > uClip) discard; if (uClip < 1e4 && !gl_FrontFacing) { gl_FragColor = vec4(0.09, 0.09, 0.11, 1.0); return; }',
     '  vec3 n = normalize(vN);',
     '  vec3 base = toLin(vC.rgb * uTint.rgb);',
     '  float m = floor(vM + 0.5);',
@@ -554,7 +554,7 @@
     if (!gl) throw new Error('WebGL not available');
     this.gl = gl; this.canvas = canvas;
     var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
-    var MAINU = ['uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight'];
+    var MAINU = ['uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight'];
     try { this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], MAINU); } catch (e) { FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC'], ['uLPV', 'uM', 'uTime', 'uMatO']);
@@ -663,7 +663,7 @@
     var M = this.main; this.use(M); this.pass = 'main';
     gl.uniformMatrix4fv(M.u.uPV, false, this.PV); gl.uniformMatrix4fv(M.u.uLPV, false, this.LPV);
     gl.uniform3fv(M.u.uSun, e.sun); gl.uniform3fv(M.u.uSunCol, e.sunCol); gl.uniform3fv(M.u.uSky, e.sky); gl.uniform3fv(M.u.uGround, e.ground);
-    gl.uniform3fv(M.u.uFog, lin(e.fog)); gl.uniform3fv(M.u.uZenith, lin(e.zenith)); gl.uniform2fv(M.u.uFogR, e.fogR); gl.uniform3fv(M.u.uCam, cam.eye); gl.uniform1f(M.u.uTime, this.t);
+    gl.uniform3fv(M.u.uFog, lin(e.fog)); gl.uniform3fv(M.u.uZenith, lin(e.zenith)); gl.uniform2fv(M.u.uFogR, e.fogR); gl.uniform3fv(M.u.uCam, cam.eye); gl.uniform1f(M.u.uTime, this.t); gl.uniform1f(M.u.uClip, this.clipY || 1e5); if (this.clipY) gl.disable(gl.CULL_FACE);
     gl.uniform1f(M.u.uNight, e.night || 0); gl.uniform1f(M.u.uNOff, this.nOff || 0.15); gl.uniform1f(M.u.uShadowOn, this.shadowsOn && this.sTex ? 1 : 0); gl.uniform1f(M.u.uShadowTexel, 1 / this.shadowSize);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sTex || null); gl.uniform1i(M.u.uShadow, 0);
   };

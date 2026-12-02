@@ -144,7 +144,7 @@ for pid,kind,levels in PARTS:
         # doors at every door tag on the plans (door_carve.py): the wall and glazing across the opening are cut away, and furniture
         # standing in the doorway is moved out of it
         for dr in DOORS:
-            if dr['part']!=pid or dr['level']!=li: continue
+            if dr['part']!=pid or abs(dr['y']-y)>0.3: continue   # (by height: the level lists start at B1 for the new build)
             if dr.get('refill'): q=dr['refill']; lvl['walls'].append([round(v,3) for v in q]+[0])
             b=dr['box']; lvl['walls']=cut(lvl['walls'],b); lvl['glass']=cut(lvl['glass'],b)
             m=1.1; ex=[b[0]-m,b[1]-0.35,b[2]+m,b[3]+0.35] if dr['along']=='z' else [b[0]-0.35,b[1]-m,b[2]+0.35,b[3]+m]
@@ -189,23 +189,24 @@ OUT['tall']=[['nb0',0.0,-77.9,-113.5,-42.5,-93.2,8.0],['nb0',0.0,-63.9,-66.1,-42
 # ucurve: centre, inner/outer radius, legs. y0 -> y1 (heights above Level 00).
 OUT['stairs']=[
  {'part':'nb0','type':'switch','r':[20.65,-66.2,24.1,-62.9],'side':'S','y0':0,'y1':4.15},
- {'part':'nb0','type':'switch','r':[-45.62,-34.4,-43.42,-30.0],'side':'S','y0':0,'y1':4.15},   # Staircore 1 (Stage 4)
+ {'part':'nb0','type':'switch','r':[-45.62,-34.4,-43.42,-30.0],'side':'N','y0':0,'y1':4.15},   # Staircore 1 (Stage 4): foot and head at its door to the main street
  {'part':'nb0','type':'switch','r':[20.9,-37.0,26.5,-34.1],'side':'W','y0':0,'y1':4.15},
- {'part':'nb0','type':'switch','r':[-76.1,-82.7,-72.0,-79.9],'side':'W','y0':0,'y1':4.15},
+ {'part':'nb0','type':'switch','r':[-76.1,-82.7,-72.45,-79.9],'side':'W','y0':0,'y1':4.15},
  # Level B1 (sports hall, changing rooms, the rooms beside them, the north wing's lower floor): the cores carried down, and the flight
  # from the lower courtyard side (B1 sheet, ERGS-IEA-G-(00)-B1-1400)
- {'part':'nb0','type':'switch','r':[-76.0,-85.0,-71.4,-80.0],'side':'W','y0':-4.15,'y1':0},
+ {'part':'nb0','type':'switch','r':[-76.1,-82.7,-72.45,-79.9],'side':'W','y0':-4.15,'y1':0},   # (under the flights above: one stair core)
  {'part':'nb0','type':'straight','r':[-42.0,-90.1,-39.6,-79.0],'side':'N','y0':-4.15,'y1':0},
- {'part':'nb1','type':'switch','r':[-70.3,-129.3,-66.0,-124.0],'side':'E','y0':-4.15,'y1':0},
- {'part':'nb1','type':'switch','r':[-18.5,-117.6,-14.4,-112.0],'side':'S','y0':-4.15,'y1':0},
+ {'part':'nb1','type':'switch','r':[-71.0,-129.1,-67.3,-124.3],'side':'E','y0':-4.15,'y1':0},   # (under the flights above)
+ {'part':'nb0','type':'ucurve','c':[20.2,-113.6],'ri':2.3,'ro':3.9,'x0':18.2,'y0':-4.15,'y1':0,'cut':[18.2,-117.5,24.2,-109.7]},   # the lift's stair carried down to B1 (it was drawn on top of it in the wrong frame)
  {'part':'nb0','type':'ucurve','c':[20.2,-113.6],'ri':2.3,'ro':3.9,'x0':18.2,'y0':0,'y1':4.15,'cut':[18.2,-117.5,24.2,-109.7]},
  {'part':'nb1','type':'switch','r':[-71.0,-129.1,-67.3,-124.3],'side':'E','y0':0,'y1':4.15},
- {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-20.7],'side':'S','y0':0,'y1':2.81},
- {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-20.7],'side':'S','y0':2.81,'y1':7.58},
+ {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-20.7],'side':'N','y0':0,'y1':2.81},   # (open at its west end on every floor; the east end is walled)
+ {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-20.7],'side':'N','y0':2.81,'y1':7.58},
  {'part':'ph','type':'switch','r':[-8.1,-20.1,-4.6,-14.8],'side':'S','y0':2.81,'y1':7.58},
  {'part':'ph','type':'switch','r':[13.7,-26.1,18.2,-23.4],'side':'W','y0':2.81,'y1':7.58},
+ {'part':'ph','type':'flat','r':[12.15,-26.1,13.7,-23.2],'y0':1.6,'y1':2.81,'ext':1},   # its landings outside the west wall, at the doors
+ {'part':'ph','type':'flat','r':[12.15,-26.1,13.7,-23.2],'y0':7.23,'y1':7.58,'ext':1},
  {'part':'ph','type':'switch','r':[-35.9,-9.4,-30.6,-6.9],'side':'E','y0':2.81,'y1':7.58},
- {'part':'ph','type':'straight','r':[3.2,-21.4,4.4,-17.2],'side':'S','y0':0,'y1':2.81},
  # (Portora House's west entrance, its landing and Stair 1 are part of the visitors' entrance court: court.py)
  # the west porch: steps up from the front (survey ~74.17) to the ground floor (+74.96), and its floor behind the columns
  {'part':'ph','type':'straight','r':[-27.4,-7.0,-21.0,-4.6],'side':'S','y0':2.0,'y1':2.81,'ext':1},
@@ -233,5 +234,6 @@ postfix.unblock(OUT)
 postfix.strays(OUT)
 postfix.fill_corridors_nb(OUT)
 postfix.fill_floors_nb(OUT)
+postfix.add_floors(OUT)
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"
 open('/home/claude/mrbutlersctf/replica/data/school.js','w').write(js); print(len(js),'bytes', len(lab),'labels')

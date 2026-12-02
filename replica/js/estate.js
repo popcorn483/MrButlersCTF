@@ -30,7 +30,7 @@
   BC.estate = function (ctx) {
     var B = ctx.B, cols = ctx.cols, hex = ctx.hex, MT = ctx.MT, M4 = BC.M4, P = BC.P, PR = ctx.PRIMS, ground = ctx.groundAt;
     function frame(s) { var c = Math.cos(s.a), sn = Math.sin(s.a); return function (lx, lz) { return [s.x + lx * c + lz * sn, s.z - lx * sn + lz * c]; }; }
-    function box(F, a, lx, lz, w, d, y0, y1, col, mat, kind) { var c = F(lx, lz); B.add(PR.topSides, M4.trs(c[0], (y0 + y1) / 2, c[1], a, w, y1 - y0, d), col, mat); if (kind) cols.add(c[0], c[1], w / 2, d / 2, a, y0, y1, kind); }
+    function box(F, a, lx, lz, w, d, y0, y1, col, mat, kind) { var c = F(lx, lz); B.add(kind === 4 || (kind === 3 && y1 - y0 < 0.6) ? BC.P.box() : PR.topSides, M4.trs(c[0], (y0 + y1) / 2, c[1], a, w, y1 - y0, d), col, mat); if (kind) cols.add(c[0], c[1], w / 2, d / 2, a, y0, y1, kind); }
     function rnd(i) { var s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
     function wav(u, sd) { return 0.5 + 0.5 * (Math.sin(u * 0.55 + sd) * 0.6 + Math.sin(u * 1.7 + sd * 1.7) * 0.3 + (rnd(Math.floor(u * 3) + sd) - 0.5) * 0.2); }   // a broken wall top: slow, with a little rubble
 

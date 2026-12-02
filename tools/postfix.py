@@ -192,8 +192,8 @@ def court(OUT):
             L['walls']+=[[-50.0,-32.73,c['x0'],-32.47,4]]; L['floor']+=[[-50.0,-34.45,c['x0'],-32.73],[-50.0,-35.3,c['x1'],-34.45]]
             L['roof']=L.get('roof',[])+[[-50.0,-34.45,c['x0'],-32.47]]
         # the core's landing strip runs on north into the main street (Level 00) and the lobby over it (Level 01)
-        L['walls']=cut(L['walls'],[-43.42,-35.3,-41.69,-34.45]); L['glass']=cut(L['glass'],[-43.42,-35.3,-41.69,-34.45])
-        L['floor']+=[[-43.42,-35.3,-41.69,-34.45]]; L.setdefault('doors',[]).append([-43.42,-35.3,-41.69,-34.45])
+        L['walls']=cut(L['walls'],[-45.06,-35.3,-41.69,-34.45]); L['glass']=cut(L['glass'],[-45.06,-35.3,-41.69,-34.45])   # (and its door, over the stair's foot)
+        L['floor']+=[[-45.06,-35.3,-41.69,-34.45]]; L.setdefault('doors',[]).append([-45.06,-35.3,-41.69,-34.45])
     print('court cleared:',n)
 # ---- Portora House and Steele Hall: a floor in every room, wall to wall (the traced floors miss rooms whose fill is drawn) --------
 def fill_floors(OUT):
@@ -386,6 +386,13 @@ def corridors(OUT):
                 if sub.size and sub.mean()>0.3 and (r[2]-r[0])*(r[3]-r[1])<1.5 and not (len(r)>5 and r[5]=='seal'): dropped+=1; continue
                 keepw.append(r)
             gl=set(map(id,L['glass'])); L['walls']=[r for r in keepw if id(r) not in gl]; L['glass']=[r for r in keepw if id(r) in gl]
+            # nothing traced as furniture stands in a corridor (it reads as a table across the way)
+            kf=[]
+            for q in L.get('furn',[]):
+                i=int((q[0]-X0)/GL); j=int((q[1]-Z0)/GL)
+                if 0<=j<Ce.shape[0] and 0<=i<Ce.shape[1] and Ce[j,i]: continue
+                kf.append(q)
+            if 'furn' in L: print('corridor furniture removed',P['id'],L['y'],len(L['furn'])-len(kf)); L['furn']=kf
             # floor: corridor inside the storey's own floor area, not over a stair, not in the court or Portora House's extension
             F=raster(L['floor'],X0,Z0,NX,NZ); kk=int(1.5/GL)
             inside=cv2.morphologyEx(F,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*kk+1,2*kk+1)))
@@ -504,6 +511,46 @@ def unblock(OUT):
                     if onf(*a) and onf(*b): m+=1; L.setdefault('doors',[]).append(w[:4]); continue
                 keep.append(w)
             L['walls']=keep
-    print('stubs cleared from doorways:',n,'inner doorways reopened:',m)
+    # the way through every doorway: nothing small standing in the 0.7 m either side of it (frames and leaves traced as wall),
+    # and no furniture in the 1.2 m either side
+    s=f=0
+    def tf(Q,P,r):   # a rectangle in wing Q's frame, as the box round it in wing P's frame
+        a=Q.get('ang',0); b=P.get('ang',0); out=[]
+        for x,z in ((r[0],r[1]),(r[2],r[1]),(r[0],r[3]),(r[2],r[3])):
+            X=x*math.cos(a)+z*math.sin(a); Zw=-x*math.sin(a)+z*math.cos(a)
+            out.append((X*math.cos(b)-Zw*math.sin(b), X*math.sin(b)+Zw*math.cos(b)))
+        return [min(o[0] for o in out),min(o[1] for o in out),max(o[0] for o in out),max(o[1] for o in out)]
+    for P in OUT['parts']:
+        for L in P['levels']:
+            Z=[]
+            for Q in OUT['parts']:   # (the wings overlap where they meet: the other wing's doorways count too)
+                for M in Q['levels']:
+                    if abs(M['y']-L['y'])>0.3: continue
+                    for d in M.get('doors',[]):
+                        if (d[2]-d[0])>=(d[3]-d[1]): z0,z1=[d[0]+0.05,d[1]-0.7,d[2]-0.05,d[3]+0.7],[d[0]-0.15,d[1]-1.2,d[2]+0.15,d[3]+1.2]
+                        else: z0,z1=[d[0]-0.7,d[1]+0.05,d[2]+0.7,d[3]-0.05],[d[0]-1.2,d[1]-0.15,d[2]+1.2,d[3]+0.15]
+                        Z.append((z0,z1) if Q is P else (tf(Q,P,z0),tf(Q,P,z1)))
+            def ov(w,z): return max(0,min(w[2],z[2])-max(w[0],z[0]))*max(0,min(w[3],z[3])-max(w[1],z[1]))
+            keep=[]
+            for w in L['walls']:
+                a=max(1e-6,(w[2]-w[0])*(w[3]-w[1]))
+                if max(w[2]-w[0],w[3]-w[1])<0.6 and any(ov(w,z[0])>0.3*a for z in Z): s+=1; continue
+                keep.append(w)
+            L['walls']=keep
+            kf=[]
+            for q in L.get('furn',[]):
+                fr=[q[0]-q[2]/2,q[1]-q[3]/2,q[0]+q[2]/2,q[1]+q[3]/2]
+                if any(ov(fr,z[1])>0.05 for z in Z): f+=1; continue
+                kf.append(q)
+            if 'furn' in L: L['furn']=kf
+    print('stubs cleared from doorways:',n,'inner doorways reopened:',m,'passage stubs:',s,'furniture moved out of doorways:',f)
 def run(OUT):
     _run0(OUT); court(OUT); tidy(OUT); corridors(OUT); grey_walls(OUT); annex(OUT); fill_floors(OUT); inner_openings(OUT); glaze_old(OUT); doors_final(OUT); roofs_under_floors(OUT); seal(OUT); unblock(OUT)
+
+# ---- floors the tracing missed where the two wings meet (the lift foyer at the west end of the north range: the stair and lift stand
+#      in it; at Level 00 its floor was in neither wing's sheet) ----------------------------------------------------------------------
+FLOORADD={('nb0',0.0):[[11.4,-117.2,18.2,-110.4]]}
+def add_floors(OUT):
+    for P in OUT['parts']:
+        for L in P['levels']:
+            for r in FLOORADD.get((P['id'],round(L['y'],2)),[]): L['floor'].append(list(r))

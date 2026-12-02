@@ -31,6 +31,25 @@
     var S = ctx.S, info = ctx.info, FB = ctx.FB, cols = ctx.cols, PRIMS = ctx.PRIMS, hex = ctx.hex, MT = ctx.MT, P = ctx.P, R = ctx.R;
     var walls = function (x, z, y) { return cols.near(x, z).filter(function (c) { return (c.kind === 1 || c.kind === 2) && c.y0 <= y + 1.2 && c.y1 >= y + 1.2; }); };
     function hitWall(x, z, y) { var L = walls(x, z, y); for (var i = 0; i < L.length; i++) { var c = L[i], l = cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) return c; } return null; }
+    // a door leaf goes only into a real doorway: a clear opening with a wall (or glazing) at each end and open floor on both sides.
+    // It is centred between the jambs it finds and sized to them; the plans' rectangle is tried both ways round.
+    function seat(c, a0, len, y) {
+      var best = null;
+      [a0, a0 + Math.PI / 2].forEach(function (a) {
+        var ux = Math.cos(a), uz = -Math.sin(a), nx = -uz, nz = ux, j = [];
+        for (var s = -1; s <= 1; s += 2) { var hit = -1;
+          for (var t = 0.25; t <= Math.max(len, 0.9) / 2 + 0.7; t += 0.04) if (hitWall(c[0] + ux * s * t, c[1] + uz * s * t, y)) { hit = t; break; }
+          j.push(hit); }
+        if (j[0] < 0 || j[1] < 0) return;
+        var w = j[0] + j[1] - 0.02; if (w < 0.7 || w > 3.3) return;
+        var off = (j[1] - j[0]) / 2, x = c[0] + ux * off, z = c[1] + uz * off;
+        for (var k = -1; k <= 1; k++) if (hitWall(x + ux * k * w * 0.3, z + uz * k * w * 0.3, y)) return;
+        if (hitWall(x + nx * 0.6, z + nz * 0.6, y) || hitWall(x - nx * 0.6, z - nz * 0.6, y)) return;
+        var score = Math.abs(w - len) + (a === a0 ? 0 : 0.3);
+        if (!best || score < best.score) best = { x: x, z: z, a: a, len: w, score: score };
+      });
+      return best;
+    }
     function ray(x, z, y, dx, dz) { for (var t = 0.1; t < 16; t += 0.08) { var c = hitWall(x + dx * t, z + dz * t, y); if (c) return [t, c]; } return [16, null]; }
     function glassAlong(x0, z0, x1, z1, y) { var n = 0; for (var t = 0; t <= 1; t += 0.1) { var c = hitWall(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, y); if (c && c.kind === 2) n++; } return n; }
     var WHITE = hex('#f4f4f2'), FRAME = hex('#9aa0a6'), BLACK = hex('#121416'), DESK = hex('#c9b48e'), DARK = hex('#2a2d31');
@@ -41,12 +60,15 @@
       if (y > 3 && y < 5) y = 4.15;
       var nm = name.toLowerCase();
       if (/wc|toilet|store|st\.|plant|circ|corridor|lift|stair|riser|clean|shower|chang|lobby|void|duct|bin|kitchen|server/.test(nm) && !/class|ict/.test(nm)) return;
+      if (/hub|foyer|disp|street|atrium|landing/.test(nm)) return;   // (open circulation: no classroom furniture)
       // the room's own frame: the rotated wing or the main grid (whichever the nearest wall follows)
       var ang = 0, nr = null;
       for (var d = 0.5; d < 8 && !nr; d += 0.5) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) { if (!nr) nr = hitWall(x + v[0] * d, z + v[1] * d, y); });
       if (nr && Math.abs(Math.abs(nr.ang) - 0.314) < 0.05) ang = nr.ang;
       var ca = Math.cos(ang), sa = Math.sin(ang), ex = [ca, -sa], ez = [sa, ca];   // the frame's +x and +z in world
-      var r1 = ray(x, z, y, ex[0], ex[1]), r2 = ray(x, z, y, -ex[0], -ex[1]), r3 = ray(x, z, y, ez[0], ez[1]), r4 = ray(x, z, y, -ez[0], -ez[1]);
+      // the room's extent: five parallel rays each way, the middle distance (a single ray slips out through a doorway)
+      function rr(dx, dz) { var v = []; [-1.2, -0.6, 0, 0.6, 1.2].forEach(function (o) { v.push(ray(x - dz * o, z + dx * o, y, dx, dz)[0]); }); v.sort(function (a, b) { return a - b; }); return [v[2]]; }
+      var r1 = rr(ex[0], ex[1]), r2 = rr(-ex[0], -ex[1]), r3 = rr(ez[0], ez[1]), r4 = rr(-ez[0], -ez[1]);
       var wX = r1[0] + r2[0], wZ = r3[0] + r4[0]; if (wX > 15 || wZ > 15 || wX * wZ < 7) return;
       var cxl = (r1[0] - r2[0]) / 2, czl = (r3[0] - r4[0]) / 2, cx = x + ex[0] * cxl + ez[0] * czl, cz = z + ex[1] * cxl + ez[1] * czl;
       var RM = { name: name, x: cx, z: cz, y: y, ang: ang, wX: wX, wZ: wZ, ex: ex, ez: ez }; ROOMS.push(RM);
@@ -127,8 +149,9 @@
       part.levels.forEach(function (L) { (L.doors || []).forEach(function (d) {
         var w = d[2] - d[0], h = d[3] - d[1], along = w >= h, len = along ? w : h; if (len < 0.7 || len > 3.2 || Math.min(w, h) > 0.8) return;
         var c = W((d[0] + d[2]) / 2, (d[1] + d[3]) / 2), a = pa + (along ? 0 : -Math.PI / 2), y = L.y + (part.id === 'ph' && L.y > 2 && L.y < 3 ? -0.26 : 0);
-        var glassy = hitWall(c[0] + Math.cos(a) * (len / 2 + 0.15), c[1] - Math.sin(a) * (len / 2 + 0.15), y);
-        DOORS.push({ x: c[0], z: c[1], y: y, a: a, len: len, pair: len > 1.45, glass: !!(glassy && glassy.kind === 2) || part.kind !== 'nb' && false, t: 0, slide: false });
+        var fit = seat(c, a, len, y); if (!fit) { stats.dropped = (stats.dropped || 0) + 1; return; }   // no doorway there: no door
+        var glassy = hitWall(fit.x + Math.cos(fit.a) * (fit.len / 2 + 0.1), fit.z - Math.sin(fit.a) * (fit.len / 2 + 0.1), y);
+        DOORS.push({ x: fit.x, z: fit.z, y: y, a: fit.a, len: fit.len, pair: fit.len > 1.45, glass: !!(glassy && glassy.kind === 2), t: 0, slide: false });
       }); }); });
     // the main entrance: automatic sliding glass doors (Level 00, the entrance screen at the back of the porch)
     DOORS.forEach(function (d) { if (Math.abs(d.x + 40.05) < 0.7 && Math.abs(d.z + 34.7) < 0.6 && Math.abs(d.y) < 0.1) { d.slide = true; d.glass = true; } });
@@ -172,7 +195,7 @@
     }
     var MESH = { wood: leafMesh(false), glass: leafMesh(true) };
     info.doors = { list: DOORS, mesh: MESH }; info.rooms = ROOMS;
-    if (window.console) console.log('fit-out: classrooms', stats.rooms, 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length);
+    if (window.console) console.log('fit-out: classrooms', stats.rooms, 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length, 'dropped (no doorway)', stats.dropped || 0, 'sliding', DOORS.filter(function (d) { return d.slide; }).length);
   };
   // each frame: doors open as you come within reach (swing about the hinge; the entrance pair slides apart) and close behind you
   BC.drawDoors = function (R, D, me, dt) {

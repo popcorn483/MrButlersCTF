@@ -187,8 +187,12 @@
           return x > st.x0 - 0.2 && x < c[0] + 0.05 && ((z > c[1] + st.ri - 0.2 && z < c[1] + st.ro + 0.25) || (z < c[1] - st.ri + 0.2 && z > c[1] - st.ro - 0.25)); }
         var r = st.r; return x > r[0] + 0.12 && x < r[2] - 0.12 && z > r[1] + 0.12 && z < r[3] - 0.12;
       }
-      var myStairs = (S.stairs || []).filter(function (st) { return st.part === part.id && !st.ext; });
-      function stairAt(L, r) { var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2; return myStairs.some(function (st) { return L.y >= st.y0 - 0.01 && L.y <= st.y1 + 0.01 && inStair(st, x, z); }); }
+      var allStairs = (S.stairs || []).filter(function (st) { return !st.ext; }), angOf = {}; S.parts.forEach(function (q) { angOf[q.id] = q.ang || 0; });
+      function stairAt(L, r) {   // drawn inside a stair - its own part's or one in another wing's frame (the wings overlap at the lift)
+        var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2, w = W(x, z);
+        return allStairs.some(function (st) { if (!(L.y >= st.y0 - 0.01 && L.y <= st.y1 + 0.01)) return false;
+          if (st.part === part.id) return inStair(st, x, z);
+          var c = Math.cos(angOf[st.part]), s = Math.sin(angOf[st.part]); return inStair(st, w[0] * c - w[1] * s, w[0] * s + w[1] * c); }); }
       part.levels.forEach(function (L, li) {
         var y = L.y, h = L.h, top = y + h, upper = y > 0.1;
         var TZ = (S.tall || []).filter(function (t) { return t[0] === part.id && Math.abs(t[1] - y) < 0.01; });
@@ -286,7 +290,8 @@
         });
         // roofs over this storey where nothing stands above it
         function atGround(r, t) { var c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2); return terrain(c[0], c[1]) > t - 0.6; }   // a 'roof' at ground level is paving
-        (L.roof || []).forEach(function (r) { var top = topAt(r); if (atGround(r, top)) return;
+        var roofHoles = []; Object.keys(holes).forEach(function (k) { if (Math.abs(+k - (L.y + L.h)) < 0.3) roofHoles = roofHoles.concat(holes[k]); });   // (no roof over a stairwell)
+        cutRects(L.roof || [], roofHoles).forEach(function (r) { var top = topAt(r); if (atGround(r, top)) return;
           box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.roof, MT.roof, true, 4, PRIMS.topSides);
           box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.ceiling, MT.paint, false, 0, PRIMS.bottom);
         });
@@ -348,7 +353,7 @@
     (function () { var CT = BC.COURT; if (!CT) return;
       CT.boxes.forEach(function (b) {
         var x0 = b[0], z0 = b[1], x1 = b[2], z1 = b[3], y0 = b[4], y1 = b[5], k = b[8], yv = y0 <= -0.9 ? -3 : y0;   // (built ground goes down out of sight)
-        if (b[9] !== 'invisible') B.add(PRIMS.topSides, M4.trs((x0 + x1) / 2, (yv + y1) / 2, (z0 + z1) / 2, 0, x1 - x0, y1 - yv, z1 - z0), hex(b[7]), MT[b[6]]);
+        if (b[9] !== 'invisible') B.add(y0 > 0.5 ? P.box() : PRIMS.topSides, M4.trs((x0 + x1) / 2, (yv + y1) / 2, (z0 + z1) / 2, 0, x1 - x0, y1 - yv, z1 - z0), hex(b[7]), MT[b[6]]);   // (overhead pieces - the porch soffit, the link's roof - have undersides)
         if (k) cols.add((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y0, y1, k);
       });
       CT.slopes.forEach(function (sl) {   // a ramp: one sloping slab to look at, short level strips to walk on
