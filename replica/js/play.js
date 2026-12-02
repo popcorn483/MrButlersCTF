@@ -28,7 +28,8 @@
     '.gh-bar{height:6px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:5px;overflow:hidden}.gh-bar i{display:block;height:100%;background:#39ff9e}.gh-bar.hp i{background:#ff6b81}' +
     '.gh-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;color:#cfe0ef}#gQuest b{color:#ffd166}#gQuest small{display:block;color:#cfe0ef;margin-top:3px;line-height:1.35}' +
     '#gBtns{position:fixed;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 46px);z-index:5;display:flex;flex-direction:column;gap:6px}body:not(.game) #gBtns .gonly{display:none}' +
-    '#gPrompt{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:6;background:rgba(14,20,30,.85);color:#fff;padding:9px 14px;border-radius:12px;font:600 15px system-ui;pointer-events:none}' +
+    '#gPrompt{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:6;background:rgba(14,20,30,.85);color:#fff;padding:9px 14px;border-radius:12px;font:600 15px system-ui;pointer-events:auto;cursor:pointer;user-select:none;border:1px solid rgba(57,255,158,.5)}' +
+    '#gPrompt:hover{background:rgba(20,40,30,.92)}' +
     '#gPrompt kbd{background:#39ff9e;color:#0b1a12;border-radius:6px;padding:1px 7px;margin-right:6px}' +
     '#gArrow{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 8px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;background:rgba(14,20,30,.78);color:#fff;border-radius:20px;padding:5px 12px 5px 6px;font:600 13px system-ui;pointer-events:none}' +
     '#gArrow i{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffd166;color:#1b1b1b;font-style:normal;font-size:16px}' +
@@ -474,17 +475,18 @@
 
   // what's in reach for E
   function nearest() {
-    var best = null, bd = 1e9;
-    NPCS.forEach(function (n) { var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 3.4 && Math.abs(n.y - me.y) < 1.5 && d < bd) { bd = d; best = { k: 'npc', o: n, label: 'Talk to ' + n.name }; } });
-    BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - me.x, b.z - me.z); if (d < 3.6 && Math.abs(b.y - me.y) < 1.8 && d < bd) { bd = d; best = { k: 'bot', o: b, label: 'Debug the glitch bot' }; } });
+    var best = null, bd = 1e9, HY = me.fly ? 3.5 : 0;   // (in the drone, a little more reach up and down)
+    NPCS.forEach(function (n) { var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 3.4 && Math.abs(n.y - me.y) < 1.5 + HY && d < bd) { bd = d; best = { k: 'npc', o: n, label: 'Talk to ' + n.name }; } });
+    BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - me.x, b.z - me.z); if (d < 3.6 && Math.abs(b.y - me.y) < 1.8 + HY && d < bd) { bd = d; best = { k: 'bot', o: b, label: 'Debug the glitch bot' }; } });
     if (G.main >= 1) TRIALS.forEach(function (t) { if (G.trials[t.id]) return; var d = Math.hypot(t.x - me.x, t.z - me.z); if (d < 3.2 && d < bd) { bd = d; best = { k: 'trial', o: t, label: 'Firewall Trial: ' + t.name }; } });
     if (BC.partitionNear) { var pn = BC.partitionNear(me); if (pn) { var dp = Math.hypot(pn.o.btn[0] - me.x, pn.o.btn[1] - me.z); if (dp < bd) { bd = dp; best = pn; } } }
-    ((W.doors && W.doors.list) || []).forEach(function (d) { if (!d.store) return; var dd = Math.hypot(d.x - me.x, d.z - me.z); if (dd < 1.9 && Math.abs(d.y - me.y) < 1.4 && dd < bd) { bd = dd; best = { k: 'store', o: d, label: 'Search the ' + d.store.name.replace(/\s+/g, ' ') }; } });
+    ((W.doors && W.doors.list) || []).forEach(function (d) { if (!d.store) return; var dd = Math.hypot(d.x - me.x, d.z - me.z); if (dd < 1.9 + (HY ? 1 : 0) && Math.abs(d.y - me.y) < 1.4 + HY && dd < bd) { bd = dd; best = { k: 'store', o: d, label: 'Search the ' + d.store.name.replace(/\s+/g, ' ') }; } });
     if (BOSS && !G.boss && G.main >= 5 && Math.hypot(BOSS.x - me.x, BOSS.z - me.z) < 11 && me.y > BOSS.y - 0.6) best = { k: 'boss', o: BOSS, label: 'Face THE GLITCH' };
     return best;
   }
   function interact() {
-    if (!gameOn || me.fly || BC.uiBusy()) return; var n = nearest(); if (!n) return;
+    if (!gameOn || BC.uiBusy()) return; var n = nearest(); if (!n) return;
+    if (me.fly && n.k === 'bot') { BC.replica.setFly(false); }   // (a glitch bot is debugged on foot: you land beside it)
     if (n.k === 'npc') talkTo(n.o); else if (n.k === 'bot') duel(n.o); else if (n.k === 'trial') trial(n.o); else if (n.k === 'boss') bossFight(); else if (n.k === 'store') searchStore(n.o); else if (n.k === 'partition') BC.togglePartition(n.o);
   }
   // a store's shut door: knock and look through the gap once for a find (+5 XP, +2 bits); after that it is just a store
@@ -583,8 +585,8 @@
       if (BOSS && !G.boss && G.main === 5 && G.step === 1 && !bossBusy && !BC.uiBusy() && Math.hypot(BOSS.x - me.x, BOSS.z - me.z) < 11 && me.y > BOSS.y - 0.6) bossFight();
       if (G.main === 5 && G.step === 0) advance();
       // prompt, labels, HUD
-      var n = (me.fly || BC.uiBusy()) ? null : nearest();
-      UI.prompt.hidden = !n; if (n) UI.prompt.innerHTML = '<kbd>E</kbd>' + esc(n.label);
+      var n = BC.uiBusy() ? null : nearest();
+      UI.prompt.hidden = !n; if (n) { var h = (me.fly ? '<kbd>👆</kbd>' : '<kbd>E</kbd>') + esc(n.label); if (UI.prompt._h !== h) { UI.prompt.innerHTML = h; UI.prompt._h = h; } }
       labels();
       if ((hudT -= dt) < 0) { hudT = 0.2; hud(); }
     }
@@ -678,6 +680,8 @@
     $('gMenu').onclick = function () { showTitle(); };
     $('gJBtn').onclick = function () { journal(); };
     $('gAct').addEventListener('click', function (e) { e.preventDefault(); interact(); });
+    // the prompt itself is the interact button (on foot or in the drone): tap or click it
+    UI.prompt.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); interact(); });
     $('gJump').addEventListener('touchstart', function (e) { e.preventDefault(); BC.jumpReq = true; }, { passive: false });
     $('gJump').addEventListener('click', function () { BC.jumpReq = true; });
     if (window.console) console.log('game: staff', NPCS.length, 'bots', BOTS.length, 'shards', SHARDS.length);

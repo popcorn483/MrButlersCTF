@@ -1,11 +1,11 @@
 {
- "version": "mbctf-v117",
+ "version": "mbctf-v118",
  "date": "2026-12-02",
  "notes": [
-  "🧱 Work in progress - Level 00 and Level 01 rebuilt straight from the drawing: a wall is a band between two bold drawn lines that parts two rooms (hatched = solid wall), unhatched stretches of the outside wall are windows, doors come from the drawing's own door tags. The old automatic patch-ups that added or removed walls by guesswork are gone",
-  "🚪 Rooms sealed as drawn: the fitness suite, sports hall, dining room, labs and classrooms no longer run into each other; toilet blocks open through their drawn entrances",
-  "🎭 The Multi-Purpose Hall's folding partition: walk up to the button on its panel stack and press E to close or open it (closed, it is a wall)",
-  "🪜 All 21 stairs arrive on a floor at both ends (Staircore 1's landing on Level 01, the north core's landing)",
+  "🧱 The wall carries on over every door and opening up to the ceiling of its floor (store doors included)",
+  "🚁 An interact button: whenever something you can use is in reach - a teacher, a glitch bot, a store door, the hall's partition - its button appears; tap or click it (it works from the drone too)",
+  "🏫 Every corridor inside the building's outline has its floor (some corridors drawn white on the plans were left out)",
+  "🎭 The Multi-Purpose Hall's folding partition opens and closes from its button",
   "⚠️ Still being fixed: a few rooms on Level 01 can't be reached yet (the art rooms, two WCs, the staff room, a cloakroom)"
  ]
 }

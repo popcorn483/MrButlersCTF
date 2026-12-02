@@ -72,6 +72,13 @@ for pid,kind,levels in PARTS:
             closed=u|cv2.morphologyEx(u,cv2.MORPH_CLOSE,np.ones((1,L),np.uint8))|cv2.morphologyEx(u,cv2.MORPH_CLOSE,np.ones((L,1),np.uint8))
             floor=fill_small(closed>0,300/px_m2)&mine   # (white corridors, stores, stairs enclosed by walls; voids over double-height halls are larger)
             floor=cv2.morphologyEx(floor.astype(np.uint8),cv2.MORPH_OPEN,np.ones((9,9),np.uint8))>0
+            if lv>-10 and (pid,'%s'%lv) in vr.INSIDE:
+                # every space inside the building's outline is floored, except open voids (over double-height halls): wide areas -
+                # over 4.5 m across both ways - drawn with no room fill
+                ins=vr.INSIDE[(pid,'%s'%lv)]&~wall&~glass
+                wht=(ins&~colm).astype(np.uint8); kk=int(2.25/RES)
+                wide=cv2.morphologyEx(wht,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*kk+1,2*kk+1)))>0
+                floor|=ins&~wide
             extent=fill_small(floor|wall|glass,1500/px_m2)&mine
         else:
             # the building's inside: within its outermost walls along every row and every column (openings in the facade do not let the
@@ -440,7 +447,7 @@ def b1_in():
 def b1_out():
     for P in OUT['parts']:
         if P['id'] in NBL: NBL[P['id']]=P['levels']; P['levels']=[]
-b1_in(); postfix.add_floors(OUT); postfix.close_ceilings(OUT); b1_out()
+b1_in(); postfix.fill_corridors_nb(OUT); postfix.fill_floors_nb(OUT); postfix.add_floors(OUT); postfix.close_ceilings(OUT); b1_out()   # (floors only: the corridors drawn white, and gaps inside a room's walls)
 postfix.connect_rooms(OUT)
 # rooms the fine walk audit (tools/raudit.py, G=0.15) finds nobody can get into: a doorway each, through the thinnest wall to a neighbour
 import gaps; gaps.find(OUT, fix=True)   # (openings in the outer walls with no door or window: walled, a window in the long ones)
@@ -473,6 +480,32 @@ for c in json.load(open('corrections_v2.json'))['items']:
     elif c['op']=='furn':   # (a counter: furniture height, walls taken out of its line)
         L['walls']=cut_all(L['walls'],r); L['glass']=cut_all(L['glass'],r)
         L['furn'].append([round((r[0]+r[2])/2,3),round((r[1]+r[3])/2,3),round(r[2]-r[0],3),round(r[3]-r[1],3),0,'counter'])
+# over every doorway of the new build the wall carries on from the door head (2.15 m) to the ceiling: a lintel as thick as the wall
+# at its jambs (the doors of Level 00/01, Level B1's drawn doorways, and the open entrances read off the drawings)
+def lintels_nb(OUT):
+    n=0
+    for P in OUT['parts']:
+        if P['kind']!='nb': continue
+        for L in P['levels']:
+            ds=list(L.get('doors',[]))
+            for t in OUT.get('thresholds',[]):
+                if t[0]==P['id'] and abs(t[1]-L['y'])<0.05: ds.append(t[2:6])
+            WG=L['walls']+L['glass']; out=[]
+            for d in ds:
+                alongx=(d[2]-d[0])>=(d[3]-d[1])
+                if alongx: J=[q for q in WG if q[1]<d[3]+0.3 and q[3]>d[1]-0.3 and (abs(q[2]-d[0])<0.15 or abs(q[0]-d[2])<0.15)]
+                else: J=[q for q in WG if q[0]<d[2]+0.3 and q[2]>d[0]-0.3 and (abs(q[3]-d[1])<0.15 or abs(q[1]-d[3])<0.15)]
+                if alongx:
+                    a0=min([q[1] for q in J]+[d[1]]); a1=max([q[3] for q in J]+[d[3]])
+                    if a1-a0>0.7: a0,a1=d[1],d[3]
+                    out.append([d[0],round(a0,3),d[2],round(a1,3)])
+                else:
+                    a0=min([q[0] for q in J]+[d[0]]); a1=max([q[2] for q in J]+[d[2]])
+                    if a1-a0>0.7: a0,a1=d[0],d[2]
+                    out.append([round(a0,3),d[1],round(a1,3),d[3]])
+            L['lintels']=out; n+=len(out)
+    print('lintels over the new build doorways:',n)
+lintels_nb(OUT)
 OUT['interpretations']=[c['why'] for c in json.load(open('corrections_v2.json'))['items']]
 OUT['partitions']=json.load(open('corrections_v2.json')).get('partitions',[])   # (operable partitions: js/partition.js)
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"

@@ -37,10 +37,12 @@
       return P;
     });
     try { build(rp.R); } catch (e) { if (window.console) console.warn('partition: no meshes', e); }
-    tip = document.createElement('div'); tip.style.cssText = 'position:fixed;left:50%;bottom:22%;transform:translateX(-50%);padding:6px 12px;border-radius:8px;background:rgba(10,20,30,.75);color:#fff;font:600 15px system-ui;pointer-events:none;z-index:6;display:none';
+    // (the prompt is also the button: tap or click it - the way to work it from the drone)
+    tip = document.createElement('div'); tip.style.cssText = 'position:fixed;left:50%;bottom:22%;transform:translateX(-50%);padding:8px 14px;border-radius:12px;background:rgba(14,20,30,.85);color:#fff;font:600 15px system-ui;pointer-events:auto;cursor:pointer;user-select:none;border:1px solid rgba(57,255,158,.5);z-index:6;display:none';
+    tip.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (tip.P) toggle(tip.P); });
     document.body.appendChild(tip);
   }
-  function near(me) { var best = null, bd = 2.6; PS.forEach(function (P) { var d = Math.hypot(me.x - P.btn[0], me.z - P.btn[1]); if (d < bd && Math.abs(me.y - P.y) < 1.5) { bd = d; best = P; } }); return best; }
+  function near(me) { var best = null, bd = me.fly ? 3.6 : 2.6; PS.forEach(function (P) { var d = Math.hypot(me.x - P.btn[0], me.z - P.btn[1]); if (d < bd && Math.abs(me.y - P.y) < (me.fly ? 5 : 1.5)) { bd = d; best = P; } }); return best; }
   function toggle(P) { P.want = P.want ? 0 : 1; }
   BC.partitionNear = function (me) { var P = near(me); return P ? { k: 'partition', o: P, label: (P.want ? 'Open' : 'Close') + ' the folding partition' } : null; };
   BC.togglePartition = toggle; BC.partitions = function () { return PS; };
@@ -50,8 +52,8 @@
       var s = P.want ? 1 : -1; P.t = Math.max(0, Math.min(1, P.t + s * dt / 4));   // (a motorised wall: four seconds end to end)
       var closed = P.t > 0.98; P.col.y0 = closed ? P.y : -999; P.col.y1 = closed ? P.y + P.h : -999;
     });
-    var P = (!BC.gameOn && !me.fly) ? near(me) : null;
-    if (tip) { tip.style.display = P ? 'block' : 'none'; if (P) tip.innerHTML = '<kbd>E</kbd> ' + (P.want ? 'Open' : 'Close') + ' the folding partition'; }
+    var P = !BC.gameOn ? near(me) : null; tip.P = P;
+    if (tip) { tip.style.display = P ? 'block' : 'none'; if (P) { var h = (me.fly ? '👆 ' : '<kbd>E</kbd> ') + (P.want ? 'Open' : 'Close') + ' the folding partition'; if (tip._h !== h) { tip.innerHTML = h; tip._h = h; } } }
   }
   function key(e) { if (e.code !== 'KeyE' || BC.gameOn) return; var me = Rp && Rp.me; if (!me || me.fly) return; var P = near(me); if (P) toggle(P); }
   function draw(R) {

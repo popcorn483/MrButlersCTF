@@ -64,7 +64,7 @@ def hatch_for(pid,lv,X0,Z0,W,H,ang):
             h_=hatch(img[ya:yb,xa:xb])>0
             HT[yy:min(Hh,yy+T_),xx:min(Ww,xx+T_)]=h_[yy-ya:yy-ya+min(T_,Hh-yy),xx-xa:xx-xa+min(T_,Ww-xx)]
     np.save(p,HT); return HT
-DOORS_FOR={}; DOORWAYS={}
+DOORS_FOR={}; DOORWAYS={}; INSIDE={}
 
 TAGS={}   # (pid,lv) -> [(name, lx, lz)] door tags in the wing's frame (set by extract.py)
 def tag_doors(pid,lv,wall,glass,X0,Z0,RES,mine):
@@ -207,6 +207,7 @@ def combine(pid,lv,d):
     cl0=cv2.morphologyEx(body0,cv2.MORPH_CLOSE,np.ones((1,Kc0),np.uint8))|cv2.morphologyEx(body0,cv2.MORPH_CLOSE,np.ones((Kc0,1),np.uint8))
     ff0=cl0.copy(); hm0=np.zeros((H_+2,W_+2),np.uint8); cv2.floodFill(ff0,hm0,(0,0),2); out0=(ff0==2)
     nearout=cv2.dilate(out0.astype(np.uint8),np.ones((int(0.7/RES)|1,int(0.7/RES)|1),np.uint8))>0
+    INSIDE[(pid,lv)]=(~out0)&mine   # (the building's inside on this storey: for the floors)
     win=band&~wb&nearout&mine
     win=cv2.morphologyEx(win.astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8))>0
     wall&=~win; og=og|win
