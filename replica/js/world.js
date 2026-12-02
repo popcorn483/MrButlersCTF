@@ -224,6 +224,21 @@
         function covered(x, z) { return !!NL && NL.floor.some(function (f) { return x > f[0] && x < f[2] && z > f[1] && z < f[3]; }); }
         function topAt(r, m) { var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2; m = m || 0;
           for (var q = 0; q < TZ.length; q++) { var t = TZ[q]; if (x > t[2] - m && x < t[4] + m && z > t[3] - m && z < t[5] + m && !covered(x, z)) return y + t[6]; } return top; }
+        // a rect cut at the edges of the double-height halls (grown by m): each piece with the height it rises to - the hall's own
+        // where it is inside one (and nothing is built over it), the storey's elsewhere. (A roof, wall or parapet that runs past a
+        // hall's edge no longer takes the hall's height all along its length.)
+        function zsplit(r, m) {
+          var out = [], rest = [r];
+          TZ.forEach(function (t) { var zr = [t[2] - m, t[3] - m, t[4] + m, t[5] + m], next = [];
+            rest.forEach(function (q) { var ix = [Math.max(q[0], zr[0]), Math.max(q[1], zr[1]), Math.min(q[2], zr[2]), Math.min(q[3], zr[3])];
+              if (ix[2] - ix[0] > 0.01 && ix[3] - ix[1] > 0.01 && !covered((ix[0] + ix[2]) / 2, (ix[1] + ix[3]) / 2)) {
+                out.push([ix.concat(q.slice(4)), y + t[6], t]);
+                cutRects([q.slice(0, 4)], [zr]).forEach(function (p) { if (p[2] - p[0] > 0.01 && p[3] - p[1] > 0.01) next.push(p.concat(q.slice(4))); });
+              } else next.push(q); });
+            rest = next; });
+          rest.forEach(function (q) { out.push([q, top, null]); });
+          return out; }
+        var RAISED = [];   // (hall walls risen to a hall's height: checked round each hall's edge below)
         // floors re-levelled on the plans (Portora House rooms lowered from 74.96 m / raised from 74.21 m to 74.70 m, to meet the
         // new build's Level 01): [x0, z0, x1, z1, y]
         var ZN = (S.zones || []).filter(function (t) { return t[0] === part.id && Math.abs(t[1] - y) < 0.01; }).map(function (t) { return [t[2], t[3], t[4], t[5], t[6]]; });
@@ -242,11 +257,14 @@
         function tmin(r) { var al = (r[2] - r[0]) > (r[3] - r[1]), m = 1e9;
           for (var s = 0; s <= 4; s++) { var u = s / 4, c = W(al ? r[0] + (r[2] - r[0]) * u : (r[0] + r[2]) / 2, al ? (r[1] + r[3]) / 2 : r[1] + (r[3] - r[1]) * u); m = Math.min(m, terrain(c[0], c[1])); }
           return m; }
-        L.walls.forEach(function (w) {
-          if (stairAt(L, w) || inShaft(L, w)) return;
-          var f = w[4], top = topAt(w, 0.45), yb = (ZN.length && nearZone(w, 0.6)) ? ylow : y;
+        L.walls.forEach(function (w0) {
+          if (stairAt(L, w0) || inShaft(L, w0)) return;
+          zsplit(w0, 0.45).forEach(function (pc) { var w = pc[0], top = pc[1]; if (pc[2]) RAISED.push([w, pc[2]]);
+          var f = w[4], yb = (ZN.length && nearZone(w, 0.6)) ? ylow : y;
           if (li === 0 || !builtBelow(w)) yb = Math.min(yb, tmin(w) - 0.15);   // (every wall with nothing built under it stands on the ground)
           if (!f) { if (yb < y - 0.05) { box(B, w[0], w[1], w[2], w[3], yb, y, EC, EM, true, 1, PRIMS.topSides); yb = y; }
+            var st = y + h;   // (an inside wall risen with a hall shows its outside face above the roofs round it)
+            if (top > st + 0.05) { box(B, w[0], w[1], w[2], w[3], yb, st, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); box(B, w[0], w[1], w[2], w[3], st, top, EC, EM, true, 1, PRIMS.topSides); return; }
             box(B, w[0], w[1], w[2], w[3], yb, top, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
           box(B, w[0], w[1], w[2], w[3], yb, top, EC, EM, true, 1, PRIMS.topSides);
           var t = 0.015;   // plaster lining on the inside face
@@ -254,13 +272,14 @@
           else if (f === 2) box(B, w[0] - t, w[1], w[0], w[3], yb, top, COL.plaster, MT.plaster, false, 0, PRIMS.nx);
           else if (f === 3) box(B, w[0], w[3], w[2], w[3] + t, yb, top, COL.plaster, MT.plaster, false, 0, PRIMS.pz);
           else box(B, w[0], w[1] - t, w[2], w[1], yb, top, COL.plaster, MT.plaster, false, 0, PRIMS.nz);
+          });
         });
         // over each door opening (door tags on the plans) the wall carries on above the door head
-        (L.lintels || []).forEach(function (d) { var t2 = topAt(d, 0.3); if (t2 - (y + 2.15) > 0.05) box(B, d[0], d[1], d[2], d[3], y + 2.15, t2, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); });
+        (L.lintels || []).forEach(function (d0) { zsplit(d0, 0.3).forEach(function (pc) { var d = pc[0], t2 = pc[1]; if (pc[2]) RAISED.push([d, pc[2]]); if (t2 - (y + 2.15) > 0.05) box(B, d[0], d[1], d[2], d[3], y + 2.15, t2, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); }); });
         // glazing: a frame at the floor and head, the pane between; spandrel panel to the floor above
-        L.glass.forEach(function (g) {
-          if (stairAt(L, g) || inShaft(L, g)) return;
-          var top = topAt(g, 0.45);
+        L.glass.forEach(function (g0) {
+          if (stairAt(L, g0) || inShaft(L, g0)) return;
+          zsplit(g0, 0.45).forEach(function (pc) { var g = pc[0], top = pc[1]; if (pc[2]) RAISED.push([g, pc[2]]);
           var head = part.kind === 'nb' ? Math.min(top, y + 3.0) : Math.max(y + 2.4, top - 0.75), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
           var cx0 = vert ? (g[0] + g[2]) / 2 - 0.03 : g[0], cx1 = vert ? (g[0] + g[2]) / 2 + 0.03 : g[2];
           var cz0 = vert ? g[1] : (g[1] + g[3]) / 2 - 0.03, cz1 = vert ? g[3] : (g[1] + g[3]) / 2 + 0.03;
@@ -274,6 +293,30 @@
           if (sill > 0.1) box(B, g[0], g[1], g[2], g[3], sb, y + sill, PC, PM, false, 0, PRIMS.topSides);
           box(G, cx0, cz0, cx1, cz1, y + sill, head - 0.08, COL.glass, MT.glass, false);
           cols.add.apply(cols, (function () { var c = W((g[0] + g[2]) / 2, (g[1] + g[3]) / 2); return [c[0], c[1], (g[2] - g[0]) / 2, (g[3] - g[1]) / 2, ang, y, top, 2]; })());
+          });
+        });
+        // round each hall's edge, where no wall of the plans rises to the hall's height and the storey beside it stops at its own
+        // roof: an upstand from that roof to the hall's (so a raised hall roof never floats over the rooms next to it)
+        TZ.forEach(function (t) { var zt = y + t[6], X0 = t[2], Z0 = t[3], X1 = t[4], Z1 = t[5], T = 0.25;
+          [[0, X0, Z0, X0, Z1], [1, X1, Z0, X1, Z1], [2, X0, Z0, X1, Z0], [3, X0, Z1, X1, Z1]].forEach(function (e) {
+            var alongZ = e[0] < 2, len = alongZ ? Z1 - Z0 : X1 - X0, n = Math.max(1, Math.round(len / 0.5)), run = null;
+            function flush(k) { if (run === null) return; var a = run, b = k; run = null;
+              var u0 = (alongZ ? Z0 : X0) + a * len / n, u1 = (alongZ ? Z0 : X0) + b * len / n;
+              if (e[0] === 0) box(B, X0, u0, X0 + T, u1, top - 0.02, zt, EC, EM, true, 1, PRIMS.topSides);
+              else if (e[0] === 1) box(B, X1 - T, u0, X1, u1, top - 0.02, zt, EC, EM, true, 1, PRIMS.topSides);
+              else if (e[0] === 2) box(B, u0, Z0, u1, Z0 + T, top - 0.02, zt, EC, EM, true, 1, PRIMS.topSides);
+              else box(B, u0, Z1 - T, u1, Z1, top - 0.02, zt, EC, EM, true, 1, PRIMS.topSides); }
+            for (var k = 0; k < n; k++) {
+              var u = (alongZ ? Z0 : X0) + (k + 0.5) * len / n, px = alongZ ? e[1] : u, pz = alongZ ? u : e[2];
+              var ix = px + (e[0] === 0 ? 0.3 : e[0] === 1 ? -0.3 : 0), iz = pz + (e[0] === 2 ? 0.3 : e[0] === 3 ? -0.3 : 0);
+              var ox = px + (e[0] === 0 ? -0.6 : e[0] === 1 ? 0.6 : 0), oz = pz + (e[0] === 2 ? -0.6 : e[0] === 3 ? 0.6 : 0);
+              var need = !covered(ix, iz) && !covered(ox, oz)
+                && !TZ.some(function (t2) { return t2 !== t && y + t2[6] >= zt - 0.05 && ox > t2[2] && ox < t2[4] && oz > t2[3] && oz < t2[5]; })
+                && !RAISED.some(function (q) { var r = q[0]; return q[1][6] >= t[6] - 0.05 && px > r[0] - 0.5 && px < r[2] + 0.5 && pz > r[1] - 0.5 && pz < r[3] + 0.5; });
+              if (need && run === null) run = k; else if (!need) flush(k);
+            }
+            flush(n);
+          });
         });
         // (the lowest storey stands on its foundations: under its windows and doorways too, where the ground falls away)
         L.glass.concat(L.doors || []).forEach(function (r) { if (li > 0 && builtBelow(r)) return; var t = tmin(r);
@@ -284,8 +327,9 @@
           FL.forEach(function (f) { var q = [Math.max(f[0], t[0]), Math.max(f[1], t[1]), Math.min(f[2], t[2]), Math.min(f[3], t[3])]; if (q[2] - q[0] > 0.02 && q[3] - q[1] > 0.02) FZ.push([q, t[4]]); });
           FL = cutRects(FL, [t.slice(0, 4)]);
         });
-        FL.map(function (f) { return [f, y]; }).concat(FZ).forEach(function (e) {
-          var f = e[0], fy = e[1], hall = topAt(f) > top + 0.01, step = ZN.length && fy > ylow + 0.01 && nearZone(f, 0.3);
+        var FS = []; FL.forEach(function (f0) { zsplit(f0, 0).forEach(function (pc) { FS.push([pc[0], y, !!pc[2]]); }); });
+        FS.concat(FZ).forEach(function (e) {
+          var f = e[0], fy = e[1], hall = !!e[2], step = ZN.length && fy > ylow + 0.01 && nearZone(f, 0.3);
           box(B, f[0], f[1], f[2], f[3], fy - 0.25, fy, hall ? COL.timber : fm[1], hall ? MT.wood : fm[0], true, 3, step ? PRIMS.topSides : PRIMS.top);
           if (upper) box(B, f[0], f[1], f[2], f[3], fy - 0.25, fy, COL.ceiling, MT.paint, false, 0, PRIMS.bottom);
         });
@@ -322,13 +366,21 @@
         // roofs over this storey where nothing stands above it
         function atGround(r, t) { var c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2); return terrain(c[0], c[1]) > t - 0.6; }   // a 'roof' at ground level is paving
         var roofHoles = []; Object.keys(holes).forEach(function (k) { if (Math.abs(+k - (L.y + L.h)) < 0.3) roofHoles = roofHoles.concat(holes[k]); });   // (no roof over a stairwell)
-        cutRects(L.roof || [], roofHoles).forEach(function (r) { var top = topAt(r); if (atGround(r, top)) return;
+        function overFloor(r) { var cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2; return L.floor.some(function (f) { return cx > f[0] && cx < f[2] && cz > f[1] && cz < f[3]; }); }
+        // (where an outside landing is the roof of the storey below - Portora House's east portico - the landing is all there is)
+        function underLanding(r, t) { var cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2;
+          return (S.stairs || []).some(function (st) { return st.part === part.id && st.ext && Math.abs(st.y1 - t) < 0.4 && cx > st.r[0] - 0.1 && cx < st.r[2] + 0.1 && cz > st.r[1] - 0.1 && cz < st.r[3] + 0.1; }); }
+        cutRects(L.roof || [], roofHoles).forEach(function (r0) { zsplit(r0, 0).forEach(function (pc) { var r = pc[0], top = pc[1]; if (underLanding(r, top)) return;
+          if (atGround(r, top)) {   // a roof at ground level: paving where it covers rooms below (the ground is not drawn over them), else nothing
+            if (!overFloor(r)) return;
+            box(B, r[0], r[1], r[2], r[3], top - 0.25, top, hex('#b9b5ac'), MT.paving, true, 4, PRIMS.top);
+            box(B, r[0], r[1], r[2], r[3], top - 0.25, top, COL.ceiling, MT.paint, false, 0, PRIMS.bottom); return; }
           box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.roof, MT.roof, true, 4, PRIMS.topSides);
           box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.ceiling, MT.paint, false, 0, PRIMS.bottom);
-        });
-        (L.parapet || []).forEach(function (r) { var top = topAt(r, 0.3); if (atGround(r, top) || underPitch(part.id, r)) return;
+        }); });
+        (L.parapet || []).forEach(function (r0) { zsplit(r0, 0.3).forEach(function (pc) { var r = pc[0], top = pc[1]; if (atGround(r, top) || underPitch(part.id, r)) return;
           PAR.push({ r: r, y0: top + 0.35, y1: top + 1.05, W: W, ang: ang, col: EC, mat: EM });   // (built once every wall is in: see below)
-        });
+        }); });
       });
       // stairs
       (S.stairs || []).forEach(function (st) {

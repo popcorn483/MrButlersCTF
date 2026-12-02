@@ -191,7 +191,7 @@ OUT['stairs']=[
  {'part':'nb0','type':'switch','r':[20.65,-66.2,24.1,-62.9],'side':'S','y0':0,'y1':4.15},
  {'part':'nb0','type':'switch','r':[-45.62,-34.4,-43.42,-30.0],'side':'N','y0':0,'y1':4.15},   # Staircore 1 (Stage 4): foot and head at its door to the main street
  {'part':'nb0','type':'switch','r':[20.9,-37.0,26.5,-34.1],'side':'W','y0':0,'y1':4.15},
- {'part':'nb0','type':'switch','r':[-76.1,-82.7,-72.45,-79.9],'side':'W','y0':0,'y1':4.15},
+ # (the kitchen block's stair core goes down to Level B1 only: nothing is built over it at Level 01 - its up flight led onto the roof)
  # Level B1 (sports hall, changing rooms, the rooms beside them, the north wing's lower floor): the cores carried down, and the flight
  # from the lower courtyard side (B1 sheet, ERGS-IEA-G-(00)-B1-1400)
  {'part':'nb0','type':'switch','r':[-76.1,-82.7,-72.45,-79.9],'side':'W','y0':-4.15,'y1':0},   # (under the flights above: one stair core)
@@ -236,6 +236,7 @@ postfix.fill_corridors_nb(OUT)
 postfix.fill_floors_nb(OUT)
 postfix.add_floors(OUT)
 postfix.fill_gaps(OUT)
+postfix.close_ceilings(OUT)
 postfix.connect_rooms(OUT)
 # rooms the fine walk audit (tools/raudit.py, G=0.15) finds nobody can get into: a doorway each, through the thinnest wall to a neighbour
 postfix.connect_rooms(OUT, parts=('nb0','nb1'), focus=[(4.15,10.6,-100.8)])

@@ -671,3 +671,58 @@ def fill_gaps(OUT, parts=('sh','ph'), W_=1.6):
             rs=[r[:4] for r in merge_cells(m,X0,Z0)] if m.any() else []
             L['floor']+=rs; n[(P['id'],L['y'])]=round(float(m.sum())*GL*GL,1)
     print('floor gaps filled (m2):',n)
+
+# ---- no slot open to the roof: where a storey of the new build has floor but nothing above it at its ceiling - neither the next
+#      storey's floor (in either wing) nor a roof - the storey above is floored there if the gap lies inside it (its floor drawn
+#      short of the facade or the wing joint), else the storey is roofed there. Stair wells, lift shafts and the halls stay open --
+LIFTS_W=[[18.47,-63.72,20.34,-61.95],[18.35,-115.6,20.0,-113.95],[-36.0,-91.95,-34.0,-90.75]]
+def close_ceilings(OUT, parts=('nb0','nb1')):
+    PART={p['id']:p for p in OUT['parts']}; rep={}
+    def tf_for(src, dst):   # src part-local -> dst part-local
+        a=PART[src].get('ang',0); b=PART[dst].get('ang',0); ca,sa=math.cos(a),math.sin(a); cb,sb=math.cos(b),math.sin(b)
+        def f(x,z):
+            X,Z=x*ca+z*sa, -x*sa+z*ca
+            return (X*cb-Z*sb, X*sb+Z*cb)
+        return f
+    def tfw(dst):
+        b=PART[dst].get('ang',0); cb,sb=math.cos(b),math.sin(b)
+        return lambda X,Z:(X*cb-Z*sb, X*sb+Z*cb)
+    for P in OUT['parts']:
+        if P['id'] not in parts: continue
+        for li,L in enumerate(P['levels']):
+            top=li==len(P['levels'])-1
+            NL=P['levels'][li+1] if not top else {'y':L['y']+L['h'],'floor':[],'walls':[],'glass':[],'extent':[]}; y=L['y']; yt=NL['y']
+            R_=L['floor']
+            if not R_: continue
+            X0=min(r[0] for r in R_)-1; Z0=min(r[1] for r in R_)-1; X1=max(r[2] for r in R_)+1; Z1=max(r[3] for r in R_)+1
+            NX=int((X1-X0)/GL)+1; NZ=int((Z1-Z0)/GL)+1
+            Fm=raster(L['floor'],X0,Z0,NX,NZ)
+            cov=np.zeros_like(Fm)
+            for Q in OUT['parts']:
+                tf=None if Q['id']==P['id'] else tf_for(Q['id'],P['id'])
+                for M in Q['levels']:
+                    if abs(M['y']-yt)<0.05: cov|=raster(M['floor'],X0,Z0,NX,NZ,tf)
+                    if abs(M['y']-y)<0.05: cov|=raster(M.get('roof',[]),X0,Z0,NX,NZ,tf)
+            hol=np.zeros_like(Fm)
+            for st in OUT.get('stairs',[]):
+                if st.get('ext') or st['type']=='flat': continue
+                if not (abs(st['y1']-yt)<0.05 or (abs(st['y0']-y)<0.05)): continue
+                r=st.get('r') or st.get('cut'); tf=None if st['part']==P['id'] else tf_for(st['part'],P['id'])
+                hol|=raster([[r[0]-0.4,r[1]-0.4,r[2]+0.4,r[3]+0.4]],X0,Z0,NX,NZ,tf)
+            hol|=raster([[l[0]-0.2,l[1]-0.2,l[2]+0.2,l[3]+0.2] for l in LIFTS_W],X0,Z0,NX,NZ,tfw(P['id']))
+            hol|=raster([[t[2],t[3],t[4],t[5]] for t in OUT.get('tall',[]) if t[0]==P['id'] and abs(t[1]-y)<0.05],X0,Z0,NX,NZ)
+            if top:   # (the top storey of each teaching wing is under its pitched roof: js/world.js PITCH)
+                for pid,r in (('nb0',[7.0,-112.6,27.5,-34.3]),('nb1',[-72.5,-130.5,14.5,-109.5])):
+                    cov|=raster([r],X0,Z0,NX,NZ,None if pid==P['id'] else tf_for(pid,P['id']))
+            rem=(Fm>0)&(cov==0)&(hol==0)
+            rem=rem.astype(np.uint8)   # (slots down to a hand's width: a 0.2 m slot along a facade is a dark line across the ceiling)
+            n,lab,st_,_=cv2.connectedComponentsWithStats(rem,connectivity=4)
+            keep=np.zeros(n,bool); keep[1:]=st_[1:,cv2.CC_STAT_AREA]*GL*GL>=0.1; rem=keep[lab].astype(np.uint8)
+            if not rem.any(): continue
+            Em=raster(NL['floor']+NL['walls']+NL['glass']+NL.get('extent',[]),X0,Z0,NX,NZ)
+            Em=cv2.dilate(Em,np.ones((7,7),np.uint8))
+            up=(rem>0)&(Em>0); rf=(rem>0)&(Em==0)
+            NL['floor']+=[r[:4] for r in merge_cells(up.astype(np.uint8),X0,Z0)] if up.any() else []
+            L.setdefault('roof',[]); L['roof']+=[r[:4] for r in merge_cells(rf.astype(np.uint8),X0,Z0)] if rf.any() else []
+            rep[(P['id'],y)]=(round(float(up.sum())*GL*GL,1),round(float(rf.sum())*GL*GL,1))
+    print('ceilings closed (floored above m2, roofed m2):',rep)

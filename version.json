@@ -1,7 +1,11 @@
 {
- "version": "mbctf-v106",
- "date": "2026-12-01",
+ "version": "mbctf-v107",
+ "date": "2026-12-02",
  "notes": [
+  "🏫 Roofs at the right heights: the sports hall, dining room and multi-purpose hall rise to their own roofs with walls all round, and the rooms beside them keep theirs",
+  "🛗 Working lifts - step on and ride between floors, or pick a floor on the LIFT panel",
+  "🧱 Buildings meet the ground and no more walking in under Portora House's back corner",
+  "🚪 Every room can be reached on foot (or by lift), and no stair leads out onto a roof",
   "🎮 Byte City now runs in the new school, exactly as drawn: The Glitch Protocol - pick KS3, Year 11 (GCSE Unit 1), Year 12 (GCSE Unit 4) or AS Level and every question, assignment and trial comes from that course",
   "🤖 The robot staff are back, by title and surname, at the front of their own classrooms - each links their subject to Digital Technology and sets an assignment on a topic from your course",
   "👾 Glitch bots roam the corridors, halls and grounds - debug them by answering questions; data shards hidden round the school unlock revision notes",
@@ -10,10 +14,6 @@
   "🚁 The drone is still there: it switches to a tour of the building - no NPCs, tasks or scaffolding",
   "🏰 New on the estate: Portora Castle's ruins by the water, the Enniskillen Royal Boat Club's sheds, clubhouse and pontoon, three rugby pitches and their pavilions from the landscape plan, and the Portora Gates",
   "🎭 Steele Hall's walls now exactly as drawn too (basement and ground floor): windows glazed, the basement door from the sunken stair where the plan has it, the new door from the hall into the link at the north-east",
-  "🚪 Door leaves drawn on the plans are no longer built as bits of wall; the ground under Portora House marked 'Portora House Above' is solid, not a room",
-  "✅ Every room on every floor walk-tested: all reachable except a lift shaft, a riser store and three tiny WC cubicle pieces",
-  "📐 Walls rebuilt straight from the architects' colour drawings at full resolution: every wall body, every door opening and every glazed screen of the new build (Levels 00 and 01) and of Portora House (Levels -01, 00, 01) is where the drawing has it - checked section by section with the game's own collision walls laid over the drawings",
-  "🏛️ Portora House: masonry exactly as drawn, windows glazed, the two porticos open with their columns, front doors where the plans put them, new partitions (blue on the plans) built",
-  "🪜 Stair cores moved to their drawn positions; the south-east stair of the east wing and the north-east stair tower of Portora House added"
+  "🚪 Door leaves drawn on the plans are no longer built as bits of wall; the ground under Portora House marked 'Portora House Above' is solid, not a room"
  ]
 }
