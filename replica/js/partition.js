@@ -64,9 +64,10 @@
         var k = P.n - 1 - i, f = Math.max(0, Math.min(1, P.t * P.n - k)), e = f * f * (3 - 2 * f);
         var a0 = P.open[i], a1 = P.closed[i], x = a0[0] + (a1[0] - a0[0]) * e, z = a0[1] + (a1[1] - a0[1]) * e;
         var yaw = P.ang + (1 - e) * Math.PI / 2;   // (folded square to the track in the stack)
-        R.draw(MESH.panel, M4.trs(x, P.y + (P.h - 0.05) / 2, z, yaw, P.pw - 0.02, P.h - 0.05, 0.1));
-        R.draw(MESH.edge, M4.trs(x, P.y + P.h - 0.03, z, yaw, P.pw, 0.06, 0.12));
+        R.draw(MESH.panel, M4.trs(x, P.y + (P.h - 0.08) / 2, z, yaw, P.pw - 0.01, P.h - 0.08, 0.1));
+        R.draw(MESH.edge, M4.trs(x, P.y + P.h - 0.04, z, yaw, P.pw, 0.08, 0.12));   // (each panel hangs from the track at the ceiling)
       }
+      R.draw(MESH.edge, M4.trs(P.c[0], P.y + P.h - 0.02, P.c[1], P.ang, P.len, 0.04, 0.16));   // (the track along the ceiling)
       R.draw(MESH.plate, M4.trs(P.btn[0], P.y + 1.2, P.btn[1], P.a, 0.16, 0.22, 0.04));
       R.draw(MESH.button, M4.trs(P.btn[0], P.y + 1.22, P.btn[1], P.a, 0.07, 0.07, 0.07));
     });

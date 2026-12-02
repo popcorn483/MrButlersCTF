@@ -493,16 +493,25 @@ def lintels_nb(OUT):
             WG=L['walls']+L['glass']; out=[]
             for d in ds:
                 alongx=(d[2]-d[0])>=(d[3]-d[1])
-                if alongx: J=[q for q in WG if q[1]<d[3]+0.3 and q[3]>d[1]-0.3 and (abs(q[2]-d[0])<0.15 or abs(q[0]-d[2])<0.15)]
-                else: J=[q for q in WG if q[0]<d[2]+0.3 and q[2]>d[0]-0.3 and (abs(q[3]-d[1])<0.15 or abs(q[1]-d[3])<0.15)]
+                # the jambs: the wall pieces each end of the opening touches; the lintel spans the wall as thick as they are
                 if alongx:
-                    a0=min([q[1] for q in J]+[d[1]]); a1=max([q[3] for q in J]+[d[3]])
-                    if a1-a0>0.7: a0,a1=d[1],d[3]
-                    out.append([d[0],round(a0,3),d[2],round(a1,3)])
+                    J1=[q for q in WG if q[1]<d[3]+0.05 and q[3]>d[1]-0.05 and q[0]<d[0]+0.05 and q[2]>d[0]-0.15]
+                    J2=[q for q in WG if q[1]<d[3]+0.05 and q[3]>d[1]-0.05 and q[2]>d[2]-0.05 and q[0]<d[2]+0.15]
+                    rng=lambda q:(q[1],q[3])
                 else:
-                    a0=min([q[0] for q in J]+[d[0]]); a1=max([q[2] for q in J]+[d[2]])
-                    if a1-a0>0.7: a0,a1=d[0],d[2]
-                    out.append([round(a0,3),d[1],round(a1,3),d[3]])
+                    J1=[q for q in WG if q[0]<d[2]+0.05 and q[2]>d[0]-0.05 and q[1]<d[1]+0.05 and q[3]>d[1]-0.15]
+                    J2=[q for q in WG if q[0]<d[2]+0.05 and q[2]>d[0]-0.05 and q[3]>d[3]-0.05 and q[1]<d[3]+0.15]
+                    rng=lambda q:(q[0],q[2])
+                def span(J):
+                    if not J: return None
+                    lo=min(rng(q)[0] for q in J); hi=max(rng(q)[1] for q in J); return (lo,hi)
+                s1,s2=span(J1),span(J2)
+                if s1 and s2: lo,hi=max(s1[0],s2[0]),min(s1[1],s2[1])
+                elif s1 or s2: lo,hi=(s1 or s2)
+                else: continue   # (no wall either side: nothing for a lintel to sit on)
+                if hi-lo<0.05: lo,hi=(s1 or s2)
+                if hi-lo>0.7: continue
+                out.append([d[0],round(lo,3),d[2],round(hi,3)] if alongx else [round(lo,3),d[1],round(hi,3),d[3]])
             L['lintels']=out; n+=len(out)
     print('lintels over the new build doorways:',n)
 lintels_nb(OUT)

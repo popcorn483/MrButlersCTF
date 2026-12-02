@@ -1,11 +1,10 @@
 {
- "version": "mbctf-v118",
+ "version": "mbctf-v119",
  "date": "2026-12-02",
  "notes": [
-  "🧱 The wall carries on over every door and opening up to the ceiling of its floor (store doors included)",
-  "🚁 An interact button: whenever something you can use is in reach - a teacher, a glitch bot, a store door, the hall's partition - its button appears; tap or click it (it works from the drone too)",
-  "🏫 Every corridor inside the building's outline has its floor (some corridors drawn white on the plans were left out)",
-  "🎭 The Multi-Purpose Hall's folding partition opens and closes from its button",
+  "🎭 Hall partition fixed: closed, it runs the whole opening from the hall's north wall to its south wall with no gap; open, its panels stand folded against the north wall inside the hall; it hangs from a track at the ceiling",
+  "🧱 The wall over each door sits on the walls either side of it, as thick as they are (some were floating)",
+  "🚁 Interact button in walking and drone view whenever something usable is in reach",
   "⚠️ Still being fixed: a few rooms on Level 01 can't be reached yet (the art rooms, two WCs, the staff room, a cloakroom)"
  ]
 }

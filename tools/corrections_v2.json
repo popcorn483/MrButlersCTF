@@ -7,9 +7,9 @@
    "op": "open",
    "r": [
     -42.6,
-    -65.5,
+    -65.63,
     -41.9,
-    -47.05
+    -47.02
    ],
    "why": "Multi-Purpose Hall east side: an operable folding partition (dashed double line, door tag ID00-0045, its panels stacked at the north end) - open and close it with the button at its stack"
   },
@@ -164,17 +164,17 @@
    "y": 0.0,
    "line": [
     -42.367,
-    -64.3,
+    -65.63,
     -42.113,
-    -47.05
+    -47.02
    ],
    "stack": [
-    -43.0,
-    -65.55,
-    -42.37,
-    -64.3
+    -43.4,
+    -65.63,
+    -42.24,
+    -64.0
    ],
-   "why": "Multi-Purpose Hall folding partition"
+   "why": "Multi-Purpose Hall folding partition: the track runs the full opening from the hall's north wall (z -65.63) to its south wall (z -47.02); open, the panels stand folded against the north wall inside the hall"
   }
  ]
 }
