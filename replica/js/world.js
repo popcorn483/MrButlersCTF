@@ -399,7 +399,11 @@
             if (!overFloor(r)) return;
             box(B, r[0], r[1], r[2], r[3], top - 0.25, top, hex('#b9b5ac'), MT.paving, true, 4, PRIMS.top);
             box(B, r[0], r[1], r[2], r[3], top - 0.25, top, COL.ceiling, MT.paint, false, 0, PRIMS.bottom); return; }
-          box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.roof, MT.roof, true, 4, PRIMS.topSides);
+          // (the slab's edges are the building's own outside finish, set 3 cm back: the plans' roof outlines run along the wall faces,
+          // to within millimetres, and an edge in the same plane as a wall flickered against it - a dark band shimmering along
+          // every roof line as you went past)
+          box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.roof, MT.roof, true, 4, PRIMS.top);
+          var e3 = 0.03; if (r[2] - r[0] > 2 * e3 + 0.01 && r[3] - r[1] > 2 * e3 + 0.01) box(B, r[0] + e3, r[1] + e3, r[2] - e3, r[3] - e3, top, top + 0.34, EC, EM, false, 0, PRIMS.sides);
           box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.ceiling, MT.paint, false, 0, PRIMS.bottom);
         }); });
         (L.parapet || []).forEach(function (r0) { zsplit(r0, 0.3).forEach(function (pc) { var r = pc[0], top = pc[1]; if (atGround(r, top) || underPitch(part.id, r)) return;

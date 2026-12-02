@@ -193,7 +193,7 @@
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
     'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip;',
-    'uniform sampler2D uShadow; uniform float uShadowOn; uniform float uShadowTexel; uniform float uNight;',
+    'uniform sampler2D uShadow; uniform float uShadowOn; uniform float uShadowTexel; uniform float uNight; uniform float uSK;',
     NOISE, LEAFFN,
     'float hgt(float m, vec2 u){',
     '  if (m == 4.0) { vec2 b = u / vec2(0.5, 0.22); b.x += 0.5*mod(floor(b.y),2.0); vec2 f = fract(b); return smoothstep(0.0,0.08,f.x)*smoothstep(1.0,0.92,f.x)*smoothstep(0.0,0.16,f.y)*smoothstep(1.0,0.84,f.y)*0.85 + 0.15*n2(u*11.0); }',
@@ -210,7 +210,7 @@
     '  if (uShadowOn < 0.5) return 1.0;',
     '  vec3 p = vL.xyz / vL.w * 0.5 + 0.5;',
     '  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;',
-    '  float bias = 0.0011 + 0.0022 * (1.0 - max(dot(n, uSun), 0.0));',
+    '  float ndl = max(dot(n, uSun), 0.0), bias = (0.06 + 0.28 * (1.0 - ndl) * (1.0 - ndl)) * uSK;',
     '  float s = 0.0;',
     '  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {',
     '    float d = unpack(texture2D(uShadow, p.xy + vec2(float(x), float(y)) * uShadowTexel));',
@@ -520,7 +520,7 @@
     '  float l = dot(c, LU); c = mix(vec3(l), c, uSat);',   // saturation
     '  c = c*c*(3.0-2.0*c)*0.35 + c*0.65;',                  // gentle S-curve contrast
     '  vec2 q = vU - 0.5; c *= 1.0 - dot(q, q) * uVig;',      // vignette
-    '  c += (fract(sin(dot(vU*vec2(12.9898,78.233) + uTime, vec2(1.0))) * 43758.5453) - 0.5) * 0.012;',   // fine film grain (stops banding)
+    '  c += (fract(sin(dot(vU*vec2(12.9898,78.233), vec2(1.0))) * 43758.5453) - 0.5) * 0.008;',   // fine dither (stops banding; fixed, so nothing crawls)
     '  gl_FragColor = vec4(c, 1.0);',
     '}'].join('\n');
   function makeTarget(gl, w, h, depth) {
@@ -530,7 +530,11 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.tex, 0);
-    if (depth) { t.rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, t.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, t.rb); }
+    // depth for the scene: 24-bit (as the depth-stencil format gives) - with 16 bits, faces a centimetre or two apart (a wall and
+    // its lining, a sill and its wall) fought over every pixel a few metres off and the walls shimmered as you moved
+    if (depth) { t.rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, t.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_STENCIL, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, t.rb);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, null);
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, t.rb); } }
     t.ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return t;
@@ -554,7 +558,7 @@
     if (!gl) throw new Error('WebGL not available');
     this.gl = gl; this.canvas = canvas;
     var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
-    var MAINU = ['uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight'];
+    var MAINU = ['uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
     try { this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], MAINU); } catch (e) { FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC'], ['uLPV', 'uM', 'uTime', 'uMatO']);
@@ -619,10 +623,13 @@
     if (!this.shadowsOn) return false;
     var gl = this.gl, L = this.env.sun;
     var V = M4.lookAt([L[0] * 200, L[1] * 200, L[2] * 200], [0, 0, 0], [0, 1, 0]);
-    var c = M4.xform(V, cx, cy, cz), texel = half * 2 / this.shadowSize;
-    var sx = Math.round(c[0] / texel) * texel, sy = Math.round(c[1] / texel) * texel;
-    var Pm = M4.ortho(sx - half, sx + half, sy - half, sy + half, -c[2] - 160, -c[2] + 160);
-    this.LPV = M4.mul(Pm, V); this.nOff = texel * 1.8;
+    // (the map is pinned to whole texels, and its depth range to whole metres, so redrawing it as you move gives exactly the same
+    // shadows where nothing has moved - no crawling edges or speckle; the range is no deeper than it needs to be, and the bias
+    // against self-shadowing is set in metres, so light no longer leaks a metre down the walls under every roof)
+    var c = M4.xform(V, cx, cy, cz), texel = half * 2 / this.shadowSize, R2 = half + 45;
+    var sx = Math.round(c[0] / texel) * texel, sy = Math.round(c[1] / texel) * texel, sz = Math.round(c[2]);
+    var Pm = M4.ortho(sx - half, sx + half, sy - half, sy + half, -sz - R2, -sz + R2);
+    this.LPV = M4.mul(Pm, V); this.nOff = texel * 1.8; this.sK = 1 / (2 * R2);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.sFb); gl.viewport(0, 0, this.shadowSize, this.shadowSize);
     gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     this.use(this.depth); this.pass = 'shadow';
@@ -664,7 +671,7 @@
     gl.uniformMatrix4fv(M.u.uPV, false, this.PV); gl.uniformMatrix4fv(M.u.uLPV, false, this.LPV);
     gl.uniform3fv(M.u.uSun, e.sun); gl.uniform3fv(M.u.uSunCol, e.sunCol); gl.uniform3fv(M.u.uSky, e.sky); gl.uniform3fv(M.u.uGround, e.ground);
     gl.uniform3fv(M.u.uFog, lin(e.fog)); gl.uniform3fv(M.u.uZenith, lin(e.zenith)); gl.uniform2fv(M.u.uFogR, e.fogR); gl.uniform3fv(M.u.uCam, cam.eye); gl.uniform1f(M.u.uTime, this.t); gl.uniform1f(M.u.uClip, this.clipY || 1e5); if (this.clipY) gl.disable(gl.CULL_FACE);
-    gl.uniform1f(M.u.uNight, e.night || 0); gl.uniform1f(M.u.uNOff, this.nOff || 0.15); gl.uniform1f(M.u.uShadowOn, this.shadowsOn && this.sTex ? 1 : 0); gl.uniform1f(M.u.uShadowTexel, 1 / this.shadowSize);
+    gl.uniform1f(M.u.uNight, e.night || 0); gl.uniform1f(M.u.uNOff, this.nOff || 0.15); gl.uniform1f(M.u.uShadowOn, this.shadowsOn && this.sTex ? 1 : 0); gl.uniform1f(M.u.uShadowTexel, 1 / this.shadowSize); gl.uniform1f(M.u.uSK, this.sK || 1 / 320);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sTex || null); gl.uniform1i(M.u.uShadow, 0);
   };
   Renderer.prototype.draw = function (mesh, m, tint, glow, mat) {

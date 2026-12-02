@@ -97,7 +97,7 @@
   //            The camera never passes through a wall: it closes in, and right up close it is your own eyes. The drone is always
   //            first person ----------
   var TP = true; try { TP = localStorage.getItem('replica.view') !== 'first'; } catch (e) {}
-  var camD = 3.2, avRy = me.yaw + Math.PI, AV = { body: 'bot', eyes: 'two', pattern: 'belly', hat: 'none', back: 'pack', trail: 'none', c1: '#1f3a73', c2: '#f5f6fa', c3: '#8e1b2f', iris: '#2e86de', scale: 0.8 };
+  var camD = 3.2, camClear = 0, avShow = true, vw = null, avRy = me.yaw + Math.PI, AV = { body: 'bot', eyes: 'two', pattern: 'belly', hat: 'none', back: 'pack', trail: 'none', c1: '#1f3a73', c2: '#f5f6fa', c3: '#8e1b2f', iris: '#2e86de', scale: 0.8 };
   BC.avatarLook = AV;
   function setView(tp) { TP = tp; try { localStorage.setItem('replica.view', tp ? 'third' : 'first'); } catch (e) {} var b = document.getElementById('view'); if (b) b.textContent = tp ? '👁 1st person' : '👁 3rd person'; }
   function blocked(x, y, z) {   // is this point inside anything solid (or under the ground)?
@@ -106,6 +106,16 @@
     for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.kind === 6 || y < c.y0 - 0.12 || y > c.y1 + 0.12) continue;
       var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + 0.16 && Math.abs(l[1]) <= c.hd + 0.16) return true; }
     return false; }
+  var CAMOFF = [[0, 0], [0.22, 0], [-0.22, 0], [0, 0.16], [0, -0.16]];
+  function camRoom(head, dir) {   // how far back from your head the camera has room to sit (up to 3.2 m)
+    var room = 3.2, sx = -dir[2], sz = dir[0], sl = Math.hypot(sx, sz) || 1; sx /= sl; sz /= sl;
+    for (var o = 0; o < CAMOFF.length; o++) { var ox = sx * CAMOFF[o][0], oy = CAMOFF[o][1], oz = sz * CAMOFF[o][0];
+      for (var sd = 0.25; sd < room + 0.3; sd += 0.08) if (blocked(head[0] + ox - dir[0] * sd, head[1] + oy - dir[1] * sd, head[2] + oz - dir[2] * sd)) { room = Math.min(room, Math.max(0, sd - 0.3)); break; } }
+    return room; }
+  function camStep(room, dt) {   // in quickly; back out gently, and only once there has been room for a moment
+    if (room < camD) { camD += (room - camD) * (1 - Math.exp(-dt / 0.035)); camClear = 0; }
+    else { camClear += dt; if (camClear > 0.35) camD += (room - camD) * (1 - Math.exp(-dt / 0.45)); }
+    return camD; }
   function setFly(f) { me.fly = f; document.body.classList.toggle('fly', f); modeBtn.textContent = f ? '🚶 Walk' : '🚁 Drone'; if (!f) me.vy = 0; hook('fly', f); }
   modeBtn.addEventListener('click', function () { setFly(!me.fly); });
   document.getElementById('run').addEventListener('click', function () { this.classList.toggle('on'); });
@@ -141,17 +151,30 @@
       if (me.y < -40) { me.x = -7; me.y = 1.95; me.z = 12; me.vy = 0; }
       me.speed = Math.hypot(mx, mz) / Math.max(dt, 1e-3);
     }
-    var eye = [me.x, me.y + (me.fly ? 0 : EYE), me.z], cp = Math.cos(me.pitch);
+    // what you see follows where you are a touch smoothly: the little sideways knocks of sliding along a wall (the plans' wall faces
+    // step by a few centimetres) and the lift of each stair tread are eased out over a few hundredths of a second, so walls and
+    // floors glide past instead of juddering. (A jump of more than 2 m - a teleport - is taken at once.)
+    if (!vw || me.fly || Math.hypot(me.x - vw[0], me.y - vw[1], me.z - vw[2]) > 2) vw = [me.x, me.y, me.z];
+    else { var kh = 1 - Math.exp(-dt / 0.045), kv = 1 - Math.exp(-dt / (me.y > vw[1] ? 0.085 : 0.03));
+      vw[0] += (me.x - vw[0]) * kh; vw[2] += (me.z - vw[2]) * kh; vw[1] += (me.y - vw[1]) * kv; }
+    me.view = vw;
+    var eye = [vw[0], vw[1] + (me.fly ? 0 : EYE), vw[2]], cp = Math.cos(me.pitch);
     var dir = [-Math.sin(me.yaw) * cp, -Math.sin(me.pitch), -Math.cos(me.yaw) * cp];
     var third = TP && !me.fly;
     if (third) {
       // the avatar turns to face the way you are going
       if (me.speed > 0.2) { var want = Math.atan2(mx, mz), dr = Math.atan2(Math.sin(want - avRy), Math.cos(want - avRy)); avRy += dr * Math.min(1, dt * 10); }
-      var head = [me.x, me.y + 1.45, me.z], room = 3.2;
-      for (var sd = 0.3; sd <= 3.2; sd += 0.1) if (blocked(head[0] - dir[0] * sd, head[1] - dir[1] * sd, head[2] - dir[2] * sd)) { room = Math.max(0, sd - 0.3); break; }
-      camD = room < camD ? room : camD + (room - camD) * Math.min(1, dt * 3);   // (in at once, out gently)
-      if (camD > 0.75) eye = [head[0] - dir[0] * camD, head[1] - dir[1] * camD, head[2] - dir[2] * camD];
-      else third = false;   // (squeezed: your own eyes)
+      // how far back the camera can sit: a little bundle of sight lines (centre, left, right, up, down) back from your head, so
+      // that grazing a door frame or a corner does not flick it in and out; it comes in quickly (a few hundredths of a second)
+      // and only goes back out once there has been room for a moment, gently
+      var head = [vw[0], vw[1] + 1.45, vw[2]], room = camRoom(head, dir);
+      camStep(room, dt);
+      // right up close the view slides smoothly into your own eyes (no jump between the two), and the avatar is left out
+      var kb = Math.max(0, Math.min(1, (camD - 0.35) / 0.65)); kb = kb * kb * (3 - 2 * kb);
+      var tp3 = [head[0] - dir[0] * camD, head[1] - dir[1] * camD, head[2] - dir[2] * camD];
+      eye = [eye[0] + (tp3[0] - eye[0]) * kb, eye[1] + (tp3[1] - eye[1]) * kb, eye[2] + (tp3[2] - eye[2]) * kb];
+      avShow = avShow ? camD > 0.55 : camD > 0.75;
+      third = avShow;
     }
     me.third = third;
     var tgt = [eye[0] + dir[0], eye[1] + dir[1], eye[2] + dir[2]];
@@ -166,24 +189,27 @@
     R.begin(cam, T);
     R.draw(W.ground, BC.M4.ident()); R.draw(W.far, BC.M4.ident()); W.forest.draw(eye, false);
     R.draw(W.mesh, BC.M4.ident()); if (!me.fly || me.y < 30) R.draw(W.furn, BC.M4.ident()); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt);
-    if (third && BC.Char && R.meshCache.sph) BC.Char.draw(R, AV, { t: T, walk: Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround ? 0 : 1 }, me.x, me.y, me.z, avRy);
+    if (third && BC.Char && R.meshCache.sph) BC.Char.draw(R, AV, { t: T, walk: Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround ? 0 : 1 }, vw[0], vw[1], vw[2], avRy);
     hook('draw', R, cam, T);
     R.alpha(true); R.draw(W.glass, BC.M4.ident(), [1, 1, 1, 0.32]); hook('alpha', R, cam, T);
-    if (third && R.meshCache.disc) R.draw(R.meshCache.disc, BC.M4.trs(me.x, floorUnder(me.x, me.z, me.y + 0.1, 0.1) + 0.03, me.z, 0, 0.75, 0.01, 0.75), [0, 0, 0, 0.3]);   // (a soft shadow under you)
+    if (third && R.meshCache.disc) R.draw(R.meshCache.disc, BC.M4.trs(vw[0], floorUnder(vw[0], vw[2], me.y + 0.1, 0.1) + 0.03, vw[2], 0, 0.75, 0.01, 0.75), [0, 0, 0, 0.3]);   // (a soft shadow under you)
     R.alpha(false);
     R.finish();
     // keep it smooth: when frames run slow for a second the picture drops to fewer pixels (and smaller shadows), and comes back
     // up when there is time to spare. (dt is capped at 50 ms, so the raw clock is used here)
     var raw = (now - pnow) / 1000; pnow = now; if (raw > 0 && raw < 0.5) { ftA += (raw - ftA) * 0.05; }
     perfT += dt;
+    // (it settles: it steps down after two slow checks running, and back up only after five quick ones - and after stepping down
+    // twice it stays put - so the picture does not keep changing sharpness, which reads as a judder)
     if (perfT > 1.2) { perfT = 0;
-      if (ftA > 1 / 40 && R.maxPix > 0.32e6) { R.maxPix = Math.max(0.32e6, R.maxPix * 0.78); if (R.maxPix < 0.9e6 && R.shadowSize > 1024) R.setShadowSize(1024); }
-      else if (ftA < 1 / 57 && R.maxPix < PIX0) { R.maxPix = Math.min(PIX0, R.maxPix * 1.12); } }
+      if (ftA > 1 / 40) { slowN++; fastN = 0; } else if (ftA < 1 / 57) { fastN++; slowN = 0; } else { slowN = fastN = 0; }
+      if (slowN >= 2 && R.maxPix > 0.32e6) { slowN = 0; downs++; R.maxPix = Math.max(0.32e6, R.maxPix * 0.75); if (R.maxPix < 0.9e6 && R.shadowSize > 1024) R.setShadowSize(1024); }
+      else if (fastN >= 5 && downs < 2 && R.maxPix < PIX0) { fastN = 0; R.maxPix = Math.min(PIX0, R.maxPix * 1.15); } }
     if ((T * 4 | 0) !== ((T - dt) * 4 | 0) && !BC.gameOn) where();
-    window.__state = { x: me.x, y: me.y, z: me.z, yaw: me.yaw, fly: me.fly, t: T };
+    window.__state = { x: me.x, y: me.y, z: me.z, yaw: me.yaw, fly: me.fly, t: T, cd: camD, eye: eye, third: third };
     requestAnimationFrame(frame);
   }
-  var shAt = null, shAge = 0, pnow = performance.now(), ftA = 1 / 60, perfT = 0, PIX0 = 2100000;
+  var shAt = null, shAge = 0, pnow = performance.now(), ftA = 1 / 60, perfT = 0, PIX0 = 2100000, slowN = 0, fastN = 0, downs = 0;
   function start() {
     R.scale = Math.min(1, 2 / Math.min(devicePixelRatio || 1, 2)); R.setShadowSize(Math.min(2048, R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048));
     R.maxPix = PIX0 = Math.min(2100000, (screen.width || 1920) * (screen.height || 1080));
@@ -192,7 +218,7 @@
     if (!Q('at')) { me.y = Math.max(me.y, W.groundAt(me.x, me.z)); }
     setFly(me.fly);
     document.getElementById('load').style.display = 'none';
-    BC.replica = { me: me, W: W, R: R, floorUnder: floorUnder, pushOut: pushOut, setFly: setFly, setView: setView, nearAll: nearAll, keys: function () { return keys; } };
+    BC.replica = { me: me, W: W, R: R, floorUnder: floorUnder, pushOut: pushOut, setFly: setFly, setView: setView, nearAll: nearAll, keys: function () { return keys; }, camRoom: camRoom, camStep: function (r, dt) { return camStep(r, dt); }, camReset: function (d) { camD = d; camClear = 0; } };
     hook('ready', BC.replica);
     if (BC.Char && !R.meshCache.sph) BC.Char.init(R);
     var vb = document.getElementById('view'); if (vb) vb.addEventListener('click', function () { setView(!TP); }); setView(TP);
