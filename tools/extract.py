@@ -201,8 +201,8 @@ OUT['stairs']=[
  {'part':'nb0','type':'ucurve','c':[20.2,-113.6],'ri':2.3,'ro':3.9,'x0':18.2,'y0':-4.15,'y1':0,'cut':[18.2,-117.5,24.2,-109.7]},   # the lift's stair carried down to B1 (it was drawn on top of it in the wrong frame)
  {'part':'nb0','type':'ucurve','c':[20.2,-113.6],'ri':2.3,'ro':3.9,'x0':18.2,'y0':0,'y1':4.15,'cut':[18.2,-117.5,24.2,-109.7]},
  {'part':'nb1','type':'switch','r':[-71.0,-129.1,-67.3,-124.3],'side':'E','y0':0,'y1':4.15},
- {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-20.7],'side':'N','y0':0,'y1':2.81},   # (open at its west end on every floor; the east end is walled)
- {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-20.7],'side':'N','y0':2.81,'y1':7.58},
+ {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-21.9],'side':'S','y0':0,'y1':2.81},   # (as drawn: a floor-level landing at the doorway in its west wall on each floor (z -21.9..-20.7), the flights from there - 'UP' is written at their foot - and the half landing at the far end)
+ {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-21.9],'side':'S','y0':2.81,'y1':7.58},
  {'part':'ph','type':'switch','r':[-8.1,-20.1,-4.6,-14.8],'side':'S','y0':2.81,'y1':7.58},
  {'part':'ph','type':'switch','r':[13.7,-26.1,18.2,-23.4],'side':'W','y0':2.81,'y1':7.58},
  {'part':'ph','type':'flat','r':[12.15,-26.1,13.7,-23.2],'y0':1.6,'y1':2.81,'ext':1},   # its landings outside the west wall, at the doors
@@ -240,6 +240,6 @@ postfix.fill_gaps(OUT)
 postfix.close_ceilings(OUT)
 postfix.connect_rooms(OUT)
 # rooms the fine walk audit (tools/raudit.py, G=0.15) finds nobody can get into: a doorway each, through the thinnest wall to a neighbour
-postfix.connect_rooms(OUT, parts=('nb0','nb1'), focus=[(4.15,10.6,-100.8)])
+postfix.connect_rooms(OUT, parts=('nb0','nb1'), focus=[(4.15,10.6,-100.8),(0,22.6,-57.2),(4.15,38.13,-110.77),(-4.15,10.94,-115.08)])   # (rooms the access audit found sealed: Level 00 male WC, Level 01 special materials store, the B1 cleaners' store)
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"
 open('/home/claude/mrbutlersctf/replica/data/school.js','w').write(js); print(len(js),'bytes', len(lab),'labels')

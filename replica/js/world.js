@@ -163,6 +163,45 @@
         if (r) { if (r[0] < l.x1 + m && r[2] > l.x0 - m && r[1] < l.z1 + m && r[3] > l.z0 - m) return l; }
         else if (wx > l.x0 - m && wx < l.x1 + m && wz > l.z0 - m && wz < l.z1 + m) return l; }
       return null; }
+    // every tagged doorway that leads somewhere, worked out before anything is built (js below: the walls keep them clear - a
+    // wing's sealing lines can cross another wing's doorway): per part and storey in the part's frame, and all of them in world
+    var DOORW = {}, GP = [], DROPS = [], DEAD = [], ALLD = [];
+    S.parts.forEach(function (part) {
+      var ang = part.ang || 0, ca = Math.cos(ang), sa = Math.sin(ang);
+      function W(x, z) { return [x * ca + z * sa, -x * sa + z * ca]; }
+      part.levels.forEach(function (L) { var y = L.y;
+          var DP = [], DC = [];
+          function sideOK(lx, lz) {   // somewhere to stand at this level: a floor (this wing's or another's), a stair's head or foot, the ground
+            if (L.floor.some(function (f) { return lx > f[0] && lx < f[2] && lz > f[1] && lz < f[3]; })) return true;
+            var wc = W(lx, lz);
+            if ((S.stairs || []).some(function (st) { if (!st.r || (Math.abs(st.y1 - y) > 0.45 && Math.abs(st.y0 - y) > 0.45)) return false; var r = st.r;
+              return st.part === part.id && lx > r[0] - 0.1 && lx < r[2] + 0.1 && lz > r[1] - 0.1 && lz < r[3] + 0.1; })) return true;
+            if (S.parts.some(function (q) { if (q === part) return false; var a2 = q.ang || 0, c2 = Math.cos(a2), s2 = Math.sin(a2), qx = wc[0] * c2 - wc[1] * s2, qz = wc[0] * s2 + wc[1] * c2;
+              return q.levels.some(function (M) { return Math.abs(M.y - y) < 0.1 && (M.floor || []).some(function (f) { return f && qx > f[0] && qx < f[2] && qz > f[1] && qz < f[3]; }); }); })) return true;
+            var t = groundAt(wc[0], wc[1]); return t > y - 0.45 && t < y + 0.3; }
+          (L.doors || []).forEach(function (d) { var w = d[2] - d[0], h = d[3] - d[1], along = w >= h, len = along ? w : h;
+            if (len < 0.7 || len > 3.2 || Math.min(w, h) > 0.8) return;
+            var cx = (d[0] + d[2]) / 2, cz = (d[1] + d[3]) / 2, n = along ? [0, 1] : [1, 0], o = Math.min(w, h) / 2 + 0.75;
+            // (a few points each side: the plans' floors come in strips, and a single point can fall between two)
+          function sideAny(sg) { return [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.15], [0, -0.15]].some(function (e) { var t = n[1] ? [e[0], e[1]] : [e[1], e[0]];
+            return sideOK(cx + n[0] * sg * o + t[0] * (n[1] ? 1 : 0) + (n[0] ? 0 : 0), cz + n[1] * sg * o + t[1]) || sideOK(cx + n[0] * sg * o + e[1], cz + n[1] * sg * o + e[0]); }); }
+          var okA = sideAny(1), okB = sideAny(-1);
+          ALLD.push({ part: part, y: y, r: d, c: W(cx, cz), qa: W(cx + n[0] * o, cz + n[1] * o), qb: W(cx - n[0] * o, cz - n[1] * o), ang: ang });
+          if (okA !== okB) {   // a doorway from a floor out over a drop (a door to something not built - a balcony, a fire stair): glazed, no leaf
+            var q = okA ? [cx - n[0] * o, cz - n[1] * o] : [cx + n[0] * o, cz + n[1] * o], wq = W(q[0], q[1]);
+            if (groundAt(wq[0], wq[1]) < y - 1.0) DROPS.push({ part: part, y: y, r: d, c: W(cx, cz), q: wq, ang: ang });
+          }
+          if (!okA && !okB) DEAD.push({ y: y, c: W(cx, cz), qa: W(cx + n[0] * o, cz + n[1] * o), qb: W(cx - n[0] * o, cz - n[1] * o) });
+          if (!okA || !okB) return;
+            DP.push(along ? [d[0] + 0.12, cz - 0.95, d[2] - 0.12, cz + 0.95] : [cx - 0.95, d[1] + 0.12, cx + 0.95, d[3] - 0.12]);
+            DC.push({ r: along ? [d[0] + 0.05, -1e9, d[2] - 0.05, 1e9] : [-1e9, d[1] + 0.05, 1e9, d[3] - 0.05], c: [cx, cz], along: along, n: o, len: len }); });
+        DOORW[part.id + ':' + y] = { DP: DP, DC: DC };
+        DC.forEach(function (dc) { var c = W(dc.c[0], dc.c[1]), u = dc.along ? [ca, -sa] : [sa, ca], n = [-u[1], u[0]], d = dc.d;
+          GP.push({ y: y, c: c, u: u, n: n, hl: dc.len / 2 - 0.12, hn: 0.95 }); });
+      });
+    });
+    function inGP(wx, wz, y) { return GP.some(function (g) { if (Math.abs(g.y - y) > 0.1) return false; var dx = wx - g.c[0], dz = wz - g.c[1];
+      return Math.abs(dx * g.u[0] + dz * g.u[1]) < g.hl && Math.abs(dx * g.n[0] + dz * g.n[1]) < g.hn; }); }
     S.parts.forEach(function (part) {
       var ang = part.ang || 0, ca = Math.cos(ang), sa = Math.sin(ang);
       function W(x, z) { return [x * ca + z * sa, -x * sa + z * ca]; }
@@ -272,6 +311,42 @@
           return m; }
         // (Portora House's porticoes: the plan draws each column as a little wall; the columns are built with the front instead)
         var WL = L.walls; if (part.id === 'ph' && Math.abs(y - 2.81) < 0.01) WL = porchClip(L.walls);
+        // every doorway the plans tag that leads somewhere (a floor, an outside landing or the ground at its level on both sides)
+        // is kept clear: the thin lines the drawings put across and beside an opening (frame and threshold lines, door swings
+        // drawn as glass) and stubs in its way are left out, and where the tag sits in an uncut wall the opening is cut, with
+        // the wall carried on above the door head
+        var DW = DOORW[part.id + ':' + y] || { DP: [], DC: [] }, DP = DW.DP, DC = DW.DC;
+        function ovl(a, b) { var x0 = Math.max(a[0], b[0]), z0 = Math.max(a[1], b[1]), x1 = Math.min(a[2], b[2]), z1 = Math.min(a[3], b[3]); return x1 > x0 && z1 > z0 ? (x1 - x0) * (z1 - z0) : 0; }
+        function inPassage(r, thin) { var A = (r[2] - r[0]) * (r[3] - r[1]), mn = Math.min(r[2] - r[0], r[3] - r[1]), mx = Math.max(r[2] - r[0], r[3] - r[1]);
+          if (!(mn <= (thin || 0.08) || mx < 0.5)) return false;
+          return DP.some(function (p) { return ovl(r, p) > 0.5 * A; }); }
+        var LZ = [];   // the landing at each end of a stair (where its foot or head meets this floor) is kept clear in the same way: the stair
+        // drawings' end lines, handrail stubs and nosings come through as slim pieces of wall across the way on and off
+        (S.stairs || []).forEach(function (st) { if (st.part !== part.id || !st.r || (st.type !== 'switch' && st.type !== 'straight')) return;
+          var r = st.r, xa = r[0], za = r[1], xb = r[2], zb = r[3], d = st.side, al = (d === 'W' || d === 'E'), Lr = al ? xb - xa : zb - za, Wd = al ? zb - za : xb - xa;
+          function P2(u, v) { if (d === 'W') return [xa + u, za + v]; if (d === 'E') return [xb - u, za + v]; if (d === 'N') return [xa + v, za + u]; return [xa + v, zb - u]; }
+          function zr(u0, u1) { var p = P2(u0, -0.1), q = P2(u1, Wd + 0.1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; }
+          if (Math.abs(st.y0 - y) < 0.1 || (st.type === 'switch' && Math.abs(st.y1 - y) < 0.1)) LZ.push(zr(-1.1, 0.12));
+          if (st.type === 'straight' && Math.abs(st.y1 - y) < 0.1) LZ.push(zr(Lr - 0.12, Lr + 1.1)); });
+        // (another wing's slim pieces - its sealing lines - standing in any doorway's passage are left out too)
+        WL = WL.filter(function (w) { var mn = Math.min(w[2] - w[0], w[3] - w[1]), mx = Math.max(w[2] - w[0], w[3] - w[1]); if (!(mn <= 0.2 && mx < 2.5)) return true;
+          var c = W((w[0] + w[2]) / 2, (w[1] + w[3]) / 2); return !inGP(c[0], c[1], y); });
+        // (thin lines and slim pieces - up to 0.2 m, a drawn leaf or frame - lose the part that crosses a doorway's passage)
+        WL = [].concat.apply([], WL.map(function (w) { var mn = Math.min(w[2] - w[0], w[3] - w[1]), mx = Math.max(w[2] - w[0], w[3] - w[1]);
+          if (!(mn <= 0.2 || mx < 0.5)) return [w];
+          var hs = DP.concat(LZ).filter(function (p) { return ovl(w, p) > 0; }); if (!hs.length) return [w];
+          return cutRects([w], hs).filter(function (q) { return Math.max(q[2] - q[0], q[3] - q[1]) > 0.12; }).map(function (q) { return q.concat(w.slice(4)); }); }));
+        // an uncut wall across a tagged doorway: cut the door's width out of it (from the floor to the door head)
+        var CUTS = [];
+        WL = [].concat.apply([], WL.map(function (w) {
+          var hit = DC.filter(function (dc) { var mn = Math.min(w[2] - w[0], w[3] - w[1]); if (mn <= 0.08) return false;
+            var c = dc.c; if (!(c[0] > w[0] - 0.05 && c[0] < w[2] + 0.05 && c[1] > w[1] - 0.05 && c[1] < w[3] + 0.05)) return false;   // (the tag's centre in this wall)
+            var wAlong = (w[2] - w[0]) >= (w[3] - w[1]); return wAlong === dc.along; });
+          if (!hit.length) return [w];
+          var rs = hit.map(function (dc) { var r = dc.r; return [Math.max(r[0], w[0] - 1), Math.max(r[1], w[1] - 1), Math.min(r[2], w[2] + 1), Math.min(r[3], w[3] + 1)]; });
+          rs.forEach(function (r) { var q = [Math.max(r[0], w[0]), Math.max(r[1], w[1]), Math.min(r[2], w[2]), Math.min(r[3], w[3])]; if (q[2] > q[0] && q[3] > q[1]) CUTS.push(q.concat(w.slice(4))); });
+          return cutRects([w], rs).map(function (q) { return q.concat(w.slice(4)); }); }));
+        CUTS.forEach(function (q) { var top = y + h; if (top - (y + 2.15) > 0.05) box(B, q[0], q[1], q[2], q[3], y + 2.15, top, q[4] ? EC : COL.plaster, q[4] ? EM : MT.plaster, true, 1, PRIMS.topSides); });
         WL.forEach(function (w0) {
           if (stairAt(L, w0) || inShaft(L, w0)) return;
           zsplit(w0, 0.45).forEach(function (pc) { var w = pc[0], top = pc[1]; if (pc[2]) RAISED.push([w, pc[2]]);
@@ -301,7 +376,8 @@
           else box(B, d[0], d[1] - t, d[2], d[1], yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.nz); }); });
         // glazing: a frame at the floor and head, the pane between; spandrel panel to the floor above
         L.glass.forEach(function (g0) {
-          if (stairAt(L, g0) || inShaft(L, g0)) return;
+          if (stairAt(L, g0) || inShaft(L, g0) || inPassage(g0, 0.4)) return;
+          if (Math.min(g0[2] - g0[0], g0[3] - g0[1]) <= 0.2 && Math.max(g0[2] - g0[0], g0[3] - g0[1]) < 2.5) { var gc = W((g0[0] + g0[2]) / 2, (g0[1] + g0[3]) / 2); if (inGP(gc[0], gc[1], y)) return; }
           if (part.id === 'ph' && Math.abs(y - 2.81) < 0.01 && g0[1] > -9.32 && g0[3] < -6.8 && ((g0[0] > -27.7 && g0[2] < -20.7) || (g0[0] > 3.95 && g0[2] < 10.85))) return;   // (door swings drawn in the porches)
           zsplit(g0, 0.45).forEach(function (pc) { var g = pc[0], top = pc[1]; if (pc[2]) RAISED.push([g, pc[2]]);
           var head = part.kind === 'nb' ? Math.min(top, y + 3.0) : Math.max(y + 2.4, top - 0.75), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
@@ -360,6 +436,9 @@
         // furniture where the plans draw it: tables and desks (with legs), worktops and counters, chairs, round tables
         (L.furn || []).forEach(function (f, k) {
           var c = W(f[0], f[1]), a = ang - f[4], w = f[2] - 0.05, d = f[3] - 0.05, sh = (k * 0.618) % 1, y = zoneY(f[0], f[1]);
+          // (nothing drawn standing in a doorway's way is put there: the plans' furniture sometimes overlaps a door swing)
+          var fa = Math.cos(a), fb = Math.sin(a); if ([[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(function (e) { var u = e[0] * (w / 2 - 0.08), v = e[1] * (d / 2 - 0.08);
+            return inGP(c[0] + u * fa + v * fb, c[1] - u * fb + v * fa, L.y); })) return;
           if (f[5] === 'chair') {
             var cc = [hex('#2f5d8a'), hex('#3a3f46'), hex('#b4413a'), hex('#2f7a55')][(part.kind === 'nb' ? k : 1) % 4];
             var sw = Math.min(w, 0.44), sd = Math.min(d, 0.42), cA = Math.cos(a), sA = Math.sin(a), at = function (lx, lz) { return [c[0] + lx * cA + lz * sA, c[1] - lx * sA + lz * cA]; };
@@ -373,7 +452,7 @@
           if (f[5] === 'counter') {
             FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.44, c[1], a, w, 0.88, d), hex('#e9e6df'), MT.paint);
             FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.9, c[1], a, w + 0.04, 0.04, d + 0.04), hex('#8b8f94'), MT.tile);
-            cols.add(c[0], c[1], w / 2, d / 2, a, y, y + 0.92, 7); return;
+            cols.add(c[0], c[1], Math.max(0.12, w / 2 - 0.15), Math.max(0.12, d / 2 - 0.15), a, y, y + 0.92, 7); return;   // (a little inside its edge: room to squeeze past)
           }
           var top = hex(sh < 0.5 ? '#d9c7a6' : '#e8e3d8');
           if (f[5] === 'round') {
@@ -385,7 +464,7 @@
             [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var lx = e[0] * (w / 2 - 0.05), lz = e[1] * (d / 2 - 0.05);
               FB.add(PRIMS.sides, M4.trs(c[0] + lx * ca2 + lz * sa2, y + 0.35, c[1] - lx * sa2 + lz * ca2, a, 0.04, 0.7, 0.04), hex('#555a60'), MT.metal); });
           }
-          cols.add(c[0], c[1], w / 2, d / 2, a, y, y + 0.74, 7);
+          cols.add(c[0], c[1], Math.max(0.12, w / 2 - 0.15), Math.max(0.12, d / 2 - 0.15), a, y, y + 0.74, 7);   // (a little inside its edge: room to squeeze past)
         });
         // roofs over this storey where nothing stands above it
         function atGround(r, t) { var c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2); return terrain(c[0], c[1]) > t - 0.6; }   // a 'roof' at ground level is paving
@@ -740,6 +819,24 @@
       });
     })();
     if (BC.estate) BC.estate({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt, letters: function (s, p, ux, uz, nx, nz, y, px, col) { BC.blockText(B, s, p, ux, uz, nx, nz, y, px, col, MT); } });   // (js/estate.js)
+    // doorways from a floor out over a drop - unless what is built outside them (a landing, a walkway, the court's steps) gives
+    // somewhere to stand - are glazed full height with a rail across, and get no door leaf
+    function standAt(q, y) { var t = groundAt(q[0], q[1]); if (t > y - 0.45 && t < y + 0.45) return true;
+      return cols.near(q[0], q[1]).some(function (k) { if ((k.kind !== 3 && k.kind !== 4 && k.kind !== 5) || k.y1 < y - (k.kind === 5 ? 1.2 : 0.45) || k.y1 > y + 0.45) return false;   // (a stair's head: its treads a little below)
+        var l = cols.local(k, q[0], q[1]); return Math.abs(l[0]) <= k.hw + 0.1 && Math.abs(l[1]) <= k.hd + 0.1; }); }
+    DEAD = DEAD.filter(function (dd) { return !standAt(dd.qa, dd.y) && !standAt(dd.qb, dd.y); });   // (a tag with nowhere to stand either side: no leaf)
+    // (and any other tagged doorway that, as built, has somewhere to stand on one side only - over a stairwell, say)
+    ALLD.forEach(function (dd) { if (DROPS.some(function (e) { return e.r === dd.r; })) return;
+      var sa = standAt(dd.qa, dd.y), sb = standAt(dd.qb, dd.y); if (sa === sb) return;
+      DROPS.push({ part: dd.part, y: dd.y, r: dd.r, c: dd.c, q: sa ? dd.qb : dd.qa, ang: dd.ang }); });
+    DROPS = DROPS.filter(function (dd) { var y = dd.y, q = dd.q;
+      if (standAt(q, y)) return false;
+      var r = dd.r, al = (r[2] - r[0]) >= (r[3] - r[1]), L2 = al ? r[2] - r[0] : r[3] - r[1], a2 = dd.ang + (al ? 0 : -Math.PI / 2), c = dd.c;
+      G.add(P.box(), M4.trs(c[0], y + 1.1, c[1], a2, L2, 2.2, 0.06), COL.glass, MT.glass);
+      B.add(P.box(), M4.trs(c[0], y + 1.01, c[1], a2, L2, 0.06, 0.12), COL.frame, MT.metal);
+      cols.add(c[0], c[1], L2 / 2, 0.05, a2, y, y + 2.2, 2);
+      return true; });
+    info.inGP = inGP; info.dropDoor = function (x, z, y) { return DROPS.concat(DEAD).some(function (d) { return Math.abs(d.y - y) < 0.3 && Math.hypot(d.c[0] - x, d.c[1] - z) < 1.2; }); };
     if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
     info.lifts = LIFTS;
     info.mesh = R.upload(B); info.glass = R.upload(G); info.furn = R.upload(FB);
@@ -893,7 +990,7 @@
       cols.add(x, z, 0.12 * s, 0.12 * s, 0, h - 1, h + 3, 6);
     });
     info.ground = R.upload(T); info.far = R.upload(Tf); info.forest = FOREST;
-    info.cols = cols; info.groundAt = groundAt;
+    info.cols = cols; info.groundAt = groundAt; info.inGP = inGP;
     return info;
   }
   BC.buildSchool = build;

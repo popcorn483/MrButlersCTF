@@ -91,7 +91,14 @@
         if (wid > 5.5) [-1, 1].forEach(function (s) { var p = [fw[0] + sx * s * 1.75, fw[1] + sz * s * 1.75];
           quad(FB, p, sx, sz, 1.3, 1.15, y + 0.95, WHITE, MT.paint, inn[0], inn[1]); quad(FB, [p[0] - inn[0] * 0.002, p[1] - inn[1] * 0.002], sx, sz, 1.38, 1.23, y + 0.91, FRAME, MT.metal, inn[0], inn[1]); });
         // the teacher's desk at the front, to one side, its monitor and chair
-        var dp = [fr[0] + inn[0] * 1.35 + sx * wid * 0.26, fr[1] + inn[1] * 1.35 + sz * wid * 0.26], da = Math.atan2(sx, sz);
+        // (to one side of the front - whichever side, and how far over, keeps it and its chair out of every doorway's way)
+        var dp = null, da = Math.atan2(sx, sz);
+        [0.26, -0.26, 0.12, -0.12, 0.34, -0.34, 0].some(function (k) {
+          var q = [fr[0] + inn[0] * 1.35 + sx * wid * k, fr[1] + inn[1] * 1.35 + sz * wid * k], pts = [q, [q[0] - inn[0] * 0.75, q[1] - inn[1] * 0.75]];
+          [-1, 1].forEach(function (e) { [-1, 1].forEach(function (f) { pts.push([q[0] + sx * e * 0.85 + inn[0] * f * 0.45, q[1] + sz * e * 0.85 + inn[1] * f * 0.45]); }); });
+          if (info.inGP && pts.some(function (p) { return info.inGP(p[0], p[1], y); })) return false;
+          dp = q; return true; });
+        if (dp) {
         FB.add(PRIMS.topSides, M4.trs(dp[0], y + 0.72, dp[1], da, 1.5, 0.04, 0.75), DESK, MT.wood);
         FB.add(PRIMS.topSides, M4.trs(dp[0] + sx * 0.5, y + 0.36, dp[1] + sz * 0.5, da, 0.42, 0.68, 0.7), hex('#d9d6cf'), MT.paint);      // pedestal drawers
         [-1, 1].forEach(function (s) { FB.add(PRIMS.sides, M4.trs(dp[0] - sx * 0.7 + inn[0] * s * 0.32, y + 0.35, dp[1] - sz * 0.7 + inn[1] * s * 0.32, da, 0.04, 0.7, 0.04), hex('#555a60'), MT.metal); });
@@ -103,7 +110,8 @@
         FB.add(PRIMS.topSides, M4.trs(chp[0], y + 0.48, chp[1], da, 0.5, 0.06, 0.5), hex('#2b3440'), MT.paint);
         FB.add(PRIMS.topSides, M4.trs(chp[0] - inn[0] * 0.24, y + 0.8, chp[1] - inn[1] * 0.24, da, 0.48, 0.55, 0.05), hex('#2b3440'), MT.paint);
         FB.add(P.cyl(6, 1, 1, false), M4.trs(chp[0], y + 0.24, chp[1], 0, 0.06, 0.46, 0.06), DARK, MT.metal);
-        ctx.cols.add(dp[0], dp[1], 0.75, 0.38, da, y, y + 0.76, 7);
+        ctx.cols.add(dp[0], dp[1], 0.6, 0.25, da, y, y + 0.76, 7);
+        }
       }
       if (isClass || isOffice) {
         // displays and work on the side walls (framed paintings in the art rooms)
@@ -149,6 +157,7 @@
       part.levels.forEach(function (L) { (L.doors || []).forEach(function (d) {
         var w = d[2] - d[0], h = d[3] - d[1], along = w >= h, len = along ? w : h; if (len < 0.7 || len > 3.2 || Math.min(w, h) > 0.8) return;
         var c = W((d[0] + d[2]) / 2, (d[1] + d[3]) / 2), a = pa + (along ? 0 : -Math.PI / 2), y = L.y + (part.id === 'ph' && L.y > 2 && L.y < 3 ? -0.26 : 0);
+        if (info.dropDoor && info.dropDoor(c[0], c[1], L.y)) { stats.dropped = (stats.dropped || 0) + 1; return; }   // (out over a drop: glazed, no leaf)
         var fit = seat(c, a, len, y); if (!fit) { stats.dropped = (stats.dropped || 0) + 1; return; }   // no doorway there: no door
         var glassy = hitWall(fit.x + Math.cos(fit.a) * (fit.len / 2 + 0.1), fit.z - Math.sin(fit.a) * (fit.len / 2 + 0.1), y);
         DOORS.push({ x: fit.x, z: fit.z, y: y, a: fit.a, len: fit.len, pair: fit.len > 1.45, glass: !!(glassy && glassy.kind === 2), t: 0, slide: false });
@@ -198,15 +207,23 @@
     if (window.console) console.log('fit-out: classrooms', stats.rooms, 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length, 'dropped (no doorway)', stats.dropped || 0, 'sliding', DOORS.filter(function (d) { return d.slide; }).length);
   };
   // each frame: doors open as you come within reach (swing about the hinge; the entrance pair slides apart) and close behind you
-  BC.drawDoors = function (R, D, me, dt) {
+  BC.drawDoors = function (R, D, me, dt, eye) {
     if (!D) return; var M = D.mesh, H = 2.1, T = 0.045;
     for (var i = 0; i < D.list.length; i++) {
       var d = D.list[i], dx = me.x - d.x, dz = me.z - d.z, dist = Math.hypot(dx, dz), dy = me.y - d.y;
       if (dist > 45 || Math.abs(dy) > 6) continue;
-      var want = dist < (d.slide ? 3.2 : 2.0) && dy > -1 && dy < 2.5 ? 1 : 0; d.t += (want - d.t) * Math.min(1, dt * (d.slide ? 3 : 4));
+      // a door opens as you come up to it - in front of it, not just walking past along the corridor - and swings away from you
+      // (into the room as you go in, out as you come out), so the leaves never stand in the corridor in front of you
+      var ca = Math.cos(d.a), sa = Math.sin(d.a), along = dx * ca - dz * sa, across = dx * sa + dz * ca;
+      var want = (d.slide ? dist < 3.2 : Math.abs(along) < d.len / 2 + 0.45 && Math.abs(across) < 2.2) && dy > -1 && dy < 2.5 ? 1 : 0;
+      // (in third person it also stays open while the camera behind you is near it, so it never shuts between you and the camera)
+      if (!want && eye && !d.slide) { var ex = eye[0] - d.x, ez = eye[2] - d.z, ea = ex * ca - ez * sa, ec = ex * sa + ez * ca;
+        if (Math.abs(ea) < d.len / 2 + 0.45 && Math.abs(ec) < 3.6 && eye[1] - d.y > -1 && eye[1] - d.y < 3 && Math.abs(across) < 4) want = 1; }
+      if (want && !d.t) d.from = across > 0 ? 1 : -1;   // (the side you came from, kept while it is open)
+      d.t += (want - d.t) * Math.min(1, dt * (d.slide ? 3 : 6)); if (d.t < 0.01 && !want) d.t = 0;
       if (!R.inView(d.x, d.y + 1, d.z, d.len)) continue;
-      var ca = Math.cos(d.a), sa = Math.sin(d.a), leaves = d.pair ? 2 : 1, lw = d.len / leaves, mesh = d.glass ? M.glass : M.wood;
-      var side = (dx * -sa + dz * -ca) > 0 ? -1 : 1;   // swing away from the person coming through
+      var leaves = d.pair ? 2 : 1, lw = d.len / leaves, mesh = d.glass ? M.glass : M.wood;
+      var side = -(d.from || 1);   // (the leaves turn towards the far side)
       for (var k = 0; k < leaves; k++) {
         var s = k === 0 ? -1 : 1, hx = d.x + ca * s * d.len / 2, hz = d.z - sa * s * d.len / 2, m;
         if (d.slide) { var off = d.t * lw * 0.95, o = s < 0 ? -lw - off : off; m = M4.trs(d.x + ca * o, d.y, d.z - sa * o, d.a, lw, H, T); }

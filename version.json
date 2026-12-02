@@ -1,7 +1,8 @@
 {
- "version": "mbctf-v111",
+ "version": "mbctf-v112",
  "date": "2026-12-02",
  "notes": [
+  "🚪 Corridors and rooms clear: doors swing away from you (they were swinging out into the corridor towards you) and only open when you walk up to them; desks and tables leave room to squeeze past; stray drawing lines, stubs and furniture taken out of every doorway; the basement changing rooms, a ground-floor WC and two stores can now be reached; doorways that open over a drop are glazed",
   "✨ Walk into a room and its name glows up on screen for a moment - names from the architects' room schedules on every floor, the basement included (Sports Hall, changing rooms, PE stores...); the location bar shows it too",
   "🎥 No more juddering: walls, roof lines and shadows no longer flicker as you pass them, the camera glides in and out round corners and doorways instead of jumping, and sliding along a wall or climbing stairs is smooth",
   "🏛️ Portora House's porticoes rebuilt from the photographs: four slender sandstone Tuscan columns in each, where the plans put them, on square plinths at the head of the steps, with a plain entablature, lead roof and a proper front door (open - walk in)",

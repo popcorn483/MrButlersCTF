@@ -42,12 +42,12 @@
         var c = L[i]; if (c.y1 <= p.y + STEP || c.y0 >= p.y + HEIGHT) continue;
         var l = C.local(c, p.x, p.z), qx = Math.max(-c.hw, Math.min(c.hw, l[0])), qz = Math.max(-c.hd, Math.min(c.hd, l[1]));
         var dx = l[0] - qx, dz = l[1] - qz, d = Math.hypot(dx, dz);
-        if (d >= RAD) continue;
+        var rr = c.kind === 7 ? 0.2 : RAD; if (d >= rr) continue;   // (furniture: you can squeeze past a desk or table)
         var nx, nz, pen;
-        if (d > 1e-6) { nx = dx / d; nz = dz / d; pen = RAD - d; }
+        if (d > 1e-6) { nx = dx / d; nz = dz / d; pen = rr - d; }
         else {   // centre inside the box: out through the nearest face
           var ex = c.hw - Math.abs(l[0]), ez = c.hd - Math.abs(l[1]);
-          if (ex < ez) { nx = l[0] < 0 ? -1 : 1; nz = 0; pen = ex + RAD; } else { nx = 0; nz = l[1] < 0 ? -1 : 1; pen = ez + RAD; }
+          if (ex < ez) { nx = l[0] < 0 ? -1 : 1; nz = 0; pen = ex + rr; } else { nx = 0; nz = l[1] < 0 ? -1 : 1; pen = ez + rr; }
         }
         // back to world: local x axis = (ca, -sa), z axis = (sa, ca)
         p.x += (nx * c.ca + nz * c.sa) * pen; p.z += (-nx * c.sa + nz * c.ca) * pen; moved = true;
@@ -187,7 +187,7 @@
       shAt = [me.x, me.y, me.z, me.fly]; shAge = 0; }
     R.begin(cam, T);
     R.draw(W.ground, BC.M4.ident()); R.draw(W.far, BC.M4.ident()); W.forest.draw(eye, false);
-    R.draw(W.mesh, BC.M4.ident()); if (!me.fly || me.y < 30) R.draw(W.furn, BC.M4.ident()); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt);
+    R.draw(W.mesh, BC.M4.ident()); if (!me.fly || me.y < 30) R.draw(W.furn, BC.M4.ident()); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null);
     if (third && BC.Char && R.meshCache.sph) BC.Char.draw(R, AV, { t: T, walk: Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround ? 0 : 1 }, vw[0], vw[1], vw[2], avRy);
     hook('draw', R, cam, T);
     R.alpha(true); R.draw(W.glass, BC.M4.ident(), [1, 1, 1, 0.32]); hook('alpha', R, cam, T);
