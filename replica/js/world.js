@@ -268,6 +268,20 @@
         return allStairs.some(function (st) { if (!(L.y >= st.y0 - 0.01 && L.y <= st.y1 + 0.01)) return false;
           if (st.part === part.id) return inStair(st, x, z);
           var c = Math.cos(angOf[st.part]), s = Math.sin(angOf[st.part]); return inStair(st, w[0] * c - w[1] * s, w[0] * s + w[1] * c); }); }
+      // a wall drawn inside a stair's outline is dropped (treads, nosings and the lines between flights come through as walls),
+      // except the stairwell's own enclosure: a wall along the outline's edge, parallel to it, or round a curved stair's outer
+      // edge or its lift - those were going too, leaving stairwells open to the outside
+      function stairEdge(L, r) {
+        var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2, wv = W(x, z), al = (r[2] - r[0]) >= (r[3] - r[1]);
+        return allStairs.some(function (st) { if (!(L.y >= st.y0 - 0.01 && L.y <= st.y1 + 0.01)) return false;
+          var lx = x, lz = z, same = st.part === part.id;
+          if (!same) { var c = Math.cos(angOf[st.part]), s = Math.sin(angOf[st.part]); lx = wv[0] * c - wv[1] * s; lz = wv[0] * s + wv[1] * c; if (Math.abs(angOf[st.part] - ang) > 0.01) return false; }
+          if (!inStair(st, lx, lz)) return false;
+          if (st.type === 'ucurve') { var cc = st.c, d = Math.hypot(lx - cc[0], lz - cc[1]);
+            if (lx >= cc[0]) return d >= st.ro - 0.12 || d <= st.ri + 0.12;
+            var dz = Math.abs(lz - cc[1]); return dz >= st.ro - 0.12 || dz <= st.ri + 0.12; }
+          var q = st.r, m = 0.4;
+          return al ? (Math.abs(lz - q[1]) < m || Math.abs(lz - q[3]) < m) : (Math.abs(lx - q[0]) < m || Math.abs(lx - q[2]) < m); }); }
       part.levels.forEach(function (L, li) {
         var y = L.y, h = L.h, top = y + h, upper = y > 0.1;
         var TZ = (S.tall || []).filter(function (t) { return t[0] === part.id && Math.abs(t[1] - y) < 0.01; });
@@ -371,7 +385,7 @@
           return cutRects([w], rs).map(function (q) { return q.concat(w.slice(4)); }); }));
         CUTS.forEach(function (q) { var top = y + h; if (top - (y + 2.15) > 0.05) box(B, q[0], q[1], q[2], q[3], y + 2.15, top, q[4] ? EC : COL.plaster, q[4] ? EM : MT.plaster, true, 1, PRIMS.topSides); });
         WL.forEach(function (w0) {
-          if (stairAt(L, w0) || inShaft(L, w0)) return;
+          if ((stairAt(L, w0) && !(Math.max(w0[2] - w0[0], w0[3] - w0[1]) > 0.6 && (w0[4] || Math.min(w0[2] - w0[0], w0[3] - w0[1]) > 0.12) && stairEdge(L, w0))) || inShaft(L, w0)) return;
           if (!w0[4] && Math.min(w0[2] - w0[0], w0[3] - w0[1]) <= 0.1) { var wx0 = (w0[0] + w0[2]) / 2, wz0 = (w0[1] + w0[3]) / 2;   // (a drawn line standing out past the floor's edge - a fin, a reveal - is no wall)
             if (!L.floor.some(function (f) { return wx0 > f[0] - 0.05 && wx0 < f[2] + 0.05 && wz0 > f[1] - 0.05 && wz0 < f[3] + 0.05; })) return; }
           zsplit(w0, 0.45).forEach(function (pc) { var w = pc[0], top = pc[1]; if (pc[2]) RAISED.push([w, pc[2]]);
@@ -573,6 +587,16 @@
           if (st.type === 'straight') {
             var n0 = Math.max(1, Math.round(rise / 0.17)), run0 = Lr / n0;
             for (var i0 = 0; i0 < n0; i0++) blk(i0 * run0, (i0 + 1) * run0, 0, Wd, st.ext ? y0 - 1 : y0, y0 + (i0 + 1) * rise / n0, SC, MT.concrete, true);
+            // indoors, the opening it climbs through is guarded on the floor above: a rail along each side and across its foot end,
+            // wherever that floor runs up to the opening (in pieces, leaving any doorway's way through)
+            if (!st.ext) { var LU = part.levels.filter(function (M) { return Math.abs(M.y - y1) < 0.05; })[0];
+              var flAt = function (p) { return LU && LU.floor.some(function (f) { return p[0] > f[0] - 0.05 && p[0] < f[2] + 0.05 && p[1] > f[1] - 0.05 && p[1] < f[3] + 0.05; }); };
+              var rail = function (u0, u1, v0, v1, nu, nv) { var N = Math.max(1, Math.round(Math.max(u1 - u0, v1 - v0) / 0.5));
+                for (var q2 = 0; q2 < N; q2++) { var a0 = u0 + (u1 - u0) * q2 / N, a1 = u0 + (u1 - u0) * (q2 + 1) / N, b0 = v0 + (v1 - v0) * q2 / N, b1 = v0 + (v1 - v0) * (q2 + 1) / N;
+                  var mid = P2(u1 > u0 + 0.06 ? (a0 + a1) / 2 : u0 + nu * 0.3, v1 > v0 + 0.06 ? (b0 + b1) / 2 : v0 + nv * 0.3), mw = W(mid[0], mid[1]);
+                  if (!flAt(mid) || inGP(mw[0], mw[1], y1)) continue;
+                  blk(u1 > u0 + 0.06 ? a0 : u0, u1 > u0 + 0.06 ? a1 : u1, v1 > v0 + 0.06 ? b0 : v0, v1 > v0 + 0.06 ? b1 : v1, y1, y1 + 1.05, COL.rail, MT.metal, true); } };
+              rail(0, Lr - 0.3, -0.05, 0, 0, -1); rail(0, Lr - 0.3, Wd, Wd + 0.05, 0, 1); rail(-0.05, 0, 0, Wd, -1, 0); }
             return;
           }
           if (st.type === 'ramp') {   // a gentle ramp, as short level strips
@@ -587,6 +611,31 @@
           blk(n * run, Lr, 0, Wd, Math.max(y0, y0 + rise / 2 - 0.35), y0 + rise / 2, COL.stair, MT.concrete, true);
           for (var k = 0; k < n; k++) blk((n - 1 - k) * run, (n - k) * run, fw, Wd, y0 + rise / 2 + k * rh - 0.3, y0 + rise / 2 + (k + 1) * rh, COL.stair, MT.concrete, true);
           blk(0, n * run, fw - 0.03, fw + 0.03, y0 + rise / 2, y0 + rise / 2 + 1.0, COL.rail, MT.metal, true);
+          // the stairwell walled in: on each floor it serves, its far end and both long sides are closed from floor to ceiling
+          // wherever the drawings' walls did not come through (some cores stood open to the outside), leaving any doorway open;
+          // the finish is the outside's where no floor lies beyond
+          if (!st.ext) [y0, y1].forEach(function (yy) {
+            var LV = part.levels.filter(function (M) { return Math.abs(M.y - yy) < 0.05; })[0]; if (!LV) return;
+            var hh = LV.h, upp = yy > 0.1, ECs = (part.kind === 'nb' && upp) ? ext[3] : ext[1], EMs = ext[0];
+            function covered(u, v, nu, nv) {   // a wall or glass already standing on this edge (within 0.35 m across it)
+              for (var o = -0.1; o <= 0.4; o += 0.1) { var p = P2(u + nu * o, v + nv * o), wq = W(p[0], p[1]), L2 = cols.near(wq[0], wq[1]);
+                for (var k2 = 0; k2 < L2.length; k2++) { var c2 = L2[k2]; if ((c2.kind !== 1 && c2.kind !== 2) || c2.y0 > yy + 1.5 || c2.y1 < yy + 1.5) continue;
+                  var l2 = cols.local(c2, wq[0], wq[1]); if (Math.abs(l2[0]) <= c2.hw + 0.02 && Math.abs(l2[1]) <= c2.hd + 0.02) return true; } }
+              return false; }
+            function floorBeyond(u, v) { var p = P2(u, v); return LV.floor.some(function (f) { return p[0] > f[0] && p[0] < f[2] && p[1] > f[1] && p[1] < f[3]; }); }
+            [[0, Lr, Wd, 0, 1], [0, Lr, 0, 0, -1], [Lr, Lr, 0, 1, 0]].forEach(function (sd) {   // [u0, u1 | u, v | v0, normal]
+              var alongU = sd[0] !== sd[1], len = alongU ? Lr : Wd, N = Math.max(1, Math.round(len / 0.3)), segs = [], cur = null;
+              for (var k3 = 0; k3 < N; k3++) { var a0 = len * k3 / N, a1 = len * (k3 + 1) / N, am = (a0 + a1) / 2;
+                var u = alongU ? am : sd[0], v = alongU ? sd[2] : am, nu = alongU ? 0 : 1, nv = alongU ? sd[4] : 0;
+                var pc = P2(u + nu * 0.12, v + nv * 0.12), wc = W(pc[0], pc[1]);
+                var need = !covered(u, v, nu, nv) && !inGP(wc[0], wc[1], yy);
+                if (need) { if (!cur) cur = [a0, a1, !floorBeyond(u + nu * 0.6, v + nv * 0.6)]; else cur[1] = a1; } else if (cur) { segs.push(cur); cur = null; } }
+              if (cur) segs.push(cur);
+              segs.forEach(function (sg) { if (sg[1] - sg[0] < 0.25) return;
+                var nu2 = alongU ? 0 : 1, nv2 = alongU ? sd[4] : 0;
+                var p0 = alongU ? P2(sg[0], sd[2]) : P2(sd[0], sg[0]), p1 = alongU ? P2(sg[1], sd[2] + nv2 * 0.2) : P2(sd[0] + nu2 * 0.2, sg[1]);
+                box(B, Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), yy, yy + hh, sg[2] ? ECs : COL.plaster, sg[2] ? EMs : MT.plaster, true, 1, PRIMS.topSides); });
+            }); });
           // a rail across the head of the first flight on the floor it climbs to (the stairwell's open edge), unless the next
           // stair up starts there
           if (!(S.stairs || []).some(function (o) { return o !== st && o.part === st.part && o.r && Math.abs(o.r[0] - r[0]) < 0.05 && Math.abs(o.r[1] - r[1]) < 0.05 && Math.abs(o.y0 - y1) < 0.05; }))
@@ -919,6 +968,9 @@
     var UNDER = {};
     S.parts.forEach(function (part) { var W = info.parts[part.id].W;
       part.levels.filter(function (L, li) { return li === 0 || L.y <= 0.1; }).forEach(function (L0) { L0.floor.concat(L0.walls).forEach(function (r) { for (var x = r[0]; x <= r[2] + 0.5; x += 0.7) for (var z = r[1]; z <= r[3] + 0.5; z += 0.7) { var p = W(Math.min(x, r[2]), Math.min(z, r[3])); UNDER[Math.floor(p[0]) + ',' + Math.floor(p[1])] = 1; } }); }); });
+    // (and under every stairwell inside: the ground came up through the lower flights in places)
+    (S.stairs || []).forEach(function (st) { if (st.ext || st.y0 > 0.1) return; var W = info.parts[st.part].W, r = st.r || st.cut; if (!r) return;
+      for (var x = r[0] - 0.5; x <= r[2] + 0.5; x += 0.5) for (var z = r[1] - 0.5; z <= r[3] + 0.5; z += 0.5) { var p = W(x, z); UNDER[Math.floor(p[0]) + ',' + Math.floor(p[1])] = 1; } });
     // (where the ground outside stands above the lowest floor, as round the basements of Portora House and Steele Hall, it falls to
     // that floor at the walls, like the old houses' basement areas)
     var gx0 = -170, gz0 = -330, gw = 300, gh = 460, A = new Float32Array(gw * gh);
@@ -1005,7 +1057,9 @@
           for (var a = -1; a <= 0; a++) for (var b = -1; b <= 0; b++) { var ii = i + a, jj = j + b; if (ii < 0 || jj < 0 || ii >= NW || jj >= NH) continue; s += FC[jj * NW + ii] === g.c ? 1 : 0; n++; }
           CV[j * (NW + 1) + i] = n ? s / n : 0; }
         function v3(x, z, up) { return [x, meshH(x, z) + g.dy + (up || 0), z]; }
-        function tri(a, b, c, col, mat, nn) { var n = nn || [0, 1, 0]; T.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); for (var q = 0; q < 3; q++) { T.n.push(n[0], n[1], n[2]); T.c.push(col[0], col[1], col[2], 0); T.m.push(mat); } T.count += 3; }
+        function tri(a, b, c, col, mat, nn) { var n = nn;
+          if (!n) { var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];   // (lit as the slope it lies on - flat-lit paving on the banks showed as loose shards)
+            n = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx]; var ln = Math.hypot(n[0], n[1], n[2]) || 1; if (n[1] < 0) ln = -ln; n = [n[0] / ln, n[1] / ln, n[2] / ln]; if (!(n[1] > 0.2)) n = [0, 1, 0]; } T.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); for (var q = 0; q < 3; q++) { T.n.push(n[0], n[1], n[2]); T.c.push(col[0], col[1], col[2], 0); T.m.push(mat); } T.count += 3; }
         for (j = 0; j < NH; j++) for (i = 0; i < NW; i++) {
           var x = FN.x0 + i * R0, z = FN.z0 + j * R0, f = [CV[j * (NW + 1) + i], CV[j * (NW + 1) + i + 1], CV[(j + 1) * (NW + 1) + i + 1], CV[(j + 1) * (NW + 1) + i]];
           if (f[0] < 0.5 && f[1] < 0.5 && f[2] < 0.5 && f[3] < 0.5) continue;

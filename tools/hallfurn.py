@@ -78,3 +78,41 @@ def scraps(OUT, fix=True):
                 if fix: L['walls'] = [w for i, w in enumerate(W) if i not in drop]
     print('loose scraps taken out of corridors:', removed)
     return removed
+
+# thin stubs standing free anywhere (a door stop, the end of a drawn line, a symbol's stroke - under 0.9 m long, under 0.2 m thick,
+# touching no wall): built full height they looked like random pillars. Pieces in a regular row (fins, a colonnade) are kept.
+def stubs(OUT, fix=True):
+    removed = {}
+    for P in OUT['parts']:
+        for L in P['levels']:
+            for key in ('walls', 'glass'):
+                W = L[key]; ALL = L['walls'] + L['glass']
+                small = [i for i, w in enumerate(W) if max(w[2] - w[0], w[3] - w[1]) < 0.9]
+                par = {i: i for i in small}
+                def f(i):
+                    while par[i] != i: par[i] = par[par[i]]; i = par[i]
+                    return i
+                for a in small:
+                    for b in small:
+                        if a < b:
+                            p, q = W[a], W[b]
+                            if p[0] < q[2] + 0.05 and q[0] < p[2] + 0.05 and p[1] < q[3] + 0.05 and q[1] < p[3] + 0.05: par[f(a)] = f(b)
+                groups = {}
+                for i in small: groups.setdefault(f(i), []).append(i)
+                boxes = []
+                for gi in groups.values():
+                    x0 = min(W[i][0] for i in gi); z0 = min(W[i][1] for i in gi); x1 = max(W[i][2] for i in gi); z1 = max(W[i][3] for i in gi)
+                    boxes.append((gi, [x0, z0, x1, z1]))
+                drop = set()
+                for gi, b in boxes:
+                    wd, dp = b[2] - b[0], b[3] - b[1]
+                    if max(wd, dp) > 0.9 or min(wd, dp) >= 0.2: continue
+                    if any(max(w[2] - w[0], w[3] - w[1]) >= 0.9 and w[0] < b[2] + 0.05 and b[0] < w[2] + 0.05 and w[1] < b[3] + 0.05 and b[1] < w[3] + 0.05 for w in ALL): continue
+                    row = sum(1 for _, c in boxes if c is not b and abs((c[2] - c[0]) - wd) < 0.06 and abs((c[3] - c[1]) - dp) < 0.06 and (abs(c[0] - b[0]) < 0.1 or abs(c[1] - b[1]) < 0.1))
+                    if row >= 2: continue
+                    drop |= set(gi)
+                if drop:
+                    removed[(P['id'], L['y'], key)] = len(drop)
+                    if fix: L[key] = [w for i, w in enumerate(W) if i not in drop]
+    print('free-standing stubs removed:', removed)
+    return removed

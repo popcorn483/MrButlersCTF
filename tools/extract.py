@@ -308,6 +308,6 @@ postfix.connect_rooms(OUT)
 # rooms the fine walk audit (tools/raudit.py, G=0.15) finds nobody can get into: a doorway each, through the thinnest wall to a neighbour
 postfix.connect_rooms(OUT, parts=('nb0','nb1'), focus=[(4.15,10.6,-100.8),(0,22.6,-57.2),(4.15,38.13,-110.77),(-4.15,10.94,-115.08)])   # (rooms the access audit found sealed: Level 00 male WC, Level 01 special materials store, the B1 cleaners' store)
 import gaps; gaps.find(OUT, fix=True)   # (openings in the outer walls with no door or window: walled, a window in the long ones)
-import hallfurn; hallfurn.run(OUT, fix=True); hallfurn.scraps(OUT, fix=True)   # (nothing standing in the corridors: hallfurn.py)
+import hallfurn; hallfurn.run(OUT, fix=True); hallfurn.scraps(OUT, fix=True); hallfurn.stubs(OUT, fix=True)   # (nothing standing in the corridors: hallfurn.py)
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"
 open('/home/claude/mrbutlersctf/replica/data/school.js','w').write(js); print(len(js),'bytes', len(lab),'labels')
