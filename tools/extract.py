@@ -235,5 +235,9 @@ postfix.strays(OUT)
 postfix.fill_corridors_nb(OUT)
 postfix.fill_floors_nb(OUT)
 postfix.add_floors(OUT)
+postfix.fill_gaps(OUT)
+postfix.connect_rooms(OUT)
+# rooms the fine walk audit (tools/raudit.py, G=0.15) finds nobody can get into: a doorway each, through the thinnest wall to a neighbour
+postfix.connect_rooms(OUT, parts=('nb0','nb1'), focus=[(4.15,10.6,-100.8)])
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"
 open('/home/claude/mrbutlersctf/replica/data/school.js','w').write(js); print(len(js),'bytes', len(lab),'labels')

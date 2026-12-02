@@ -1,3 +1,4 @@
+import math
 # clean-up of the traced geometry against the drawings themselves:
 #  - every part kept within its own roof on the Stage 4 roof plan (new build: grey roofs; Portora House / Steele Hall: the pink
 #    listed-building roofs): lines of the yards, ramps, steps and planters drawn beside the buildings are not walls
@@ -94,7 +95,14 @@ def seal(OUT):
             if not R_: continue
             X0=min(r[0] for r in R_)-3; Z0=min(r[1] for r in R_)-3; X1=max(r[2] for r in R_)+3; Z1=max(r[3] for r in R_)+3
             NX=int((X1-X0)/GL)+1; NZ=int((Z1-Z0)/GL)+1
-            Fm=raster(L['floor'],X0,Z0,NX,NZ); Wm=raster(L['walls']+L['glass'],X0,Z0,NX,NZ)
+            # a stair standing on this floor (or rising through it) takes its footprint: what is only reached up or down its
+            # flights is a room of its own here, and needs a doorway of its own
+            SR=[]
+            for st in OUT.get('stairs',[]):
+                if st['part']!=P['id'] or st['type']=='flat': continue
+                if abs(st['y0']-L['y'])>0.3 and abs(st['y1']-L['y'])>0.3: continue
+                SR.append(st['cut'] if st['type']=='ucurve' else st['r'])
+            Fm=raster(L['floor'],X0,Z0,NX,NZ); Wm=raster(L['walls']+L['glass']+SR,X0,Z0,NX,NZ)
             Dm=raster(L.get('doors',[]),X0,Z0,NX,NZ)
             # the other parts' storeys at this height count as inside (the wings meet; the link to Portora House)
             for Q in OUT['parts']:
@@ -554,3 +562,112 @@ def add_floors(OUT):
     for P in OUT['parts']:
         for L in P['levels']:
             for r in FLOORADD.get((P['id'],round(L['y'],2)),[]): L['floor'].append(list(r))
+
+# ---- every room reachable: where a storey's rooms are shut off from one another (Portora House and Steele Hall carry no door
+#      tags; Level B1's openings are where the drawing has none), a doorway is opened through the thinnest stretch of wall between
+#      two rooms, one per pair, until the storey is one connected place -----------------------------------------------------------
+def connect_rooms(OUT, parts=('ph','sh','nb0','nb1'), only_b1_for_nb=True, focus=None):
+    added={}
+    for P in OUT['parts']:
+        if P['id'] not in parts: continue
+        for L in P['levels']:
+            if P['kind']=='nb' and only_b1_for_nb and L['y']>-1 and focus is None: continue
+            FP=[]
+            if focus is not None:
+                a_=P.get('ang',0); ca,sa=math.cos(a_),math.sin(a_)
+                for (fy,fx,fz) in focus:
+                    if abs(fy-L['y'])>0.3: continue
+                    lx,lz=fx*ca-fz*sa, fx*sa+fz*ca
+                    if any(f[0]<=lx<=f[2] and f[1]<=lz<=f[3] for f in L['floor']): FP.append((lx,lz))
+                if not FP: continue
+                print('  focus',P['id'],L['y'],FP)
+            R_=L['floor']+L['walls']+L['glass']
+            if not L['floor']: continue
+            X0=min(r[0] for r in R_)-1; Z0=min(r[1] for r in R_)-1; X1=max(r[2] for r in R_)+1; Z1=max(r[3] for r in R_)+1
+            NX=int((X1-X0)/GL)+1; NZ=int((Z1-Z0)/GL)+1
+            # a stair standing on this floor (or rising through it) takes its footprint: what is only reached up or down its
+            # flights is a room of its own here, and needs a doorway of its own
+            SR=[]
+            for st in OUT.get('stairs',[]):
+                if st['part']!=P['id'] or st['type']=='flat': continue
+                if abs(st['y0']-L['y'])>0.3 and abs(st['y1']-L['y'])>0.3: continue
+                SR.append(st['cut'] if st['type']=='ucurve' else st['r'])
+            Fm=raster(L['floor'],X0,Z0,NX,NZ); Wm=raster(L['walls']+L['glass']+SR,X0,Z0,NX,NZ)
+            k=int(round(0.3/GL)); body=cv2.dilate(Wm,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*k+1,2*k+1)))
+            free=((Fm>0)&(body==0)).astype(np.uint8)
+            n,lab,st,_=cv2.connectedComponentsWithStats(free,connectivity=4)
+            big=np.zeros(n,bool); big[1:]=st[1:,cv2.CC_STAT_AREA]*GL*GL>=(3.0 if focus is None else 0.6)
+            lab=np.where(big[lab],lab,0)
+            FOC=set()
+            for (lx,lz) in FP:
+                i_=int((lx-X0)/GL); j_=int((lz-Z0)/GL)
+                win=lab[max(0,j_-20):j_+21, max(0,i_-20):i_+21]; v=win[win>0]
+                if v.size: FOC.add(int(np.bincount(v).argmax()))
+                if focus is not None: print('   focus at',round(lx,1),round(lz,1),'label',(int(np.bincount(v).argmax()) if v.size else None),'area',(round(float(st[int(np.bincount(v).argmax()),cv2.CC_STAT_AREA])*GL*GL,1) if v.size else None))
+            par=list(range(n)); JOINED=set()
+            def find(a):
+                while par[a]!=a: par[a]=par[par[a]]; a=par[a]
+                return a
+            # crossings: a wall between two different rooms, at most 1.4 m from free floor to free floor (then, for rooms still shut off,
+            # through the old houses' thick masonry: up to 3.2 m)
+            MIN=int((1.0 if focus is None else 0.6)/GL); newd=[]
+            for DM in (1.4,3.2):
+                D=int(DM/GL); cands=[]
+                for axis in (1,0):   # 1: across x (wall runs along z); 0: across z
+                    Lb=lab if axis==1 else lab.T
+                    H_,W_=Lb.shape
+                    left=np.zeros_like(Lb); ldist=np.full(Lb.shape,10**6); right=np.zeros_like(Lb); rdist=np.full(Lb.shape,10**6)
+                    cur=np.zeros(H_,Lb.dtype); cd=np.full(H_,10**6)
+                    for i in range(W_):
+                        f=Lb[:,i]>0; cur=np.where(f,Lb[:,i],cur); cd=np.where(f,0,cd+1); left[:,i]=cur; ldist[:,i]=cd
+                    cur=np.zeros(H_,Lb.dtype); cd=np.full(H_,10**6)
+                    for i in range(W_-1,-1,-1):
+                        f=Lb[:,i]>0; cur=np.where(f,Lb[:,i],cur); cd=np.where(f,0,cd+1); right[:,i]=cur; rdist[:,i]=cd
+                    ok=(Lb==0)&(left>0)&(right>0)&(left!=right)&(ldist+rdist<=D)
+                    for i in np.unique(np.nonzero(ok)[1]):
+                        col=ok[:,i]; j=0
+                        while j<H_:
+                            if not col[j]: j+=1; continue
+                            a_,b_=left[j,i],right[j,i]; s_=j
+                            while j<H_ and col[j] and left[j,i]==a_ and right[j,i]==b_: j+=1
+                            if j-s_>=MIN:
+                                m=(s_+j)//2; th=(ldist[m,i]+rdist[m,i])
+                                cands.append((th, j-s_, axis, i, m, int(a_), int(b_), int(ldist[m,i]), int(rdist[m,i])))
+                cands.sort(key=lambda c:(c[0],-c[1]))
+                for th,ln,axis,i,m,a_,b_,ld,rd in cands:
+                    ra,rb=find(a_),find(b_)
+                    if ra==rb: continue
+                    if focus is not None:
+                        fr={find(f) for f in FOC if f not in JOINED}
+                        hit=[f for f in FOC if f not in JOINED and find(f) in (ra,rb)]
+                        if not hit: continue
+                        JOINED.update(hit)
+                    par[ra]=rb
+                    lo=(i-ld)*GL; hi=(i+rd)*GL; c0=(m*GL)-0.55; c1=(m*GL)+0.55
+                    if axis==1: r=[X0+lo,Z0+c0,X0+hi,Z0+c1]
+                    else: r=[X0+c0,Z0+lo,X0+c1,Z0+hi]
+                    newd.append([round(v,3) for v in r])
+            for r in newd:
+                L['walls']=cut(L['walls'],r); L['glass']=cut(L['glass'],r); L['floor'].append(r); L.setdefault('doors',[]).append(r)
+            added[(P['id'],L['y'])]=len(newd)
+    print('doorways opened between shut-off rooms:' if focus is None else 'doorways opened into rooms nobody could reach:',added)
+
+# ---- the old houses: a narrow strip left unfloored between two floored rooms (a partition the tracing missed, or the floor run
+#      not drawn through an opening) is floored, so nobody drops through to the ground ---------------------------------------
+def fill_gaps(OUT, parts=('sh','ph'), W_=1.6):
+    n={}
+    for P in OUT['parts']:
+        if P['id'] not in parts: continue
+        for L in P['levels']:
+            R_=L['floor']+L['walls']+L['glass']
+            if not L['floor']: continue
+            X0=min(r[0] for r in R_)-1; Z0=min(r[1] for r in R_)-1; X1=max(r[2] for r in R_)+1; Z1=max(r[3] for r in R_)+1
+            NX=int((X1-X0)/GL)+1; NZ=int((Z1-Z0)/GL)+1
+            Fm=raster(L['floor'],X0,Z0,NX,NZ); Wm=raster(L['walls']+L['glass'],X0,Z0,NX,NZ)
+            k=int(W_/GL)|1; S=(Fm|Wm).astype(np.uint8)
+            cx=cv2.morphologyEx(S,cv2.MORPH_CLOSE,np.ones((1,k),np.uint8)); cz=cv2.morphologyEx(S,cv2.MORPH_CLOSE,np.ones((k,1),np.uint8))
+            add=((cx|cz)>0)&(S==0)
+            m=add.astype(np.uint8); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
+            rs=[r[:4] for r in merge_cells(m,X0,Z0)] if m.any() else []
+            L['floor']+=rs; n[(P['id'],L['y'])]=round(float(m.sum())*GL*GL,1)
+    print('floor gaps filled (m2):',n)

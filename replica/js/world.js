@@ -209,14 +209,21 @@
         // walls: full storey height; the outside face in the building's facing material, the inside plastered
         var EM = ext[0], EC = (part.kind === 'nb' && upper) ? ext[3] : ext[1];
         // (an upper storey's outside walls with no storey built under them stand on the ground, as Portora House's west wing does)
-        var LOW = part.levels.slice(0, li);
-        function builtBelow(w) { var cx = (w[0] + w[2]) / 2, cz = (w[1] + w[3]) / 2;
-          return LOW.some(function (M) { return M.floor.concat(M.walls).some(function (q) { return cx > q[0] - 0.4 && cx < q[2] + 0.4 && cz > q[1] - 0.4 && cz < q[3] + 0.4; }); }); }
+        // (any wing's lower storeys: the wings overlap where they meet)
+        var LOW = []; S.parts.forEach(function (q) { var a = q.ang || 0; q.levels.forEach(function (M) { if (M.y < y - 0.1) LOW.push([M, Math.cos(a), Math.sin(a)]); }); });
+        function builtBelow(w) { var c = W((w[0] + w[2]) / 2, (w[1] + w[3]) / 2);
+          return LOW.some(function (e) { var M = e[0], cx = c[0] * e[1] - c[1] * e[2], cz = c[0] * e[2] + c[1] * e[1];
+            return M.floor.concat(M.walls).some(function (q) { return cx > q[0] - 0.4 && cx < q[2] + 0.4 && cz > q[1] - 0.4 && cz < q[3] + 0.4; }); }); }
+        // the lowest ground along a wall (five points down its length): where nothing is built under a wall it goes down to that
+        function tmin(r) { var al = (r[2] - r[0]) > (r[3] - r[1]), m = 1e9;
+          for (var s = 0; s <= 4; s++) { var u = s / 4, c = W(al ? r[0] + (r[2] - r[0]) * u : (r[0] + r[2]) / 2, al ? (r[1] + r[3]) / 2 : r[1] + (r[3] - r[1]) * u); m = Math.min(m, terrain(c[0], c[1])); }
+          return m; }
         L.walls.forEach(function (w) {
           if (stairAt(L, w)) return;
           var f = w[4], top = topAt(w, 0.45), yb = (ZN.length && nearZone(w, 0.6)) ? ylow : y;
-          if (f && (li === 0 || !builtBelow(w))) { var wc = W((w[0] + w[2]) / 2, (w[1] + w[3]) / 2); yb = Math.min(yb, terrain(wc[0], wc[1]) - 0.15); }
-          if (!f) { box(B, w[0], w[1], w[2], w[3], yb, top, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
+          if (li === 0 || !builtBelow(w)) yb = Math.min(yb, tmin(w) - 0.15);   // (every wall with nothing built under it stands on the ground)
+          if (!f) { if (yb < y - 0.05) { box(B, w[0], w[1], w[2], w[3], yb, y, EC, EM, true, 1, PRIMS.topSides); yb = y; }
+            box(B, w[0], w[1], w[2], w[3], yb, top, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
           box(B, w[0], w[1], w[2], w[3], yb, top, EC, EM, true, 1, PRIMS.topSides);
           var t = 0.015;   // plaster lining on the inside face
           if (f === 1) box(B, w[2], w[1], w[2] + t, w[3], yb, top, COL.plaster, MT.plaster, false, 0, PRIMS.px);
@@ -239,13 +246,13 @@
           if (top - head > 0.05) box(B, g[0], g[1], g[2], g[3], head, top, PC, PM, false, 0, PRIMS.topSides);
           var sill = part.kind === 'nb' ? 0.08 : 0.85;   // the old houses' sash windows sit on a sill; the new build's glazing runs to the floor
           var sb = ZN.length && nearZone(g, 0.6) ? ylow : y;
-          if (outside && (li === 0 || !builtBelow(g))) { var gc = W((g[0] + g[2]) / 2, (g[1] + g[3]) / 2); sb = Math.min(sb, terrain(gc[0], gc[1]) - 0.15); }   // (down to the ground: no gap under a window)
+          if (outside && (li === 0 || !builtBelow(g))) sb = Math.min(sb, tmin(g) - 0.15);   // (down to the ground: no gap under a window)
           if (sill > 0.1) box(B, g[0], g[1], g[2], g[3], sb, y + sill, PC, PM, false, 0, PRIMS.topSides);
           box(G, cx0, cz0, cx1, cz1, y + sill, head - 0.08, COL.glass, MT.glass, false);
           cols.add.apply(cols, (function () { var c = W((g[0] + g[2]) / 2, (g[1] + g[3]) / 2); return [c[0], c[1], (g[2] - g[0]) / 2, (g[3] - g[1]) / 2, ang, y, top, 2]; })());
         });
         // (the lowest storey stands on its foundations: under its windows and doorways too, where the ground falls away)
-        if (li === 0) L.glass.concat(L.doors || []).forEach(function (r) { var c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), t = terrain(c[0], c[1]);
+        L.glass.concat(L.doors || []).forEach(function (r) { if (li > 0 && builtBelow(r)) return; var t = tmin(r);
           if (t < y - 0.2) box(B, r[0], r[1], r[2], r[3], t - 0.3, y - 0.26, EC, EM, true, 1, PRIMS.topSides); });
         // floor slab (ceiling of the storey below underneath), with the stairwells left open
         var FL = cutRects(L.floor, holes[y]), FZ = [];
