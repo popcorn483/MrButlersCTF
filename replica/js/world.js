@@ -227,6 +227,16 @@
         function covered(x, z) { return !!NL && NL.floor.some(function (f) { return x > f[0] && x < f[2] && z > f[1] && z < f[3]; }); }
         function topAt(r, m) { var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2; m = m || 0;
           for (var q = 0; q < TZ.length; q++) { var t = TZ[q]; if (x > t[2] - m && x < t[4] + m && z > t[3] - m && z < t[5] + m && !covered(x, z)) return y + t[6]; } return top; }
+        function porchClip(ws) {   // drop what the plan draws inside the porches along the column line (z -7.6..-6.95), between their side walls
+          var IN = [[-27.64, -20.78], [4.01, 10.77]], out = [];
+          ws.forEach(function (w) { if (w[1] > -6.95 || w[3] < -7.6) { out.push(w); return; }
+            var pcs = [w]; IN.forEach(function (I) { var nx = []; pcs.forEach(function (q) { if (q[2] <= I[0] || q[0] >= I[1]) { nx.push(q); return; }
+              if (q[0] < I[0]) nx.push([q[0], q[1], I[0], q[3]].concat(q.slice(4))); if (q[2] > I[1]) nx.push([I[1], q[1], q[2], q[3]].concat(q.slice(4))); }); pcs = nx; });
+            pcs.forEach(function (q) { if (q[2] - q[0] > 0.02) out.push(q); }); });
+          // the porches' side walls are drawn as inside walls: their porch faces are the outside (stone render), lined within
+          return out.map(function (w) { if (w[4] || w[3] <= -9.31 || w[1] >= -6.8) return w;
+            var f = Math.abs(w[2] + 27.64) < 0.06 || Math.abs(w[2] - 4.01) < 0.06 ? 2 : Math.abs(w[0] + 20.78) < 0.06 || Math.abs(w[0] - 10.77) < 0.06 ? 1 : 0;
+            return f ? w.slice(0, 4).concat([f], w.slice(5)) : w; }); }
         // a rect cut at the edges of the double-height halls (grown by m): each piece with the height it rises to - the hall's own
         // where it is inside one (and nothing is built over it), the storey's elsewhere. (A roof, wall or parapet that runs past a
         // hall's edge no longer takes the hall's height all along its length.)
@@ -260,7 +270,9 @@
         function tmin(r) { var al = (r[2] - r[0]) > (r[3] - r[1]), m = 1e9;
           for (var s = 0; s <= 4; s++) { var u = s / 4, c = W(al ? r[0] + (r[2] - r[0]) * u : (r[0] + r[2]) / 2, al ? (r[1] + r[3]) / 2 : r[1] + (r[3] - r[1]) * u); m = Math.min(m, terrain(c[0], c[1])); }
           return m; }
-        L.walls.forEach(function (w0) {
+        // (Portora House's porticoes: the plan draws each column as a little wall; the columns are built with the front instead)
+        var WL = L.walls; if (part.id === 'ph' && Math.abs(y - 2.81) < 0.01) WL = porchClip(L.walls);
+        WL.forEach(function (w0) {
           if (stairAt(L, w0) || inShaft(L, w0)) return;
           zsplit(w0, 0.45).forEach(function (pc) { var w = pc[0], top = pc[1]; if (pc[2]) RAISED.push([w, pc[2]]);
           var f = w[4], yb = (ZN.length && nearZone(w, 0.6)) ? ylow : y;
@@ -278,10 +290,19 @@
           });
         });
         // over each door opening (door tags on the plans) the wall carries on above the door head
-        (L.lintels || []).forEach(function (d0) { zsplit(d0, 0.3).forEach(function (pc) { var d = pc[0], t2 = pc[1]; if (pc[2]) RAISED.push([d, pc[2]]); if (t2 - (y + 2.15) > 0.05) box(B, d[0], d[1], d[2], d[3], y + 2.15, t2, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); }); });
+        (L.lintels || []).forEach(function (d0) { zsplit(d0, 0.3).forEach(function (pc) { var d = pc[0], t2 = pc[1]; if (pc[2]) RAISED.push([d, pc[2]]); if (t2 - (y + 2.15) <= 0.05) return;
+          // (in an outside wall - a wall either side of the opening faces out - the lintel is the outside finish, lined inside)
+          var nb = WL.filter(function (w) { return w[4] && w[0] < d[2] + 0.08 && w[2] > d[0] - 0.08 && w[1] < d[3] + 0.08 && w[3] > d[1] - 0.08; })[0], f = nb ? nb[4] : 0, yb = y + 2.15, t = 0.015;
+          if (!f) { box(B, d[0], d[1], d[2], d[3], yb, t2, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
+          box(B, d[0], d[1], d[2], d[3], yb, t2, EC, EM, true, 1, PRIMS.topSides);
+          if (f === 1) box(B, d[2], d[1], d[2] + t, d[3], yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.px);
+          else if (f === 2) box(B, d[0] - t, d[1], d[0], d[3], yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.nx);
+          else if (f === 3) box(B, d[0], d[3], d[2], d[3] + t, yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.pz);
+          else box(B, d[0], d[1] - t, d[2], d[1], yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.nz); }); });
         // glazing: a frame at the floor and head, the pane between; spandrel panel to the floor above
         L.glass.forEach(function (g0) {
           if (stairAt(L, g0) || inShaft(L, g0)) return;
+          if (part.id === 'ph' && Math.abs(y - 2.81) < 0.01 && g0[1] > -9.32 && g0[3] < -6.8 && ((g0[0] > -27.7 && g0[2] < -20.7) || (g0[0] > 3.95 && g0[2] < 10.85))) return;   // (door swings drawn in the porches)
           zsplit(g0, 0.45).forEach(function (pc) { var g = pc[0], top = pc[1]; if (pc[2]) RAISED.push([g, pc[2]]);
           var head = part.kind === 'nb' ? Math.min(top, y + 3.0) : Math.max(y + 2.4, top - 0.75), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
           var cx0 = vert ? (g[0] + g[2]) / 2 - 0.03 : g[0], cx1 = vert ? (g[0] + g[2]) / 2 + 0.03 : g[2];
@@ -595,20 +616,68 @@
         bx(Pv[0], Pv[1], T1, TOPP, q[1], FZ, STONE, MT.render, 1);   // parapet over the first floor
         quoins(Pv[0] + 0.48, GND, TOPP); quoins(Pv[1] - 0.48, GND, TOPP); cornice(Pv[0], Pv[1], TOPP - 0.2);
       });
-      // porticoes: four Tuscan columns on plinths, entablature and lead roof back to the recessed front, cornice over the set-back bay
-      [PORW, PORE].forEach(function (Lp) {
-        var w = Lp[1] - Lp[0], cz = -7.45;
-        // slender Tuscan columns, evenly spaced with wide gaps between them (photographs)
-        for (var c = 0; c < 4; c++) { var px = Lp[0] + 0.55 + c * (w - 1.1) / 3;
-          bx(px - 0.37, px + 0.37, G0, G0 + 0.5, cz - 0.37, cz + 0.37, COLS, MT.ashlar, 1);
-          B.add(P.cyl(16, 1, 1, true), M4.trs(px, (G0 + 0.5 + 6.9) / 2, cz, 0, 0.56, 6.9 - G0 - 0.5, 0.56), COLS, MT.ashlar);
-          cols.add(px, cz, 0.28, 0.28, 0, G0, 7.0, 1);
-          B.add(P.cyl(16, 1, 1, true), M4.trs(px, 6.95, cz, 0, 0.66, 0.1, 0.66), COLS, MT.ashlar);
-          bx(px - 0.38, px + 0.38, 7.0, 7.3, cz - 0.38, cz + 0.38, COLS, MT.ashlar); }
-        bx(Lp[0], Lp[1], 7.3, 8.15, RZ, FZ + 0.1, COLS, MT.ashlar);
-        bx(Lp[0], Lp[1], 8.15, 8.35, RZ, FZ + 0.2, LEAD, MT.metal);
-        bx(Lp[0] - 0.2, Lp[1] + 0.2, T1 - 0.2, T1 + 0.35, RZ - 0.05, RZ + 0.6, ARCH, MT.render);
-        [Lp[0] + 0.15, Lp[1] - 0.15].forEach(function (x) { bx(x - 0.17, x + 0.17, 8.35, T1 - 0.2, RZ, RZ + 0.24, ARCH, MT.render); });   // pilasters
+      // porticoes (measured off the photographs, front and three-quarter): four slender Tuscan columns along the FRONT of each porch,
+      // evenly spaced, the end ones close to the walls; each on a plain square plinth (1.6 diameters wide, 0.9 high) at the head of
+      // the steps; a single torus and fillet for a base; a smooth sandstone shaft built in drums of slightly differing tint (pinkish
+      // and grey), straight for its lower third then tapering to 0.86 of its foot; astragal, necking, echinus and a thin square
+      // abacus. Floor to abacus about 9 diameters. A plain two-fascia architrave and frieze carried across under a small cornice,
+      // a lead roof sloping back up to the set-back bay, and Doric pilasters between the round-headed windows of that bay
+      var SAND = hex('#b6ab99'), SANDD = hex('#a59a87'), JOINT = hex('#9a8f7d'), CZ = -7.3, PF = G0;   // (the column line as drawn, 1.45 m behind the front; porch floor)
+      var TINTS = ['#b7ab98', '#b8a794', '#aea89c', '#bcad97', '#aba395', '#b4a998'].map(function (h) { return hex(h); });
+      function ring(x, y, z, d, h, col) { B.add(P.cyl(28, 1, 1, true), M4.trs(x, y + h / 2, z, 0, d, h, d), col, MT.render); }
+      function frustum(x, y0, y1, z, d0, d1, col) { B.add(P.cyl(28, Math.round(d1 / d0 * 1000) / 1000, 1, false), M4.trs(x, (y0 + y1) / 2, z, 0, d0, y1 - y0, d0), col, MT.render); }
+      function sbx(x0, x1, y0, y1, z0, z1, col) { bx(x0, x1, y0, y1, z0, z1, col, MT.render); }
+      function obx(x0, x1, y0, y1, z0, z1, col, mat) {   // an overhead piece, seen from below: with its underside
+        B.add(P.box(), M4.trs((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0, x1 - x0, y1 - y0, z1 - z0), col, mat || MT.render); }
+      function hsh(n) { var t = Math.sin(n * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); }
+      // (column centres as the plan draws them, evened out: 0.59 m in from the porch's left wall, 0.35-0.45 m from its right)
+      var COLX = [[-27.05, -25.11, -23.17, -21.235], [4.57, 6.52, 8.47, 10.415]], PIN = [[-27.64, -20.78], [4.01, 10.77]];
+      [PORW, PORE].forEach(function (Lp, pi) {
+        var w = Lp[1] - Lp[0], AT = 7.3, D = 0.5;   // (AT: top of the abaci, underside of the architrave)
+        for (var c = 0; c < 4; c++) { var px = COLX[pi][c], y = PF;
+          sbx(px - 0.4, px + 0.4, y, y + 0.46, CZ - 0.4, CZ + 0.4, SAND);                                         // plinth
+          B.add(P.torus(28, 0.22), M4.trs(px, y + 0.52, CZ, 0, 0.64, 0.12 / 0.44, 0.64), SAND, MT.render);        // torus
+          ring(px, y + 0.58, CZ, 0.56, 0.03, SAND);                                                               // fillet
+          var s0 = y + 0.61, s1 = 6.975, H = s1 - s0;
+          var dia = function (f) { return D * (f < 1 / 3 ? 1 : 1 - 0.14 * Math.pow((f - 1 / 3) * 1.5, 1.4)); };
+          frustum(px, s0, s0 + 0.06, CZ, 0.56, D, SAND);                                                          // apophyge
+          // drums: six, of uneven height, each its own shade of the stone, the joints as fine dark lines
+          var cut = [0]; for (var k = 1; k < 6; k++) cut.push(k / 6 + (hsh(pi * 40 + c * 7 + k) - 0.5) * 0.06); cut.push(1);
+          for (var k2 = 0; k2 < 6; k2++) { var f0 = cut[k2], f1 = cut[k2 + 1], tc = TINTS[Math.floor(hsh(pi * 50 + c * 11 + k2 * 3) * TINTS.length)];
+            var fm = (f0 + f1) / 2;
+            frustum(px, s0 + f0 * H + 0.06 * (k2 === 0), s0 + fm * H, CZ, dia(f0), dia(fm), tc);
+            frustum(px, s0 + fm * H, s0 + f1 * H, CZ, dia(fm), dia(f1), tc);
+            if (k2 > 0) ring(px, s0 + f0 * H - 0.004, CZ, dia(f0) + 0.006, 0.008, JOINT); }
+          B.add(P.torus(28, 0.22), M4.trs(px, s1, CZ, 0, 0.5, 0.05 / 0.44, 0.5), SAND, MT.render);                // astragal
+          ring(px, s1, CZ, 0.43, 0.12, SAND);                                                                     // necking
+          ring(px, s1 + 0.12, CZ, 0.47, 0.025, SANDD);                                                            // fillet
+          frustum(px, s1 + 0.145, AT - 0.09, CZ, 0.48, 0.62, SAND);                                               // echinus
+          obx(px - 0.33, px + 0.33, AT - 0.09, AT, CZ - 0.33, CZ + 0.33, SAND);                                   // abacus
+          cols.add(px, CZ, 0.4, 0.4, 0, PF, PF + 0.46, 1); cols.add(px, CZ, 0.26, 0.26, 0, PF + 0.46, AT, 1);
+        }
+        // (the porch runs between its side walls - not quite the plan's bay lines - and the stonework is built 5 cm into them)
+        var E0 = PIN[pi][0] - 0.05, E1 = PIN[pi][1] + 0.05;
+        // entablature along the front: architrave in two fasciae, a fillet, a plain frieze, the cornice; the porch ceiling behind
+        obx(E0, E1, AT, AT + 0.15, CZ - 0.27, CZ + 0.27, SAND);
+        obx(E0, E1, AT + 0.15, AT + 0.32, CZ - 0.29, CZ + 0.29, SAND);
+        obx(E0, E1, AT + 0.32, AT + 0.36, CZ - 0.32, CZ + 0.32, SANDD);
+        obx(E0, E1, AT + 0.36, AT + 0.56, CZ - 0.29, CZ + 0.29, SAND);                                       // frieze
+        obx(E0, E1, AT + 0.56, AT + 0.62, CZ - 0.36, CZ + 0.36, SANDD);                                      // bed moulding
+        obx(E0, E1, AT + 0.62, AT + 0.76, CZ - 0.42, CZ + 0.52, SAND);                                       // cornice
+        obx(E0, E1, AT + 0.36, AT + 0.76, RZ - 0.15, CZ - 0.29, ARCH);                                      // ceiling and roof deck
+        // lead roof: from the back of the cornice up to the set-back bay, under its window sills
+        var yf = AT + 0.78, yb = 8.32, zf = CZ + 0.5, zb = RZ, dz = zf - zb, dy = yb - yf, th = Math.atan2(dy, dz), Ll = Math.hypot(dz, dy);
+        B.add(PRIMS.topSides, M4.trs((E0 + E1) / 2, (yf + yb) / 2 - 0.06, (zf + zb) / 2, 0, E1 - E0, 0.12, Ll, th), LEAD, MT.render);
+        bx(E0, E1, AT + 0.76, AT + 0.86, zf - 0.08, zf + 0.04, LEAD, MT.render);                              // its roll at the front
+        cols.add((E0 + E1) / 2, (RZ + CZ + 0.52) / 2, (E1 - E0) / 2, (CZ + 0.52 - RZ) / 2, 0, AT, yb, 4);
+        obx(E0 - 0.2, E1 + 0.2, T1 - 0.2, T1 + 0.35, RZ - 0.05, RZ + 0.6, ARCH);                            // cornice over the set-back bay
+        // Doric pilasters on the set-back bay: at its ends and between its round-headed windows
+        var PH_ = S.parts.filter(function (q) { return q.id === 'ph'; })[0], L1 = PH_ && PH_.levels.filter(function (q) { return Math.abs(q.y - 7.58) < 0.01; })[0];
+        var wx = L1 ? L1.glass.filter(function (g) { var cx = (g[0] + g[2]) / 2, cz = (g[1] + g[3]) / 2; return cx > Lp[0] + 0.3 && cx < Lp[1] - 0.3 && Math.abs(cz - RZ) < 0.6 && g[2] - g[0] > 0.5; })
+          .map(function (g) { return (g[0] + g[2]) / 2; }).sort(function (p, q) { return p - q; }) : [];
+        var px2 = [E0 + 0.22, E1 - 0.22]; for (var m = 0; m < wx.length - 1; m++) if (wx[m + 1] - wx[m] > 1.2) px2.push((wx[m] + wx[m + 1]) / 2);
+        px2.forEach(function (x) { bx(x - 0.17, x + 0.17, yb - 0.05, T1 - 0.45, RZ, RZ + 0.22, ARCH, MT.render);
+          bx(x - 0.22, x + 0.22, T1 - 0.45, T1 - 0.2, RZ, RZ + 0.27, DRESS, MT.render); bx(x - 0.21, x + 0.21, yb - 0.05, yb + 0.17, RZ, RZ + 0.26, DRESS, MT.render); });
       });
       // the basement area along the centre and the east pavilion: retaining wall, green railings on it, the area floor below
       var AZ = FZ + 2.2;
@@ -627,8 +696,28 @@
         B.add(HALF.disc, M4.trs(q[0], q[1], F0 + 0.14, 0, 0.75, 0.75, 1), hex('#1e5fbf'), MT.paint); B.add(HALF.disc, M4.trs(q[0], q[1], F0 + 0.14, 0, 0.75, -0.75, 1), hex('#1e5fbf'), MT.paint);
         B.add(HALF.ring, M4.trs(q[0], q[1], F0 + 0.15, 0, 0.78, 0.78, 1), hex('#e8e8e8'), MT.paint); B.add(HALF.ring, M4.trs(q[0], q[1], F0 + 0.15, 0, 0.78, -0.78, 1), hex('#e8e8e8'), MT.paint);
       });
-      // a green door with a lamp in each portico's recess (beside the doorway the plans open)
-      [[-24.2, PORW], [7.4, PORE]].forEach(function (d) { bx(d[0] - 0.6, d[0] + 0.6, G0, G0 + 2.5, RZ + 0.02, RZ + 0.1, hex('#1f5f3a'), MT.paint); });
+      // the front door in each porch's back wall, in the opening the plans leave there (which they run up to the storey top): as
+      // photographed, a green panelled door in a dressed stone architrave under a plain frieze and cornice, the wall made good
+      // above it, a lantern beside it. The door stands open into the hall (the way in), its leaf back against the inside wall
+      [[-25.05, -23.47, -9.92, -9.31], [6.65, 8.23, -10.02, -9.2]].forEach(function (o) {
+        var o0 = o[0], o1 = o[1], zi = o[2], zf = o[3], DH = G0 + 2.45, GRN = hex('#1f5f3a'), FR = 0.2;
+        bx(o0, o1, DH + 0.2, F1, zi, zf, STONE, MT.render, 1);                                                    // wall over the door
+        bx(o0, o1, DH + 0.2, F1, zi - 0.015, zi, COL.plaster, MT.plaster);
+        obx(o0, o1, DH, DH + 0.2, zi, zf, DRESS);                                                                 // the door head
+        bx(o0, o0 + FR, G0, DH, zi, zf, DRESS, MT.render, 1); bx(o1 - FR, o1, G0, DH, zi, zf, DRESS, MT.render, 1);   // frame
+        bx(o0 - 0.12, o0 + FR, G0, DH + 0.3, zf, zf + 0.06, DRESS, MT.render); bx(o1 - FR, o1 + 0.12, G0, DH + 0.3, zf, zf + 0.06, DRESS, MT.render);   // architrave
+        bx(o0 - 0.12, o1 + 0.12, DH + 0.2, DH + 0.3, zf, zf + 0.06, DRESS, MT.render);
+        bx(o0 - 0.12, o1 + 0.12, DH + 0.3, DH + 0.62, zf, zf + 0.03, DRESS, MT.render);                           // frieze
+        obx(o0 - 0.3, o1 + 0.3, DH + 0.62, DH + 0.76, zf, zf + 0.22, DRESS);                                      // cornice
+        var lw = o1 - o0 - 2 * FR, hx = o0 + FR, zl = zi - 0.02;                                                  // the leaf, open
+        bx(hx, hx + 0.055, G0 + 0.01, DH - 0.01, zl - lw, zl, GRN, MT.paint);
+        for (var pr = 0; pr < 3; pr++) [0.28, 0.72].forEach(function (u) { var py0 = G0 + 0.15 + pr * 0.78;    // its six panels
+          bx(hx + 0.055, hx + 0.07, py0, py0 + 0.66, zl - lw * u - lw * 0.17, zl - lw * u + lw * 0.17, hex('#184d2f'), MT.paint); });
+        bx(o0 - 0.62, o0 - 0.48, G0 + 2.0, G0 + 2.32, zf, zf + 0.12, hex('#1c1c1c'), MT.metal);                   // lantern
+        bx(o0 - 0.6, o0 - 0.5, G0 + 2.04, G0 + 2.28, zf + 0.12, zf + 0.22, hex('#e9dcae', 0.35), MT.paint);
+        bx((o0 + o1) / 2 - 0.22, (o0 + o1) / 2 + 0.22, DH + 0.95, DH + 1.45, zf, zf + 0.04, hex('#d9cfae'), MT.paint);   // the crest
+        bx((o0 + o1) / 2 - 0.15, (o0 + o1) / 2 + 0.15, DH + 1.03, DH + 1.37, zf + 0.04, zf + 0.06, hex('#7a1f2b'), MT.paint);
+      });
       // hipped slate roofs: centre over its third storey, pavilions over their attics, the ranges behind the porticoes and the back
       var p = info.parts.ph, PY = T1 + 0.35;
       [[CEN[0] - 0.3, BACKC - 0.3, CEN[1] + 0.3, FZ + 0.3, TOPC + 0.3], [PAVW[0] - 0.3, -31.55, PAVW[1] + 0.3, FZ + 0.3, TOPP + 0.3], [PAVE[0] - 0.3, -23.9, PAVE[1] + 0.3, FZ + 0.3, TOPP + 0.3],

@@ -209,10 +209,10 @@ OUT['stairs']=[
  {'part':'ph','type':'switch','r':[-35.9,-9.4,-30.6,-6.9],'side':'E','y0':2.81,'y1':7.58},
  # (Portora House's west entrance, its landing and Stair 1 are part of the visitors' entrance court: court.py)
  # the west porch: steps up from the front (survey ~74.17) to the ground floor (+74.96), and its floor behind the columns
- {'part':'ph','type':'straight','r':[-27.4,-7.0,-21.0,-4.6],'side':'S','y0':2.0,'y1':2.81,'ext':1},
+ {'part':'ph','type':'straight','r':[-27.4,-7.0,-21.0,-4.6],'side':'S','y0':1.7,'y1':2.81,'ext':1},   # (from the forecourt as built: even risers)
  {'part':'ph','type':'flat','r':[-27.4,-9.31,-21.0,-7.0],'y0':1.55,'y1':2.81,'ext':1},
  # the east porch: steps up from the front, and its floor behind the columns
- {'part':'ph','type':'straight','r':[4.9,-6.26,10.2,-3.9],'side':'S','y0':2.0,'y1':2.81,'ext':1},
+ {'part':'ph','type':'straight','r':[4.9,-6.26,10.2,-3.9],'side':'S','y0':1.83,'y1':2.81,'ext':1},
  {'part':'ph','type':'flat','r':[4.82,-9.2,10.26,-6.26],'y0':1.55,'y1':2.81,'ext':1}]
 import postfix
 B1={}   # (the passes below were written for Level 00 and 01; Level B1 joins afterwards)
