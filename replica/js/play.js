@@ -438,7 +438,7 @@
     $('gtTour').onclick = function () { closeTitle(); if (started) { save(); } started = false; setGame(false); RP.setFly(true); toast('🚁 Drone tour: fly anywhere. NPCs, tasks and scaffolding are switched off. <b>🎮 Menu</b> to play.'); };
   }
   function closeTitle() { titleOpen = false; UI.title.hidden = true; }
-  function setGame(on) { gameOn = on; BC.gameOn = on; BC.jumpV = on ? 4.8 : 4.2; BC.speedMul = on ? 1.4 : 1; document.body.classList.toggle('game', on); UI.hud.hidden = !on; UI.arrow.hidden = !on; if (!on) { UI.prompt.hidden = true; UI.labels.innerHTML = ''; } }
+  function setGame(on) { gameOn = on; BC.gameOn = on; BC.jumpV = on ? 4.8 : 4.2; BC.speedMul = on ? 1.2 : 1; document.body.classList.toggle('game', on); UI.hud.hidden = !on; UI.arrow.hidden = !on; if (!on) { UI.prompt.hidden = true; UI.labels.innerHTML = ''; } }
   function begin(save0) {
     G = save0; closeTitle(); started = true;
     if (G.main > 0) { var mb = npc('mrb'); if (mb && mb.home) { mb.x = mb.home[0]; mb.y = mb.home[1]; mb.z = mb.home[2]; mb.ry = mb.ry0 = mb.home[3]; } }

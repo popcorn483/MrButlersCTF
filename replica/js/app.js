@@ -112,7 +112,7 @@
     var fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
     var fz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
     var run = keys.ShiftLeft || document.getElementById('run').classList.contains('on');
-    var sp = me.fly ? (run ? 24 : 9) : (run ? 3.6 : 1.6) * (BC.speedMul || 1), sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
+    var sp = me.fly ? (run ? 30 : 12) : (run ? 5.2 : 2.6) * (BC.speedMul || 1), sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
     // forward is -z rotated by yaw
     var mx = (-sy * fz + cy * fx) * sp * dt, mz = (-cy * fz - sy * fx) * sp * dt;
     if (me.fly) {
@@ -132,19 +132,33 @@
     var tgt = [eye[0] - Math.sin(me.yaw) * cp, eye[1] - Math.sin(me.pitch), eye[2] - Math.cos(me.yaw) * cp];
     var cam = { eye: eye, target: tgt, fov: window.__fov || 1.15 };
     hook('update', me, dt, T);
-    if (R.shadowsOn && R.beginShadow(me.x, me.y, me.z, me.fly ? 90 : 45, T)) { R.draw(W.mesh, BC.M4.ident()); W.forest.draw(eye, true, me.fly ? 90 : 45); hook('shadow', R); R.endShadow(); }
+    // the shadow map is redrawn only when you have moved a few metres from where it was last drawn, or four times a second (for
+    // anything moving about): the sun stands still, so the rest of the time last frame's map is as good
+    shAge += dt;
+    if (R.shadowsOn && (!shAt || shAge > 0.25 || Math.hypot(me.x - shAt[0], me.z - shAt[2]) > (me.fly ? 8 : 3) || Math.abs(me.y - shAt[1]) > 2 || me.fly !== shAt[3])) {
+      if (R.beginShadow(me.x, me.y, me.z, me.fly ? 90 : 45, T)) { R.draw(W.mesh, BC.M4.ident()); W.forest.draw(eye, true, me.fly ? 90 : 45); hook('shadow', R); R.endShadow(); }
+      shAt = [me.x, me.y, me.z, me.fly]; shAge = 0; }
     R.begin(cam, T);
     R.draw(W.ground, BC.M4.ident()); R.draw(W.far, BC.M4.ident()); W.forest.draw(eye, false);
     R.draw(W.mesh, BC.M4.ident()); if (!me.fly || me.y < 30) R.draw(W.furn, BC.M4.ident()); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt);
     hook('draw', R, cam, T);
     R.alpha(true); R.draw(W.glass, BC.M4.ident(), [1, 1, 1, 0.32]); hook('alpha', R, cam, T); R.alpha(false);
     R.finish();
+    // keep it smooth: when frames run slow for a second the picture drops to fewer pixels (and smaller shadows), and comes back
+    // up when there is time to spare. (dt is capped at 50 ms, so the raw clock is used here)
+    var raw = (now - pnow) / 1000; pnow = now; if (raw > 0 && raw < 0.5) { ftA += (raw - ftA) * 0.05; }
+    perfT += dt;
+    if (perfT > 1.2) { perfT = 0;
+      if (ftA > 1 / 40 && R.maxPix > 0.32e6) { R.maxPix = Math.max(0.32e6, R.maxPix * 0.78); if (R.maxPix < 0.9e6 && R.shadowSize > 1024) R.setShadowSize(1024); }
+      else if (ftA < 1 / 57 && R.maxPix < PIX0) { R.maxPix = Math.min(PIX0, R.maxPix * 1.12); } }
     if ((T * 4 | 0) !== ((T - dt) * 4 | 0) && !BC.gameOn) where();
     window.__state = { x: me.x, y: me.y, z: me.z, yaw: me.yaw, fly: me.fly, t: T };
     requestAnimationFrame(frame);
   }
+  var shAt = null, shAge = 0, pnow = performance.now(), ftA = 1 / 60, perfT = 0, PIX0 = 2100000;
   function start() {
     R.scale = Math.min(1, 2 / Math.min(devicePixelRatio || 1, 2)); R.setShadowSize(Math.min(2048, R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048));
+    R.maxPix = PIX0 = Math.min(2100000, (screen.width || 1920) * (screen.height || 1080));
     R.env.fogR = [420, 2300];   // (a clear day: the lough and the hills beyond in view, as in the walkthrough)
     W = BC.buildSchool(R);
     if (!Q('at')) { me.y = Math.max(me.y, W.groundAt(me.x, me.z)); }

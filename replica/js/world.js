@@ -77,6 +77,9 @@
               // the ground along the sports block's west and north sides at Level B1 (+68.00): its lower storey opens onto it (B1 sheet)
               [[[-98, -50], [-77.5, -50], [-77.5, -92], [-84.2, -92], [-84.2, -133.5], [-40, -133.5], [-40, -142], [-98, -142]], -4.2, 8]   // the street in front of the entrance pavilion (+74.15)
 ].concat(BC.ESTATE_PADS || []);   // (and the estate's level pads, js/estate.js; Portora House's basement area has its own floor)
+  // (each pad's reach - its outline grown by its blend distance - as a box: points beyond it are not measured against the pad)
+  FLAT.forEach(function (f) { var xs = f[0].map(function (p) { return p[0]; }), zs = f[0].map(function (p) { return p[1]; });
+    f.box = [Math.min.apply(null, xs) - f[2], Math.min.apply(null, zs) - f[2], Math.max.apply(null, xs) + f[2], Math.max.apply(null, zs) + f[2]]; });
   // the visitors' entrance court between Steele Hall and Portora House (data/court.js) is built up from made ground below its
   // lowest landing; applied last, over the survey
   var COURTPAD = BC.COURT && BC.COURT.flat ? [BC.COURT.flat] : null;
@@ -103,7 +106,7 @@
     var dd = Math.hypot(x + 10, z + 60);   // the drumlin country round about, rising beyond the school's own hill
     if (dd > 260) h += (15 * (vnoise(x * 0.0032, z * 0.0032) + 1) + 7 * (vnoise(x * 0.0085 + 7.1, z * 0.0085 - 3.3) + 1)) * smooth(260, 950, dd);
     // (then the level pads: the court, B1's apron and the estate's terraces)
-    for (var k = 0; k < FLAT.length; k++) { var f = FLAT[k], e = polyDist(x, z, f[0]); if (e < f[2]) { var w = 1 - smooth(0, f[2], e); h += (f[1] - h) * w; } }
+    for (var k = 0; k < FLAT.length; k++) { var f = FLAT[k], bx = f.box; if (x < bx[0] || x > bx[2] || z < bx[1] || z > bx[3]) continue; var e = polyDist(x, z, f[0]); if (e < f[2]) { var w = 1 - smooth(0, f[2], e); h += (f[1] - h) * w; } }
     var dw = waterDist(x, z); h = Math.max(h, LOUGH + 1.5); if (dw < 30) h = LOUGH + 0.6 + (h - LOUGH - 0.6) * smooth(0, 30, dw);
     if (dw <= 0) h = LOUGH - 2;
     return h;
