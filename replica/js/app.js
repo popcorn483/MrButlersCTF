@@ -57,7 +57,7 @@
   }
 
   // ---------- input ----------
-  addEventListener('keydown', function (e) { if (BC.uiBusy && BC.uiBusy()) return; keys[e.code] = true; if (e.code === 'KeyF') setFly(!me.fly); hook('key', e); });
+  addEventListener('keydown', function (e) { if (BC.uiBusy && BC.uiBusy()) return; keys[e.code] = true; if (e.code === 'KeyF') setFly(!me.fly); if (e.code === 'KeyV') setView(!TP); hook('key', e); });
   addEventListener('keyup', function (e) { keys[e.code] = false; });
   var drag = null;
   canvas.addEventListener('mousedown', function (e) { drag = { x: e.clientX, y: e.clientY }; });
@@ -93,6 +93,19 @@
   function hold(id, v) { var b = document.getElementById(id); function on(e) { vert = v; e.preventDefault(); } function off() { vert = 0; }
     b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off); b.addEventListener('mousedown', on); b.addEventListener('mouseup', off); b.addEventListener('mouseleave', off); }
   hold('up', 1); hold('down', -1);
+  // ---------- third person: you see yourself - a robot pupil with a school bag - from behind; V (or the 👁 button) for first person.
+  //            The camera never passes through a wall: it closes in, and right up close it is your own eyes. The drone is always
+  //            first person ----------
+  var TP = true; try { TP = localStorage.getItem('replica.view') !== 'first'; } catch (e) {}
+  var camD = 3.2, avRy = me.yaw + Math.PI, AV = { body: 'bot', eyes: 'two', pattern: 'belly', hat: 'none', back: 'pack', trail: 'none', c1: '#1f3a73', c2: '#f5f6fa', c3: '#8e1b2f', iris: '#2e86de', scale: 0.8 };
+  BC.avatarLook = AV;
+  function setView(tp) { TP = tp; try { localStorage.setItem('replica.view', tp ? 'third' : 'first'); } catch (e) {} var b = document.getElementById('view'); if (b) b.textContent = tp ? '👁 1st person' : '👁 3rd person'; }
+  function blocked(x, y, z) {   // is this point inside anything solid (or under the ground)?
+    if (y < W.groundAt(x, z) + 0.15) return true;
+    var L = nearAll(x, z, 0.25);
+    for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.kind === 6 || y < c.y0 - 0.12 || y > c.y1 + 0.12) continue;
+      var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + 0.16 && Math.abs(l[1]) <= c.hd + 0.16) return true; }
+    return false; }
   function setFly(f) { me.fly = f; document.body.classList.toggle('fly', f); modeBtn.textContent = f ? '🚶 Walk' : '🚁 Drone'; if (!f) me.vy = 0; hook('fly', f); }
   modeBtn.addEventListener('click', function () { setFly(!me.fly); });
   document.getElementById('run').addEventListener('click', function () { this.classList.toggle('on'); });
@@ -129,7 +142,19 @@
       me.speed = Math.hypot(mx, mz) / Math.max(dt, 1e-3);
     }
     var eye = [me.x, me.y + (me.fly ? 0 : EYE), me.z], cp = Math.cos(me.pitch);
-    var tgt = [eye[0] - Math.sin(me.yaw) * cp, eye[1] - Math.sin(me.pitch), eye[2] - Math.cos(me.yaw) * cp];
+    var dir = [-Math.sin(me.yaw) * cp, -Math.sin(me.pitch), -Math.cos(me.yaw) * cp];
+    var third = TP && !me.fly;
+    if (third) {
+      // the avatar turns to face the way you are going
+      if (me.speed > 0.2) { var want = Math.atan2(mx, mz), dr = Math.atan2(Math.sin(want - avRy), Math.cos(want - avRy)); avRy += dr * Math.min(1, dt * 10); }
+      var head = [me.x, me.y + 1.45, me.z], room = 3.2;
+      for (var sd = 0.3; sd <= 3.2; sd += 0.1) if (blocked(head[0] - dir[0] * sd, head[1] - dir[1] * sd, head[2] - dir[2] * sd)) { room = Math.max(0, sd - 0.3); break; }
+      camD = room < camD ? room : camD + (room - camD) * Math.min(1, dt * 3);   // (in at once, out gently)
+      if (camD > 0.75) eye = [head[0] - dir[0] * camD, head[1] - dir[1] * camD, head[2] - dir[2] * camD];
+      else third = false;   // (squeezed: your own eyes)
+    }
+    me.third = third;
+    var tgt = [eye[0] + dir[0], eye[1] + dir[1], eye[2] + dir[2]];
     var cam = { eye: eye, target: tgt, fov: window.__fov || 1.15 };
     hook('update', me, dt, T);
     // the shadow map is redrawn only when you have moved a few metres from where it was last drawn, or four times a second (for
@@ -141,8 +166,11 @@
     R.begin(cam, T);
     R.draw(W.ground, BC.M4.ident()); R.draw(W.far, BC.M4.ident()); W.forest.draw(eye, false);
     R.draw(W.mesh, BC.M4.ident()); if (!me.fly || me.y < 30) R.draw(W.furn, BC.M4.ident()); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt);
+    if (third && BC.Char && R.meshCache.sph) BC.Char.draw(R, AV, { t: T, walk: Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround ? 0 : 1 }, me.x, me.y, me.z, avRy);
     hook('draw', R, cam, T);
-    R.alpha(true); R.draw(W.glass, BC.M4.ident(), [1, 1, 1, 0.32]); hook('alpha', R, cam, T); R.alpha(false);
+    R.alpha(true); R.draw(W.glass, BC.M4.ident(), [1, 1, 1, 0.32]); hook('alpha', R, cam, T);
+    if (third && R.meshCache.disc) R.draw(R.meshCache.disc, BC.M4.trs(me.x, floorUnder(me.x, me.z, me.y + 0.1, 0.1) + 0.03, me.z, 0, 0.75, 0.01, 0.75), [0, 0, 0, 0.3]);   // (a soft shadow under you)
+    R.alpha(false);
     R.finish();
     // keep it smooth: when frames run slow for a second the picture drops to fewer pixels (and smaller shadows), and comes back
     // up when there is time to spare. (dt is capped at 50 ms, so the raw clock is used here)
@@ -164,8 +192,10 @@
     if (!Q('at')) { me.y = Math.max(me.y, W.groundAt(me.x, me.z)); }
     setFly(me.fly);
     document.getElementById('load').style.display = 'none';
-    BC.replica = { me: me, W: W, R: R, floorUnder: floorUnder, pushOut: pushOut, setFly: setFly, nearAll: nearAll, keys: function () { return keys; } };
+    BC.replica = { me: me, W: W, R: R, floorUnder: floorUnder, pushOut: pushOut, setFly: setFly, setView: setView, nearAll: nearAll, keys: function () { return keys; } };
     hook('ready', BC.replica);
+    if (BC.Char && !R.meshCache.sph) BC.Char.init(R);
+    var vb = document.getElementById('view'); if (vb) vb.addEventListener('click', function () { setView(!TP); }); setView(TP);
     requestAnimationFrame(frame);
   }
   setTimeout(start, 30);

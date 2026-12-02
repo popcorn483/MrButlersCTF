@@ -1,7 +1,9 @@
 {
- "version": "mbctf-v107",
+ "version": "mbctf-v108",
  "date": "2026-12-02",
  "notes": [
+  "🤖 Third person: see yourself - a robot pupil with a school bag - as you walk round the school; the camera closes in rather than pass through walls (V or the 👁 button for first person)",
+  "⚡ Quicker: walking and running speeded up, the picture keeps itself smooth on slower computers, and the school builds faster",
   "🏫 Roofs at the right heights: the sports hall, dining room and multi-purpose hall rise to their own roofs with walls all round, and the rooms beside them keep theirs",
   "🛗 Working lifts - step on and ride between floors, or pick a floor on the LIFT panel",
   "🧱 Buildings meet the ground and no more walking in under Portora House's back corner",
@@ -12,8 +14,6 @@
   "🔥 Firewall Trials at the Boat Club, the Portora Gates and the rugby pavilion; then climb the scaffolding inside Portora Castle to face THE GLITCH",
   "📜 Journal (J): quests, assignments and your progress on every topic of the specification",
   "🚁 The drone is still there: it switches to a tour of the building - no NPCs, tasks or scaffolding",
-  "🏰 New on the estate: Portora Castle's ruins by the water, the Enniskillen Royal Boat Club's sheds, clubhouse and pontoon, three rugby pitches and their pavilions from the landscape plan, and the Portora Gates",
-  "🎭 Steele Hall's walls now exactly as drawn too (basement and ground floor): windows glazed, the basement door from the sunken stair where the plan has it, the new door from the hall into the link at the north-east",
-  "🚪 Door leaves drawn on the plans are no longer built as bits of wall; the ground under Portora House marked 'Portora House Above' is solid, not a room"
+  "🏰 New on the estate: Portora Castle's ruins by the water, the Enniskillen Royal Boat Club's sheds, clubhouse and pontoon, three rugby pitches and their pavilions from the landscape plan, and the Portora Gates"
  ]
 }
