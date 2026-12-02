@@ -146,6 +146,20 @@
     var EXT = { nb: [MT.brick, COL.brick, MT.brick, COL.buff], ph: [MT.render, COL.stone], sh: [MT.render, COL.stone] };
     var FLOORM = { nb: [MT.tile, COL.vinyl], ph: [MT.wood, COL.timber], sh: [MT.wood, COL.timber] };
 
+    // ---- the lifts: each shaft (world x0,z0,x1,z1, axis-aligned) runs between its stops; its car is a moving platform (js/lifts.js).
+    //      The floors are cut away inside the shaft above the lowest stop, and nothing drawn inside it (or a thin line across its
+    //      mouth - the lift doors on the plans) is built
+    var LIFTS = [
+      { x0: 18.47, z0: -63.72, x1: 20.34, z1: -61.95, stops: [0, 4.15] },             // beside the Level 00 ICT hub
+      { x0: 18.35, z0: -115.6, x1: 20.0, z1: -113.95, stops: [-4.15, 0] },           // in the well of the curved stair, east end (its Level 01 landing is not on the plans)
+      { x0: -36.0, z0: -91.95, x1: -34.0, z1: -90.75, stops: [-4.15, 0] }            // by the Level B1 stair
+    ];
+    function liftAt(wx, wz, y, m, r) {   // the lift whose shaft (grown by m) holds this point, on a storey it serves
+      for (var i = 0; i < LIFTS.length; i++) { var l = LIFTS[i], s = l.stops;
+        if (y < s[0] - 0.1 || y > s[s.length - 1] + 0.1) continue;
+        if (r) { if (r[0] < l.x1 + m && r[2] > l.x0 - m && r[1] < l.z1 + m && r[3] > l.z0 - m) return l; }
+        else if (wx > l.x0 - m && wx < l.x1 + m && wz > l.z0 - m && wz < l.z1 + m) return l; }
+      return null; }
     S.parts.forEach(function (part) {
       var ang = part.ang || 0, ca = Math.cos(ang), sa = Math.sin(ang);
       function W(x, z) { return [x * ca + z * sa, -x * sa + z * ca]; }
@@ -164,6 +178,16 @@
         if (st.part !== part.id || st.ext) return;
         var r = st.r || st.cut; (holes[st.y1] || (holes[st.y1] = [])).push(r);
       });
+      LIFTS.forEach(function (l) { var q = [[l.x0, l.z0], [l.x1, l.z0], [l.x1, l.z1], [l.x0, l.z1]].map(function (p) { return [p[0] * ca - p[1] * sa, p[0] * sa + p[1] * ca]; });
+        var r = [Math.min.apply(null, q.map(function (p) { return p[0]; })), Math.min.apply(null, q.map(function (p) { return p[1]; })),
+                 Math.max.apply(null, q.map(function (p) { return p[0]; })), Math.max.apply(null, q.map(function (p) { return p[1]; }))];
+        l.stops.slice(1).forEach(function (y) { (holes[y] || (holes[y] = [])).push(r); }); });
+      // (a wall inside a lift shaft, or a thin line across it: not built)
+      function inShaft(L, r) { var c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
+        if (liftAt(c[0], c[1], L.y, -0.02)) return true;
+        if (Math.min(r[2] - r[0], r[3] - r[1]) > 0.16) return false;
+        var q = [W(r[0], r[1]), W(r[2], r[3]), W(r[0], r[3]), W(r[2], r[1])];
+        return !!liftAt(0, 0, L.y, 0.3, [Math.min(q[0][0], q[1][0], q[2][0], q[3][0]), Math.min(q[0][1], q[1][1], q[2][1], q[3][1]), Math.max(q[0][0], q[1][0], q[2][0], q[3][0]), Math.max(q[0][1], q[1][1], q[2][1], q[3][1])]); }
       function cutRects(rects, hs) {
         if (!hs || !hs.length) return rects;
         var out = rects;
@@ -219,7 +243,7 @@
           for (var s = 0; s <= 4; s++) { var u = s / 4, c = W(al ? r[0] + (r[2] - r[0]) * u : (r[0] + r[2]) / 2, al ? (r[1] + r[3]) / 2 : r[1] + (r[3] - r[1]) * u); m = Math.min(m, terrain(c[0], c[1])); }
           return m; }
         L.walls.forEach(function (w) {
-          if (stairAt(L, w)) return;
+          if (stairAt(L, w) || inShaft(L, w)) return;
           var f = w[4], top = topAt(w, 0.45), yb = (ZN.length && nearZone(w, 0.6)) ? ylow : y;
           if (li === 0 || !builtBelow(w)) yb = Math.min(yb, tmin(w) - 0.15);   // (every wall with nothing built under it stands on the ground)
           if (!f) { if (yb < y - 0.05) { box(B, w[0], w[1], w[2], w[3], yb, y, EC, EM, true, 1, PRIMS.topSides); yb = y; }
@@ -235,7 +259,7 @@
         (L.lintels || []).forEach(function (d) { var t2 = topAt(d, 0.3); if (t2 - (y + 2.15) > 0.05) box(B, d[0], d[1], d[2], d[3], y + 2.15, t2, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); });
         // glazing: a frame at the floor and head, the pane between; spandrel panel to the floor above
         L.glass.forEach(function (g) {
-          if (stairAt(L, g)) return;
+          if (stairAt(L, g) || inShaft(L, g)) return;
           var top = topAt(g, 0.45);
           var head = part.kind === 'nb' ? Math.min(top, y + 3.0) : Math.max(y + 2.4, top - 0.75), vert = (g[3] - g[1]) > (g[2] - g[0]);   // tall sash windows in the old houses
           var cx0 = vert ? (g[0] + g[2]) / 2 - 0.03 : g[0], cx1 = vert ? (g[0] + g[2]) / 2 + 0.03 : g[2];
@@ -569,6 +593,7 @@
     })();
     if (BC.estate) BC.estate({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt, letters: function (s, p, ux, uz, nx, nz, y, px, col) { BC.blockText(B, s, p, ux, uz, nx, nz, y, px, col, MT); } });   // (js/estate.js)
     if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
+    info.lifts = LIFTS;
     info.mesh = R.upload(B); info.glass = R.upload(G); info.furn = R.upload(FB);
     // ---------- the grounds ----------
     // under the buildings the ground drops out of sight (each storey has its own floor)
@@ -586,6 +611,9 @@
       part.levels.forEach(function (L0, li) { if (li > 0 && L0.y > 0.1) return; var code = L0.y < -1 ? 2 : 1;   // (every storey at or below Level 00: B1 = 2)
         L0.floor.forEach(function (r) { for (var x = r[0]; x < r[2]; x += 0.2) for (var z = r[1]; z < r[3]; z += 0.2) { var p = W(x + 0.1 < r[2] ? x + 0.1 : (x + r[2]) / 2, z + 0.1 < r[3] ? z + 0.1 : (z + r[3]) / 2), i = Math.floor((p[0] - gx0) * 4), j = Math.floor((p[1] - gz0) * 4); if (i >= 0 && j >= 0 && i < fw && j < fh && FA[j * fw + i] < code) FA[j * fw + i] = code; } }); }); });
     AREAS.forEach(function (r) { for (var ax = r[0] + 0.125; ax < r[2]; ax += 0.25) for (var az = r[1] + 0.125; az < r[3]; az += 0.25) FA[Math.floor((az - gz0) * 4) * fw + Math.floor((ax - gx0) * 4)] = 1; });
+    // (a lift shaft is open down to its lowest stop: no ground standing up inside it)
+    LIFTS.forEach(function (l) { var code = l.stops[0] < -1 ? 2 : 1;
+      for (var ax = l.x0 - 0.125; ax < l.x1 + 0.125; ax += 0.25) for (var az = l.z0 - 0.125; az < l.z1 + 0.125; az += 0.25) FA[Math.floor((az - gz0) * 4) * fw + Math.floor((ax - gx0) * 4)] = code; });
     if (COURTPAD) {   // the entrance court between the houses is built ground of its own (data/court.js): no survey ground in it
       var cp = COURTPAD[0], cx0 = Math.min.apply(null, cp.map(function (q) { return q[0]; })), cx1 = Math.max.apply(null, cp.map(function (q) { return q[0]; }));
       var cz0 = Math.min.apply(null, cp.map(function (q) { return q[1]; })), cz1 = Math.max.apply(null, cp.map(function (q) { return q[1]; }));
