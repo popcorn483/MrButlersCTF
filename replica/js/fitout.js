@@ -159,8 +159,9 @@
       var nx = Math.sin(fit.a), nz = Math.cos(fit.a);
       for (var s2 = -1; s2 <= 1; s2 += 2) { var px = fit.x + nx * s2 * 0.9, pz = fit.z + nz * s2 * 0.9, qx = fit.x - nx * s2 * 0.9, qz = fit.z - nz * s2 * 0.9;
         for (var i = 0; i < STORES.length; i++) { var r = STORES[i], b = r[4]; if (Math.abs(r[2] - y) > 0.5) continue;
-          var inP = b ? (px > b[0] - 0.05 && px < b[2] + 0.05 && pz > b[1] - 0.05 && pz < b[3] + 0.05) : Math.hypot(px - r[0], pz - r[1]) < 2.5;
-          var inQ = b ? (qx > b[0] - 0.05 && qx < b[2] + 0.05 && qz > b[1] - 0.05 && qz < b[3] + 0.05) : Math.hypot(qx - r[0], qz - r[1]) < 2.5;
+          if (!b) continue;   // (only a store whose drawn extent is known: a guess at its size would shut corridor doors)
+          var inP = px > b[0] - 0.05 && px < b[2] + 0.05 && pz > b[1] - 0.05 && pz < b[3] + 0.05;
+          var inQ = qx > b[0] - 0.05 && qx < b[2] + 0.05 && qz > b[1] - 0.05 && qz < b[3] + 0.05;
           if (inP && !inQ) return { name: r[3], side: s2 }; } }
       return null; }
     var DOORS = [];

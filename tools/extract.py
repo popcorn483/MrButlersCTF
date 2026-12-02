@@ -1,7 +1,7 @@
 # Exact school geometry for the replica, from the architects' drawings (outputs of exact_walls.py / exact_ph.py / exact_sh.py in out/).
 # Metres; y = height above the new build's Level 00 (+72.15 AOD: Proposed Building Sections, ERGS-IEA-G-(00)-SE-1500, with Level B1
 # +68.00 and Level 01 +76.30). Each part has its own frame (the north wing is turned 18 degrees).
-import json, math, re, numpy as np, cv2
+import json, math, re, os, numpy as np, cv2
 from scipy import ndimage as ndi
 LV={'nb':{-10.8:-4.15,-5.4:0.0,0.0:4.15},   # Level B1 +68.00, Level 00 +72.15, Level 01 +76.30
        # Level 00 +72.15, Level 01 +76.30 (building sections)
@@ -50,6 +50,12 @@ for pid,kind,levels in PARTS:
     P={'id':pid,'kind':kind,'levels':[]}
     for li,lv in enumerate(levels):
         d=np.load('out/%s_%s.npz'%(pid,lv)); wall=d['wall']; glass=d['glass']; colm=d['colm']; X0=float(d['X0']); Z0=float(d['Z0']); RES=float(d['res']); ang=float(d['ang'])
+        if kind=='nb' and lv>-10:   # Level 00/01: every wall and window the colour plan draws (vec/vr.py)
+            import sys as _s; _s.path.insert(0,'/home/claude/plans/vec'); import vr
+            vr.DOORS_FOR[(pid,'%s'%lv)]=[]   # (doors from the drawing's own door tags: vr.tag_doors)
+            _T=json.load(open('door_tags.json'))['L00' if lv<-1 else 'L01']; _ca,_sa=math.cos(ang),math.sin(ang)
+            vr.TAGS[(pid,'%s'%lv)]=[(t[0],t[1]*_ca-t[2]*_sa,t[1]*_sa+t[2]*_ca) for t in _T if t[0][:2] in ('ID','ED') and t[0][2:4]==('00' if lv<-1 else '01')]
+            wall,glass=vr.combine(pid,'%s'%lv,d)
         P['ang']=ang; G=3*RES; px_m2=RES*RES
         if kind in ('ph','sh'):   # masonry is drawn solid grey; anything white taken as wall must be a straight partition 1 m+ long
             img0=cv2.imread('out/%s_%s.jpg'%(pid,lv)); g0=img0.min(axis=2)
@@ -88,6 +94,7 @@ for pid,kind,levels in PARTS:
         # outside faces (for brick / render / stone outside and plaster inside)
         outc=~ce
         walls=merge_rects(cw,X0,Z0,G)
+        if os.environ.get('DBG') and pid=='nb0' and lv==-5.4: print('DBG after merge',[w for w in walls if w[0]<-74.6 and w[2]>-75.6 and w[1]<-72.3 and w[3]>-74.2])
         for r in walls:
             vert=(r[3]-r[1])>=(r[2]-r[0]); f=0; best=0.5; dd=0.2; fl=0; bl=0.5
             for k,(xa,za,xb,zb) in enumerate(((r[0]-dd,r[1],r[0],r[3]),(r[2],r[1],r[2]+dd,r[3]),(r[0],r[1]-dd,r[2],r[1]),(r[0],r[3],r[2],r[3]+dd))):
@@ -105,7 +112,7 @@ for pid,kind,levels in PARTS:
                 if o>best: best=o; f=k+1
             r.append(f)
         # the thin blockwork partitions the wall masks miss (partitions3.py): walls, plastered both faces, long enough to matter
-        if kind=='nb' and lv>-10:   # (Level B1 is drawn in vector: its walls are complete)
+        if False:   # (the walls are complete as drawn: no partitions guessed in)
             import partitions3
             img_=cv2.imread('out/%s_%s.jpg'%(pid,lv)); yy_=LV[kind][lv]; dpx=np.zeros(wall.shape,bool)
             for dr in DOORS:
@@ -160,15 +167,25 @@ for pid,kind,levels in PARTS:
             r.append(1 if o>0.5 else 0)
         lvl={'y':y,'h':round((nxt-y) if nxt is not None else TOPH[kind],2),'walls':walls,'glass':glz,
              'floor':merge_rects(cf,X0,Z0,G),'extent':merge_rects(ce&~cf,X0,Z0,G),'src':lv,'furn':furn}
+        # (Level 00/01: every drawn doorway, tagged or not, is a door)
+        if kind=='nb' and lv>-10:
+            for b in vr.DOORWAYS.get((pid,'%s'%lv),[]):
+                lvl.setdefault('doors',[]).append(b)
+                # (the doorway cut clean through the wall's whole thickness, whatever pieces the tracing left in it)
+                w_,h_=b[2]-b[0],b[3]-b[1]
+                dd=[b[0]+0.04,b[1]-0.35,b[2]-0.04,b[3]+0.35] if w_>=h_ else [b[0]-0.35,b[1]+0.04,b[2]+0.35,b[3]-0.04]
+                lvl['walls']=cut(lvl['walls'],dd); lvl['glass']=cut(lvl['glass'],dd); lvl['floor'].append(list(b[:4]))
         # doors at every door tag on the plans (door_carve.py): the wall and glazing across the opening are cut away, and furniture
         # standing in the doorway is moved out of it
         for dr in DOORS:
             if dr['part']!=pid or abs(dr['y']-y)>0.3: continue   # (by height: the level lists start at B1 for the new build)
+            if kind=='nb' and lv>-10: continue   # (Level 00/01: vr.tag_doors)
             if dr.get('refill'): q=dr['refill']; lvl['walls'].append([round(v,3) for v in q]+[0])
             b=dr['box']; lvl['walls']=cut(lvl['walls'],b); lvl['glass']=cut(lvl['glass'],b)
             m=1.1; ex=[b[0]-m,b[1]-0.35,b[2]+m,b[3]+0.35] if dr['along']=='z' else [b[0]-0.35,b[1]-m,b[2]+0.35,b[3]+m]
             lvl['furn']=[f for f in lvl['furn'] if not (ex[0]<f[0]<ex[2] and ex[1]<f[1]<ex[3])]
             lvl.setdefault('doors',[]).append(b)
+        if os.environ.get('DBG') and pid=='nb0' and lv==-5.4: print('DBG after doors',[w for w in lvl['walls'] if w[0]<-74.6 and w[2]>-75.6 and w[1]<-72.3 and w[3]>-74.2])
         np.save('out/ext_%s_%s.npy'%(pid,lv),np.packbits(ce)); json.dump({'X0':X0,'Z0':Z0,'G':G,'shape':list(ce.shape)},open('out/ext_%s_%s.json'%(pid,lv),'w'))
         lvl['_ce']=ce; lvl['_g']=(X0,Z0,G)
         P['levels'].append(lvl)
@@ -199,7 +216,40 @@ for sheet,off,y in (('L00',(0,0),0.0),('L01',(192,103),4.15)):
 lab+=json.load(open('vec/b1_labels.json'))   # Level B1 room tags (vector drawing)
 OUT['labels']=lab
 import rooms; OUT['rooms']=rooms.build(OUT)
-OUT['rooms']=[r for r in OUT['rooms'] if abs(r[2]+4.15)>0.01]+json.load(open('vec/b1_rooms.json'))   # (Level B1: the vector drawing's rooms, each with its drawn extent)   # names for the 'you are in' captions (rooms.py)
+OUT['rooms']=[r for r in OUT['rooms'] if abs(r[2]+4.15)>0.01]+json.load(open('vec/b1_rooms.json'))
+def room_boxes(OUT):
+    # rooms the schedule names with no extent yet: the drawn fill round the name tag (its colour, flooded up to the drawn lines), as a
+    # world box
+    from scipy import ndimage as _ndi
+    IMGK={0.0:'-5.4',4.15:'0.0'}; n=0
+    for r in OUT['rooms']:
+        if r[4] or round(r[2],2) not in IMGK: continue
+        for pid in ('nb0','nb1'):
+            P=[p for p in OUT['parts'] if p['id']==pid][0]; a=P.get('ang',0); ca,sa=math.cos(a),math.sin(a)
+            d=np.load('out/%s_%s.npz'%(pid,IMGK[round(r[2],2)])); X0,Z0,R_=float(d['X0']),float(d['Z0']),float(d['res'])
+            lx,lz=r[0]*ca-r[1]*sa, r[0]*sa+r[1]*ca; i=int((lx-X0)/R_); j=int((lz-Z0)/R_)
+            if not (0<=j<d['mine'].shape[0] and 0<=i<d['mine'].shape[1]) or not d['mine'][j,i]: continue
+            im=cv2.imread('out/%s_%s.jpg'%(pid,IMGK[round(r[2],2)])).astype(np.int16); H_,W_=im.shape[:2]
+            win=900; ya,yb,xa,xb=max(0,j-win),min(H_,j+win),max(0,i-win),min(W_,i+win); sub=im[ya:yb,xa:xb]
+            mn=sub.min(2); fillish=(mn>140)&(mn<246)
+            w_=sub[max(0,j-ya-30):j-ya+30,max(0,i-xa-50):i-xa+50].reshape(-1,3); fm=fillish[max(0,j-ya-30):j-ya+30,max(0,i-xa-50):i-xa+50].reshape(-1)
+            w_=w_[fm]
+            if len(w_)<100: break
+            q8=(w_//6).astype(np.int64); v,cnt=np.unique(q8[:,0]*10000+q8[:,1]*100+q8[:,2],return_counts=True); vv=v[cnt.argmax()]
+            col=np.array([vv//10000,(vv//100)%100,vv%100])*6+3
+            m=(np.abs(sub-col).max(axis=2)<16)
+            lab,_=_ndi.label(m)
+            ys,xs=np.nonzero(lab[max(0,j-ya-30):j-ya+30,max(0,i-xa-50):i-xa+50])
+            if not len(ys): break
+            k=np.argmin((ys-30)**2+(xs-50)**2); cid=lab[max(0,j-ya-30)+ys[k],max(0,i-xa-50)+xs[k]]
+            reg=_ndi.binary_fill_holes(lab==cid); A=reg.sum()*R_*R_
+            if A<1 or A>(r[5] or 50)*2.5+10 or reg[0,:].any() or reg[-1,:].any() or reg[:,0].any() or reg[:,-1].any(): break
+            yy,xx=np.nonzero(reg); pts=[(X0+(xa+x_)*R_,Z0+(ya+y_)*R_) for x_,y_ in ((xx.min(),yy.min()),(xx.max(),yy.min()),(xx.max(),yy.max()),(xx.min(),yy.max()))]
+            wp=[(x*ca+z*sa,-x*sa+z*ca) for x,z in pts]
+            r[4]=[round(min(p[0] for p in wp),2),round(min(p[1] for p in wp),2),round(max(p[0] for p in wp),2),round(max(p[1] for p in wp),2)]; n+=1
+            break
+    print('room extents from the drawn fills:',n)
+room_boxes(OUT)   # (Level B1: the vector drawing's rooms, each with its drawn extent)   # names for the 'you are in' captions (rooms.py)
 # level changes written on the plans (L01 drawing, Portora House): rooms lowered from 74.96 m / raised from 74.21 m to 74.70 m.
 # [part, storey y, x0, z0, x1, z1 (world = PH frame), floor y above Level 00 (+72.15)]
 OUT['zones']=[['ph',2.81,-27.7,-30.9,-18.0,-22.6,2.55,'Floor in room lowered from 74.96 m to 74.7 m'],
@@ -255,30 +305,27 @@ CORES=[{'part':'nb1','new':[-71.7,-131.6,-65.1,-125.1],'old':[[-72.4,-129.6,-67.
         'open':[[-65.5,-128.6,-64.9,-126.6]],'close':[[-67.1,-125.45,-65.25,-125.2]]},   # (upstairs: into the lobby east of it, not through its basement door into a classroom)
        {'part':'nb0','new':[18.9,-116.3,26.3,-107.8],'old':[[17.4,-118.0,24.6,-109.2]],'land':None,'open':[],'close':[]}]
 def carry_cores(OUT):
+    # Level 00 / 01 over the Stage 4 stair cores: the new flights stand where the drawing of Level B1 puts them; what the 2023 sheet
+    # draws inside them (its own flights, treads, a lift) goes, and the old stair's well is floored. The walls round about stay as
+    # the 2023 sheet draws them (no enclosure is invented: the Stage 4 drawings of these floors were not published)
     for C in CORES:
-        P=[p for p in OUT['parts'] if p['id']==C['part']][0]; B=[L for L in P['levels'] if abs(L['y']+4.15)<0.01][0]; nb=C['new']
+        P=[p for p in OUT['parts'] if p['id']==C['part']][0]
         def cin(r,b,m): cx,cz=(r[0]+r[2])/2,(r[1]+r[3])/2; return b[0]-m<cx<b[2]+m and b[1]-m<cz<b[3]+m
-        cw=[list(w) for w in B['walls'] if cin(w,nb,0.05)]; cg=[list(w) for w in B['glass'] if cin(w,nb,0.05)]
-        cf=[[max(f[0],nb[0]),max(f[1],nb[1]),min(f[2],nb[2]),min(f[3],nb[3])] for f in B['floor'] if f[0]<nb[2] and f[2]>nb[0] and f[1]<nb[3] and f[3]>nb[1]]
-        cd=[list(d) for d in B.get('doors',[]) if cin(d,nb,0.3)]
         for L in P['levels']:
             if L['y']<-0.1: continue
+            SR=[st['r'] for st in OUT['stairs'] if st['part']==C['part'] and st.get('r') and st['y0']-0.05<=L['y']<=st['y1']+0.05]
             n0=len(L['walls'])
             for k in ('walls','glass','extent','doors'):
-                if k in L: L[k]=[w for w in L[k] if not (cin(w,nb,0.05) or any(cin(w,o,0.0) for o in C['old']))]
-            L['furn']=[f for f in L['furn'] if not (nb[0]<f[0]<nb[2] and nb[1]<f[1]<nb[3])]
-            w2=[list(w) for w in cw]
-            for o in C['open']: w2=cut_all(w2,o)
-            L['walls']+=w2+[list(c)+[0] for c in C['close']]; L['glass']+=[list(g) for g in cg]
-            L['doors']=L.get('doors',[])+[d for d in cd if not any(cin(d,c,0.3) for c in C['close'])]
-            fo=[]   # (where the old stair stood outside the new core: floor now)
+                if k in L: L[k]=[w for w in L[k] if not (any(cin(w,r,-0.08) for r in SR) or any(cin(w,o,-0.15) for o in C['old']))]
+            L['furn']=[f for f in L['furn'] if not any(r[0]<f[0]<r[2] and r[1]<f[1]<r[3] for r in SR+C['old'])]
+            fo=[]
             for o in C['old']:
                 q=[list(o)]
-                q=cut_all(q,nb)
                 for f in L['floor']: q=cut_all(q,f)
                 fo+=q
-            L['floor']=cut_all(L['floor'],nb)+[list(f) for f in (C['land'] or cf) if f[2]-f[0]>0.02 and f[3]-f[1]>0.02]+[f for f in fo if f[2]-f[0]>0.05 and f[3]-f[1]>0.05]
-            print('core carried up',C['part'],L['y'],'walls',n0,'->',len(L['walls']))
+            L['floor']+= [f for f in fo if f[2]-f[0]>0.05 and f[3]-f[1]>0.05]
+            L['floor']+= [list(f) for f in (C['land'] or [])]   # (the landing at the head of the flights, as drawn on Level B1)
+            print('core: flights placed',C['part'],L['y'],'walls',n0,'->',len(L['walls']))
 # (partitions found inside a stair - its treads, its edge lines - or across its foot or head are no walls)
 for P in OUT['parts']:
     for L in P['levels']:
@@ -378,31 +425,55 @@ def cut_all(rects,b):
     return out
 clear_hall(OUT)
 import postfix
-B1={}   # (the passes below were written for Level 00 and 01; Level B1 joins afterwards)
+B1={}; NBL={}   # (the clean-up passes were written for the traced storeys: the new build, now taken as drawn, is kept out of them)
 for P in OUT['parts']:
-    if P['kind']=='nb' and P['levels'] and abs(P['levels'][0]['y']+4.15)<0.01: B1[P['id']]=P['levels'].pop(0)
+    if P['kind']=='nb': NBL[P['id']]=P['levels']; P['levels']=[]
 postfix.run(OUT)
 postfix.unblock(OUT)
 postfix.strays(OUT)
 postfix.fill_corridors_nb(OUT)
 postfix.fill_floors_nb(OUT)
-postfix.add_floors(OUT)
 postfix.fill_gaps(OUT)
-def b1_in():   # (Level B1 is the vector drawing as drawn: the clean-up passes for the traced storeys leave it alone)
+def b1_in():
     for P in OUT['parts']:
-        if P['id'] in B1 and not any(abs(L['y']+4.15)<0.01 for L in P['levels']): P['levels'].insert(0,B1[P['id']])
+        if P['id'] in NBL: P['levels']=NBL[P['id']]
 def b1_out():
     for P in OUT['parts']:
-        if P['id'] in B1: P['levels']=[L for L in P['levels'] if abs(L['y']+4.15)>0.01]
-b1_in(); postfix.close_ceilings(OUT); b1_out()
+        if P['id'] in NBL: NBL[P['id']]=P['levels']; P['levels']=[]
+b1_in(); postfix.add_floors(OUT); postfix.close_ceilings(OUT); b1_out()
 postfix.connect_rooms(OUT)
 # rooms the fine walk audit (tools/raudit.py, G=0.15) finds nobody can get into: a doorway each, through the thinnest wall to a neighbour
-postfix.connect_rooms(OUT, parts=('nb0','nb1'), focus=[(4.15,10.6,-100.8),(0,22.6,-57.2),(4.15,38.13,-110.77)])   # (rooms the access audit found sealed: Level 00 male WC, Level 01 special materials store)
 import gaps; gaps.find(OUT, fix=True)   # (openings in the outer walls with no door or window: walled, a window in the long ones)
 import hallfurn; hallfurn.run(OUT, fix=True); hallfurn.scraps(OUT, fix=True); hallfurn.stubs(OUT, fix=True)   # (nothing standing in the corridors: hallfurn.py)
-import sys as _s; _s.path.insert(0,'/home/claude/plans/vec'); import rbands; rbands.add_band_walls(OUT, merge_rects)
 b1_in()
+import sealrooms
+_B1={P['id']:[L for L in P['levels'] if abs(L['y']+4.15)<0.01] for P in OUT['parts'] if P['kind']=='nb'}
+for P in OUT['parts']:
+    if P['kind']=='nb': P['levels']=[L for L in P['levels'] if abs(L['y']+4.15)>0.01]
+# sealrooms.run(OUT, fix=True)   # (off: it walled open thresholds) (each room's drawn outline closed wherever the drawing draws its edge and no door is tagged)
+for P in OUT['parts']:
+    if P['kind']=='nb': P['levels']=_B1[P['id']]+P['levels']
 carry_cores(OUT)
 clear_hall(OUT)
+# corrections read off the drawings by eye where the automatic reading is wrong (corrections_v2.json, each with its reason)
+for c in json.load(open('corrections_v2.json'))['items']:
+    P=[p for p in OUT['parts'] if p['id']==c['part']][0]; L=[l for l in P['levels'] if abs(l['y']-c['y'])<0.01][0]; r=c['r']
+    if c['op']=='open':
+        L['walls']=cut_all(L['walls'],r); L['glass']=cut_all(L['glass'],r); L['floor'].append(list(r))
+        OUT.setdefault('thresholds',[]).append([c['part'],c['y']]+list(r))   # (an opening read off the drawing: shut for the room-sealing test)
+    elif c['op']=='wall': L['walls'].append(list(r)+[0,'corr'])
+    elif c['op']=='door':
+        L.setdefault('doors',[]).append(list(r)); w_,h_=r[2]-r[0],r[3]-r[1]
+        dd=[r[0]+0.04,r[1]-0.35,r[2]-0.04,r[3]+0.35] if w_>=h_ else [r[0]-0.35,r[1]+0.04,r[2]+0.35,r[3]-0.04]
+        L['walls']=cut_all(L['walls'],dd); L['glass']=cut_all(L['glass'],dd); L['floor'].append(list(r))
+    elif c['op']=='floor':
+        L['floor'].append(list(r))
+        for M in P['levels']:   # (no roof of the storey below under a floor)
+            if abs(M['y']+M['h']-c['y'])<0.05 and M.get('roof'): M['roof']=cut_all(M['roof'],r)
+    elif c['op']=='furn':   # (a counter: furniture height, walls taken out of its line)
+        L['walls']=cut_all(L['walls'],r); L['glass']=cut_all(L['glass'],r)
+        L['furn'].append([round((r[0]+r[2])/2,3),round((r[1]+r[3])/2,3),round(r[2]-r[0],3),round(r[3]-r[1],3),0,'counter'])
+OUT['interpretations']=[c['why'] for c in json.load(open('corrections_v2.json'))['items']]
+OUT['partitions']=json.load(open('corrections_v2.json')).get('partitions',[])   # (operable partitions: js/partition.js)
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"
 open('/home/claude/mrbutlersctf/replica/data/school.js','w').write(js); print(len(js),'bytes', len(lab),'labels')

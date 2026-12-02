@@ -1,11 +1,11 @@
 {
- "version": "mbctf-v116",
+ "version": "mbctf-v117",
  "date": "2026-12-02",
  "notes": [
-  "📐 Level B1 rebuilt from the architects' latest vector drawing (Stage 4, ERGS-IEA-G-(00)-B1-1400): every wall, doorway, window and room exactly as drawn, including the four new changing rooms",
-  "🏀 The sports hall and gymnasium are at Level B1 and open to the roof; the dining room is a storey up behind a solid wall - no more walking from one into the other",
-  "🧱 Walls the tracing missed between rooms are put back wherever the plans draw them (the fitness suite is sealed off from the physics labs)",
-  "🪜 Basement stair cores as drawn (Staircore 2, the north core's three flights, the link stair from the lower courtyard), carried up through the floors above; the link lift moved to where the new drawing puts it",
-  "📦 Store and cleaners' store doors are now shut steel doors with a STORE sign: press E at one to search it for a find (+5 XP, +2 bits)"
+  "🧱 Work in progress - Level 00 and Level 01 rebuilt straight from the drawing: a wall is a band between two bold drawn lines that parts two rooms (hatched = solid wall), unhatched stretches of the outside wall are windows, doors come from the drawing's own door tags. The old automatic patch-ups that added or removed walls by guesswork are gone",
+  "🚪 Rooms sealed as drawn: the fitness suite, sports hall, dining room, labs and classrooms no longer run into each other; toilet blocks open through their drawn entrances",
+  "🎭 The Multi-Purpose Hall's folding partition: walk up to the button on its panel stack and press E to close or open it (closed, it is a wall)",
+  "🪜 All 21 stairs arrive on a floor at both ends (Staircore 1's landing on Level 01, the north core's landing)",
+  "⚠️ Still being fixed: a few rooms on Level 01 can't be reached yet (the art rooms, two WCs, the staff room, a cloakroom)"
  ]
 }

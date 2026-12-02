@@ -1,0 +1,180 @@
+{
+ "_doc": "Read off the Stage 3 colour plans where the automatic reading is wrong. Part frame, metres. open: walls/glass removed; wall: a wall added; door: a doorway recorded. Each with the reason.",
+ "items": [
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "open",
+   "r": [
+    -42.6,
+    -65.5,
+    -41.9,
+    -47.05
+   ],
+   "why": "Multi-Purpose Hall east side: an operable folding partition (dashed double line, door tag ID00-0045, its panels stacked at the north end) - open and close it with the button at its stack"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "open",
+   "r": [
+    -57.0,
+    -59.25,
+    -56.4,
+    -52.95
+   ],
+   "why": "Multi-Purpose Hall west side: the stage front (unhatched edge between the hatched walls) - open"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "open",
+   "r": [
+    -46.25,
+    -75.45,
+    -45.75,
+    -74.0
+   ],
+   "why": "South WC block: open (doorless) entrance from the lobby into the Male WC - drawn as a gap with only the thin overhead line"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "open",
+   "r": [
+    -46.25,
+    -70.25,
+    -45.75,
+    -68.75
+   ],
+   "why": "South WC block: open entrance from the lobby into the Female WC"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "open",
+   "r": [
+    -42.5,
+    -75.45,
+    -42.0,
+    -74.0
+   ],
+   "why": "South WC block: open entrance from the corridor into the Male WC lobby (gap with the thin overhead line only)"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "open",
+   "r": [
+    -42.5,
+    -70.25,
+    -42.0,
+    -68.75
+   ],
+   "why": "South WC block: open entrance from the corridor into the Female WC lobby"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "open",
+   "r": [
+    18.0,
+    -58.65,
+    18.5,
+    -57.15
+   ],
+   "why": "East WC block: open entrance from the corridor into the lobby"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "open",
+   "r": [
+    18.0,
+    -53.35,
+    18.5,
+    -51.95
+   ],
+   "why": "East WC block: open entrance from the corridor into the lobby"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "open",
+   "r": [
+    20.7,
+    -58.65,
+    21.15,
+    -57.15
+   ],
+   "why": "East WC block: open entrance from the lobby into the WC"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "open",
+   "r": [
+    20.7,
+    -53.35,
+    21.15,
+    -51.95
+   ],
+   "why": "East WC block: open entrance from the lobby into the WC"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "furn",
+   "r": [
+    -62.25,
+    -91.5,
+    -61.75,
+    -84.5
+   ],
+   "why": "Kitchen to dining room: the servery - a white counter band between dashed (overhead shutter) lines and its columns; modelled as a counter, not a wall"
+  },
+  {
+   "part": "nb0",
+   "y": 4.15,
+   "op": "floor",
+   "r": [
+    -45.62,
+    -34.45,
+    -43.0,
+    -33.15
+   ],
+   "why": "Staircore 1: the floor-level landing at the head of the stair on Level 01 (drawn as part of the core)"
+  },
+  {
+   "part": "nb1",
+   "y": 4.15,
+   "op": "door",
+   "r": [
+    -4.62,
+    -120.85,
+    -3.2,
+    -120.55
+   ],
+   "why": "Art: the double doors from the lobby off the 2D classroom into the corridor to the 3D classroom (drawn, untagged)"
+  }
+ ],
+ "partitions": [
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "line": [
+    -42.367,
+    -64.3,
+    -42.113,
+    -47.05
+   ],
+   "stack": [
+    -43.0,
+    -65.55,
+    -42.37,
+    -64.3
+   ],
+   "why": "Multi-Purpose Hall folding partition"
+  }
+ ]
+}
