@@ -178,6 +178,7 @@ for sheet,off,y in (('L00',(0,0),0.0),('L01',(192,103),4.15)):
         x=(t['x']+off[0])*0.0508-133.99; z=(t['y']+off[1])*0.0508-167.96
         lab.append([round(x,2),round(z,2),y,t['code'],t['name'],t.get('area')])
 OUT['labels']=lab
+import rooms; OUT['rooms']=rooms.build(OUT)   # names for the 'you are in' captions (rooms.py)
 # level changes written on the plans (L01 drawing, Portora House): rooms lowered from 74.96 m / raised from 74.21 m to 74.70 m.
 # [part, storey y, x0, z0, x1, z1 (world = PH frame), floor y above Level 00 (+72.15)]
 OUT['zones']=[['ph',2.81,-27.7,-30.9,-18.0,-22.6,2.55,'Floor in room lowered from 74.96 m to 74.7 m'],

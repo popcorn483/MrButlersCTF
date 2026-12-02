@@ -121,11 +121,10 @@
   document.getElementById('run').addEventListener('click', function () { this.classList.toggle('on'); });
 
   // ---------- where am I ----------
-  function storeyName(y) { if (y < 1.9) return 'Level 00'; if (y < 6.2) return 'Level 01'; return 'Level 02'; }
+  function storeyName(y) { if (y < -2) return 'Level B1'; if (y < 1.9) return 'Level 00'; if (y < 6.2) return 'Level 01'; return 'Level 02'; }
   function where() {
-    var best = null, bd = 9e9;
-    W.labels.forEach(function (l) { if (Math.abs(l[2] - me.y) > 1.9) return; var d = Math.hypot(l[0] - me.x, l[1] - me.z); if (d < bd) { bd = d; best = l; } });
-    hud.textContent = (me.fly ? 'Drone · ' + Math.round(me.y + 71.2) + ' m above sea level' : storeyName(me.y)) + (best && bd < 7 && !me.fly ? ' · ' + best[4] : '');
+    // (the room you are in, as js/rooms.js works it out from the drawings' room schedules)
+    hud.textContent = (me.fly ? 'Drone · ' + Math.round(me.y + 71.2) + ' m above sea level' : storeyName(me.y)) + (BC.roomNow && !me.fly ? ' · ' + BC.roomNow : '');
   }
 
   // ---------- loop ----------

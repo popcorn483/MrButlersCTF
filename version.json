@@ -1,7 +1,8 @@
 {
- "version": "mbctf-v110",
+ "version": "mbctf-v111",
  "date": "2026-12-02",
  "notes": [
+  "✨ Walk into a room and its name glows up on screen for a moment - names from the architects' room schedules on every floor, the basement included (Sports Hall, changing rooms, PE stores...); the location bar shows it too",
   "🎥 No more juddering: walls, roof lines and shadows no longer flicker as you pass them, the camera glides in and out round corners and doorways instead of jumping, and sliding along a wall or climbing stairs is smooth",
   "🏛️ Portora House's porticoes rebuilt from the photographs: four slender sandstone Tuscan columns in each, where the plans put them, on square plinths at the head of the steps, with a plain entablature, lead roof and a proper front door (open - walk in)",
   "🤖 Third person: see yourself - a robot pupil with a school bag - as you walk round the school; the camera closes in rather than pass through walls (V or the 👁 button for first person)",
