@@ -154,8 +154,7 @@
     //      mouth - the lift doors on the plans) is built
     var LIFTS = [
       { x0: 18.47, z0: -63.72, x1: 20.34, z1: -61.95, stops: [0, 4.15] },             // beside the Level 00 ICT hub
-      { x0: 18.35, z0: -115.6, x1: 20.0, z1: -113.95, stops: [-4.15, 0] },           // in the well of the curved stair, east end (its Level 01 landing is not on the plans)
-      { x0: -36.0, z0: -91.95, x1: -34.0, z1: -90.75, stops: [-4.15, 0] }            // by the Level B1 stair
+      { x0: -42.15, z0: -92.44, x1: -40.03, z1: -90.44, stops: [-4.15, 0] }          // beside the ICT hub at the foot of the link stair (Stage 4 Level B1 drawing)
     ];
     function liftAt(wx, wz, y, m, r) {   // the lift whose shaft (grown by m) holds this point, on a storey it serves
       for (var i = 0; i < LIFTS.length; i++) { var l = LIFTS[i], s = l.stops;
@@ -577,7 +576,7 @@
         if (st.part !== part.id) return;
         var y0 = st.y0, y1 = st.y1, rise = y1 - y0;
         if (st.ext) { var e0 = W(st.r[0], st.r[1]), e1 = W(st.r[2], st.r[3]); EXTS.push([Math.min(e0[0], e1[0]) - 1.2, Math.min(e0[1], e1[1]) - 1.2, Math.max(e0[0], e1[0]) + 1.2, Math.max(e0[1], e1[1]) + 1.2]); }
-        if (st.type === 'flat') { box(B, st.r[0], st.r[1], st.r[2], st.r[3], y0, y1, st.ext ? hex('#b3aa9a') : COL.stair, MT.concrete, true, 5); return; }
+        if (st.type === 'flat') { box(B, st.r[0], st.r[1], st.r[2], st.r[3], st.base != null ? st.base : y0, y1, st.ext ? hex('#b3aa9a') : COL.stair, MT.concrete, true, 5); return; }
         if (st.type === 'switch' || st.type === 'straight' || st.type === 'ramp') {
           var r = st.r, xa = r[0], za = r[1], xb = r[2], zb = r[3], d = st.side;
           var along = (d === 'W' || d === 'E'), Lr = along ? xb - xa : zb - za, Wd = along ? zb - za : xb - xa;
@@ -586,7 +585,7 @@
           var SC = st.ext ? hex('#b3aa9a') : COL.stair;   // outside: stone
           if (st.type === 'straight') {
             var n0 = Math.max(1, Math.round(rise / 0.17)), run0 = Lr / n0;
-            for (var i0 = 0; i0 < n0; i0++) blk(i0 * run0, (i0 + 1) * run0, 0, Wd, st.ext ? y0 - 1 : y0, y0 + (i0 + 1) * rise / n0, SC, MT.concrete, true);
+            for (var i0 = 0; i0 < n0; i0++) blk(i0 * run0, (i0 + 1) * run0, 0, Wd, st.base != null ? st.base : (st.ext ? y0 - 1 : y0), y0 + (i0 + 1) * rise / n0, SC, MT.concrete, true);   // (solid down to st.base where it stands on a lower floor)
             // indoors, the opening it climbs through is guarded on the floor above: a rail along each side and across its foot end,
             // wherever that floor runs up to the opening (in pieces, leaving any doorway's way through)
             if (!st.ext) { var LU = part.levels.filter(function (M) { return Math.abs(M.y - y1) < 0.05; })[0];
@@ -605,12 +604,20 @@
             blk(0, Lr, -0.12, 0, y0 - 1, y1 + 0.12, SC, MT.concrete, true); blk(0, Lr, Wd, Wd + 0.12, y0 - 1, y1 + 0.12, SC, MT.concrete, true);   // kerbs
             return;
           }
-          var n = Math.round(rise / 2 / 0.17), rh = rise / (2 * n), land = Math.min(1.6, Lr * 0.3), run = (Lr - land) / n, fw = Wd / 2;
+          // (as drawn where the drawing gives it: st.nr risers a flight, a half landing st.land long, the first flight across
+          // st.fa and the second across st.fb - otherwise two equal flights side by side)
+          var n = st.nr || Math.round(rise / 2 / 0.17), rh = rise / (2 * n), land = st.land || Math.min(1.6, Lr * 0.3), run = (Lr - land) / n, fw = Wd / 2;
+          var fa = st.fa || [0, fw], fb = st.fb || [fw, Wd];
           // (each flight and landing a slab 0.35 m thick under its treads, so that flights stacked storey over storey leave headroom)
-          for (var i = 0; i < n; i++) blk(i * run, (i + 1) * run, 0, fw, Math.max(y0, y0 + (i + 1) * rh - 0.35), y0 + (i + 1) * rh, COL.stair, MT.concrete, true);
+          for (var i = 0; i < n; i++) blk(i * run, (i + 1) * run, fa[0], fa[1], Math.max(y0, y0 + (i + 1) * rh - 0.35), y0 + (i + 1) * rh, COL.stair, MT.concrete, true);
           blk(n * run, Lr, 0, Wd, Math.max(y0, y0 + rise / 2 - 0.35), y0 + rise / 2, COL.stair, MT.concrete, true);
-          for (var k = 0; k < n; k++) blk((n - 1 - k) * run, (n - k) * run, fw, Wd, y0 + rise / 2 + k * rh - 0.3, y0 + rise / 2 + (k + 1) * rh, COL.stair, MT.concrete, true);
-          blk(0, n * run, fw - 0.03, fw + 0.03, y0 + rise / 2, y0 + rise / 2 + 1.0, COL.rail, MT.metal, true);
+          for (var k = 0; k < n; k++) blk((n - 1 - k) * run, (n - k) * run, fb[0], fb[1], y0 + rise / 2 + k * rh - 0.3, y0 + rise / 2 + (k + 1) * rh, COL.stair, MT.concrete, true);
+          var g0 = Math.min(fa[1], fb[1]), g1 = Math.max(fa[0], fb[0]);   // the well between the flights (none: one rail between them)
+          if (g1 - g0 < 0.1) blk(0, n * run, (g0 + g1) / 2 - 0.03, (g0 + g1) / 2 + 0.03, y0 + rise / 2, y0 + rise / 2 + 1.0, COL.rail, MT.metal, true);
+          else for (var i9 = 0; i9 < n; i9++) {   // a balustrade along each flight's well side, rising with its treads
+            var ea = fa[1] <= fb[0] ? fa[1] - 0.05 : fa[0], eb = fa[1] <= fb[0] ? fb[0] : fb[1] - 0.05;
+            blk(i9 * run, (i9 + 1) * run, ea, ea + 0.05, y0 + (i9 + 1) * rh, y0 + (i9 + 1) * rh + 1.0, COL.rail, MT.metal, true);
+            blk((n - 1 - i9) * run, (n - i9) * run, eb, eb + 0.05, y0 + rise / 2 + (i9 + 1) * rh, y0 + rise / 2 + (i9 + 1) * rh + 1.0, COL.rail, MT.metal, true); }
           // the stairwell walled in: on each floor it serves, its far end and both long sides are closed from floor to ceiling
           // wherever the drawings' walls did not come through (some cores stood open to the outside), leaving any doorway open;
           // the finish is the outside's where no floor lies beyond

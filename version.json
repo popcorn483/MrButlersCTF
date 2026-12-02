@@ -1,15 +1,11 @@
 {
- "version": "mbctf-v115",
+ "version": "mbctf-v116",
  "date": "2026-12-02",
  "notes": [
-  "🪜 Stairwells walled in: every stair core is closed on its far end and both sides on each floor it serves (some stood open to the outside, the grass showing through the lower flights); the opening a straight stair climbs through is railed on the floor above; stairs checked to arrive on a floor at both ends",
-  "🧹 No more random pillars: loose stubs of wall left over from symbols on the drawings (door stops, line ends) are gone everywhere; columns and fins in regular rows are kept",
-  "🌳 Courtyard: the paving on the banks is lit as the slope it lies on (it showed as loose shards)",
-  "🤖 Robots back where they belong: every teacher stands in their own classroom, clear of desks, walls and doorways; the glitch bots keep to the halls, the hub and the library instead of wandering the corridors; and pupils are back in the classrooms, named from the CTF's pupil list (first name and initial, as the Teacher tab publishes it)",
-  "🧱 Walls, second pass: the thin partitions the drawings show between rooms and corridors are built (rooms were open to the corridors in places - desks seemed to stand in the hallways); loose bits of drawing standing in corridors are gone; walls between two rooms are plastered both sides, not brick; no desks left in the corridors",
-  "✨ No more stuttering: the tops of the walls below no longer flicker through the floor upstairs; door leaves sit clear of their frames; room signs read the right way round; the ceilings are proper suspended ceilings with lights (they looked like sky)",
-  "🪟 Windows, walls and the staff room stair: the new build's windows sit on sills (floor-to-ceiling glass only round the entrance doors, a high band in the halls); glass lines between rooms are walls now; holes in the outside walls are closed - walled, a window in the long ones, a door where they lead somewhere; the stair from the main street up to the staff room is laid out properly with a landing at its doors and a rail at the top",
-  "🚪 Corridors and rooms clear: doors swing away from you (they were swinging out into the corridor towards you) and only open when you walk up to them; desks and tables leave room to squeeze past; stray drawing lines, stubs and furniture taken out of every doorway; the basement changing rooms, a ground-floor WC and two stores can now be reached; doorways that open over a drop are glazed",
-  "✨ Walk into a room and its name glows up on screen for a moment - names from the architects' room schedules on every floor, the basement included (Sports Hall, changing rooms, PE stores...); the location bar shows it too"
+  "📐 Level B1 rebuilt from the architects' latest vector drawing (Stage 4, ERGS-IEA-G-(00)-B1-1400): every wall, doorway, window and room exactly as drawn, including the four new changing rooms",
+  "🏀 The sports hall and gymnasium are at Level B1 and open to the roof; the dining room is a storey up behind a solid wall - no more walking from one into the other",
+  "🧱 Walls the tracing missed between rooms are put back wherever the plans draw them (the fitness suite is sealed off from the physics labs)",
+  "🪜 Basement stair cores as drawn (Staircore 2, the north core's three flights, the link stair from the lower courtyard), carried up through the floors above; the link lift moved to where the new drawing puts it",
+  "📦 Store and cleaners' store doors are now shut steel doors with a STORE sign: press E at one to search it for a find (+5 XP, +2 bits)"
  ]
 }

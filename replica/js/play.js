@@ -478,12 +478,22 @@
     NPCS.forEach(function (n) { var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 3.4 && Math.abs(n.y - me.y) < 1.5 && d < bd) { bd = d; best = { k: 'npc', o: n, label: 'Talk to ' + n.name }; } });
     BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - me.x, b.z - me.z); if (d < 3.6 && Math.abs(b.y - me.y) < 1.8 && d < bd) { bd = d; best = { k: 'bot', o: b, label: 'Debug the glitch bot' }; } });
     if (G.main >= 1) TRIALS.forEach(function (t) { if (G.trials[t.id]) return; var d = Math.hypot(t.x - me.x, t.z - me.z); if (d < 3.2 && d < bd) { bd = d; best = { k: 'trial', o: t, label: 'Firewall Trial: ' + t.name }; } });
+    ((W.doors && W.doors.list) || []).forEach(function (d) { if (!d.store) return; var dd = Math.hypot(d.x - me.x, d.z - me.z); if (dd < 1.9 && Math.abs(d.y - me.y) < 1.4 && dd < bd) { bd = dd; best = { k: 'store', o: d, label: 'Search the ' + d.store.name.replace(/\s+/g, ' ') }; } });
     if (BOSS && !G.boss && G.main >= 5 && Math.hypot(BOSS.x - me.x, BOSS.z - me.z) < 11 && me.y > BOSS.y - 0.6) best = { k: 'boss', o: BOSS, label: 'Face THE GLITCH' };
     return best;
   }
   function interact() {
     if (!gameOn || me.fly || BC.uiBusy()) return; var n = nearest(); if (!n) return;
-    if (n.k === 'npc') talkTo(n.o); else if (n.k === 'bot') duel(n.o); else if (n.k === 'trial') trial(n.o); else if (n.k === 'boss') bossFight();
+    if (n.k === 'npc') talkTo(n.o); else if (n.k === 'bot') duel(n.o); else if (n.k === 'trial') trial(n.o); else if (n.k === 'boss') bossFight(); else if (n.k === 'store') searchStore(n.o);
+  }
+  // a store's shut door: knock and look through the gap once for a find (+5 XP, +2 bits); after that it is just a store
+  var FINDS = ['a box of whiteboard markers', 'a spare USB stick', 'a coil of network cable', 'a roll of gaffer tape', 'a crate of old keyboards', 'a stack of exam paper', 'a lost PE bag', 'a box of batteries', 'a spare mouse', 'a bundle of HDMI leads'];
+  function searchStore(d) {
+    var key = Math.round(d.x * 10) + ',' + Math.round(d.z * 10) + ',' + Math.round(d.y * 10); G.stores = G.stores || {};
+    if (G.stores[key]) { toast('📦 ' + esc(d.store.name) + ' - already searched. Nothing else in here.'); return; }
+    G.stores[key] = 1; reward(5, 2); save();
+    var f = FINDS[Math.abs(Math.round(d.x * 7 + d.z * 13)) % FINDS.length];
+    toast('📦 ' + esc(d.store.name) + ': you found ' + f + '! <b>+5 XP</b> · +2 bits (' + Object.keys(G.stores).length + ' stores searched)');
   }
 
   // ---------------- journal ----------------

@@ -153,6 +153,16 @@
           FB.add(PRIMS.topSides, M4.trs(p[0], L.y + 0.8, p[1], a, 0.05, 0.12, 0.05), DARK, MT.metal); }
       }); }); });
     // ---- doors: every doorway the plans give gets its leaf (or pair), and a sign with the room's name beside the nearest one ----
+    // (a store's or cleaners' store's door is a different door: painted steel, shut, a STORE sign on it - searching it is worth a little)
+    var STORES = (S.rooms || []).filter(function (r) { return /\b(stores?|storage|st\.?|clnr|cleaners?'?|equip\.?)(\b|$)/i.test(r[3]) && !/staff|stair|street|office/i.test(r[3]); });
+    function storeAt(fit, y) {
+      var nx = Math.sin(fit.a), nz = Math.cos(fit.a);
+      for (var s2 = -1; s2 <= 1; s2 += 2) { var px = fit.x + nx * s2 * 0.9, pz = fit.z + nz * s2 * 0.9, qx = fit.x - nx * s2 * 0.9, qz = fit.z - nz * s2 * 0.9;
+        for (var i = 0; i < STORES.length; i++) { var r = STORES[i], b = r[4]; if (Math.abs(r[2] - y) > 0.5) continue;
+          var inP = b ? (px > b[0] - 0.05 && px < b[2] + 0.05 && pz > b[1] - 0.05 && pz < b[3] + 0.05) : Math.hypot(px - r[0], pz - r[1]) < 2.5;
+          var inQ = b ? (qx > b[0] - 0.05 && qx < b[2] + 0.05 && qz > b[1] - 0.05 && qz < b[3] + 0.05) : Math.hypot(qx - r[0], qz - r[1]) < 2.5;
+          if (inP && !inQ) return { name: r[3], side: s2 }; } }
+      return null; }
     var DOORS = [];
     S.parts.forEach(function (part) { var W = info.parts[part.id].W, pa = part.ang || 0;
       part.levels.forEach(function (L) { (L.doors || []).forEach(function (d) {
@@ -161,10 +171,20 @@
         if (info.dropDoor && info.dropDoor(c[0], c[1], L.y)) { stats.dropped = (stats.dropped || 0) + 1; return; }   // (out over a drop: glazed, no leaf)
         var fit = seat(c, a, len, y); if (!fit) { stats.dropped = (stats.dropped || 0) + 1; return; }   // no doorway there: no door
         var glassy = hitWall(fit.x + Math.cos(fit.a) * (fit.len / 2 + 0.1), fit.z - Math.sin(fit.a) * (fit.len / 2 + 0.1), y);
-        DOORS.push({ x: fit.x, z: fit.z, y: y, a: fit.a, len: fit.len, pair: fit.len > 1.45, glass: !!(glassy && glassy.kind === 2), t: 0, slide: false });
+        var st = storeAt(fit, L.y);
+        DOORS.push({ x: fit.x, z: fit.z, y: y, a: fit.a, len: fit.len, pair: fit.len > 1.45, glass: !st && !!(glassy && glassy.kind === 2), t: 0, slide: false, store: st });
+        if (st) cols.add(fit.x, fit.z, fit.len / 2, 0.05, fit.a, y, y + 2.1, 1);   // (a store's door stays shut)
       }); }); });
     // the main entrance: automatic sliding glass doors (Level 00, the entrance screen at the back of the porch)
     DOORS.forEach(function (d) { if (Math.abs(d.x + 40.05) < 0.7 && Math.abs(d.z + 34.7) < 0.6 && Math.abs(d.y) < 0.1) { d.slide = true; d.glass = true; } });
+    // the store doors' signs: a white plate with STORE on the corridor face of the shut leaf
+    DOORS.forEach(function (d) { if (!d.store) return; stats.stores = (stats.stores || 0) + 1;
+      var ux = Math.cos(d.a), uz = -Math.sin(d.a), nx = Math.sin(d.a) * -d.store.side, nz = Math.cos(d.a) * -d.store.side;   // (normal out of the store)
+      if (ux * nz - uz * nx < 0) { ux = -ux; uz = -uz; }   // (lettering reads left to right from the corridor)
+      var p = [d.x + nx * 0.03, d.z + nz * 0.03];
+      quad(FB, p, ux, uz, 0.42, 0.16, d.y + 1.42, hex('#f4f1e6'), MT.paint, nx, nz);
+      quad(FB, [p[0] - nx * 0.002, p[1] - nz * 0.002], ux, uz, 0.45, 0.19, d.y + 1.405, hex('#2b2b2b'), MT.paint, nx, nz);
+      text(FB, 'STORE', [p[0] + nx * 0.002, p[1] + nz * 0.002], ux, uz, nx, nz, d.y + 1.45, 0.02, hex('#b3261e'), MT); });
     // signs: each fitted room's name by its nearest doorway, on the corridor side
     ROOMS.forEach(function (r) {
       var best = null, bd = 1e9;
@@ -203,9 +223,16 @@
       [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.9, 0.48, s * 1.6, 0, 0.1, 0.012, 1.2), hex('#c9ccd0'), MT.metal); });
       return R.upload(b);
     }
-    var MESH = { wood: leafMesh(false), glass: leafMesh(true) };
+    function storeMesh() {   // a painted steel store door: kick plate, push plate, no vision panel
+      var b = new BC.Builder();
+      b.add(PRIMS.topSides, M4.trs(0.5, 0.5, 0, 0, 1, 1, 1), hex('#5b6f7d'), MT.paint);
+      [-1, 1].forEach(function (s) { b.add(PRIMS.topSides, M4.trs(0.5, 0.06, s * 0.55, 0, 0.94, 0.1, 0.1), hex('#a9b0b6'), MT.metal);
+        b.add(PRIMS.topSides, M4.trs(0.88, 0.47, s * 0.6, 0, 0.06, 0.08, 0.2), hex('#2a2f33'), MT.metal); });
+      return R.upload(b);
+    }
+    var MESH = { wood: leafMesh(false), glass: leafMesh(true), store: storeMesh() };
     info.doors = { list: DOORS, mesh: MESH }; info.rooms = ROOMS;
-    if (window.console) console.log('fit-out: classrooms', stats.rooms, 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length, 'dropped (no doorway)', stats.dropped || 0, 'sliding', DOORS.filter(function (d) { return d.slide; }).length);
+    if (window.console) console.log('fit-out: classrooms', stats.rooms, 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length, 'store doors', stats.stores || 0, 'dropped (no doorway)', stats.dropped || 0, 'sliding', DOORS.filter(function (d) { return d.slide; }).length);
   };
   // each frame: doors open as you come within reach (swing about the hinge; the entrance pair slides apart) and close behind you
   BC.drawDoors = function (R, D, me, dt, eye) {
@@ -216,14 +243,14 @@
       // a door opens as you come up to it - in front of it, not just walking past along the corridor - and swings away from you
       // (into the room as you go in, out as you come out), so the leaves never stand in the corridor in front of you
       var ca = Math.cos(d.a), sa = Math.sin(d.a), along = dx * ca - dz * sa, across = dx * sa + dz * ca;
-      var want = (d.slide ? dist < 3.2 : Math.abs(along) < d.len / 2 + 0.45 && Math.abs(across) < 2.2) && dy > -1 && dy < 2.5 ? 1 : 0;
+      var want = !d.store && (d.slide ? dist < 3.2 : Math.abs(along) < d.len / 2 + 0.45 && Math.abs(across) < 2.2) && dy > -1 && dy < 2.5 ? 1 : 0;
       // (in third person it also stays open while the camera behind you is near it, so it never shuts between you and the camera)
       if (!want && eye && !d.slide) { var ex = eye[0] - d.x, ez = eye[2] - d.z, ea = ex * ca - ez * sa, ec = ex * sa + ez * ca;
         if (Math.abs(ea) < d.len / 2 + 0.45 && Math.abs(ec) < 3.6 && eye[1] - d.y > -1 && eye[1] - d.y < 3 && Math.abs(across) < 4) want = 1; }
       if (want && !d.t) d.from = across > 0 ? 1 : -1;   // (the side you came from, kept while it is open)
       d.t += (want - d.t) * Math.min(1, dt * (d.slide ? 3 : 6)); if (d.t < 0.01 && !want) d.t = 0;
       if (!R.inView(d.x, d.y + 1, d.z, d.len)) continue;
-      var leaves = d.pair ? 2 : 1, lw = d.len / leaves, mesh = d.glass ? M.glass : M.wood;
+      var leaves = d.pair ? 2 : 1, lw = d.len / leaves, mesh = d.store ? M.store : d.glass ? M.glass : M.wood;
       var side = -(d.from || 1);   // (the leaves turn towards the far side)
       for (var k = 0; k < leaves; k++) {
         var s = k === 0 ? -1 : 1, hx = d.x + ca * s * d.len / 2, hz = d.z - sa * s * d.len / 2, m;
