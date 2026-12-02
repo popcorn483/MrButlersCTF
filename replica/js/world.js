@@ -202,6 +202,13 @@
     });
     function inGP(wx, wz, y) { return GP.some(function (g) { if (Math.abs(g.y - y) > 0.1) return false; var dx = wx - g.c[0], dz = wz - g.c[1];
       return Math.abs(dx * g.u[0] + dz * g.u[1]) < g.hl && Math.abs(dx * g.n[0] + dz * g.n[1]) < g.hn; }); }
+    // every floor slab's top, any wing's: a wall or panel whose top stops in the plane of a floor built over it shows no top face
+    // there (its top and the floor's fought for the same pixels - bands of the wall tops below crawling along the foot of every
+    // wall upstairs as you walked)
+    var SLABS = []; S.parts.forEach(function (q) { var a = q.ang || 0, c2 = Math.cos(a), s2 = Math.sin(a); q.levels.forEach(function (M) { SLABS.push({ y: M.y, c: c2, s: s2, f: M.floor || [] }); }); });
+    function slabOver(wx, wz, yy) { for (var i = 0; i < SLABS.length; i++) { var s = SLABS[i]; if (Math.abs(s.y - yy) > 0.03) continue;
+      var lx = wx * s.c - wz * s.s, lz = wx * s.s + wz * s.c;
+      for (var k = 0; k < s.f.length; k++) { var f = s.f[k]; if (f && lx > f[0] - 0.05 && lx < f[2] + 0.05 && lz > f[1] - 0.05 && lz < f[3] + 0.05) return true; } } return false; }
     S.parts.forEach(function (part) {
       var ang = part.ang || 0, ca = Math.cos(ang), sa = Math.sin(ang);
       function W(x, z) { return [x * ca + z * sa, -x * sa + z * ca]; }
@@ -209,11 +216,13 @@
       function box(b, x0, z0, x1, z1, y0, y1, col, mat, solid, kind, prim) {
         if (x1 - x0 < 1e-3 || z1 - z0 < 1e-3 || y1 - y0 < 1e-3) return;
         var c = W((x0 + x1) / 2, (z0 + z1) / 2);
+        if (prim === PRIMS.topSides && b === B && y1 - y0 > 0.3 && slabOver(c[0], c[1], y1)) prim = PRIMS.sides;
         b.add(prim || P.box(), M4.trs(c[0], (y0 + y1) / 2, c[1], ang, x1 - x0, y1 - y0, z1 - z0), col, mat);
         if (solid) cols.add(c[0], c[1], (x1 - x0) / 2, (z1 - z0) / 2, ang, y0, y1, kind);
       }
       info.parts[part.id] = { ang: ang, W: W };
       var ext = EXT[part.kind], fm = FLOORM[part.kind];
+      var CEILM = part.kind === 'nb' ? MT.ceiling : MT.ceilPlain;   // (the new build's suspended ceilings; the old houses' plain plaster)
       // stair holes in the floors above them
       var holes = {};
       (S.stairs || []).forEach(function (st) {
@@ -321,6 +330,15 @@
           var wc = W(lx, lz);
           return S.parts.some(function (q) { if (q === part) return false; var a2 = q.ang || 0, c2 = Math.cos(a2), s2 = Math.sin(a2), qx = wc[0] * c2 - wc[1] * s2, qz = wc[0] * s2 + wc[1] * c2;
             return q.levels.some(function (M) { return Math.abs(M.y - y) < 0.1 && (M.floor || []).some(function (f) { return f && qx > f[0] - 0.15 && qx < f[2] + 0.15 && qz > f[1] - 0.15 && qz < f[3] + 0.15; }); }); }); }
+        function faceFix(w, f) {
+          var al = (w[2] - w[0]) >= (w[3] - w[1]), th = (al ? w[3] - w[1] : w[2] - w[0]) / 2 + 0.35, cx = (w[0] + w[2]) / 2, cz = (w[1] + w[3]) / 2, np = 0, nm = 0;
+          function ins(lx, lz) { return onAnyFloor(lx, lz) || stairAt(L, [lx - 0.01, lz - 0.01, lx + 0.01, lz + 0.01]); }
+          [0.2, 0.5, 0.8].forEach(function (u) { var px = al ? w[0] + (w[2] - w[0]) * u : cx, pz = al ? cz : w[1] + (w[3] - w[1]) * u;
+            if (al ? ins(px, pz + th) : ins(px + th, pz)) np++; if (al ? ins(px, pz - th) : ins(px - th, pz)) nm++; });
+          if (np >= 2 && nm >= 2) return -1;
+          if (np >= 2 && nm === 0) return al ? 3 : 1;
+          if (nm >= 2 && np === 0) return al ? 4 : 2;
+          return f; }
         function ovl(a, b) { var x0 = Math.max(a[0], b[0]), z0 = Math.max(a[1], b[1]), x1 = Math.min(a[2], b[2]), z1 = Math.min(a[3], b[3]); return x1 > x0 && z1 > z0 ? (x1 - x0) * (z1 - z0) : 0; }
         function inPassage(r, thin) { var A = (r[2] - r[0]) * (r[3] - r[1]), mn = Math.min(r[2] - r[0], r[3] - r[1]), mx = Math.max(r[2] - r[0], r[3] - r[1]);
           if (!(mn <= (thin || 0.08) || mx < 0.5)) return false;
@@ -383,6 +401,12 @@
             var st = y + h;   // (an inside wall risen with a hall shows its outside face above the roofs round it)
             if (top > st + 0.05) { box(B, w[0], w[1], w[2], w[3], yb, st, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); box(B, w[0], w[1], w[2], w[3], st, top, EC, EM, true, 1, PRIMS.topSides); return; }
             box(B, w[0], w[1], w[2], w[3], yb, top, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
+          // (a wall the drawings mark as outside is checked against the floors either side of it: with a floor - this wing's,
+          // another's, a stair - on both sides it is inside the building, plastered both faces, not brick in a classroom; with a
+          // floor on one side only, its lining goes on that side, whichever face the drawings put it on)
+          f = faceFix(w, f);
+          if (f === -1) { if (yb < y - 0.05) { box(B, w[0], w[1], w[2], w[3], yb, y, EC, EM, true, 1, PRIMS.topSides); yb = y; }
+            box(B, w[0], w[1], w[2], w[3], yb, top, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
           box(B, w[0], w[1], w[2], w[3], yb, top, EC, EM, true, 1, PRIMS.topSides);
           var t = 0.015;   // plaster lining on the inside face
           if (f === 1) box(B, w[2], w[1], w[2] + t, w[3], yb, top, COL.plaster, MT.plaster, false, 0, PRIMS.px);
@@ -395,7 +419,8 @@
         (L.lintels || []).forEach(function (d0) { zsplit(d0, 0.3).forEach(function (pc) { var d = pc[0], t2 = pc[1]; if (pc[2]) RAISED.push([d, pc[2]]); if (t2 - (y + 2.15) <= 0.05) return;
           // (in an outside wall - a wall either side of the opening faces out - the lintel is the outside finish, lined inside)
           var nb = WL.filter(function (w) { return w[4] && w[0] < d[2] + 0.08 && w[2] > d[0] - 0.08 && w[1] < d[3] + 0.08 && w[3] > d[1] - 0.08; })[0], f = nb ? nb[4] : 0, yb = y + 2.15, t = 0.015;
-          if (!f) { box(B, d[0], d[1], d[2], d[3], yb, t2, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
+          if (f) f = faceFix(d, f);
+          if (!f || f === -1) { box(B, d[0], d[1], d[2], d[3], yb, t2, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
           box(B, d[0], d[1], d[2], d[3], yb, t2, EC, EM, true, 1, PRIMS.topSides);
           if (f === 1) box(B, d[2], d[1], d[2] + t, d[3], yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.px);
           else if (f === 2) box(B, d[0] - t, d[1], d[0], d[3], yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.nx);
@@ -475,7 +500,7 @@
         FS.concat(FZ).forEach(function (e) {
           var f = e[0], fy = e[1], hall = !!e[2], step = ZN.length && fy > ylow + 0.01 && nearZone(f, 0.3);
           box(B, f[0], f[1], f[2], f[3], fy - 0.25, fy, hall ? COL.timber : fm[1], hall ? MT.wood : fm[0], true, 3, step ? PRIMS.topSides : PRIMS.top);
-          if (upper) box(B, f[0], f[1], f[2], f[3], fy - 0.25, fy, COL.ceiling, MT.paint, false, 0, PRIMS.bottom);
+          if (upper) box(B, f[0], f[1], f[2], f[3], fy - 0.25, fy, COL.ceiling, CEILM, false, 0, PRIMS.bottom);
         });
         // furniture where the plans draw it: tables and desks (with legs), worktops and counters, chairs, round tables
         (L.furn || []).forEach(function (f, k) {
@@ -521,13 +546,13 @@
           if (atGround(r, top)) {   // a roof at ground level: paving where it covers rooms below (the ground is not drawn over them), else nothing
             if (!overFloor(r)) return;
             box(B, r[0], r[1], r[2], r[3], top - 0.25, top, hex('#b9b5ac'), MT.paving, true, 4, PRIMS.top);
-            box(B, r[0], r[1], r[2], r[3], top - 0.25, top, COL.ceiling, MT.paint, false, 0, PRIMS.bottom); return; }
+            box(B, r[0], r[1], r[2], r[3], top - 0.25, top, COL.ceiling, CEILM, false, 0, PRIMS.bottom); return; }
           // (the slab's edges are the building's own outside finish, set 3 cm back: the plans' roof outlines run along the wall faces,
           // to within millimetres, and an edge in the same plane as a wall flickered against it - a dark band shimmering along
           // every roof line as you went past)
           box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.roof, MT.roof, true, 4, PRIMS.top);
           var e3 = 0.03; if (r[2] - r[0] > 2 * e3 + 0.01 && r[3] - r[1] > 2 * e3 + 0.01) box(B, r[0] + e3, r[1] + e3, r[2] - e3, r[3] - e3, top, top + 0.34, EC, EM, false, 0, PRIMS.sides);
-          box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.ceiling, MT.paint, false, 0, PRIMS.bottom);
+          box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.ceiling, CEILM, false, 0, PRIMS.bottom);
         }); });
         (L.parapet || []).forEach(function (r0) { zsplit(r0, 0.3).forEach(function (pc) { var r = pc[0], top = pc[1]; if (atGround(r, top) || underPitch(part.id, r)) return;
           PAR.push({ r: r, y0: top + 0.35, y1: top + 1.05, W: W, ang: ang, col: EC, mat: EM });   // (built once every wall is in: see below)

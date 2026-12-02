@@ -142,31 +142,125 @@
     for (var i = 0; i < Ls.length; i++) { var c = Ls[i]; if (c.kind === 7 || c.kind === 6 || c.game || c.y1 > y + 1.0 || c.y1 <= g) continue; var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + 0.1 && Math.abs(l[1]) <= c.hd + 0.1) g = c.y1; }
     return g;
   }
+  // ---------------- where a robot can stand: on the floor of its own room, clear of walls, desks, stairs and other robots ----------------
+  var TAKEN = [];
+  function standOK(x, z, y, room, r) {
+    r = r || 0.45; var g = floorAt(x, z, y + 0.3); if (Math.abs(g - y) > 0.3) return false;
+    var Ls = RP.nearAll(x, z, r + 0.2);
+    for (var i = 0; i < Ls.length; i++) { var c = Ls[i]; if (c.kind === 3 || c.kind === 4 || c.game || c.y1 <= g + 0.1 || c.y0 >= g + 1.8) continue;
+      var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + r && Math.abs(l[1]) <= c.hd + r) return false; }
+    for (var k = 0; k < TAKEN.length; k++) { var t = TAKEN[k]; if (Math.abs(t[1] - g) < 1 && Math.hypot(t[0] - x, t[2] - z) < 0.95) return false; }
+    var DL = (W.doors && W.doors.list) || [];   // (never in a doorway, nor right in front of one)
+    for (var q = 0; q < DL.length; q++) { var d = DL[q]; if (Math.abs(d.y - g) < 1 && Math.hypot(d.x - x, d.z - z) < d.len / 2 + 0.75) return false; }
+    if (room && BC.roomAt && BC.roomAt(x, g, z) !== room) return false;
+    return true;
+  }
+  function wallBetween(x0, z0, x1, z1, y) { var n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.2);
+    for (var i = 1; i < n; i++) { var u = i / n, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u, L2 = RP.nearAll(x, z, 0.02);
+      for (var k = 0; k < L2.length; k++) { var c = L2[k]; if ((c.kind !== 1 && c.kind !== 2) || y < c.y0 || y > c.y1) continue; var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) return true; } }
+    return false; }
+  // the nearest good spot to (x, z) in the same room as the anchor (a room's name tag, which is always inside it): searched in
+  // widening rings; no wall between the spot and the anchor
+  function spotNear(x, z, y, ax, az, room, maxR, r) {
+    for (var d = 0; d <= (maxR || 7); d += 0.3) {
+      var n = d === 0 ? 1 : Math.max(6, Math.round(d * 6.283 / 0.35));
+      for (var k = 0; k < n; k++) { var a = k / n * 6.283 + d, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d;
+        if (!standOK(px, pz, y, room, r)) continue;
+        if (wallBetween(px, pz, ax, az, y + 1.2)) continue;
+        return [px, floorAt(px, pz, y + 0.3), pz]; }
+    }
+    return null;
+  }
+  function take(p) { TAKEN.push(p); return p; }
+  function labelFor(name, x, z, y) {   // the name tag of a fitted room (several rooms share a name: the one nearest its centre)
+    var best = null, bd = 1e9; W.labels.forEach(function (l) { if (l[4] !== name || Math.abs(l[2] - y) > 1.3) return; var d = Math.hypot(l[0] - x, l[1] - z); if (d < bd) { bd = d; best = l; } });
+    return best;
+  }
   function placeStaff() {
     var used = {}, rooms = (W.rooms || []).filter(function (r) { return r.front && /class|ict|art|office/.test(r.cls); });
     L.staff.forEach(function (s) {
       var info = storyLook(s.id); if (!info) return;
-      var r = rooms.filter(function (r) { return !used[r.name + r.x] && s.room.test(r.name); })[0], lab = null, x, z, y, ry = 0;
+      var r = rooms.filter(function (r) { return !used[r.name + r.x] && s.room.test(r.name); })[0], lab = null, p = null, ry = 0;
       if (!r) lab = W.labels.filter(function (l) { return !used[l[3]] && s.room.test(l[4] || '') && !/Hub/.test(l[4] || ''); })[0];
       if (!r && !lab) r = rooms.filter(function (r) { return !used[r.name + r.x] && r.cls !== 'office'; })[0];
-      if (r) { used[r.name + r.x] = 1; x = r.front[0] + r.inn[0] * 1.25 + r.side[0] * 1.5; z = r.front[1] + r.inn[1] * 1.25 + r.side[1] * 1.5; y = floorAt(x, z, r.y); ry = Math.atan2(r.inn[0], r.inn[1]); }
-      else if (lab) { used[lab[3]] = 1; x = lab[0]; z = lab[1]; y = floorAt(x, z, lab[2]); }
+      if (r) { used[r.name + r.x] = 1; lab = labelFor(r.name, r.x, r.z, r.y); }
+      else if (lab) used[lab[3]] = 1;
       else return;
-      NPCS.push({ id: s.id, kind: 'staff', staff: s, name: info.name, role: s.subj, look: info.look, x: x, y: y, z: z, ry: ry, ry0: ry, seed: Math.random() * 10, room: r ? r.name : lab[4] });
+      var ax = lab ? lab[0] : r.x, az = lab ? lab[1] : r.z, y = lab ? lab[2] : r.y;
+      var room = BC.roomAt ? BC.roomAt(ax, y, az) : null;
+      if (r) {   // at the front of the room, beside the display - or as near there as the room allows
+        var fx = r.front[0] + r.inn[0] * 1.25 + r.side[0] * 1.5, fz = r.front[1] + r.inn[1] * 1.25 + r.side[1] * 1.5;
+        p = spotNear(fx, fz, y, ax, az, room, 4.5); ry = Math.atan2(r.inn[0], r.inn[1]);
+      }
+      if (!p) { p = spotNear(ax, az, y, ax, az, room, 6); if (p && r) ry = Math.atan2(r.x - p[0], r.z - p[2]); }
+      if (!p) p = [ax, floorAt(ax, az, y + 0.3), az];
+      take(p);
+      NPCS.push({ id: s.id, kind: 'staff', staff: s, name: info.name, role: s.subj, look: info.look, x: p[0], y: p[1], z: p[2], ry: ry, ry0: ry, seed: Math.random() * 10, room: room || (r ? r.name : lab[4]) });
     });
     var hb = storyLook('hubbot'), hub = W.labels.filter(function (l) { return /ICT Hub/.test(l[4] || '') && l[2] < 1; })[0];
-    if (hb && hub) NPCS.push({ id: 'hubbot', kind: 'robot', name: hb.name, role: 'Central switch', look: hb.look, x: hub[0] + 1.2, y: floorAt(hub[0] + 1.2, hub[1], 0), z: hub[1], ry: 0, ry0: 0, seed: 3, lines: hb.idle });
+    if (hb && hub) { var hroom = BC.roomAt ? BC.roomAt(hub[0], hub[2], hub[1]) : null, hp = spotNear(hub[0] + 1.2, hub[1], hub[2], hub[0], hub[1], hroom, 6) || [hub[0], floorAt(hub[0], hub[1], hub[2] + 0.3), hub[1]]; take(hp);
+      NPCS.push({ id: 'hubbot', kind: 'robot', name: hb.name, role: 'Central switch', look: hb.look, x: hp[0], y: hp[1], z: hp[2], ry: 0, ry0: 0, seed: 3, lines: hb.idle }); }
     var mrb = NPCS.filter(function (n) { return n.id === 'mrb'; })[0];
     if (mrb) { mrb.home = [mrb.x, mrb.y, mrb.z, mrb.ry]; mrb.recep = BUTLER0; }
+  }
+  // ---------------- pupils: robots in uniform in the classrooms, named from the CTF's pupil list (first name + initial) ----------------
+  // (the Teacher tab publishes the names to a small public document - public/citizens - that the old Byte City read too; the game
+  // reads it with one request, keeps a copy on the computer and shares that copy with the old game)
+  var PUPILS = [], NAMES_KEY = 'bytecity-citizens-v1';
+  var PUPIL_LINES = ['Have you found any data shards yet? They glow blue.', 'Glitch bots keep turning up in the halls - debug them before they spread!',
+    'Mr Butler’s room is the place to start if you’re stuck.', 'I’m revising for the test - binary, then networks, then databases.',
+    'Did you know every door in this building is on the network?', 'The view of the lough from upstairs is the best in the school.',
+    'Strong passwords: long, random, and never the same twice.', 'I always lose my way between the science labs and the dining room.',
+    'Our teacher says the Firewall Trials are out at the Boat Club, the Gates and the rugby pavilion.', 'Back up your work. Then back up the back-up.'];
+  function pupilLook(i) {
+    var O = BC.Char && BC.Char.OPTIONS, rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(9001 + i * 31);
+    if (!O) return null;
+    return { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'none', 'none', 'quiff', 'bun', 'spikes', 'headphones'][Math.floor(rnd() * 7)], back: rnd() < 0.6 ? 'pack' : 'none', pattern: 'none',
+      iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: '#1d2b4f', c2: rnd() < 0.5 ? '#c0392b' : '#ffffff', c3: '#2d3436', scale: 0.82 + rnd() * 0.12 };
+  }
+  function placePupils() {
+    var rooms = (W.rooms || []).filter(function (r) { return r.front && /class|ict|art/.test(r.cls); }), n = 0, MAX = 48;
+    rooms.forEach(function (r, ri) {
+      var lab = labelFor(r.name, r.x, r.z, r.y), ax = lab ? lab[0] : r.x, az = lab ? lab[1] : r.z, y = lab ? lab[2] : r.y, room = BC.roomAt ? BC.roomAt(ax, y, az) : null;
+      for (var k = 0; k < (ri % 3 === 0 ? 2 : 1) && n < MAX; k++) {
+        // among the desks, towards the back half of the room, facing the front
+        var bx = r.x - r.inn[0] * 0.0 + r.inn[0] * (1.0 + k * 1.3) + r.side[0] * (k ? -1.6 : 1.2), bz = r.z + r.inn[1] * (1.0 + k * 1.3) + r.side[1] * (k ? -1.6 : 1.2);
+        var p = spotNear(bx, bz, y, ax, az, room, 3.5, 0.32); if (!p) continue; take(p);
+        var ry = Math.atan2(-r.inn[0], -r.inn[1]), look = pupilLook(n); if (!look) return;
+        PUPILS.push({ id: 'pup' + n, kind: 'pupil', name: 'Pupil', role: 'Pupil', look: look, x: p[0], y: p[1], z: p[2], ry: ry, ry0: ry, seed: 40 + n * 1.3, room: room || r.name, lines: [PUPIL_LINES[n % PUPIL_LINES.length]] });
+        n++;
+      }
+    });
+    PUPILS.forEach(function (p) { NPCS.push(p); });
+    loadPupilNames();
+  }
+  function applyNames(list) {
+    var names = shuffle((list || []).map(function (x) { return String(x).replace(/[<>&"]/g, '').trim().slice(0, 24); }).filter(Boolean));
+    PUPILS.forEach(function (p, i) { if (names[i]) p.name = names[i]; });
+  }
+  function loadPupilNames() {
+    var cached = null; try { cached = JSON.parse(localStorage.getItem(NAMES_KEY) || 'null'); } catch (e) { }
+    if (cached && cached.n && cached.n.length) applyNames(cached.n);
+    if (cached && cached.n && cached.n.length && Date.now() - cached.got < 6 * 3600000) return;   // (fresh enough: refreshed at most every 6 hours)
+    setTimeout(function () {
+      var url = 'https://firestore.googleapis.com/v1/projects/ergs-ctf/databases/(default)/documents/public/citizens?key=AIzaSyBJsg2mmHPhc2-U8IPkxczOaTcgjRAHGOU';
+      fetch(url, { cache: 'no-store', credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        var v = j && j.fields && j.fields.n && j.fields.n.arrayValue && j.fields.n.arrayValue.values; if (!v || !v.length) return;
+        var n = v.map(function (x) { return x.stringValue; }).filter(Boolean);
+        try { localStorage.setItem(NAMES_KEY, JSON.stringify({ got: Date.now(), n: n })); } catch (e) { }
+        applyNames(n);
+      }).catch(function () { });
+    }, 2500);
   }
   var GLITCH_LOOKS = ['drone', 'bot', 'rover', 'cube'];
   function placeBots() {
     var homes = [];
-    W.labels.forEach(function (l) { if (/^Circulation$|Dining Room|Multi Purpose Hall|Foyer|Sports Hall|Stage/.test(l[4] || '')) homes.push([l[0], l[2], l[1]]); });
-    [[-36, 2.0, -3], [122, null, 72], [-100, null, -470], [-80, null, -540], [-36, null, 205], [4, null, -585], [-120, null, -430], [60, null, -250]].forEach(function (h) { homes.push([h[0], h[1] == null ? W.groundAt(h[0], h[2]) : h[1], h[2]]); });
+    // (in the big rooms - the halls, the dining room, the foyer, the hub and the library - not lost in the corridors)
+    W.labels.forEach(function (l) { if (/Dining Room|Multi Purpose Hall|Foyer|Sports Hall|Stage|ICT Hub|Library/.test(l[4] || '')) homes.push([l[0], l[2], l[1], BC.roomAt ? BC.roomAt(l[0], l[2], l[1]) : null]); });
+    [[-36, 2.0, -3], [122, null, 72], [-100, null, -470], [-80, null, -540], [-36, null, 205], [4, null, -585], [-120, null, -430], [60, null, -250]].forEach(function (h) { homes.push([h[0], h[1] == null ? W.groundAt(h[0], h[2]) : h[1], h[2], null]); });
     homes.forEach(function (h, i) {
-      var y = floorAt(h[0], h[2], h[1]);
-      BOTS.push({ i: i, hx: h[0], hz: h[2], hy: y, x: h[0], y: y, z: h[2], ry: 0, tx: h[0], tz: h[2], seed: i * 1.7, hp: 3, dead: 0,
+      var p = h[3] ? (spotNear(h[0], h[2], h[1], h[0], h[2], h[3], 6, 0.6) || [h[0], floorAt(h[0], h[2], h[1] + 0.3), h[2]]) : [h[0], floorAt(h[0], h[2], h[1]), h[2]]; take(p);
+      BOTS.push({ i: i, hx: p[0], hz: p[2], hy: p[1], x: p[0], y: p[1], z: p[2], ry: 0, tx: p[0], tz: p[2], seed: i * 1.7, hp: 3, dead: 0, room: h[3],
         look: { body: GLITCH_LOOKS[i % 4], eyes: 'visor', hat: i % 3 ? 'antenna' : 'none', back: 'none', pattern: 'belly', c1: '#2b0f1e', c2: '#ff3b5c', c3: '#ff9f1a', iris: '#ff3b5c', scale: 0.85 } });
     });
   }
@@ -289,7 +383,7 @@
     try {
       if (n.id === 'mrb' && G.main === 0) return await intro(n);
       if (n.id === 'mrb' && G.main === 6) return await ending(n);
-      if (n.kind === 'robot') { await say(who, [n.lines[Math.floor(Math.random() * n.lines.length)] || 'BEEP.']); return; }
+      if (n.kind === 'robot' || n.kind === 'pupil') { await say(who, [n.lines[Math.floor(Math.random() * n.lines.length)] || 'BEEP.']); return; }
       var s = n.staff, lines = s.talk.concat(u4() && s.u4 ? s.u4 : []);
       if (G.main >= 1 && !G.assign[n.id]) {
         var topic = s.topics[G.level], tn = bank().topics[topic];
@@ -467,7 +561,9 @@
         var d = Math.hypot(b.x - me.x, b.z - me.z);
         if (b.fight || (d < 6 && Math.abs(b.y - me.y) < 2)) { b.ry = Math.atan2(me.x - b.x, me.z - b.z); b.walk = 0; return; }
         var dx = b.tx - b.x, dz = b.tz - b.z, L2 = Math.hypot(dx, dz);
-        if (L2 < 0.3 || (b.stuck || 0) > 1) { var a = Math.random() * 6.283, r = 1 + Math.random() * 4.5; b.tx = b.hx + Math.sin(a) * r; b.tz = b.hz + Math.cos(a) * r; b.stuck = 0; return; }
+        if (L2 < 0.3 || (b.stuck || 0) > 1) { var a = Math.random() * 6.283, r = 1 + Math.random() * 4.5, tx = b.hx + Math.sin(a) * r, tz = b.hz + Math.cos(a) * r;
+          if (b.room && BC.roomAt && BC.roomAt(tx, b.hy, tz) !== b.room) { b.stuck = 0; return; }   // (each keeps to its own room)
+          b.tx = tx; b.tz = tz; b.stuck = 0; return; }
         var sp = 0.9 * dt, nx = b.x + dx / L2 * sp, nz = b.z + dz / L2 * sp;
         if (blocked(nx + dx / L2 * 0.4, nz + dz / L2 * 0.4, b.y)) { b.stuck = (b.stuck || 0) + dt * 4; b.walk = 0; return; }
         b.x = nx; b.z = nz; b.ry = Math.atan2(dx, dz); b.walk = 0.6;
@@ -519,7 +615,7 @@
   // ---------------- drawing ----------------
   function chars(R, shadow) {
     if (!BC.Char) return; var e = R.camEye || [me.x, me.y, me.z];
-    NPCS.forEach(function (n) { var d = Math.hypot(n.x - e[0], n.z - e[2]); if (d > (shadow ? 30 : 70) || !R.inView(n.x, n.y + 1, n.z, 1.5)) return;
+    NPCS.forEach(function (n) { var d = Math.hypot(n.x - e[0], n.z - e[2]); if (n.kind === 'pupil' && (shadow || d > 26 || Math.abs(n.y - e[1]) > 3.5)) return; if (d > (shadow ? 30 : 70) || !R.inView(n.x, n.y + 1, n.z, 1.5)) return;
       var face = n.talking || Math.hypot(n.x - me.x, n.z - me.z) < 3.5; var ry = face ? Math.atan2(me.x - n.x, me.z - n.z) : n.ry0;
       n.ry += (((ry - n.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 0.15;
       BC.Char.draw(R, n.look, { t: T + n.seed, walk: 0, seed: n.seed, talk: !!n.talking, wave: !n.talking && d < 5 && n.kind === 'staff' && G && !G.assign[n.id] && G.main >= 1 ? 1 : 0, lookX: 0 }, n.x, n.y, n.z, n.ry); });
@@ -564,10 +660,10 @@
     RP = rp; W = rp.W; R = rp.R; me = rp.me;
     if (BC.Char) BC.Char.init(R);
     BUTLER0 = null;
-    placeStaff(); placeBots(); placeShards(); placeTrials(); placeRelays(); buildCastle();
+    placeStaff(); placeBots(); placePupils(); placeShards(); placeTrials(); placeRelays(); buildCastle();
     // Mr Butler waits at reception for a new pupil
     var mb = npc('mrb'), rec = W.labels.filter(function (l) { return /General Office/.test(l[4] || ''); })[0];
-    if (mb && rec) { var rx = rec[0] - 4.2, rz = rec[1] - 3.2; mb.recep = [rx, floorAt(rx, rz, 0), rz]; mb.x = rx; mb.y = mb.recep[1]; mb.z = rz; mb.ry = mb.ry0 = Math.PI; }
+    if (mb && rec) { var rx = rec[0] - 4.2, rz = rec[1] - 3.2, rp = spotNear(rx, rz, 0, rx, rz, null, 3) || [rx, floorAt(rx, rz, 0), rz]; mb.recep = rp; mb.x = rp[0]; mb.y = rp[1]; mb.z = rp[2]; mb.ry = mb.ry0 = Math.PI; }
     $('gMenu').onclick = function () { showTitle(); };
     $('gJBtn').onclick = function () { journal(); };
     $('gAct').addEventListener('click', function (e) { e.preventDefault(); interact(); });

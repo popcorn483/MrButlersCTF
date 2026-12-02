@@ -69,6 +69,6 @@
     }
   }
 
-  BC.roomAt = function (x, y, z) { var r = roomAt(x, y, z); return r && r.name; };
+  BC.roomAt = function (x, y, z) { if (!Rp && BC.replica) ready(BC.replica); var r = roomAt(x, y, z); return r && r.name; };   // (ready on first use: the game asks before this hook's turn)
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: update });
 })(window.BC);

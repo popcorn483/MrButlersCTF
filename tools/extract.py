@@ -102,6 +102,23 @@ for pid,kind,levels in PARTS:
                 o=outc[ja:jb,ia:ib].mean() if ib>ia and jb>ja else 1.0
                 if o>best: best=o; f=k+1
             r.append(f)
+        # the thin blockwork partitions the wall masks miss (partitions3.py): walls, plastered both faces, long enough to matter
+        if kind=='nb':
+            import partitions3
+            img_=cv2.imread('out/%s_%s.jpg'%(pid,lv)); yy_=LV[kind][lv]; dpx=np.zeros(wall.shape,bool)
+            for dr in DOORS:
+                if dr['part']!=pid or abs(dr['y']-yy_)>0.3: continue
+                b=dr['box']; i0=int((b[0]-0.1-X0)/RES); i1=int((b[2]+0.1-X0)/RES)+1; j0=int((b[1]-0.1-Z0)/RES); j1=int((b[3]+0.1-Z0)/RES)+1
+                dpx[max(0,j0):max(0,j1),max(0,i0):max(0,i1)]=True
+            pm=partitions3.find(img_,RES,wall|glass,dpx)
+            pr=merge_rects(cells(pm),X0,Z0,G); npr=0
+            for r in pr:
+                w_,h_=r[2]-r[0],r[3]-r[1]
+                if max(w_,h_)<0.6 or min(w_,h_)<0.05: continue
+                if w_>=h_: r=[r[0]-0.1,r[1],r[2]+0.1,r[3]]
+                else: r=[r[0],r[1]-0.1,r[2],r[3]+0.1]
+                walls.append([round(v,3) for v in r]+[0,'part']); npr+=1
+            print(pid,lv,'partitions added',npr,'(%.1f m2)'%(pm.sum()*RES*RES))
         # furniture as drawn: white objects inside the coloured rooms (tables, desks, worktops, benches, chairs)
         img=cv2.imread('out/%s_%s.jpg'%(pid,lv)); mnc=img.min(axis=2); mxc=img.max(axis=2)
         wht=((mnc>=236)&(mxc-mnc<14)&floor&~wall&~glass).astype(np.uint8)
@@ -215,6 +232,55 @@ OUT['stairs']=[
  # the east porch: steps up from the front, and its floor behind the columns
  {'part':'ph','type':'straight','r':[4.9,-6.26,10.2,-3.9],'side':'S','y0':1.83,'y1':2.81,'ext':1},
  {'part':'ph','type':'flat','r':[4.82,-9.2,10.26,-6.26],'y0':1.55,'y1':2.81,'ext':1}]
+# (partitions found inside a stair - its treads, its edge lines - or across its foot or head are no walls)
+for P in OUT['parts']:
+    for L in P['levels']:
+        sts=[st for st in OUT['stairs'] if st['part']==P['id'] and st['y0']-0.1<=L['y']<=st['y1']+0.1 and (st.get('r') or st.get('cut'))]
+        def nearst(w):
+            for st in sts:
+                r=st.get('r') or st.get('cut'); m=0.7
+                if w[0]<r[2]+m and w[2]>r[0]-m and w[1]<r[3]+m and w[3]>r[1]-m: return True
+            return False
+        n0=len(L['walls']); L['walls']=[w for w in L['walls'] if not (len(w)>5 and w[5]=='part' and nearst(w))]
+        if len(L['walls'])<n0: print(P['id'],L['y'],'partitions by stairs dropped',n0-len(L['walls']))
+# (and no partition may shut anyone out: one that would part a room's name tag from the rest of the storey - across a toilet's open
+# entrance, a lobby, a wide opening with no door tag - is left out, tried one at a time against the walls already there)
+import scipy.ndimage as ndi_
+for P in OUT['parts']:
+    if P['kind']!='nb': continue
+    a_=P.get('ang',0); ca_,sa_=math.cos(a_),math.sin(a_)
+    for L in P['levels']:
+        parts_=[w for w in L['walls'] if len(w)>5 and w[5]=='part']
+        if not parts_: continue
+        old_=[w for w in L['walls'] if not (len(w)>5 and w[5]=='part')]+L['glass']
+        fl_=L['floor']; gx0=min(f[0] for f in fl_)-1; gz0=min(f[1] for f in fl_)-1; gx1=max(f[2] for f in fl_)+1; gz1=max(f[3] for f in fl_)+1; g_=0.1
+        nx_=int((gx1-gx0)/g_)+1; nz_=int((gz1-gz0)/g_)+1
+        def rast(rs,m,grow=0.0,val=True):
+            for r in rs:
+                i0=max(0,int((r[0]-grow-gx0)/g_)); i1=min(nx_,int(math.ceil((r[2]+grow-gx0)/g_))); j0=max(0,int((r[1]-grow-gz0)/g_)); j1=min(nz_,int(math.ceil((r[3]+grow-gz0)/g_)))
+                if i1>i0 and j1>j0: m[j0:j1,i0:i1]=val
+        free0=np.zeros((nz_,nx_),bool); rast(fl_,free0); rast(old_,free0,0.25,False)
+        tags_=[]
+        for l in OUT['labels']:
+            if abs(l[2]-L['y'])>0.5: continue
+            lx_,lz_=l[0]*ca_-l[1]*sa_, l[0]*sa_+l[1]*ca_; i=int((lx_-gx0)/g_); j=int((lz_-gz0)/g_)
+            if 0<=i<nx_ and 0<=j<nz_ and any(f[0]<=lx_<=f[2] and f[1]<=lz_<=f[3] for f in fl_): tags_.append((j,i))
+        def groups(free):
+            lb,n=ndi_.label(free)
+            out=[]
+            for (j,i) in tags_:   # (the free cell nearest each tag, within 1.2 m)
+                w=lb[max(0,j-12):j+13,max(0,i-12):i+13]; v=w[w>0]
+                out.append(np.bincount(v).argmax() if len(v) else 0)
+            return len(set(o for o in out if o)), out
+        base,_=groups(free0); cur=free0.copy(); keep=[]; dropped=0
+        for w in parts_:
+            t=cur.copy(); rast([w],t,0.25,False)
+            n,_=groups(t)
+            if n>base: dropped+=1; continue
+            cur=t; keep.append(w)
+        if dropped:
+            L['walls']=old_[:len(old_)-len(L['glass'])]+keep
+            print(P['id'],L['y'],'partitions that shut a room off left out:',dropped)
 import postfix
 B1={}   # (the passes below were written for Level 00 and 01; Level B1 joins afterwards)
 for P in OUT['parts']:
@@ -242,5 +308,6 @@ postfix.connect_rooms(OUT)
 # rooms the fine walk audit (tools/raudit.py, G=0.15) finds nobody can get into: a doorway each, through the thinnest wall to a neighbour
 postfix.connect_rooms(OUT, parts=('nb0','nb1'), focus=[(4.15,10.6,-100.8),(0,22.6,-57.2),(4.15,38.13,-110.77),(-4.15,10.94,-115.08)])   # (rooms the access audit found sealed: Level 00 male WC, Level 01 special materials store, the B1 cleaners' store)
 import gaps; gaps.find(OUT, fix=True)   # (openings in the outer walls with no door or window: walled, a window in the long ones)
+import hallfurn; hallfurn.run(OUT, fix=True); hallfurn.scraps(OUT, fix=True)   # (nothing standing in the corridors: hallfurn.py)
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"
 open('/home/claude/mrbutlersctf/replica/data/school.js','w').write(js); print(len(js),'bytes', len(lab),'labels')

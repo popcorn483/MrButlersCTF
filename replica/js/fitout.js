@@ -39,6 +39,7 @@
         var ux = Math.cos(a), uz = -Math.sin(a), nx = -uz, nz = ux, j = [];
         for (var s = -1; s <= 1; s += 2) { var hit = -1;
           for (var t = 0.25; t <= Math.max(len, 0.9) / 2 + 0.7; t += 0.04) if (hitWall(c[0] + ux * s * t, c[1] + uz * s * t, y)) { hit = t; break; }
+          if (hit > 0) { var lo = hit - 0.04; for (var it = 0; it < 7; it++) { var mid = (lo + hit) / 2; if (hitWall(c[0] + ux * s * mid, c[1] + uz * s * mid, y)) hit = mid; else lo = mid; } }   // (to the millimetre: a leaf whose edge sat in the jamb's face flickered against it)
           j.push(hit); }
         if (j[0] < 0 || j[1] < 0) return;
         var w = j[0] + j[1] - 0.02; if (w < 0.7 || w > 3.3) return;
@@ -171,7 +172,7 @@
         if (Math.abs(lx) > r.wX / 2 + 0.6 || Math.abs(lz) > r.wZ / 2 + 0.6) return; var e = Math.min(Math.abs(Math.abs(lx) - r.wX / 2), Math.abs(Math.abs(lz) - r.wZ / 2)); if (e < bd) { bd = e; best = d; } });
       if (!best || bd > 0.7) return;
       var ux = Math.cos(best.a), uz = -Math.sin(best.a), nx = -uz, nz = ux;   // along the door, and its normal
-      if ((best.x - r.x) * nx + (best.z - r.z) * nz < 0) { nx = -nx; nz = -nz; }   // outwards from the room
+      if ((best.x - r.x) * nx + (best.z - r.z) * nz < 0) { nx = -nx; nz = -nz; ux = -ux; uz = -uz; }   // outwards from the room (and the lettering turned with it: it read backwards on half the signs)
       var p = [best.x + ux * (best.len / 2 + 0.38) + nx * 0.16, best.z + uz * (best.len / 2 + 0.38) + nz * 0.16];
       if (hitWall(p[0] + nx * 0.2, p[1] + nz * 0.2, r.y)) return;
       var label = r.name.replace(/\b(\d{3,4})\b/g, '').replace(/m2/gi, '').replace(/\s+/g, ' ').trim().slice(0, 16);

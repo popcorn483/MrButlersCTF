@@ -1,24 +1,15 @@
 {
- "version": "mbctf-v113",
+ "version": "mbctf-v114",
  "date": "2026-12-02",
  "notes": [
+  "🤖 Robots back where they belong: every teacher stands in their own classroom, clear of desks, walls and doorways; the glitch bots keep to the halls, the hub and the library instead of wandering the corridors; and pupils are back in the classrooms, named from the CTF's pupil list (first name and initial, as the Teacher tab publishes it)",
+  "🧱 Walls, second pass: the thin partitions the drawings show between rooms and corridors are built (rooms were open to the corridors in places - desks seemed to stand in the hallways); loose bits of drawing standing in corridors are gone; walls between two rooms are plastered both sides, not brick; no desks left in the corridors",
+  "✨ No more stuttering: the tops of the walls below no longer flicker through the floor upstairs; door leaves sit clear of their frames; room signs read the right way round; the ceilings are proper suspended ceilings with lights (they looked like sky)",
   "🪟 Windows, walls and the staff room stair: the new build's windows sit on sills (floor-to-ceiling glass only round the entrance doors, a high band in the halls); glass lines between rooms are walls now; holes in the outside walls are closed - walled, a window in the long ones, a door where they lead somewhere; the stair from the main street up to the staff room is laid out properly with a landing at its doors and a rail at the top",
   "🚪 Corridors and rooms clear: doors swing away from you (they were swinging out into the corridor towards you) and only open when you walk up to them; desks and tables leave room to squeeze past; stray drawing lines, stubs and furniture taken out of every doorway; the basement changing rooms, a ground-floor WC and two stores can now be reached; doorways that open over a drop are glazed",
   "✨ Walk into a room and its name glows up on screen for a moment - names from the architects' room schedules on every floor, the basement included (Sports Hall, changing rooms, PE stores...); the location bar shows it too",
   "🎥 No more juddering: walls, roof lines and shadows no longer flicker as you pass them, the camera glides in and out round corners and doorways instead of jumping, and sliding along a wall or climbing stairs is smooth",
   "🏛️ Portora House's porticoes rebuilt from the photographs: four slender sandstone Tuscan columns in each, where the plans put them, on square plinths at the head of the steps, with a plain entablature, lead roof and a proper front door (open - walk in)",
-  "🤖 Third person: see yourself - a robot pupil with a school bag - as you walk round the school; the camera closes in rather than pass through walls (V or the 👁 button for first person)",
-  "⚡ Quicker: walking and running speeded up, the picture keeps itself smooth on slower computers, and the school builds faster",
-  "🏫 Roofs at the right heights: the sports hall, dining room and multi-purpose hall rise to their own roofs with walls all round, and the rooms beside them keep theirs",
-  "🛗 Working lifts - step on and ride between floors, or pick a floor on the LIFT panel",
-  "🧱 Buildings meet the ground and no more walking in under Portora House's back corner",
-  "🚪 Every room can be reached on foot (or by lift), and no stair leads out onto a roof",
-  "🎮 Byte City now runs in the new school, exactly as drawn: The Glitch Protocol - pick KS3, Year 11 (GCSE Unit 1), Year 12 (GCSE Unit 4) or AS Level and every question, assignment and trial comes from that course",
-  "🤖 The robot staff are back, by title and surname, at the front of their own classrooms - each links their subject to Digital Technology and sets an assignment on a topic from your course",
-  "👾 Glitch bots roam the corridors, halls and grounds - debug them by answering questions; data shards hidden round the school unlock revision notes",
-  "🔥 Firewall Trials at the Boat Club, the Portora Gates and the rugby pavilion; then climb the scaffolding inside Portora Castle to face THE GLITCH",
-  "📜 Journal (J): quests, assignments and your progress on every topic of the specification",
-  "🚁 The drone is still there: it switches to a tour of the building - no NPCs, tasks or scaffolding",
-  "🏰 New on the estate: Portora Castle's ruins by the water, the Enniskillen Royal Boat Club's sheds, clubhouse and pontoon, three rugby pitches and their pavilions from the landscape plan, and the Portora Gates"
+  "🤖 Third person: see yourself - a robot pupil with a school bag - as you walk round the school; the camera closes in rather than pass through walls (V or the 👁 button for first person)"
  ]
 }

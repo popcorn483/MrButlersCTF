@@ -134,7 +134,7 @@
   // Materials (procedural textures in the shader):
   // 0 painted/plastic 1 grass 2 asphalt 3 paving 4 brick 5 plaster 6 wood 7 sand 8 water 9 metal
   // 10 glass 11 roof tiles 12 rock 13 foliage 14 bark 15 dark glossy tiles 16 concrete
-  var MAT = { blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21 };
+  var MAT = { blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 };
   function Builder() { this.p = []; this.n = []; this.c = []; this.m = []; this.count = 0; this.mat = 0; }
   Builder.prototype.add = function (prim, m, col, mat) {
     var nm = M4.normal3(m), p = prim.p, n = prim.n;
@@ -335,6 +335,14 @@
     '    float edge = mix(smoothstep(0.0,0.18,f.y)*mix(0.82,1.0,smoothstep(0.0,0.05,f.x)*smoothstep(1.0,0.95,f.x)), 0.92, lodF);',
     '    base *= mix(0.8 + 0.3*h21(id), 0.95, lodF) * mix(0.55, 1.0, edge) * (0.9 + 0.15*fbm(uv*0.2));',
     '    spec = 0.35; shin = 30.0;',
+    '  } else if (m == 22.0) {', // suspended ceiling: 600 mm tiles in a white T-bar grid, an LED panel every few tiles (lit day and night)
+    '    vec2 t = p.xz / 0.6; vec2 f = fract(t); vec2 tid = floor(t);',
+    '    float bar = 1.0 - (1.0 - smoothstep(0.0, 0.035, f.x) * smoothstep(1.0, 0.965, f.x)) * (1.0 - lodF) * 0.55;',
+    '    bar *= 1.0 - (1.0 - smoothstep(0.0, 0.035, f.y) * smoothstep(1.0, 0.965, f.y)) * (1.0 - lodF) * 0.55;',
+    '    base *= (0.94 + 0.05*n2(p.xz*14.0)*(1.0-lodF)) * mix(0.86, 1.0, bar);',
+    '    vec2 pm = mod(tid, vec2(4.0, 3.0)); float led = (pm.x < 0.5 && pm.y < 1.5) ? 1.0 : 0.0;',
+    '    led *= smoothstep(0.03, 0.07, f.x) * smoothstep(0.97, 0.93, f.x) * smoothstep(0.03, 0.07, f.y) * smoothstep(0.97, 0.93, f.y);',
+    '    emis += led * vec3(0.95, 0.97, 1.0) * 0.85; spec = 0.02; shin = 6.0;',
     '  } else if (m == 21.0) {', // carpet tiles: fibre texture, tile-to-tile pile direction, no shine
     '    vec2 t = uv / 0.8; vec2 tid = floor(t); float dir = mod(tid.x + tid.y, 2.0);',
     '    float fib = mix(n2(uv * (dir > 0.5 ? vec2(60.0, 14.0) : vec2(14.0, 60.0))), 0.5, lodF);',
@@ -375,6 +383,7 @@
     '  float d = max((dot(n, uSun) + wrap) / (1.0 + wrap), 0.0);',
     '  float hemi = n.y*0.5+0.5;',
     '  vec3 amb = mix(uGround, uSky, hemi) * ao;',
+    '  if (m == 22.0 || m == 23.0) amb = mix(uSky, vec3(dot(uSky, vec3(0.33))), 0.6) * 1.25 * ao;',   // (a ceiling indoors is lit by the room: the light off the floor and walls, not the grass outside)
     '  vec3 hv = normalize(uSun + v);',
     '  float sp = pow(max(dot(n,hv),0.0), shin) * spec * sh;',
     '  float fres = pow(1.0 - max(dot(n,v),0.0), 5.0);',
