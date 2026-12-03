@@ -35,13 +35,16 @@ paper = cv2.dilate(core, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (33, 33)))
 unk = cls == 255
 idx = ndi.distance_transform_edt(unk, return_distances=False, return_indices=True)
 cls = cls[idx[0], idx[1]]
-cls[(cls == 3) & paper] = 0
 # (west of the school the drawing is hatched over blank paper: there, white is a road only where the site plan has one)
 s = open('/home/claude/mrbutlersctf/replica/data/site.js').read(); i = s.index('BC.GROUNDS = ') + 13
 G, _ = json.JSONDecoder().raw_decode(s[i:])
 old = np.frombuffer(base64.b64decode(G['cls']), dtype=np.uint8).reshape(G['h'], G['w'])
 oi = np.clip(np.floor(XX - G['x0']).astype(int), 0, G['w'] - 1); oj = np.clip(np.floor(ZZ - G['z0']).astype(int), 0, G['h'] - 1)
 hard = ndi.binary_dilation(old[oj, oi] >= 3, iterations=3)
+# (a wide white area is blank paper - unless the site plan draws a road, car park, yard or hard play surface there: the service
+#  yards, the car parks and the hard playground north of the school are white on the landscape drawing too)
+siteHard = ndi.binary_dilation(np.isin(old[oj, oi], [3, 4, 9]), iterations=2)
+cls[(cls == 3) & paper & ~siteHard] = 0
 cls[(cls == 3) & (XX < -122) & ~hard] = 0
 # tidy: a majority filter over 2.5 m, twice (line-work, text and hatching gone; edges kept)
 def majority(a, r):
