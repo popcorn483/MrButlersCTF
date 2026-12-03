@@ -32,6 +32,14 @@
       if (/systemsanddesign/.test(n)) return 'sysdesign';
       if (/ictresource|resource|office|hod|reprograph|medic|introom|refroom|recrm|resour|ofic/.test(n)) return /generaloffice/.test(n) ? 'reception' : 'office';
       if (/staffroom/.test(n)) return 'staff';
+      // (Portora House, PD25-PD27)
+      if (/principal|secretary|sickroom|bedroom/.test(n)) return 'office';
+      if (/commonroom|prefect/.test(n)) return 'chill';
+      if (/boardroom|sealeroom|meetingroom/.test(n)) return 'board';
+      if (/library/.test(n)) return 'library';
+      if (/careers/.test(n)) return 'ict';
+      if (/kitchenette|teapoint/.test(n)) return 'kitchen';
+      if (/study/.test(n)) return 'class';
       if (/diningroom/.test(n)) return 'dining';
       if (/fitness/.test(n)) return 'fitness';
       if (/chillout/.test(n)) return 'chill';
@@ -218,7 +226,7 @@
       } else if (kind === 'ensemble') {
         if (fits(0.6, 0, 1.5, 0.6, 0.05)) { cabinet(o, 0.6, 0, 1.5, 0.6, y, 1.25, BLACK, BLACK); var kb = at(o, 0.95, 0); bx(kb[0], kb[1], y + 0.72, y + 0.76, o.a, 1.3, 0.25, WHITE, MT.paint); }   // an upright piano
         for (var k2 = 0; k2 < 4; k2++) { var vv = (k2 - 1.5) * 0.7, uu = Math.min(Lr - 0.6, 2.3) + Math.abs(vv) * -0.2; if (fits(uu, vv, 0.45, 0.45, 0.05)) chair(o, uu, vv, y, 1, ci++); }
-      } else if (kind === 'office' && /head of|\bhod\b|^pe office|home economics office|learning support office/i.test(rmName + ' ' + name)) {
+      } else if (kind === 'office' && /head of|\bhod\b|^pe office|home economics office|learning support office|principal(?!'s secretary)/i.test(rmName + ' ' + name)) {
         // a head of department's office: one corner desk (an L, in the corner farthest from the door), an executive chair and a PC
         var DLo = (info.doors && info.doors.list) || [], cands = [];
         [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (e) { var q = at(o, e[0] > 0 ? Lr - 0.6 : 0.6, e[1] * (Wd / 2 - 0.6)), dd = 1e9;
@@ -268,6 +276,20 @@
         for (var bi = 0; bi < nB; bi++) { var ta = bi * Math.PI * 2 / nB + 0.3, bu = Lr / 2 + Math.cos(ta) * rr * (Lr / Math.min(Lr, Wd)) * 0.8, bvv = Math.sin(ta) * rr; if (!fits(bu, bvv, 0.8, 0.8, 0.0)) continue;
           var bc = at(o, bu, bvv); FB.add(P.sphere(10), M4.trs(bc[0], y + 0.28, bc[1], ta, 0.85, 0.55, 0.8), BB[bi % BB.length], MT.paint); FB.add(P.cyl(12, 1, 1, true), M4.trs(bc[0], y + 0.12, bc[1], 0, 0.82, 0.24, 0.82), BB[bi % BB.length], MT.paint); cols.add(bc[0], bc[1], 0.3, 0.3, 0, y, y + 0.5, 7); stats.items++; }
         [[0.5, -Wd / 2 + 0.5], [Lr - 0.5, Wd / 2 - 0.5]].forEach(function (q) { if (!fits(q[0], q[1], 0.5, 0.5, 0.0)) return; var pc = at(o, q[0], q[1]); FB.add(P.cyl(10, 1, 1, true), M4.trs(pc[0], y + 0.2, pc[1], 0, 0.4, 0.4, 0.4), hex('#c97b4a'), MT.paint); FB.add(P.cyl(10, 1, 1, true), M4.trs(pc[0], y + 0.75, pc[1], 0, 0.7, 0.8, 0.7), hex('#3c9a4e'), MT.leaf || MT.paint); });
+      } else if (kind === 'board') {
+        // a boardroom (Portora House): one long polished table down the room, chairs all round it
+        var tl = Math.max(2.4, Math.min(Lr - 2.6, 7.2)), tw = Math.min(1.4, Wd - 2.6), FA = Math.atan2(o.f[1], -o.f[0]);
+        if (tw > 0.8 && fits(Lr / 2, 0, tw + 1.2, tl, 0.02)) { table(o, Lr / 2, 0, tw, tl, y, 0.74, hex('#5a3b26'));
+          var o2 = { x: o.x, z: o.z, f: o.s, s: [-o.f[0], -o.f[1]], a: FA };
+          for (var bu = Lr / 2 - tl / 2 + 0.45; bu <= Lr / 2 + tl / 2 - 0.4; bu += 0.75) [-1, 1].forEach(function (e) { chair(o2, e * (tw / 2 + 0.38), -bu, y, e, ci++); });
+          chair(o, Lr / 2 - tl / 2 - 0.4, 0, y, -1, ci++); chair(o, Lr / 2 + tl / 2 + 0.4, 0, y, 1, ci++); }
+      } else if (kind === 'library') {
+        // a library (Portora House): bookcases along both long walls, reading tables with chairs down the middle
+        var BOOKS = ['#7b2d26', '#2d4a7b', '#3c6b3a', '#b0892f', '#5b3c6e'].map(hex), SHELF = hex('#8a6a48');
+        [-1, 1].forEach(function (e) { var vv = e * (Wd / 2 - 0.22);
+          for (var u3 = 0.9; u3 < Lr - 0.9; u3 += 1.05) { if (!fits(u3, vv, 0.36, 0.95, 0.0)) continue; cabinet(o, u3, vv, 0.36, 0.95, y, 2.0, SHELF, SHELF);
+            for (var sh = 0; sh < 5; sh++) { var bc = at(o, u3, vv - e * 0.05); bx(bc[0], bc[1], y + 0.12 + sh * 0.37, y + 0.37 + sh * 0.37, o.a, 0.3, 0.86, BOOKS[(sh + Math.round(u3 * 3)) % 5], MT.paint); } } });
+        rows(1.6, 0.9, 1.6, 2.6, 2.0, Lr - 1.2, function (u, v) { table(o, u, v, 1.6, 0.9, y, 0.72, WOOD2); [-0.4, 0.4].forEach(function (dv) { chair(o, u - 0.65, v + dv, y, -1, ci++); chair(o, u + 0.65, v + dv, y, 1, ci++); }); });
       } else if (kind === 'dining') {
         // the Dining Room as the Level 00 sheet furnishes it (world = the north wing's frame): three long tables along the north
         //  wall, round tables for eight, square tables for eight in two rows, an L-shaped bar with stools - and the servery: the

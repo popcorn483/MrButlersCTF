@@ -216,7 +216,10 @@
   function build(R) {
     var EXTS = [];
     var FOREST = new BC.Trees(R), AREAS = [];
-    var S = BC.SCHOOL, PAR = [], B = new BC.Builder(), G = new BC.Builder(), FB = new BC.Builder(), cols = new Cols(), info = { parts: {}, labels: S.labels };
+    var S = BC.SCHOOL;
+    // (Portora House's rooms, named from the conservation architects' plans - data/ph_rooms.js - join the new build's)
+    if (BC.PH_LABELS && !S.phLabelled) { S.labels = (S.labels || []).concat(BC.PH_LABELS); S.phLabelled = true; }
+    var PAR = [], B = new BC.Builder(), G = new BC.Builder(), FB = new BC.Builder(), cols = new Cols(), info = { parts: {}, labels: S.labels };
     var COL = {
       brick: hex('#4d3f37'), buff: hex('#b9ab92'), stone: hex('#e8e5dd'), phRender: hex('#d8c1b3'), shRender: hex('#c8ad9d'),   // (the walkthrough: Portora House and Steele Hall in a warm pinkish-buff render, Steele Hall a shade deeper)
       render: hex('#ece8df'), plaster: hex('#f0efea'),
