@@ -1139,18 +1139,6 @@
   {
    "part": "nb0",
    "y": -4.15,
-   "op": "clear",
-   "r": [
-    16.2,
-    -113.0,
-    16.6,
-    -108.4
-   ],
-   "why": "Level B1, Circulation LB1_012: the glazing and door in its west side open under Level 00's link floor (the 2023 Level 00 sheet builds over the Stage 4 basement's outside here) - built as wall"
-  },
-  {
-   "part": "nb0",
-   "y": -4.15,
    "op": "wall",
    "r": [
     16.25,
@@ -1435,6 +1423,78 @@
     -65.9
    ],
    "why": "Level 00: the stub of wall by the opening's south side"
+  },
+  {
+   "part": "nb1",
+   "y": -4.15,
+   "op": "clear",
+   "r": [
+    -59.2,
+    -81.6,
+    -47.6,
+    -72.1
+   ],
+   "why": "Level B1: lines under the courtyard steps (Level 00 sheet) read as walls - the steps are built there (world.js)"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "clear",
+   "r": [
+    -31.0,
+    -97.9,
+    -24.0,
+    -93.3
+   ],
+   "why": "Level 00: the Chemistry Classroom's south glazing, drawn again on the other wing's sheet, read in that sheet's frame as a staircase of glass slabs over the wing's own"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "clear",
+   "r": [
+    -38.0,
+    -100.6,
+    -35.2,
+    -92.9
+   ],
+   "why": "Level 00: the corridor's glazed side to the lightwell, drawn on this sheet at the other wing's angle, read as a staircase of slivers - built square to the wing (next item)"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "glass",
+   "r": [
+    -64.6,
+    -83.85,
+    -64.3,
+    -77.1
+   ],
+   "why": "Level 00: the corridor between the Fitness Room and the circulation core, glazed along its side to the lightwell over the undercroft (Level 00 and B1 sheets)"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "clear",
+   "r": [
+    -61.0,
+    -83.7,
+    -53.3,
+    -82.36
+   ],
+   "why": "Level 00, Chemistry Classroom: its south side over the foot of the courtyard steps read as scattered slivers of glazing"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "glass",
+   "r": [
+    -61.0,
+    -82.35,
+    -53.3,
+    -82.05
+   ],
+   "why": "Level 00, Chemistry Classroom: its south wall (the thick line on the Level 00 sheet along the foot of the courtyard steps), windowed"
   }
  ],
  "partitions": [
