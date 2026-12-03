@@ -79,6 +79,7 @@ def tag_doors(pid,lv,wall,glass,X0,Z0,RES,mine):
     WG=(wall|glass); Hh,Ww=WG.shape; out=[]; cut=[]
     A=int(1.0/RES); Bm=int(2.0/RES)
     for name,lx,lz in TAGS.get((pid,lv),[]):
+        if name.startswith('SC'): continue   # (SC.. tags are the drawing's screen tags - glazed and solid screens, not doors: one had put a door across the corridor by the ensemble rooms)
         tx=int((lx-X0)/RES); ty=int((lz-Z0)/RES)
         if not (0<=tx<Ww and 0<=ty<Hh) or not mine[ty,tx]: continue
         best=None; best0=None

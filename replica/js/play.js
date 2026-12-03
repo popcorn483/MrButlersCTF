@@ -32,6 +32,8 @@
     '#gPrompt:hover{background:rgba(20,40,30,.92)}' +
     '#gPrompt kbd{background:#39ff9e;color:#0b1a12;border-radius:6px;padding:1px 7px;margin-right:6px}' +
     '#gArrow{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 8px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;background:rgba(14,20,30,.78);color:#fff;border-radius:20px;padding:5px 12px 5px 6px;font:600 13px system-ui;pointer-events:none}' +
+    '#gMark{position:fixed;z-index:6;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;color:#fff;font:700 12px system-ui;text-shadow:0 1px 3px #000}' +
+    '#gMark i{font-style:normal;font-size:26px;color:#3dffa0;line-height:1;filter:drop-shadow(0 0 6px rgba(61,255,160,.8))}#gMark.edge i{color:#ffd166;font-size:30px}#gMark[hidden]{display:none}' +
     '#gArrow i{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffd166;color:#1b1b1b;font-style:normal;font-size:16px}' +
     '#gToasts{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:12;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,520px)}' +
     '.gtoast{background:rgba(14,20,30,.9);color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:gt .3s ease}.gtoast b{color:#39ff9e}' +
@@ -61,7 +63,7 @@
   function $(id) { return document.getElementById(id); }
   var UI = {
     title: el('div', { id: 'gTitle', hidden: '' }), hud: el('div', { id: 'gHud', hidden: '' }), btns: el('div', { id: 'gBtns' }), prompt: el('div', { id: 'gPrompt', hidden: '' }),
-    arrow: el('div', { id: 'gArrow', hidden: '' }, '<i>▲</i><span></span>'), toasts: el('div', { id: 'gToasts' }), dlg: el('div', { id: 'gDlg', hidden: '' }),
+    arrow: el('div', { id: 'gArrow', hidden: '' }, '<i>▲</i><span></span>'), mark: el('div', { id: 'gMark', hidden: '' }, '<i>◆</i><span></span>'), toasts: el('div', { id: 'gToasts' }), dlg: el('div', { id: 'gDlg', hidden: '' }),
     qz: el('div', { id: 'gQz', hidden: '' }), jn: el('div', { id: 'gJ', hidden: '' }), labels: el('div', { id: 'gLabels' }),
     touch: el('div', { id: 'gTouch' }, '<button id="gAct">E</button><button id="gJump">⤒</button>'), crash: el('div', { id: 'gCrash', hidden: '' }, '⚠ SYSTEM CRASH<br><small style="font-size:15px;font-weight:500">Rebooting…</small>')
   };
@@ -218,6 +220,27 @@
     if (!O) return null;
     return { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'none', 'none', 'quiff', 'bun', 'spikes', 'headphones'][Math.floor(rnd() * 7)], back: rnd() < 0.6 ? 'pack' : 'none', pattern: 'none',
       iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: '#1d2b4f', c2: rnd() < 0.5 ? '#c0392b' : '#ffffff', c3: '#2d3436', scale: 0.82 + rnd() * 0.12 };
+  }
+  // ---------------- office staff: a member of staff at the desk in each office, seated, named by their post ----------------
+  var OFFICE_LINES = ['Reports, reports, reports. Close the door on your way out, please.', 'If you have found a glitch bot, tell Mr Butler - not me!',
+    'Lock your screen when you leave your desk: Windows key and L.', 'Every document in this office is backed up to the school network overnight.',
+    'Never click a link in an email you were not expecting - phishing gets teachers too.', 'The data shards? I have not seen any in here. Try the corridors.'];
+  function staffLook(i) {
+    var O = BC.Char && BC.Char.OPTIONS, rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(4243 + i * 57);
+    if (!O) return null;
+    return { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'none', 'quiff', 'bun', 'cap'][Math.floor(rnd() * 5)], back: 'none', pattern: rnd() < 0.5 ? 'stripes' : 'none',
+      iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: ['#34495e', '#6c5ce7', '#2d3436', '#8e44ad', '#16a085', '#7f8c8d'][Math.floor(rnd() * 6)], c2: '#dfe6e9', c3: '#2d3436', scale: 0.92 };
+  }
+  function post(room) {   // "Head of Science's Office" -> "Head of Science"; "PE Office" -> "PE teacher"
+    var p = room.replace(/['’]s Office$/i, '').replace(/ Office$/i, '').trim();
+    return /head|principal|bursar|senco|careers|pastoral|year|manager|nurse|deputy|vice/i.test(p) ? p : p + ' teacher';
+  }
+  function placeOffices() {
+    (BC.__seats || []).forEach(function (q, i) {
+      if (NPCS.some(function (n) { return n.kind === 'staff' && Math.abs(n.y - q.y) < 1 && Math.hypot(n.x - q.x, n.z - q.z) < 3; })) return;
+      var look = staffLook(i); if (!look) return;
+      NPCS.push({ id: 'off' + i, kind: 'office', name: post(q.room), role: q.room, look: look, x: q.x, y: q.y, z: q.z, ry: q.ry, ry0: q.ry, seed: 70 + i * 1.7, sit: true, room: q.room, lines: [OFFICE_LINES[i % OFFICE_LINES.length]] });
+    });
   }
   function placePupils() {
     var rooms = (W.rooms || []).filter(function (r) { return r.front && /class|ict|art/.test(r.cls); }), n = 0, MAX = 48;
@@ -384,7 +407,7 @@
     try {
       if (n.id === 'mrb' && G.main === 0) return await intro(n);
       if (n.id === 'mrb' && G.main === 6) return await ending(n);
-      if (n.kind === 'robot' || n.kind === 'pupil') { await say(who, [n.lines[Math.floor(Math.random() * n.lines.length)] || 'BEEP.']); return; }
+      if (n.kind === 'robot' || n.kind === 'pupil' || n.kind === 'office') { await say(who, [n.lines[Math.floor(Math.random() * n.lines.length)] || 'BEEP.']); return; }
       var s = n.staff, lines = s.talk.concat(u4() && s.u4 ? s.u4 : []);
       if (G.main >= 1 && !G.assign[n.id]) {
         var topic = s.topics[G.level], tn = bank().topics[topic];
@@ -545,7 +568,7 @@
     $('gtTour').onclick = function () { closeTitle(); if (started) { save(); } started = false; setGame(false); RP.setFly(true); toast('🚁 Drone tour: fly anywhere. NPCs, tasks and scaffolding are switched off. <b>🎮 Menu</b> to play.'); };
   }
   function closeTitle() { titleOpen = false; UI.title.hidden = true; }
-  function setGame(on) { gameOn = on; BC.gameOn = on; BC.jumpV = on ? 4.8 : 4.2; BC.speedMul = on ? 1.2 : 1; document.body.classList.toggle('game', on); UI.hud.hidden = !on; UI.arrow.hidden = !on; if (!on) { UI.prompt.hidden = true; UI.labels.innerHTML = ''; } }
+  function setGame(on) { gameOn = on; BC.gameOn = on; BC.jumpV = on ? 4.8 : 4.2; BC.speedMul = on ? 1.2 : 1; document.body.classList.toggle('game', on); UI.hud.hidden = !on; UI.arrow.hidden = !on; UI.mark.hidden = true; if (!on) { UI.prompt.hidden = true; UI.labels.innerHTML = ''; } }
   function begin(save0) {
     G = save0; closeTitle(); started = true;
     if (G.main > 0) { var mb = npc('mrb'); if (mb && mb.home) { mb.x = mb.home[0]; mb.y = mb.home[1]; mb.z = mb.home[2]; mb.ry = mb.ry0 = mb.home[3]; } }
@@ -603,12 +626,23 @@
       '<div class="gh-bar hp" title="Integrity"><i style="width:' + G.integ + '%"></i></div><div class="gh-row"><span>🪙 ' + G.bits + '</span><span>🔷 ' + G.shardN + '</span><span>🤖 ' + G.botN + '</span><span>📘 ' + nAssign() + '</span></div>';
     var s = curStep(), q = G.main < MAIN.length ? MAIN[G.main].title : 'Free roam';
     $('gQuest').innerHTML = '<b>' + esc(q) + '</b><small>' + esc(hintOf(s)) + '</small>';
-    var tg = target(); UI.arrow.hidden = !tg || me.fly;
+    var tg = target(); UI.arrow.hidden = !tg || me.fly; if (!tg || me.fly) UI.mark.hidden = true;
     if (tg) {
+      // the pill at the top says it in words (ahead / turn left / turn right / behind you, how far, which way to change floor); a
+      // marker on screen sits over the objective itself, or at the edge of the screen on the side to turn to
       var dx = tg[0] - me.x, dz = tg[2] - me.z, fwdx = -Math.sin(me.yaw), fwdz = -Math.cos(me.yaw), ang = Math.atan2(fwdx * dz - fwdz * dx, fwdx * dx + fwdz * dz);
-      UI.arrow.firstChild.style.transform = 'rotate(' + ang + 'rad)';
-      var dy = tg[1] - me.y, d = Math.hypot(dx, dz);
-      UI.arrow.lastChild.textContent = Math.round(d) + ' m' + (dy > 2.5 ? ' · ↑ up a level' : dy < -2.5 ? ' · ↓ down' : '');
+      var dy = tg[1] - me.y, d = Math.hypot(dx, dz), deg = ang * 180 / Math.PI, side = deg > 0 ? 'right' : 'left';
+      var word = Math.abs(deg) < 20 ? 'Ahead' : Math.abs(deg) > 135 ? 'Behind you' : 'Turn ' + side;
+      UI.arrow.firstChild.textContent = Math.abs(deg) < 20 ? '⬆' : Math.abs(deg) > 135 ? '⬇' : deg > 0 ? '➡' : '⬅';
+      UI.arrow.lastChild.innerHTML = '<b>' + word + '</b> · ' + Math.round(d) + ' m' + (dy > 2.5 ? ' · go <b>up</b> a floor' : dy < -2.5 ? ' · go <b>down</b> a floor' : '');
+      if (!me.fly) {
+        var p = R.project ? R.project(tg[0], tg[1] + 1.6, tg[2]) : null, W2 = innerWidth, H2 = innerHeight, m = 46, x, y, edge = false;
+        if (p && Math.abs(deg) < 90) { x = p[0]; y = p[1]; if (x < m || x > W2 - m || y < m + 40 || y > H2 - m) edge = true; x = Math.max(m, Math.min(W2 - m, x)); y = Math.max(m + 40, Math.min(H2 - m, y)); }
+        else { edge = true; x = deg > 0 ? W2 - m : m; y = H2 / 2; }
+        UI.mark.hidden = false; UI.mark.style.left = x + 'px'; UI.mark.style.top = y + 'px'; UI.mark.classList.toggle('edge', edge);
+        UI.mark.firstChild.textContent = edge ? (x > W2 / 2 ? '▶' : x < W2 / 2 && Math.abs(deg) >= 90 ? '◀' : y < H2 / 2 ? '▲' : y > H2 / 2 + 1 ? '▼' : '◀') : '◆';
+        UI.mark.lastChild.textContent = Math.round(d) + ' m';
+      }
     }
   }
   function labels() {
@@ -629,9 +663,9 @@
   function chars(R, shadow) {
     if (!BC.Char) return; var e = R.camEye || [me.x, me.y, me.z];
     NPCS.forEach(function (n) { var d = Math.hypot(n.x - e[0], n.z - e[2]); if (n.kind === 'pupil' && (shadow || d > 26 || Math.abs(n.y - e[1]) > 3.5)) return; if (d > (shadow ? 30 : 70) || !R.inView(n.x, n.y + 1, n.z, 1.5)) return;
-      var face = n.talking || Math.hypot(n.x - me.x, n.z - me.z) < 3.5; var ry = face ? Math.atan2(me.x - n.x, me.z - n.z) : n.ry0;
+      var face = !n.sit && (n.talking || Math.hypot(n.x - me.x, n.z - me.z) < 3.5); var ry = face ? Math.atan2(me.x - n.x, me.z - n.z) : n.ry0;   // (seated at a desk: stays facing it)
       n.ry += (((ry - n.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 0.15;
-      BC.Char.draw(R, n.look, { t: T + n.seed, walk: 0, seed: n.seed, talk: !!n.talking, wave: !n.talking && d < 5 && n.kind === 'staff' && G && !G.assign[n.id] && G.main >= 1 ? 1 : 0, lookX: 0 }, n.x, n.y, n.z, n.ry); });
+      BC.Char.draw(R, n.look, { t: T + n.seed, walk: 0, seed: n.seed, talk: !!n.talking, wave: !n.talking && d < 5 && n.kind === 'staff' && G && !G.assign[n.id] && G.main >= 1 ? 1 : 0, lookX: 0 }, n.x, n.y - (n.sit ? 0.2 : 0), n.z, n.ry); });   // (seated: down on the chair)
     BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - e[0], b.z - e[2]); if (d > (shadow ? 30 : 70) || !R.inView(b.x, b.y + 1, b.z, 1.5)) return;
       BC.Char.draw(R, b.look, { t: T + b.seed, walk: b.walk || 0, seed: b.seed, talk: !!b.fight }, b.x, b.y + 0.05 * Math.sin(T * 3 + b.seed), b.z, b.ry); });
     if (BOSS && !G.boss && Math.hypot(BOSS.x - e[0], BOSS.z - e[2]) < 160) { BOSS.ry = Math.atan2(me.x - BOSS.x, me.z - BOSS.z); BC.Char.draw(R, BOSS.look, { t: T, walk: 0, seed: 1, talk: bossBusy }, BOSS.x, BOSS.y + 0.3 * Math.sin(T * 1.7), BOSS.z, BOSS.ry); }
@@ -673,7 +707,7 @@
     RP = rp; W = rp.W; R = rp.R; me = rp.me;
     if (BC.Char) BC.Char.init(R);
     BUTLER0 = null;
-    placeStaff(); placeBots(); placePupils(); placeShards(); placeTrials(); placeRelays(); buildCastle();
+    placeStaff(); placeOffices(); placeBots(); placePupils(); placeShards(); placeTrials(); placeRelays(); buildCastle();
     // Mr Butler waits at reception for a new pupil
     var mb = npc('mrb'), rec = W.labels.filter(function (l) { return /General Office/.test(l[4] || ''); })[0];
     if (mb && rec) { var rx = rec[0] - 4.2, rz = rec[1] - 3.2, rp = spotNear(rx, rz, 0, rx, rz, null, 3) || [rx, floorAt(rx, rz, 0), rz]; mb.recep = rp; mb.x = rp[0]; mb.y = rp[1]; mb.z = rp[2]; mb.ry = mb.ry0 = Math.PI; }

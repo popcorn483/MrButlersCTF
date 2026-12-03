@@ -37,6 +37,9 @@ def fill_small(m,maxa_px):
 DOORS=json.load(open('/home/claude/doors/doors.json'))   # door_carve.py
 # Level B1 from the Stage 4 vector drawing (vec/vb1.py): its doorways are the drawn gaps in its walls
 DOORS=[d for d in DOORS if not (d['part'] in ('nb0','nb1') and abs(d['y']+4.15)<0.3)]+json.load(open('vec/b1_doors.json'))
+# (and every doorway whose threshold the B1 drawing marks - vec/b1_blue.py: it replaces a gap-doorway found at the same place)
+_B1T=json.load(open('vec/b1_doors_blue.json')); _ov=lambda a,b: a[0]<b[2] and a[2]>b[0] and a[1]<b[3] and a[3]>b[1]
+DOORS=[d for d in DOORS if not (abs(d['y']+4.15)<0.3 and any(t['part']==d['part'] and _ov(t['box'],d['box']) for t in _B1T))]+_B1T
 def cut(rects,b):   # rectangles minus box b (keeps any extra fields)
     out=[]
     for r in rects:
@@ -280,7 +283,7 @@ OUT['tall']=[['nb0',-4.15]+HALL+[12.15],['nb0',0.0,-63.9,-66.1,-42.2,-46.9,7.5],
 # ucurve: centre, inner/outer radius, legs. y0 -> y1 (heights above Level 00).
 OUT['stairs']=[
  {'part':'nb0','type':'switch','r':[20.65,-66.2,24.1,-62.9],'side':'S','y0':0,'y1':4.15},
- {'part':'nb0','type':'switch','r':[-45.62,-33.15,-43.0,-29.25],'side':'N','y0':0,'y1':4.15},   # Staircore 1 (Stage 4): a floor-level landing across the core's north end on both floors (z -34.45..-33.15), where its doors are (main street below, staff room above); the flights south from there, the half landing at the far end
+ {'part':'nb0','type':'straight','r':[-46.6,-28.9,-44.0,-27.3],'side':'W','y0':0,'y1':2.075}, {'part':'nb0','type':'flat','r':[-44.0,-31.1,-42.55,-27.3],'y0':1.775,'y1':2.075}, {'part':'nb0','type':'straight','r':[-46.6,-31.1,-44.0,-29.2],'side':'E','y0':2.075,'y1':4.15},   # Staircore 1, beside the visitor entrance, as the Level 00 and 01 sheets draw it: south of the lift, the first flight up east from the entrance hall along the outside wall (arrowed up on Level 00), a half landing across the east end, the second flight up west (arrowed up on Level 01) onto Level 01 at the core's west side. (The band north of the second flight, arrowed east on both sheets, is read as the flight on to the roof: not built - its floor kept)
  {'part':'nb0','type':'switch','r':[20.9,-37.0,26.5,-34.1],'side':'W','y0':0,'y1':4.15},
  # (the kitchen block's stair core goes down to Level B1 only: nothing is built over it at Level 01 - its up flight led onto the roof)
  # Level B1 (sports hall, changing rooms, the rooms beside them, the north wing's lower floor): the cores carried down, and the flight
@@ -313,8 +316,10 @@ def north_core(yb):
         ('straight',[-68.83,-131.03,-66.58,-129.53],'W',2.724,4.15)]
     out=[]
     for f in fl:
-        if f[0]=='straight': out.append({'part':'nb1','type':'straight','r':f[1],'side':f[2],'y0':round(yb+f[3],3),'y1':round(yb+f[4],3),'base':yb})
-        else: out.append({'part':'nb1','type':'flat','r':f[1],'y0':round(yb+f[2]-0.3,3),'y1':round(yb+f[2],3),'base':yb})
+        # (solid down to the floor only on the lowest storey: above it the flights of the storey below run underneath, and a solid
+        #  fill down to Level 00 took their headroom - flights and landings there are slabs under their treads)
+        if f[0]=='straight': out.append(dict({'part':'nb1','type':'straight','r':f[1],'side':f[2],'y0':round(yb+f[3],3),'y1':round(yb+f[4],3)},**({'base':yb} if yb<-1 else {})))
+        else: out.append(dict({'part':'nb1','type':'flat','r':f[1],'y0':round(yb+f[2]-0.3,3),'y1':round(yb+f[2],3)},**({'base':yb} if yb<-1 else {})))
     return out
 for yb in (-4.15,0.0): OUT['stairs']+=north_core(yb)
 for yb in (-4.15,0.0): OUT['stairs'].append({'part':'nb0','type':'switch','r':[21.0,-114.4,24.6,-110.5],'side':'E','y0':yb,'y1':round(yb+4.15,2),'fa':[0,1.6],'fb':[2.4,3.9],'land':1.6,'nr':13})
@@ -490,12 +495,19 @@ for c in json.load(open('corrections_v2.json'))['items']:
         L['walls']=cut_all(L['walls'],r); L['glass']=cut_all(L['glass'],r); L['floor'].append(list(r))
         OUT.setdefault('thresholds',[]).append([c['part'],c['y']]+list(r))   # (an opening read off the drawing: shut for the room-sealing test)
     elif c['op']=='wall': L['walls'].append(list(r)+[0,'corr'])
+    elif c['op']=='ddrop':   # (a door the reading put where the drawing has none: every door centred in this box (the part's frame) dropped)
+        L['doors']=[d for d in L.get('doors',[]) if not (r[0]<=(d[0]+d[2])/2<=r[2] and r[1]<=(d[1]+d[3])/2<=r[3])]
+    elif c['op']=='glass': L['glass'].append(list(r)+[1,'corr'])   # (a pane of the outside wall read off the drawing by eye)
     elif c['op']=='clear':   # (drawn lines the reading took for wall or glazing where there is none: nothing else changes)
         L['walls']=cut_all(L['walls'],r); L['glass']=cut_all(L['glass'],r)
     elif c['op']=='door':
         L.setdefault('doors',[]).append(list(r)); w_,h_=r[2]-r[0],r[3]-r[1]
         dd=[r[0]+0.04,r[1]-0.35,r[2]-0.04,r[3]+0.35] if w_>=h_ else [r[0]-0.35,r[1]+0.04,r[2]+0.35,r[3]-0.04]
         L['walls']=cut_all(L['walls'],dd); L['glass']=cut_all(L['glass'],dd); L['floor'].append(list(r))
+    elif c['op']=='hole':   # (a stairwell: the floor taken out, and the roof of the storey below it with it)
+        L['floor']=cut_all(L['floor'],r)
+        for M in P['levels']:
+            if abs(M['y']+M['h']-c['y'])<0.05 and M.get('roof'): M['roof']=cut_all(M['roof'],r)
     elif c['op']=='floor':
         L['floor'].append(list(r))
         for M in P['levels']:   # (no roof of the storey below under a floor)
@@ -562,6 +574,10 @@ def clear_passages(OUT):
                     if fr: L['furn']=[f for f in L['furn'] if f not in fr]; n+=len(fr)
     print('doorway passages cleared (pieces):',n); json.dump(LOG,open('/tmp/passages.json','w'))
 clear_passages(OUT)
+import pickle
+if os.environ.get('SAVEPRE'): pickle.dump(OUT,open('/tmp/out_pre_env.pkl','wb'))
+import sys; sys.path.insert(0,'/home/claude/plans/vec'); import envelope; envelope.merge_rects=merge_rects
+envelope.envelope_nb(OUT)
 # the plans' own furniture symbols are not used (js/furnish.js furnishes every room afresh): only the fixed counters read off the
 # drawings by eye stay
 for P in OUT['parts']:
@@ -604,6 +620,36 @@ def thresholds_nb(OUT):
                 n+=1
     print('door thresholds floored:',n)
 thresholds_nb(OUT)
+# every stair's well: no floor (nor the roof of the storey under it) over a flight or landing that comes within head height of
+# that floor's underside - whichever wing's floor it is (another wing's: cut in 0.5 m slices along the flight, each slice's box in
+# that wing's frame). The floors laid late (door thresholds, envelope, corridor fills) had closed some wells over again.
+def stairwells(OUT):
+    n=0; PA={P['id']:P for P in OUT['parts']}
+    def tw(ang,x,z): ca,sa=math.cos(ang),math.sin(ang); return (x*ca+z*sa, -x*sa+z*ca)
+    def tl(ang,X,Z): ca,sa=math.cos(ang),math.sin(ang); return (X*ca-Z*sa, X*sa+Z*ca)
+    for st in OUT['stairs']:
+        r=st.get('r')
+        if not r or st['part'] not in PA: continue
+        a0=PA[st['part']].get('ang',0) or 0; top=st['y1']
+        for P in OUT['parts']:
+            a1=P.get('ang',0) or 0
+            if P is PA[st['part']]: boxes=[list(r)]
+            else:
+                along=(r[2]-r[0])>=(r[3]-r[1]); L_=(r[2]-r[0]) if along else (r[3]-r[1]); k=max(1,int(math.ceil(L_/0.5))); boxes=[]
+                for i in range(k):
+                    q=[r[0]+(r[2]-r[0])*i/k,r[1],r[0]+(r[2]-r[0])*(i+1)/k,r[3]] if along else [r[0],r[1]+(r[3]-r[1])*i/k,r[2],r[1]+(r[3]-r[1])*(i+1)/k]
+                    c=[tl(a1,*tw(a0,x,z)) for x,z in ((q[0],q[1]),(q[2],q[1]),(q[2],q[3]),(q[0],q[3]))]
+                    boxes.append([min(p[0] for p in c),min(p[1] for p in c),max(p[0] for p in c),max(p[1] for p in c)])
+            for L in P['levels']:
+                if not (L['y']>st['y0']+0.05 and L['y']-2.45<top): continue
+                if st['type']=='flat' and abs(top-L['y'])<0.06: continue   # (a landing at the floor's own level is that floor)
+                for b in boxes:
+                    m=len(L['floor']); L['floor']=cut_all(L['floor'],b)
+                    for M in P['levels']:
+                        if abs(M['y']+M['h']-L['y'])<0.05 and M.get('roof'): M['roof']=cut_all(M['roof'],b)
+                    n+=len(L['floor'])!=m
+    print('stairwells opened (floor cuts):',n)
+stairwells(OUT)
 OUT['interpretations']=[c['why'] for c in json.load(open('corrections_v2.json'))['items']]
 OUT['partitions']=json.load(open('corrections_v2.json')).get('partitions',[])   # (operable partitions: js/partition.js)
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"

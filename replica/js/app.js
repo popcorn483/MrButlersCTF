@@ -4,7 +4,7 @@
   var canvas = document.getElementById('c'), R = new BC.Renderer(canvas), W, T = 0, last = performance.now();
   var hud = document.getElementById('where'), modeBtn = document.getElementById('mode');
   var me = { x: -7, y: 1.95, z: 12, vy: 0, yaw: 0, pitch: 0.04, fly: false, onGround: false };
-  var RAD = 0.28, HEIGHT = 1.75, STEP = 0.42, EYE = 1.62;
+  var RAD = 0.28, HEIGHT = 1.75, STEP = 0.42, STEP2 = 0.62, EYE = 1.62;
   var HOOKS = BC.hooks = BC.hooks || [];   // the game layer (js/play.js): update / shadow / draw / alpha / fly
   function hook(n, a1, a2, a3) { for (var i = 0; i < HOOKS.length; i++) if (HOOKS[i][n]) HOOKS[i][n](a1, a2, a3); }
   var keys = {}, stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0 }, vert = 0;
@@ -29,7 +29,7 @@
   function floorUnder(x, z, y, r) {   // the highest walkable top at or below y + STEP under the player's feet
     var g = W.groundAt(x, z), L = nearAll(x, z, r), C = W.cols;
     for (var i = 0; i < L.length; i++) {
-      var c = L[i]; if (c.y1 > y + STEP || c.y1 <= g) continue;
+      var c = L[i]; if (c.y1 > y + (c.kind === 5 ? STEP2 : STEP) || c.y1 <= g) continue;   // (a stair's tread: up to STEP2 - the steeper flights' treads are shorter than you are wide, so two can be under you at once)
       var l = C.local(c, x, z); if (Math.abs(l[0]) <= c.hw + r * 0.35 && Math.abs(l[1]) <= c.hd + r * 0.35) g = c.y1;
     }
     return g;
@@ -39,7 +39,7 @@
     for (var it = 0; it < 3; it++) {
       var L = nearAll(p.x, p.z, RAD + 0.1), moved = false;
       for (var i = 0; i < L.length; i++) {
-        var c = L[i]; if (c.y1 <= p.y + STEP || c.y0 >= p.y + HEIGHT) continue;
+        var c = L[i]; if (c.y1 <= p.y + (c.kind === 5 ? STEP2 : STEP) || c.y0 >= p.y + HEIGHT) continue;
         var l = C.local(c, p.x, p.z), qx = Math.max(-c.hw, Math.min(c.hw, l[0])), qz = Math.max(-c.hd, Math.min(c.hd, l[1]));
         var dx = l[0] - qx, dz = l[1] - qz, d = Math.hypot(dx, dz);
         var rr = c.kind === 7 ? 0.2 : RAD; if (d >= rr) continue;   // (furniture: you can squeeze past a desk or table)
@@ -58,7 +58,15 @@
 
   // ---------- input ----------
   addEventListener('keydown', function (e) { if (BC.uiBusy && BC.uiBusy()) return; keys[e.code] = true; if (e.code === 'KeyF') setFly(!me.fly); if (e.code === 'KeyV') setView(!TP); hook('key', e); });
-  addEventListener('keyup', function (e) { keys[e.code] = false; });
+  addEventListener('keyup', function (e) { keys[e.code] = false; if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') releaseAll(); });
+  // (a key held down when the page loses focus - a click outside the window, another tab, a dialog, a right-click menu - never gets
+  //  its key-up: everything held is let go then, or you walked on by yourself and could not stop)
+  function releaseAll() { for (var k in keys) keys[k] = false; drag = null; vert = 0;
+    if (typeof stick !== 'undefined' && stick) { stick.id = null; stick.x = stick.y = 0; var kn = document.getElementById('knob'); if (kn) kn.style.transform = ''; } }
+  addEventListener('blur', releaseAll); addEventListener('pagehide', releaseAll); addEventListener('contextmenu', releaseAll);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) releaseAll(); });
+  document.addEventListener('mouseleave', releaseAll);
+  document.addEventListener('focusin', function (e) { if (e.target && /INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) releaseAll(); });
   var drag = null;
   canvas.addEventListener('mousedown', function (e) { drag = { x: e.clientX, y: e.clientY }; });
   addEventListener('mouseup', function () { drag = null; });
@@ -90,6 +98,7 @@
   }
   canvas.addEventListener('touchstart', touchStart, { passive: false }); canvas.addEventListener('touchmove', touchMove, { passive: false });
   canvas.addEventListener('touchend', touchEnd); canvas.addEventListener('touchcancel', touchEnd);
+  document.addEventListener('touchend', touchEnd); document.addEventListener('touchcancel', touchEnd);   // (a finger lifted off the canvas, over a button)
   function hold(id, v) { var b = document.getElementById(id); function on(e) { vert = v; e.preventDefault(); } function off() { vert = 0; }
     b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off); b.addEventListener('mousedown', on); b.addEventListener('mouseup', off); b.addEventListener('mouseleave', off); }
   hold('up', 1); hold('down', -1);
@@ -142,7 +151,7 @@
       me.y = Math.max(W.groundAt(me.x, me.z) + 0.3, Math.min(160, me.y));
     } else {
       var nsub = Math.max(1, Math.ceil(Math.hypot(mx, mz) / 0.1));
-      for (var s = 0; s < nsub; s++) { me.x += mx / nsub; me.z += mz / nsub; pushOut(me); var g = floorUnder(me.x, me.z, me.y, RAD); if (g > me.y && g <= me.y + STEP) me.y = g; }
+      for (var s = 0; s < nsub; s++) { me.x += mx / nsub; me.z += mz / nsub; pushOut(me); var g = floorUnder(me.x, me.z, me.y, RAD); if (g > me.y && g <= me.y + STEP2) me.y = g; }
       var gnd = floorUnder(me.x, me.z, me.y, RAD);
       if ((keys.Space || BC.jumpReq) && me.onGround) { me.vy = BC.jumpV || 4.2; me.onGround = false; } BC.jumpReq = false;
       me.vy -= 9.8 * dt; me.y += me.vy * dt;

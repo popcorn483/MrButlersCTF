@@ -66,6 +66,9 @@
       var ang = 0, nr = null;
       for (var d = 0.5; d < 8 && !nr; d += 0.5) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) { if (!nr) nr = hitWall(x + v[0] * d, z + v[1] * d, y); });
       if (nr && Math.abs(Math.abs(nr.ang) - 0.314) < 0.05) ang = nr.ang;
+      var wings = (S.parts || []).filter(function (p) { if (p.kind !== 'nb') return false; var a = p.ang || 0, c0 = Math.cos(a), s0 = Math.sin(a), lx = x * c0 - z * s0, lz = x * s0 + z * c0;   // (the wing whose floor the label stands on decides, where only one wing's does)
+        return p.levels.some(function (M) { return Math.abs(M.y - y) < 0.3 && M.floor.some(function (f) { return lx > f[0] + 0.3 && lx < f[2] - 0.3 && lz > f[1] + 0.3 && lz < f[3] - 0.3; }); }); });
+      if (wings.length === 1) ang = wings[0].ang || 0;
       var ca = Math.cos(ang), sa = Math.sin(ang), ex = [ca, -sa], ez = [sa, ca];   // the frame's +x and +z in world
       // the room's extent: five parallel rays each way, the middle distance (a single ray slips out through a doorway)
       function rr(dx, dz) { var v = []; [-1.2, -0.6, 0, 0.6, 1.2].forEach(function (o) { v.push(ray(x - dz * o, z + dx * o, y, dx, dz)[0]); }); v.sort(function (a, b) { return a - b; }); return [v[2]]; }
@@ -123,6 +126,10 @@
           for (var i = 0; i < n; i++) {
             var off = -L2 / 2 + 1.2 + i * (L2 - 2.4) / Math.max(1, n - 1), p = [wallp[0] + A[0] * off, wallp[1] + A[1] * off], h = (k * 7 + i * 3) % 9;
             if (hitWall(p[0] + nI[0] * 0.3, p[1] + nI[1] * 0.3, y)) continue;
+            // (only on a wall: solid right behind it, across its whole width - not hung in the air of a corridor or a doorway)
+            var bw = isArt ? 0.5 : 0.36, back = [-0.1, -0.25].map(function (dd) { return [-bw, 0, bw].every(function (e) { return hitWall(p[0] + nI[0] * dd + A[0] * e, p[1] + nI[1] * dd + A[1] * e, y); }); });
+            if (!back[0] && !back[1]) continue;
+            if (!back[0]) p = [p[0] - nI[0] * 0.15, p[1] - nI[1] * 0.15];
             if (isArt) { quad(FB, p, A[0], A[1], 0.9, 0.7, y + 1.35, hex('#6b4e2e'), MT.wood, nI[0], nI[1]);
               for (var q = 0; q < 6; q++) { var pp = [p[0] + A[0] * (((q * 0.37 + h * 0.11) % 0.7) - 0.35) + nI[0] * 0.005, p[1] + A[1] * (((q * 0.37 + h * 0.11) % 0.7) - 0.35) + nI[1] * 0.005];
                 quad(FB, pp, A[0], A[1], 0.12 + (q % 3) * 0.08, 0.1 + ((q + h) % 4) * 0.08, y + 1.42 + ((q * 0.23 + h * 0.07) % 0.4), POSTER[(q + h) % POSTER.length], MT.paint, nI[0], nI[1]); } }
@@ -132,24 +139,31 @@
           }
         });
       }
-      if (isOffice && !isClass) {
-        var op = [cx + inn[0] * 0.6, cz + inn[1] * 0.6], oa = Math.atan2(sx, sz);
-        FB.add(PRIMS.topSides, M4.trs(op[0], y + 1.0, op[1], oa, 0.55, 0.34, 0.03), BLACK, MT.glass);
-      }
+      // (an office's desk and monitor come with its furniture - furnish.js)
       if (isICT) stats.ict++;
       ROOMS[ROOMS.length - 1].ict = isICT;
     });
     // (the plans' own desks are not used: every room is furnished afresh by js/furnish.js)
     // ---- doors: every doorway the plans give gets its leaf (or pair), and a sign with the room's name beside the nearest one ----
     // (a store's or cleaners' store's door is a different door: painted steel, shut, a STORE sign on it - searching it is worth a little)
-    var STORES = (S.rooms || []).filter(function (r) { return /\b(stores?|storage|st\.?|clnr|cleaners?'?|equip\.?)(\b|$)/i.test(r[3]) && !/staff|stair|street|office/i.test(r[3]); });
+    var STORES = (S.rooms || []).filter(function (r) { return /\b(stores?|storage|st\.?|clnr|cleaners?'?|equip\.?|cov|prot\.?)(\b|$)/i.test(r[3]) && !/staff|stair|street|office/i.test(r[3]); });
+    // (a store the drawing gives no extent for: measured from its tag - four rays out to its walls along the wing's own axes, the middle
+    //  of five parallel rays each way so a doorway does not let one slip out - and kept only if it comes out the size the schedule gives)
+    STORES.forEach(function (r) { if (r[4]) { r.box = { c: [(r[4][0] + r[4][2]) / 2, (r[4][1] + r[4][3]) / 2], ex: [1, 0], ez: [0, 1], hx: (r[4][2] - r[4][0]) / 2, hz: (r[4][3] - r[4][1]) / 2 }; return; }
+      var x = r[0], z = r[1], y = r[2], best = null;
+      [0, -0.3141592653589793].forEach(function (ang) { var ex = [Math.cos(ang), -Math.sin(ang)], ez = [Math.sin(ang), Math.cos(ang)];
+        function med(dx, dz) { var v = []; [-0.5, -0.25, 0, 0.25, 0.5].forEach(function (o) { v.push(ray(x - dz * o, z + dx * o, y, dx, dz)[0]); }); v.sort(function (a, b) { return a - b; }); return v[2]; }
+        var a1 = med(ex[0], ex[1]), a2 = med(-ex[0], -ex[1]), b1 = med(ez[0], ez[1]), b2 = med(-ez[0], -ez[1]), A = (a1 + a2) * (b1 + b2);
+        var err = r[5] ? Math.abs(A - r[5]) / r[5] : (A < 40 ? 0 : 9);
+        if (a1 + a2 < 12 && b1 + b2 < 12 && (!best || err < best.err)) best = { err: err, c: [x + ex[0] * (a1 - a2) / 2 + ez[0] * (b1 - b2) / 2, z + ex[1] * (a1 - a2) / 2 + ez[1] * (b1 - b2) / 2], ex: ex, ez: ez, hx: (a1 + a2) / 2, hz: (b1 + b2) / 2 }; });
+      if (best && best.err < 0.45) r.box = best; });
+    function inBox(B, x, z) { var dx = x - B.c[0], dz = z - B.c[1], u = dx * B.ex[0] + dz * B.ex[1], v = dx * B.ez[0] + dz * B.ez[1]; return Math.abs(u) < B.hx + 0.05 && Math.abs(v) < B.hz + 0.05; }
     function storeAt(fit, y) {
       var nx = Math.sin(fit.a), nz = Math.cos(fit.a);
       for (var s2 = -1; s2 <= 1; s2 += 2) { var px = fit.x + nx * s2 * 0.9, pz = fit.z + nz * s2 * 0.9, qx = fit.x - nx * s2 * 0.9, qz = fit.z - nz * s2 * 0.9;
-        for (var i = 0; i < STORES.length; i++) { var r = STORES[i], b = r[4]; if (Math.abs(r[2] - y) > 0.5) continue;
-          if (!b) continue;   // (only a store whose drawn extent is known: a guess at its size would shut corridor doors)
-          var inP = px > b[0] - 0.05 && px < b[2] + 0.05 && pz > b[1] - 0.05 && pz < b[3] + 0.05;
-          var inQ = qx > b[0] - 0.05 && qx < b[2] + 0.05 && qz > b[1] - 0.05 && qz < b[3] + 0.05;
+        for (var i = 0; i < STORES.length; i++) { var r = STORES[i], b = r.box; if (Math.abs(r[2] - y) > 0.5) continue;
+          if (!b) continue;   // (only a store whose extent is known: a guess at its size would shut corridor doors)
+          var inP = inBox(b, px, pz), inQ = inBox(b, qx, qz);
           if (inP && !inQ) return { name: r[3], side: s2 }; } }
       return null; }
     var DOORS = [];
@@ -157,8 +171,10 @@
       part.levels.forEach(function (L) { (L.doors || []).forEach(function (d) {
         var w = d[2] - d[0], h = d[3] - d[1], along = w >= h, len = along ? w : h; if (len < 0.7 || len > 3.2 || Math.min(w, h) > 0.8) return;
         var c = W((d[0] + d[2]) / 2, (d[1] + d[3]) / 2), a = pa + (along ? 0 : -Math.PI / 2), y = L.y + (part.id === 'ph' && L.y > 2 && L.y < 3 ? -0.26 : 0);
-        if (info.dropDoor && info.dropDoor(c[0], c[1], L.y)) { stats.dropped = (stats.dropped || 0) + 1; return; }   // (out over a drop: glazed, no leaf)
-        var fit = seat(c, a, len, y); if (!fit) { stats.dropped = (stats.dropped || 0) + 1; return; }   // no doorway there: no door
+        if (info.dropDoor && info.dropDoor(c[0], c[1], L.y)) stats.dropped = (stats.dropped || 0) + 1;   // (a door out over a drop - onto steps - is still a door: its leaf goes in)
+        // (where no clean doorway is found round the plans' door - a jamb missing, glazing beside it - the leaf still goes in, exactly
+        //  on the door as the data gives it: a doorway without its door is a way through)
+        var fit = seat(c, a, len, y); if (!fit) { stats.unseated = (stats.unseated || 0) + 1; (BC.__unseated = BC.__unseated || []).push([+c[0].toFixed(2), +c[1].toFixed(2), L.y]); fit = { x: c[0], z: c[1], a: a, len: len }; }
         var glassy = hitWall(fit.x + Math.cos(fit.a) * (fit.len / 2 + 0.1), fit.z - Math.sin(fit.a) * (fit.len / 2 + 0.1), y);
         var st = storeAt(fit, L.y);
         DOORS.push({ x: fit.x, z: fit.z, y: y, a: fit.a, len: fit.len, pair: fit.len > 1.45, glass: !st && !!(glassy && glassy.kind === 2), t: 0, slide: false, store: st });
@@ -192,6 +208,17 @@
       text(FB, label, [p[0] + nx * 0.002, p[1] + nz * 0.002], ux, uz, nx, nz, r.y + 1.51, px, hex('#1b2a38'), MT);
       stats.signs++;
     });
+    // the Multi-Purpose Hall's LED screen: facing the folding partition from the far end of the hall - on the stage's proscenium
+    // wall (its hall face, x -56.44), over the stage opening, 6 m x 3.4 m, its foot at 3.0 m (the hall rises to 7.5 m)
+    (function () { var wx = -56.44, zc = -56.1, y0 = 3.0, w = 6.0, h = 3.4, n = [1, 0];
+      if (!hitWall(wx - 0.12, zc, 2.6) || !hitWall(wx - 0.12, zc - 2.6, 2.6) || !hitWall(wx - 0.12, zc + 2.6, 2.6)) return;   // (only on the wall as built)
+      FB.add(PRIMS.topSides, M4.trs(wx + 0.05, y0 + h / 2, zc, 0, 0.1, h + 0.24, w + 0.24), hex('#15171a'), MT.metal);   // the frame
+      quad(FB, [wx + 0.105, zc], 0, -1, w, h, y0, hex('#0b2a5b', 0.85), MT.glass, n[0], n[1]);   // the lit panel
+      quad(FB, [wx + 0.107, zc], 0, -1, w, h * 0.16, y0, hex('#1f6fd1', 0.9), MT.glass, n[0], n[1]);   // a band along its foot
+      text(FB, 'ENNISKILLEN ROYAL', [wx + 0.11, zc], 0, -1, n[0], n[1], y0 + 2.15, 0.08, hex('#ffffff', 1), MT);
+      text(FB, 'GRAMMAR SCHOOL', [wx + 0.11, zc], 0, -1, n[0], n[1], y0 + 1.5, 0.08, hex('#ffffff', 1), MT);
+      text(FB, 'WELCOME', [wx + 0.11, zc], 0, -1, n[0], n[1], y0 + 0.72, 0.055, hex('#ffd23f', 1), MT);
+      stats.screen = 1; })();
     // the sports hall: a sprung timber floor with court markings (Level B1)
     (function () { var x0 = -77.6, x1 = -42.5, z0 = -113.0, z1 = -93.1, y = -4.15 + 0.012;
       FB.add(PRIMS.topSides, M4.trs((x0 + x1) / 2, y, (z0 + z1) / 2, 0, x1 - x0, 0.02, z1 - z0), hex('#c99a5e'), MT.wood);
@@ -222,7 +249,7 @@
     var MESH = { wood: leafMesh(false), glass: leafMesh(true), store: storeMesh() };
     info.doors = { list: DOORS, mesh: MESH }; info.rooms = ROOMS;
     if (BC.furnish) BC.furnish(ctx);   // (js/furnish.js: standard furniture in every room)
-    if (window.console) console.log('fit-out: classrooms', stats.rooms, 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length, 'store doors', stats.stores || 0, 'dropped (no doorway)', stats.dropped || 0, 'sliding', DOORS.filter(function (d) { return d.slide; }).length);
+    if (window.console) console.log('fit-out: classrooms', stats.rooms, 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length, 'store doors', stats.stores || 0, 'dropped (no doorway)', stats.dropped || 0, 'unseated', stats.unseated || 0, 'sliding', DOORS.filter(function (d) { return d.slide; }).length);
   };
   // each frame: doors open as you come within reach (swing about the hinge; the entrance pair slides apart) and close behind you
   BC.drawDoors = function (R, D, me, dt, eye) {

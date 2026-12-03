@@ -63,6 +63,17 @@
       [-1, 1].forEach(function (e) { var q = at(o, u, v + e * (w / 2 - 0.1)); bx(q[0], q[1], y + 0.45, y + 0.62, o.a, 0.2, 0.85, col, MT.paint); });
       cols.add(c[0], c[1], w / 2 - 0.1, 0.32, o.a, y, y + 0.6, 7); }
     function bench(o, u, v, w, d, y) { table(o, u, v, w, d, y, 0.45, WOOD2); }
+    // (an office's first desk is somebody's: the game seats a member of staff there - BC.__seats)
+    var SEATS = BC.__seats = [];
+    function seat(o, u, v, y, name, kind) {
+      // (the room's own name from the schedule - the label's text on the sheet is often scrambled or just 'HOD')
+      var rm = (S.rooms || []).filter(function (r) { return Math.abs(r[2] - y) < 0.4 && Math.hypot(r[0] - o.lx, r[1] - o.lz) < 3; }).sort(function (a, b) { return Math.hypot(a[0] - o.lx, a[1] - o.lz) - Math.hypot(b[0] - o.lx, b[1] - o.lz); })[0];
+      if (rm) name = rm[3];
+      if (kind !== 'office' || !/office/i.test(name) || /general office|cleaners/i.test(name)) return;
+      var c = at(o, u, v);
+      if (SEATS.some(function (q) { return q.room === name && Math.abs(q.y - y) < 0.5 && Math.hypot(q.x - c[0], q.z - c[1]) < 12; })) return;
+      SEATS.push({ x: c[0], z: c[1], y: y, ry: Math.atan2(-o.f[0], -o.f[1]), room: name });
+    }
     // ---- room by room ----
     var LAB = S.labels, done = [];
     var RMlog = null, seen = [];
@@ -75,6 +86,10 @@
       for (var dd = 0.5, nr = null; dd < 8 && !nr; dd += 0.5) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) { if (nr) return;
         var L = cols.near(x + v[0] * dd, z + v[1] * dd); for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.kind !== 1 && c.kind !== 2) continue; var l = cols.local(c, x + v[0] * dd, z + v[1] * dd); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) { nr = c; break; } } });
       if (nr) { var a0 = Math.atan2(nr.sa, nr.ca); if (Math.abs(Math.abs(a0) - 0.314) < 0.06 || Math.abs(Math.abs(a0) - (Math.PI / 2 - 0.314)) < 0.06 || Math.abs(Math.abs(a0) - (Math.PI / 2 + 0.314)) < 0.06) ang = -0.3141592653589793; }
+      // (better, the wing whose floor the label stands on, where only one wing's does: the rooms of the turned wing are square to it)
+      var wings = (S.parts || []).filter(function (p) { if (p.kind !== 'nb') return false; var a = p.ang || 0, ca = Math.cos(a), sa = Math.sin(a), lx = x * ca - z * sa, lz = x * sa + z * ca;
+        return p.levels.some(function (M) { return Math.abs(M.y - y) < 0.3 && M.floor.some(function (f) { return lx > f[0] + 0.3 && lx < f[2] - 0.3 && lz > f[1] + 0.3 && lz < f[3] - 0.3; }); }); });
+      if (wings.length === 1) ang = wings[0].ang || 0;
       var ex = [Math.cos(ang), -Math.sin(ang)], ez = [Math.sin(ang), Math.cos(ang)];
       function med(dx, dz) { var v = []; [-1.2, -0.6, 0, 0.6, 1.2].forEach(function (o) { v.push(ray(x - dz * o, z + dx * o, y, dx, dz)); }); v.sort(function (a, b) { return a - b; }); return v[2]; }
       var r1 = med(ex[0], ex[1]), r2 = med(-ex[0], -ex[1]), r3 = med(ez[0], ez[1]), r4 = med(-ez[0], -ez[1]);
@@ -97,7 +112,7 @@
       var longX = wX >= wZ, Ax = longX ? ex : ez, Bx = longX ? ez : ex, Lr = longX ? wX : wZ, Wd = longX ? wZ : wX;
       var f = [Ax[0], Ax[1]], front = [cx - Ax[0] * Lr / 2, cz - Ax[1] * Lr / 2];
       if (RM && RM.front) { f = RM.inn; Lr = Math.abs(RM.inn[0] * ex[0] + RM.inn[1] * ex[1]) > 0.7 ? wX : wZ; Wd = Lr === wX ? wZ : wX; front = [cx - f[0] * Lr / 2, cz - f[1] * Lr / 2]; }
-      var s = [-f[1], f[0]], o = { x: front[0], z: front[1], f: f, s: s, a: Math.atan2(-s[1], s[0]), L: Lr, W: Wd };
+      var s = [-f[1], f[0]], o = { x: front[0], z: front[1], f: f, s: s, a: Math.atan2(-s[1], s[0]), L: Lr, W: Wd, lx: x, lz: z };
       // a piece fits where its whole footprint (and a margin round it) is clear of walls, doorways and the pieces already put down
       function fits(u, v, w, d, m) { m = m === undefined ? 0.12 : m;
         if (u - d / 2 < 0.25 || u + d / 2 > Lr - 0.25 || Math.abs(v) + w / 2 > Wd / 2 - 0.2) return false;
@@ -140,7 +155,7 @@
         if (fits(0.6, 0, 1.5, 0.6, 0.05)) { cabinet(o, 0.6, 0, 1.5, 0.6, y, 1.25, BLACK, BLACK); var kb = at(o, 0.95, 0); bx(kb[0], kb[1], y + 0.72, y + 0.76, o.a, 1.3, 0.25, WHITE, MT.paint); }   // an upright piano
         for (var k2 = 0; k2 < 4; k2++) { var vv = (k2 - 1.5) * 0.7, uu = Math.min(Lr - 0.6, 2.3) + Math.abs(vv) * -0.2; if (fits(uu, vv, 0.45, 0.45, 0.05)) chair(o, uu, vv, y, 1, ci++); }
       } else if (kind === 'office' || kind === 'reception') {
-        rows(1.4, 0.7, 1.2, 2.0, 1.2, Lr - 0.9, function (u, v) { table(o, u, v, 1.4, 0.7, y, 0.72); monitor(o, u - 0.1, v, y, 1); chair(o, u + 0.55, v, y, 1, ci++); });
+        rows(1.4, 0.7, 1.2, 2.0, 1.2, Lr - 0.9, function (u, v) { table(o, u, v, 1.4, 0.7, y, 0.72); monitor(o, u - 0.1, v, y, 1); chair(o, u + 0.55, v, y, 1, ci++); seat(o, u + 0.6, v, y, name, kind); });
       } else if (kind === 'staff') {
         for (var u2 = 1.6; u2 < Lr - 1.0; u2 += 3.4) for (var v2 = -Wd / 2 + 2.0; v2 < Wd / 2 - 1.5; v2 += 4.0) {
           if (!fits(u2, v2, 2.2, 2.4, 0.05)) continue;
@@ -173,11 +188,13 @@
             var hv = (h[3] - h[1]) > (h[2] - h[0]), pa = part.ang || 0, nx = Math.cos(hv ? pa : pa - Math.PI / 2), nz = -Math.sin(hv ? pa : pa - Math.PI / 2);
             if ((cx - c[0]) * nx + (cz - c[1]) * nz < 0) { nx = -nx; nz = -nz; }   // into the office
             var q = { x: c[0], z: c[1], f: [nx, nz], s: [-nz, nx] }; q.a = Math.atan2(-q.s[1], q.s[0]);
-            cabinet(q, 0.45, 0, 2.6, 0.7, y, 0.75, WHITE, WOOD); monitor(q, 0.55, 0, y - 0.0, -1); chair(q, 1.15, 0, y, -1, 0); }); }); });
+            var hl = hv ? h[3] - h[1] : h[2] - h[0];   // (the receptionist's desk behind the counter, its whole length, a monitor and chair at each end)
+            cabinet(q, 0.75, 0, Math.max(1.2, hl - 0.4), 0.7, y, 0.75, WHITE, WOOD);
+            (hl > 2.6 ? [-hl / 4, hl / 4] : [0]).forEach(function (vv, i) { monitor(q, 0.85, vv, y, -1); chair(q, 1.45, vv, y, 1, i); }); }); }); });
       }
       if (stats.items === n0 && kind !== 'cloaks' && kind !== 'changing' && kind !== 'kitchen') {   // (a small room the layout left empty: one desk and a chair)
         var uu = Math.max(0.7, Math.min(Lr / 2, Lr - 0.9));
-        if (fits(uu, 0, 1.2, 1.3, 0.02)) { table(o, uu, 0, 1.2, 0.6, y, 0.72); if (kind === 'office' || kind === 'reception') monitor(o, uu - 0.1, 0, y, 1); chair(o, uu + 0.5, 0, y, 1, ci++); }
+        if (fits(uu, 0, 1.2, 1.3, 0.02)) { table(o, uu, 0, 1.2, 0.6, y, 0.72); if (kind === 'office' || kind === 'reception') monitor(o, uu - 0.1, 0, y, 1); chair(o, uu + 0.5, 0, y, 1, ci++); seat(o, uu + 0.55, 0, y, name, kind); }
       }
       RMlog.n = stats.items - n0;
     });
