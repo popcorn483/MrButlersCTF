@@ -909,30 +909,6 @@
   },
   {
    "part": "nb0",
-   "y": 0.0,
-   "op": "clear",
-   "r": [
-    -44.05,
-    -29.1,
-    -42.55,
-    -28.7
-   ],
-   "why": "Level 00, Staircore 1: the line across the core's east end is the landing's edge drawn under the flight, not a wall - it stood across the half landing"
-  },
-  {
-   "part": "nb0",
-   "y": 0.0,
-   "op": "wall",
-   "r": [
-    -46.6,
-    -29.15,
-    -44.0,
-    -28.95
-   ],
-   "why": "Level 00, Staircore 1: the spine between the two flights (the band drawn between them)"
-  },
-  {
-   "part": "nb0",
    "y": 4.15,
    "op": "clear",
    "r": [
@@ -942,42 +918,6 @@
     -29.2
    ],
    "why": "Level 01, Staircore 1: the up-arrows and break line drawn on the flight were read as walls"
-  },
-  {
-   "part": "nb0",
-   "y": 4.15,
-   "op": "hole",
-   "r": [
-    -46.6,
-    -31.1,
-    -42.5,
-    -27.45
-   ],
-   "why": "Level 01, Staircore 1: the stairwell over both flights and the half landing - no floor (the Level 01 sheet draws the flights there)"
-  },
-  {
-   "part": "nb0",
-   "y": 4.15,
-   "op": "wall",
-   "r": [
-    -46.6,
-    -31.18,
-    -42.5,
-    -31.05
-   ],
-   "why": "Level 01, Staircore 1: the stairwell's north side, along the second flight (it falls to the half landing)"
-  },
-  {
-   "part": "nb0",
-   "y": 4.15,
-   "op": "wall",
-   "r": [
-    -46.72,
-    -29.2,
-    -46.55,
-    -27.45
-   ],
-   "why": "Level 01, Staircore 1: the stairwell's west side over the foot of the first flight"
   },
   {
    "part": "nb1",
@@ -1098,6 +1038,31 @@
     -116.1
    ],
    "why": "Level B1, between the Male Staff Changing room and the PE Office: the dividing wall runs up to the corridor wall between their two doors, as drawn (the reading stopped it 0.5 m short)"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "glass",
+   "full": true,
+   "r": [
+    -62.0,
+    -93.15,
+    -42.62,
+    -92.88
+   ],
+   "why": "Level 00, the Dining Room's south side over the sports hall and gymnasium: glazed floor to ceiling (the sheet draws a thin screen line there; the reading had left it open over the drop)"
+  },
+  {
+   "part": "nb0",
+   "y": 4.15,
+   "op": "clear",
+   "r": [
+    -43.99,
+    -34.9,
+    -42.64,
+    -34.5
+   ],
+   "why": "Level 01, Staircore 1: the Staff Room lobby is open to the stair landing east of the lift - the drawing has only the floor-finish line there from the lift's corner (x -44.0) to the lobby's east wall (x -42.6); the reading ran the lobby's south wall on across it and shut the Staff Room off from its stair"
   }
  ],
  "partitions": [

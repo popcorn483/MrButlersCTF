@@ -449,6 +449,13 @@
           if (Math.min(g0[2] - g0[0], g0[3] - g0[1]) <= 0.2 && Math.max(g0[2] - g0[0], g0[3] - g0[1]) < 2.5) { var gc = W((g0[0] + g0[2]) / 2, (g0[1] + g0[3]) / 2); if (inGP(gc[0], gc[1], y)) return; }
           if (part.id === 'ph' && Math.abs(y - 2.81) < 0.01 && g0[1] > -9.32 && g0[3] < -6.8 && ((g0[0] > -27.7 && g0[2] < -20.7) || (g0[0] > 3.95 && g0[2] < 10.85))) return;   // (door swings drawn in the porches)
           zsplit(g0, 0.45).forEach(function (pc) { var g = pc[0], top = pc[1]; if (pc[2]) RAISED.push([g, pc[2]]);
+          if (g0[5] === 'full') {   // (a screen glazed floor to ceiling - the Dining Room's side over the sports hall and gymnasium: mullions every 1.5 m)
+            var fv = (g[3] - g[1]) > (g[2] - g[0]), fl = fv ? g[3] - g[1] : g[2] - g[0], fn = Math.max(1, Math.round(fl / 1.5));
+            box(B, g[0], g[1], g[2], g[3], y, y + 0.06, COL.frame, MT.metal, false, 0, PRIMS.topSides); box(B, g[0], g[1], g[2], g[3], top - 0.06, top, COL.frame, MT.metal, false, 0, PRIMS.sides);
+            for (var fi = 0; fi <= fn; fi++) { var fu = fl * fi / fn; if (fv) box(B, g[0], g[1] + Math.max(0, fu - 0.03), g[2], g[1] + Math.min(fl, fu + 0.03), y, top, COL.frame, MT.metal, false, 0, PRIMS.sides); else box(B, g[0] + Math.max(0, fu - 0.03), g[1], g[0] + Math.min(fl, fu + 0.03), g[3], y, top, COL.frame, MT.metal, false, 0, PRIMS.sides); }
+            box(G, fv ? (g[0] + g[2]) / 2 - 0.02 : g[0], fv ? g[1] : (g[1] + g[3]) / 2 - 0.02, fv ? (g[0] + g[2]) / 2 + 0.02 : g[2], fv ? g[3] : (g[1] + g[3]) / 2 + 0.02, y + 0.06, top - 0.06, COL.glass, MT.glass, false);
+            cols.add.apply(cols, (function () { var c = W((g[0] + g[2]) / 2, (g[1] + g[3]) / 2); return [c[0], c[1], (g[2] - g[0]) / 2, (g[3] - g[1]) / 2, ang, y, top, 2]; })());
+            return; }
           // glazing inside the building (the drawings' lines between rooms) is built as wall: classrooms are not walled in glass
           if (g[4] !== 1 && Math.max(g[2] - g[0], g[3] - g[1]) < 0.8) { box(B, g[0], g[1], g[2], g[3], y, top, EC, EM, true, 1, PRIMS.topSides); return; }   // (the short lines between window panes: mullions, in the wall's own finish)
           // (glazing the drawings mark as inside but with no floor on one side of it is in the outside wall: a window after all)
@@ -1181,6 +1188,7 @@
     });
     info.ground = R.upload(T); info.far = R.upload(Tf); info.forest = FOREST;
     info.cols = cols; info.groundAt = groundAt; info.inGP = inGP;
+    info.waterDist = waterDist; info.inFoot = inFoot; info.lough = LOUGH;   // (for the game: malware keeps to dry, open ground)
     return info;
   }
   BC.buildSchool = build;

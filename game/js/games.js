@@ -439,7 +439,7 @@
       function (m) {
         return new Promise(function (resolve) {
           m.clear();
-          m.body.appendChild(el('div', 'mg-q', 'Ms Bloomfield’s track sounds like a robot! Raise the sample rate and bit depth until the <b style="color:#1dd1a1">sampled wave</b> matches the <b style="color:#ff9ff3">original</b> closely (match score ≥ 90%) — but keep the file as small as you can.'));
+          m.body.appendChild(el('div', 'mg-q', 'Mrs Bloomfield’s track sounds like a robot! Raise the sample rate and bit depth until the <b style="color:#1dd1a1">sampled wave</b> matches the <b style="color:#ff9ff3">original</b> closely (match score ≥ 90%) — but keep the file as small as you can.'));
           var cv = el('canvas', 'wave'); cv.width = 640; cv.height = 220;
           var ctl = el('div', 'wave-ctl');
           ctl.innerHTML = '<label>Sample rate <input type="range" min="2" max="40" value="5" id="sr"> <span id="srv"></span></label><label>Bit depth <input type="range" min="1" max="8" value="1" id="bd"> <span id="bdv"></span></label><div id="ws"></div>';
@@ -641,7 +641,7 @@
       { from: 'prize-team@free-giveaways.win', subj: 'You WON a games console!!!', body: 'Congratulations Winner! You have been randomly selected. Pay £1.99 postage with your card details to claim.', phish: true, flags: 'Too good to be true, generic greeting, asks for card details.' },
       { from: 'it-support@byte-academy.sch', subj: 'Password reminder', body: 'Remember: IT staff will NEVER ask for your password. Report anything suspicious to the IT office.', phish: false, flags: 'A genuine safety reminder — no link, no request.' },
       { from: 'parcels@royal-deliverys.info', subj: 'Missed delivery', body: 'We tried to deliver your parcel. Download the attached form (parcel_form.exe) to rearrange.', phish: true, flags: 'Misspelled domain, unexpected attachment that is a program (.exe).' },
-      { from: 'Ms Downey <w.downey@datadocks.city>', subj: 'Thanks for fixing the containers!', body: 'Cadet, the Performing Arts Wing is running again thanks to you. Pop by for a cuppa sometime!', phish: false, flags: 'Someone you know, about something you did, no requests.' }
+      { from: 'Mrs Downey <w.downey@datadocks.city>', subj: 'Thanks for fixing the containers!', body: 'Cadet, the Performing Arts Wing is running again thanks to you. Pop by for a cuppa sometime!', phish: false, flags: 'Someone you know, about something you did, no requests.' }
     ];
     return run('Something Phishy', 'Phishing & social engineering', '#ff4dd2', [
       function (m) { return info(m, '<h3>Phishing</h3><p><b>Phishing</b> is when criminals send fake emails or messages pretending to be a trusted organisation, to trick you into giving personal details or clicking a harmful link.</p><p>Red flags: 🚩 a sender address that doesn’t quite match, 🚩 generic greetings (“Dear customer”), 🚩 urgency or threats, 🚩 spelling mistakes, 🚩 requests for passwords, PINs or bank details, 🚩 unexpected links or attachments, 🚩 offers too good to be true.</p><p>Phishing is a type of <b>social engineering</b> — attacking the person rather than the computer. Others include <b>shoulder surfing</b>, <b>blagging</b> (inventing a scenario to get information) and <b>pharming</b> (redirecting you to a fake website).</p>'); },
@@ -714,7 +714,7 @@
   // ---- Malware ----
   G.malware = function () {
     return run('The Virus Ward', 'Malware', '#ff4dd2', [
-      function (m) { return info(m, '<h3>Malware = malicious software</h3><p>Ms Curran’s ward is full of infected computers. Each patient has a different kind of malware. To diagnose them you need to know the symptoms.</p><p>Protect against malware with <b>anti-malware software</b> kept up to date, <b>software updates/patches</b>, a <b>firewall</b>, <b>backups</b>, not opening unknown attachments, and only downloading from trusted sources.</p>'); },
+      function (m) { return info(m, '<h3>Malware = malicious software</h3><p>Miss Curran’s ward is full of infected computers. Each patient has a different kind of malware. To diagnose them you need to know the symptoms.</p><p>Protect against malware with <b>anti-malware software</b> kept up to date, <b>software updates/patches</b>, a <b>firewall</b>, <b>backups</b>, not opening unknown attachments, and only downloading from trusted sources.</p>'); },
       function (m) { return match(m, 'Diagnose each patient.', [
         ['Virus', 'Attaches itself to a file and spreads when that file is run or shared'], ['Worm', 'Copies itself across a network on its own, without a host file'], ['Trojan', 'Pretends to be useful software but does harm once installed'],
         ['Ransomware', 'Encrypts your files and demands payment for the key'], ['Spyware', 'Secretly watches what you do and sends it to someone else'], ['Keylogger', 'Records every key you press to steal passwords'], ['Adware', 'Floods you with unwanted adverts']

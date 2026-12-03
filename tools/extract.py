@@ -283,7 +283,7 @@ OUT['tall']=[['nb0',-4.15]+HALL+[12.15],['nb0',0.0,-63.9,-66.1,-42.2,-46.9,7.5],
 # ucurve: centre, inner/outer radius, legs. y0 -> y1 (heights above Level 00).
 OUT['stairs']=[
  {'part':'nb0','type':'switch','r':[20.65,-66.2,24.1,-62.9],'side':'S','y0':0,'y1':4.15},
- {'part':'nb0','type':'straight','r':[-46.6,-28.9,-44.0,-27.3],'side':'W','y0':0,'y1':2.075}, {'part':'nb0','type':'flat','r':[-44.0,-31.1,-42.55,-27.3],'y0':1.775,'y1':2.075}, {'part':'nb0','type':'straight','r':[-46.6,-31.1,-44.0,-29.2],'side':'E','y0':2.075,'y1':4.15},   # Staircore 1, beside the visitor entrance, as the Level 00 and 01 sheets draw it: south of the lift, the first flight up east from the entrance hall along the outside wall (arrowed up on Level 00), a half landing across the east end, the second flight up west (arrowed up on Level 01) onto Level 01 at the core's west side. (The band north of the second flight, arrowed east on both sheets, is read as the flight on to the roof: not built - its floor kept)
+ {'part':'nb0','type':'switch','r':[-45.62,-33.15,-43.0,-29.25],'side':'N','y0':0,'y1':4.15},   # Staircore 1 (Stage 4): a floor-level landing across the core's north end on both floors (z -34.45..-33.15), where its doors are (main street below, staff room above); the flights south from there, the half landing at the far end
  {'part':'nb0','type':'switch','r':[20.9,-37.0,26.5,-34.1],'side':'W','y0':0,'y1':4.15},
  # (the kitchen block's stair core goes down to Level B1 only: nothing is built over it at Level 01 - its up flight led onto the roof)
  # Level B1 (sports hall, changing rooms, the rooms beside them, the north wing's lower floor): the cores carried down, and the flight
@@ -497,7 +497,7 @@ for c in json.load(open('corrections_v2.json'))['items']:
     elif c['op']=='wall': L['walls'].append(list(r)+[0,'corr'])
     elif c['op']=='ddrop':   # (a door the reading put where the drawing has none: every door centred in this box (the part's frame) dropped)
         L['doors']=[d for d in L.get('doors',[]) if not (r[0]<=(d[0]+d[2])/2<=r[2] and r[1]<=(d[1]+d[3])/2<=r[3])]
-    elif c['op']=='glass': L['glass'].append(list(r)+[1,'corr'])   # (a pane of the outside wall read off the drawing by eye)
+    elif c['op']=='glass': L['glass'].append(list(r)+([0,'full'] if c.get('full') else [1,'corr']))   # (a pane of the outside wall read off the drawing by eye; 'full': a screen glazed floor to ceiling)
     elif c['op']=='clear':   # (drawn lines the reading took for wall or glazing where there is none: nothing else changes)
         L['walls']=cut_all(L['walls'],r); L['glass']=cut_all(L['glass'],r)
     elif c['op']=='door':

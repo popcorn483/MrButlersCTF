@@ -104,7 +104,7 @@
   hold('up', 1); hold('down', -1);
   // ---------- third person: you see yourself - a robot pupil with a school bag - from behind; V (or the 👁 button) for first person.
   //            The camera never passes through a wall: it closes in, and right up close it is your own eyes. The drone is always
-  //            first person ----------
+  //            a quadcopter, seen from behind (V: its own camera) ----------
   var TP = true; try { TP = localStorage.getItem('replica.view') !== 'first'; } catch (e) {}
   var camD = 3.2, camClear = 0, avShow = true, vw = null, avRy = me.yaw + Math.PI, AV = { body: 'bot', eyes: 'two', pattern: 'belly', hat: 'none', back: 'pack', trail: 'none', c1: '#1f3a73', c2: '#f5f6fa', c3: '#8e1b2f', iris: '#2e86de', scale: 0.8 };
   BC.avatarLook = AV;
@@ -125,7 +125,51 @@
     if (room < camD) { camD += (room - camD) * (1 - Math.exp(-dt / 0.035)); camClear = 0; }
     else { camClear += dt; if (camClear > 0.35) camD += (room - camD) * (1 - Math.exp(-dt / 0.45)); }
     return camD; }
-  function setFly(f) { me.fly = f; document.body.classList.toggle('fly', f); modeBtn.textContent = f ? '🚶 Walk' : '🚁 Drone'; if (!f) me.vy = 0; hook('fly', f); }
+  function setFly(f) { if (f && !me.fly && W) me.y += 1.1;   // (the quadcopter takes off from your hand, a metre up)
+    me.fly = f; document.body.classList.toggle('fly', f); modeBtn.textContent = f ? '🚶 Walk' : '🚁 Drone'; if (!f) me.vy = 0; hook('fly', f); }
+  // ---------- the drone: a quadcopter you fly. It has a body (it bumps into walls and slides along them, and comes in through an open
+  //            door), it tilts the way it is going, its rotors spin, and the camera follows it from behind - V for its own camera ----------
+  var DR = { tf: 0, tr: 0, vx: 0, vz: 0, spin: 0 };
+  function droneHit(x, y, z) {
+    if (y < W.groundAt(x, z) + 0.18) return true;
+    var L = nearAll(x, z, 0.45), C = W.cols;
+    for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.kind === 6 || c.y1 <= y - 0.1 || c.y0 >= y + 0.16) continue;
+      var l = C.local(c, x, z), qx = Math.max(-c.hw, Math.min(c.hw, l[0])), qz = Math.max(-c.hd, Math.min(c.hd, l[1]));
+      if (Math.hypot(l[0] - qx, l[1] - qz) < 0.3) return true; }
+    if (BC.doorsBlock && BC.doorsBlock(x, y, z, 0.3)) return true;
+    return false; }
+  function droneMove(dx, dy, dz) {
+    if (droneHit(me.x, me.y, me.z)) { me.x += dx; me.y += dy; me.z += dz; return; }   // (stuck inside something - free it to fly out)
+    var n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12));
+    for (var k = 0; k < n; k++) { var sx = dx / n, sz = dz / n;
+      if (!droneHit(me.x + sx, me.y, me.z + sz)) { me.x += sx; me.z += sz; }
+      else if (!droneHit(me.x + sx, me.y, me.z)) me.x += sx;   // (sliding along the wall)
+      else if (!droneHit(me.x, me.y, me.z + sz)) me.z += sz; }
+    if (dy && !droneHit(me.x, me.y + dy, me.z)) me.y += dy; }
+  function drawDrone(R, x, y, z, yaw) {
+    var MC = R.meshCache; if (!MC.box || !MC.cyl || !MC.sph) return;
+    var Wm = BC.M4.trs(x, y, z, yaw, 1, 1, 1, DR.tf, DR.tr), M4 = BC.M4;
+    function part(mesh, m, col, em) { R.draw(MC[mesh] || MC.box, M4.mul(Wm, m), col, em || 0, em ? 0 : 9); }
+    var DARK = [0.13, 0.15, 0.18], SHELL = [0.9, 0.92, 0.94], ACC = [0.15, 0.85, 0.55];
+    part('rbox', M4.trs(0, 0, 0, 0, 0.3, 0.09, 0.38), DARK);
+    part('rbox', M4.trs(0, 0.055, 0.01, 0, 0.22, 0.04, 0.28), SHELL);
+    part('box', M4.trs(0, 0.077, -0.06, 0, 0.12, 0.006, 0.05), ACC, 0.6);
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (e, i) {
+      var ax = e[0] * 0.27, az = e[1] * 0.27;
+      part('box', M4.trs(ax / 2, 0, az / 2, Math.atan2(ax, az), 0.035, 0.025, 0.4), DARK);
+      part('cyl', M4.trs(ax, 0.03, az, 0, 0.055, 0.06, 0.055), [0.3, 0.32, 0.36]);
+      var sp = DR.spin * (i % 2 ? 1 : -1) + i;
+      part('box', M4.trs(ax, 0.068, az, sp, 0.34, 0.006, 0.028), [0.08, 0.08, 0.09]);
+      part('box', M4.trs(ax, 0.068, az, sp + Math.PI / 2, 0.34, 0.006, 0.028), [0.08, 0.08, 0.09]);
+      part('cyl', M4.trs(ax, 0.07, az, 0, 0.17, 0.002, 0.17), [0.55, 0.6, 0.66]);   // (the spinning disc of the blades)
+      part('box', M4.trs(ax, -0.07, az, 0, 0.02, 0.1, 0.02), DARK);   // legs
+    });
+    part('sph', M4.trs(0, -0.065, -0.17, 0, 0.07, 0.07, 0.07), [0.05, 0.05, 0.06]);   // the camera gimbal
+    part('sph', M4.trs(-0.09, 0.0, -0.195, 0, 0.022, 0.022, 0.022), [0.2, 1, 0.45], 1);   // front lights green
+    part('sph', M4.trs(0.09, 0.0, -0.195, 0, 0.022, 0.022, 0.022), [0.2, 1, 0.45], 1);
+    part('sph', M4.trs(-0.09, 0.0, 0.195, 0, 0.022, 0.022, 0.022), [1, 0.2, 0.2], 1);    // back lights red
+    part('sph', M4.trs(0.09, 0.0, 0.195, 0, 0.022, 0.022, 0.022), [1, 0.2, 0.2], 1);
+  }
   modeBtn.addEventListener('click', function () { setFly(!me.fly); });
   document.getElementById('run').addEventListener('click', function () { this.classList.toggle('on'); });
 
@@ -147,8 +191,13 @@
     // forward is -z rotated by yaw
     var mx = (-sy * fz + cy * fx) * sp * dt, mz = (-cy * fz - sy * fx) * sp * dt;
     if (me.fly) {
-      me.x += mx; me.z += mz; me.y += ((keys.KeyE || keys.Space ? 1 : 0) - (keys.KeyQ ? 1 : 0) + vert) * sp * 0.7 * dt;
-      me.y = Math.max(W.groundAt(me.x, me.z) + 0.3, Math.min(160, me.y));
+      var dyv = ((keys.KeyE || keys.Space ? 1 : 0) - (keys.KeyQ ? 1 : 0) + vert) * sp * 0.7 * dt;
+      droneMove(mx, Math.min(160 - me.y, dyv), mz);
+      // (the tilt: nose down going forward, a bank into a sideways move; the rotors' spin)
+      var kv = 1 - Math.exp(-dt / 0.12); DR.vx += (mx / Math.max(dt, 1e-3) - DR.vx) * kv; DR.vz += (mz / Math.max(dt, 1e-3) - DR.vz) * kv;
+      var fwd = -DR.vx * Math.sin(me.yaw) - DR.vz * Math.cos(me.yaw), rgt = DR.vx * Math.cos(me.yaw) - DR.vz * Math.sin(me.yaw), lim = 0.38;
+      DR.tf += (Math.max(-lim, Math.min(lim, -fwd * 0.045)) - DR.tf) * Math.min(1, dt * 6); DR.tr += (Math.max(-lim, Math.min(lim, -rgt * 0.045)) - DR.tr) * Math.min(1, dt * 6);
+      DR.spin += dt * 55;
     } else {
       var nsub = Math.max(1, Math.ceil(Math.hypot(mx, mz) / 0.1));
       for (var s = 0; s < nsub; s++) { me.x += mx / nsub; me.z += mz / nsub; pushOut(me); var g = floorUnder(me.x, me.z, me.y, RAD); if (g > me.y && g <= me.y + STEP2) me.y = g; }
@@ -168,7 +217,11 @@
     me.view = vw;
     var eye = [vw[0], vw[1] + (me.fly ? 0 : EYE), vw[2]], cp = Math.cos(me.pitch);
     var dir = [-Math.sin(me.yaw) * cp, -Math.sin(me.pitch), -Math.cos(me.yaw) * cp];
-    var third = TP && !me.fly;
+    var third = TP && !me.fly, droneSeen = false;
+    if (me.fly && TP) {   // (the drone from behind and a little above, the camera closing in where a wall is in the way)
+      var dh = [vw[0], vw[1] + 0.35, vw[2]], droom = camRoom(dh, dir); camStep(Math.min(droom, 3.2), dt);
+      eye = [dh[0] - dir[0] * camD, dh[1] - dir[1] * camD, dh[2] - dir[2] * camD]; droneSeen = camD > 0.7;
+    }
     if (third) {
       // the avatar turns to face the way you are going
       if (me.speed > 0.2) { var want = Math.atan2(mx, mz), dr = Math.atan2(Math.sin(want - avRy), Math.cos(want - avRy)); avRy += dr * Math.min(1, dt * 10); }
@@ -187,6 +240,7 @@
     me.third = third;
     var tgt = [eye[0] + dir[0], eye[1] + dir[1], eye[2] + dir[2]];
     var cam = { eye: eye, target: tgt, fov: window.__fov || 1.15 };
+    if (BC.replica) BC.replica.cam = cam;
     hook('update', me, dt, T);
     // the shadow map is redrawn only when you have moved a few metres from where it was last drawn, or four times a second (for
     // anything moving about): the sun stands still, so the rest of the time last frame's map is as good
@@ -197,6 +251,7 @@
     R.begin(cam, T);
     R.draw(W.ground, BC.M4.ident()); R.draw(W.far, BC.M4.ident()); W.forest.draw(eye, false);
     R.draw(W.mesh, BC.M4.ident()); if (!me.fly || me.y < 30) R.draw(W.furn, BC.M4.ident()); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null);
+    if (droneSeen) drawDrone(R, vw[0], vw[1], vw[2], me.yaw);
     if (third && BC.Char && R.meshCache.sph) BC.Char.draw(R, AV, { t: T, walk: Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround ? 0 : 1 }, vw[0], vw[1], vw[2], avRy);
     hook('draw', R, cam, T);
     R.alpha(true); R.draw(W.glass, BC.M4.ident(), [1, 1, 1, 0.32]); hook('alpha', R, cam, T);
@@ -226,7 +281,7 @@
     if (!Q('at')) { me.y = Math.max(me.y, W.groundAt(me.x, me.z)); }
     setFly(me.fly);
     document.getElementById('load').style.display = 'none';
-    BC.replica = { me: me, W: W, R: R, floorUnder: floorUnder, pushOut: pushOut, setFly: setFly, setView: setView, nearAll: nearAll, keys: function () { return keys; }, camRoom: camRoom, camStep: function (r, dt) { return camStep(r, dt); }, camReset: function (d) { camD = d; camClear = 0; } };
+    BC.replica = { drone: DR, me: me, W: W, R: R, floorUnder: floorUnder, pushOut: pushOut, setFly: setFly, setView: setView, nearAll: nearAll, keys: function () { return keys; }, camRoom: camRoom, camStep: function (r, dt) { return camStep(r, dt); }, camReset: function (d) { camD = d; camClear = 0; } };
     hook('ready', BC.replica);
     if (BC.Char && !R.meshCache.sph) BC.Char.init(R);
     var vb = document.getElementById('view'); if (vb) vb.addEventListener('click', function () { setView(!TP); }); setView(TP);

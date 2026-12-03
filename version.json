@@ -1,15 +1,14 @@
 {
- "version": "mbctf-v122",
+ "version": "mbctf-v123",
  "date": "2026-12-03",
  "notes": [
-  "🚪 Level B1 gets its doors as the drawing marks them (36 thresholds): changing rooms, PE Office, staff changing, Ref. Room, Hygiene Room, accessible WC, cleaners' store, PE Classroom and the sports hall - the PE area no longer opens room to room",
-  "🧱 Gaps between rooms closed: Biology / Male WC, Physics / Science Resource (its door had been put over a cupboard), the Languages classroom's wall, the two Manufacture Rooms (a door in their screen), Computer Graphics / 2D, 2D / Sixth Form Annex, staff changing / PE Office",
-  "🪜 Staircore 1 by the visitor entrance rebuilt as drawn (two flights south of the lift - it had stood in the lift shaft); stairwells opened through every floor over a flight; no wall hangs into a stair core; the basement cores no longer throw you up through the treads; every new-build stair climbed both ways",
-  "🔒 Screen tags are no longer read as doors (one had put a door across the corridor by the ensemble rooms); stores with no drawn extent are measured and shut",
-  "📺 A giant LED screen in the Multi-Purpose Hall, over the stage, facing the folding partition",
-  "👩‍🏫 A member of staff at the desk in each office",
-  "🗺️ Map (button or M): a plan of each floor - tap a pin to go there",
-  "🧭 Objective arrow: 'Turn left · 12 m · go up a floor' and a marker over the target",
-  "🖼️ Posters only on real walls; furniture square to the angled wing's walls; autowalk and the gym's grass fixed"
+  "🎮 The Glitch Protocol is now the game: Byte City's whole story in the new school - the prologue, all six chapters, the finale at Portora Castle, every side quest, the mini-games, 22 ICT stations, the Codex and Mr Butler's Easter eggs",
+  "👩‍🏫 The teachers run the story: 25 ERGS teachers give the quests, mini-games and assignments from their own classrooms, each by their title as on the school's 2026-27 staff list (Dr McCallum, Dr Wilson, Mrs Downey, Miss Brady and the rest)",
+  "🦠 Malware is loose in the grounds - viruses, worms, trojans, spyware, botnets and the Megaware boss on the castle shore - with Byte City's weapons, health and the Armoury (click or K to attack, 1-6 weapons, B Armoury); the school is a safe zone",
+  "🚁 The drone is now a quadcopter you fly in third person: it tilts as it goes, its rotors spin, and it can't fly through walls",
+  "🪜 The Staff Room stair is back as it was, and the Staff Room lobby opens onto its landing (a wall had been read straight across the opening)",
+  "🪟 The Dining Room is glazed floor to ceiling along its side over the sports hall and gym",
+  "🧱 Walls checked: no way out of the building except through a door on any floor; every door walked through both ways; rooms checked for a way in",
+  "🏠 The home page tile now opens The Glitch Protocol; the original Byte City is still at game/classic.html"
  ]
 }
