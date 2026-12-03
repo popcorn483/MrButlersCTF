@@ -1,14 +1,14 @@
 {
- "version": "mbctf-v126",
+ "version": "mbctf-v127",
  "date": "2026-12-03",
  "notes": [
+  "📐 The visitors' entrance pavilion now matches its own drawing (9202, Elevation 01): the crest 2.6 m across on the board-marked concrete wall, which rises above the canopy; the school's name along the right of the bronze fascia; a slatted timber panel in the west bay",
   "🎮 Byte City needs no sign-in: the sign-in and waiting boxes have a 'Play Byte City - no sign-in needed' button, and the game has its own short address, /bytecity/",
   "🛡️ The real school crest on the visitors' entrance pavilion, built from the crest image in full colour",
   "🏫 The replica now follows the architects' renders: Portora House and Steele Hall in white painted render with pale stone dressings; the teaching wings in Forum Smoked Branco grey brick under dark clay-tile roofs; the sports hall in cream profiled cladding above a dark brick lower-ground block; the classroom block by Portora House in charcoal brick; the stair tower in bronze aluminium siding",
   "🚗 The west (staff) and east car parks marked out with 100+ bays and parked cars; school buses at the drop-off; trees in the loop's island",
   "🏛️ The visitors' entrance pavilion: flat roof on columns, ENNISKILLEN ROYAL GRAMMAR SCHOOL on the fascia, the crest on its board-marked wall, white fins; the big ERGS letters and VISITOR ENTRANCE on the planter; ERGS letters at the pupils' entrance",
   "🪑 Picnic tables across the upper courtyard; rooflights on the flat roofs",
-  "🧬 Dr Hogg, Head of Biology, joins the story in a Biology classroom: Miss Curran sends you to her after the Virus Ward, and her side quest 'Something You Are' covers biometrics - templates, false rejections and acceptances, special category data - with a new mini-game",
-  "🗄️ The ICT Hubs are what they really are: cupboards of server cabinets, lights blinking, one on each floor. Hub-Bot runs the network from the ground-floor one, and the story's server visits go there"
+  "🧬 Dr Hogg, Head of Biology, joins the story in a Biology classroom: Miss Curran sends you to her after the Virus Ward, and her side quest 'Something You Are' covers biometrics - templates, false rejections and acceptances, special category data - with a new mini-game"
  ]
 }

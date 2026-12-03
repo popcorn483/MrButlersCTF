@@ -82,12 +82,18 @@
       var R0 = y0 + 3.4, R1 = y0 + 4.08;
       [[-50.23, -5.6], [-50.23, -8.43], [-42.95, -5.6], [-42.95, -8.6], [-48.41, -8.6]].forEach(function (p) {
         bx(p[0], (y0 + R0) / 2, p[1], 0.3, R0 - y0, 0.3, 0, CONC, MT.concrete, 1); });
-      bx(-47.0, (y0 + R1 + 0.9) / 2, -5.6, 3.14, R1 + 0.9 - y0, 0.3, 0, BOARD, MT.concrete, 1);      // the board-marked concrete wall, the crest on it
-      crest(-47.0, y0 + 1.25, -5.44, 0, 1.75);                                                     // the school crest, on the board-marked wall
+      // 9202 Elevation 01 (non-material change application LA10/2023/1606/F, item 5): the board-marked concrete wall (9) rises
+      //  1.2 m above the canopy, the school crest on it - shield, crown, castle, laurel wreath and scroll, 2.6 m across, centred
+      //  2.0 m above the floor; the school's name along the right of the fascia (4: Prefa aluminium, bronze)
+      bx(-47.0, (y0 + R1 + 1.2) / 2, -5.6, 3.14, R1 + 1.2 - y0, 0.3, 0, BOARD, MT.concrete, 1);
+      crest(-47.0, y0 + 0.62, -5.44, 0, 2.75);
       for (var i = 0; i < 11; i++) bx(-45.36 + i * 0.2235, (y0 + 0.35 + R0) / 2, -5.6, 0.07, R0 - y0 - 0.35, 0.25, 0, SLAT, MT.paint);   // white fins
+      FASC = hex('#bfae8e');
       bx(-44.9, (R0 + R1) / 2 - 0.04, -7.28, 11.39, R1 - R0 - 0.08, 4.05, 0, FASC, MT.metal, 4);       // soffit and fascia (its east end over the path in to the court: cantilevered)
       bx(-44.9, R1 - 0.04, -7.28, 11.39, 0.08, 4.05, 0, RF, MT.roof);
-      letters('ENNISKILLEN ROYAL GRAMMAR SCHOOL', -44.9, R0 + 0.2, -5.24, 0, 0.26, 0.03, hex('#8d8a84'), MT.paint, false);
+      letters('ENNISKILLEN ROYAL GRAMMAR SCHOOL', -43.35, R0 + 0.05, -5.24, 0, 0.29, 0.03, hex('#e9e6de'), MT.paint, false);
+      for (var sl = 0; sl < 10; sl++) bx(-50.0 + sl * 0.175, y0 + 0.4, -5.6, 0.05, 0.78, 0.06, 0, hex('#b08a62'), MT.wood);   // the slatted timber panel in the west bay
+      bx(-49.13, y0 + 0.81, -5.6, 1.72, 0.05, 0.08, 0, hex('#b08a62'), MT.wood, 1);
       // the ERGS sign on its plinth wall at the street, angled to the approach; and VISITOR ENTRANCE along the planter's front
       var e = [-53.2, -2.4], ey = gA(e[0], e[1]); bx(e[0], ey + 0.35, e[1], 5.2, 0.7, 0.5, -0.12, hex('#cfccc4'), MT.concrete, 1);
       letters('ERGS', e[0], ey + 0.7, e[1] + 0.05, -0.12, 1.5, 0.28, hex('#3b3836'), MT.metal, true);
