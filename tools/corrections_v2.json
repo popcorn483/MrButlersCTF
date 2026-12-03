@@ -1315,6 +1315,306 @@
     -109.0
    ],
    "why": "Level 01, Staircore 6: the same"
+  },
+  {
+   "part": "nb0",
+   "y": -4.15,
+   "op": "floor",
+   "r": [
+    -42.3,
+    -88.1,
+    -37.6,
+    -78.4
+   ],
+   "why": "Level B1, under the lobby east of the Dining Room: the floor the Level 00 sheet's stair comes down to (the Stage 4 basement had earth here)"
+  },
+  {
+   "part": "nb0",
+   "y": -4.15,
+   "op": "wall",
+   "r": [
+    -42.5,
+    -88.0,
+    -42.3,
+    -78.2
+   ],
+   "why": "Level B1, under the lobby: its west wall"
+  },
+  {
+   "part": "nb0",
+   "y": -4.15,
+   "op": "wall",
+   "r": [
+    -42.5,
+    -78.4,
+    -37.4,
+    -78.2
+   ],
+   "why": "Level B1, under the lobby: its south wall"
+  },
+  {
+   "part": "nb0",
+   "y": -4.15,
+   "op": "wall",
+   "r": [
+    -37.6,
+    -88.0,
+    -37.4,
+    -78.2
+   ],
+   "why": "Level B1, under the lobby: its east wall"
+  },
+  {
+   "part": "nb0",
+   "y": -4.15,
+   "op": "clear",
+   "r": [
+    -42.3,
+    -90.3,
+    -39.9,
+    -87.7
+   ],
+   "why": "Level B1: the Stage 4 ICT hub's walls under the new stair's first flight"
+  },
+  {
+   "part": "nb0",
+   "y": -4.15,
+   "op": "open",
+   "r": [
+    -40.0,
+    -88.35,
+    -37.6,
+    -87.75
+   ],
+   "why": "Level B1: the circulation (LB1_031) opened south to the space at the foot of the stair"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "hole",
+   "r": [
+    -42.1,
+    -89.4,
+    -40.0,
+    -80.0
+   ],
+   "why": "Level 00: the stairwell of the stair down from the lobby"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "wall",
+   "r": [
+    -40.0,
+    -89.0,
+    -39.8,
+    -79.8
+   ],
+   "why": "Level 00: the stairwell's east side, as drawn"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "wall",
+   "r": [
+    -42.1,
+    -80.0,
+    -39.8,
+    -79.8
+   ],
+   "why": "Level 00: the stairwell's south end"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "wall",
+   "r": [
+    -62.5,
+    -76.9,
+    -59.7,
+    -76.7
+   ],
+   "why": "Level 00, the lift in the lobby (as the Level 00 sheet draws it, at the wing's angle): its shaft's north wall"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "wall",
+   "r": [
+    -59.9,
+    -76.9,
+    -59.7,
+    -74.6
+   ],
+   "why": "Level 00, the lift: its shaft's east wall"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "wall",
+   "r": [
+    -62.5,
+    -74.8,
+    -59.7,
+    -74.6
+   ],
+   "why": "Level 00, the lift: its shaft's south wall (its doors open west, into the lobby)"
+  },
+  {
+   "part": "nb1",
+   "y": -4.15,
+   "op": "wall",
+   "r": [
+    -62.5,
+    -76.9,
+    -59.7,
+    -76.7
+   ],
+   "why": "Level B1, the lift: its shaft's north wall"
+  },
+  {
+   "part": "nb1",
+   "y": -4.15,
+   "op": "wall",
+   "r": [
+    -59.9,
+    -76.9,
+    -59.7,
+    -74.6
+   ],
+   "why": "Level B1, the lift: its shaft's east wall"
+  },
+  {
+   "part": "nb1",
+   "y": -4.15,
+   "op": "wall",
+   "r": [
+    -62.5,
+    -74.8,
+    -59.7,
+    -74.6
+   ],
+   "why": "Level B1, the lift: its shaft's south wall"
+  },
+  {
+   "part": "nb1",
+   "y": -4.15,
+   "op": "clear",
+   "r": [
+    -62.8,
+    -77.0,
+    -62.2,
+    -74.5
+   ],
+   "why": "Level B1: the Stage 4 link stair's west wall ran across the lift's doors (the lift as the Level 00 sheet places it) - opened in front of them"
+  },
+  {
+   "part": "nb1",
+   "y": -4.15,
+   "op": "clear",
+   "r": [
+    -62.3,
+    -76.75,
+    -59.9,
+    -74.75
+   ],
+   "why": "Level B1: the Stage 4 link stair's east wall ran through the lift shaft (the lift as the Level 00 sheet places it)"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "hole",
+   "r": [
+    -86.5,
+    -107.2,
+    -78.25,
+    -97.5
+   ],
+   "why": "Level B1, the Bin Store (LB1_049) west of the sports hall: an open-topped enclosure on the apron, not a roofed room"
+  },
+  {
+   "part": "nb0",
+   "y": -4.15,
+   "op": "clear",
+   "r": [
+    -86.6,
+    -107.3,
+    -78.35,
+    -97.4
+   ],
+   "why": "Level B1, the Bin Store: its screen was read as glazing - built as a timber screen (world.js)"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "floor",
+   "r": [
+    -19.8,
+    -110.8,
+    -14.0,
+    -106.8
+   ],
+   "why": "Level 00: the lobby inside doors 0015 and 0114, by the foot of the curved stair (drawn white, no room colour) - it had no floor"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "clear",
+   "r": [
+    7.2,
+    -111.8,
+    9.8,
+    -110.3
+   ],
+   "why": "Level 00: a stray L of lines in the yard south of the link (the other wing's sheet) read as glazing"
+  },
+  {
+   "part": "nb0",
+   "y": -4.15,
+   "op": "clear",
+   "r": [
+    -36.1,
+    -92.3,
+    -33.4,
+    -89.45
+   ],
+   "why": "Level B1: the Stage 4 ICT hub's walls standing in the lift shaft (the lift as the Level 00 sheet places it)"
+  },
+  {
+   "part": "nb1",
+   "y": -4.15,
+   "op": "wall",
+   "r": [
+    -62.5,
+    -76.95,
+    -59.65,
+    -76.7
+   ],
+   "why": "Level B1, the lift: its shaft's north wall (again, after the old link stair's walls were cleared)"
+  },
+  {
+   "part": "nb1",
+   "y": -4.15,
+   "op": "wall",
+   "r": [
+    -59.9,
+    -76.95,
+    -59.65,
+    -74.55
+   ],
+   "why": "Level B1, the lift: its shaft's east wall"
+  },
+  {
+   "part": "nb1",
+   "y": -4.15,
+   "op": "wall",
+   "r": [
+    -62.5,
+    -74.8,
+    -59.65,
+    -74.55
+   ],
+   "why": "Level B1, the lift: its shaft's south wall"
   }
  ],
  "partitions": [

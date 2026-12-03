@@ -21,6 +21,8 @@
     function kindOf(name) {
       var lo = (name || '').toLowerCase(), n = clean(name);
       if (/\bwc\b|toilet|hygiene/.test(lo) && !/store|\bst\b|clnr|clean/.test(lo)) return /acc|^d\.|disab|hygiene/.test(lo) ? 'accwc' : 'wc';
+      if (/water tank/.test(lo)) return 'tank';
+      if (/boiler/.test(lo)) return 'boiler';
       if (/\bst\.?\b|store|stor|\bst$|eq\.|equip|wc|toilet|plant|circulation|lift|stair|riser|shower|lobby|void|duct|bin|server|switch|boiler|tank|elect|maint|dark|kiln|prot|hyg|dis\.|cl\.|cld\./.test(lo)) return null;
       if (/hub|foyer|disp|hall|stage|gymnasium|annexe?$/.test(lo) && !/annex/.test(lo)) return null;
       if (/iology|hysics|hemistry|science/.test(n)) return 'lab';
@@ -335,6 +337,25 @@
               wbx(OC[0] + Math.cos(tmm) * OR, cz2 + e * Math.sin(tmm) * OR, y, y + 1.05, 0.2, OR * Math.PI / 8 + 0.05, ra, hex('#e7e2d7'), MT.paint, true);
               wbx(OC[0] + Math.cos(tmm) * OR, cz2 + e * Math.sin(tmm) * OR, y + 1.05, y + 1.09, 0.3, OR * Math.PI / 8 + 0.06, ra, hex('#d8cfc0'), MT.wood, false); } });
         }
+      } else if (kind === 'tank') {   // the cold water storage: a sectional GRP tank on its steel base, its pipework and an access ladder
+        var TK = hex('#6f8fa3'), TL = hex('#5d7b8e'), PIPE = hex('#2f6d3a');
+        var tw = Math.min(Wd - 1.4, 3.6), tl = Math.min(Lr - 1.6, 4.8), th = 2.0, tc = at(o, Lr / 2, 0);
+        if (tw > 1.2 && tl > 1.2) {
+          bx(tc[0], tc[1], y, y + 0.25, o.a, tw + 0.2, tl + 0.2, hex('#3a3f46'), MT.metal);
+          bx(tc[0], tc[1], y + 0.25, y + 0.25 + th, o.a, tw, tl, TK, MT.paint); cols.add(tc[0], tc[1], tw / 2 + 0.05, tl / 2 + 0.05, o.a, y, y + 0.25 + th, 7);
+          for (var pu = -tl / 2 + 0.5; pu < tl / 2; pu += 1.0) { var q1 = at(o, Lr / 2 + pu, tw / 2 + 0.01); bx(q1[0], q1[1], y + 0.25, y + 0.25 + th, o.a, 0.03, 0.06, TL, MT.paint);
+            var q2 = at(o, Lr / 2 + pu, -tw / 2 - 0.01); bx(q2[0], q2[1], y + 0.25, y + 0.25 + th, o.a, 0.03, 0.06, TL, MT.paint); }
+          for (var pv = 0.75; pv < th; pv += 0.75) { bx(tc[0], tc[1], y + 0.25 + pv - 0.02, y + 0.25 + pv + 0.02, o.a, tw + 0.04, tl + 0.04, TL, MT.paint); }
+          var pp = at(o, Lr / 2 + tl / 2 + 0.25, 0); bx(pp[0], pp[1], y + 0.3, y + 2.6, o.a, 0.1, 0.1, PIPE, MT.metal); var pp2 = at(o, Lr / 2, tw / 2 + 0.3); bx(pp2[0], pp2[1], y + 2.5, y + 2.6, o.a, 0.1, tl, PIPE, MT.metal);
+          var ld = at(o, Lr / 2 - tl / 2 - 0.15, -tw / 4); [-0.2, 0.2].forEach(function (e) { var r = at(o, Lr / 2 - tl / 2 - 0.15, -tw / 4 + e); bx(r[0], r[1], y, y + 2.6, o.a, 0.04, 0.04, STEEL, MT.metal); });
+          for (var rg = 0.3; rg < 2.5; rg += 0.3) bx(ld[0], ld[1], y + rg, y + rg + 0.03, o.a, 0.44, 0.03, STEEL, MT.metal);
+        }
+      } else if (kind === 'boiler') {   // boilers on their plinths along one wall, the flues up through the ceiling, the header pipes
+        var BO = hex('#c9ccd0'), FL = hex('#8d939a');
+        for (var bu = 1.2, nb = 0; bu < Lr - 1.0 && nb < 4; bu += 1.6, nb++) { var bq = at(o, bu, -Wd / 2 + 0.9);
+          bx(bq[0], bq[1], y, y + 0.12, o.a, 1.1, 1.2, hex('#3a3f46'), MT.concrete); bx(bq[0], bq[1], y + 0.12, y + 1.9, o.a, 0.9, 1.0, BO, MT.metal); cols.add(bq[0], bq[1], 0.5, 0.55, o.a, y, y + 1.9, 7);
+          FB.add(P.cyl(10, 1, 1, false), M4.trs(bq[0], y + 3.0, bq[1], 0, 0.25, 2.2, 0.25), FL, MT.metal); stats.items++; }
+        var hp = at(o, Lr / 2, -Wd / 2 + 2.0); bx(hp[0], hp[1], y + 2.3, y + 2.42, o.a, 0.12, Lr - 1.6, hex('#b3261e'), MT.metal); bx(hp[0], hp[1], y + 2.55, y + 2.67, o.a, 0.12, Lr - 1.6, hex('#2f5d8a'), MT.metal);
       } else if (kind === 'fitness') {
         var nT = 0;
         for (var v4 = -Wd / 2 + 0.8; v4 < Wd / 2 - 0.6 && nT < 6; v4 += 1.1) {   // treadmills and bikes facing the front wall
@@ -367,6 +388,20 @@
         if (fits(uu, 0, 1.2, 1.3, 0.02)) { table(o, uu, 0, 1.2, 0.6, y, 0.72); if (kind === 'office' || kind === 'reception') monitor(o, uu - 0.1, 0, y, 1); chair(o, uu + 0.5, 0, y, 1, ci++); seat(o, uu + 0.55, 0, y, name, kind); }
       }
       RMlog.n = stats.items - n0;
+    });
+    // single pieces where the owner asked for them: [x, z, y, what]
+    [[-45.04, -33.86, 4.15, 'copier']].forEach(function (q) {
+      var x = q[0], z = q[1], y = q[2], best = null;   // (backed against the nearest wall)
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) { for (var t = 0.1; t < 3; t += 0.05) if (solid(x + v[0] * t, z + v[1] * t, y, false)) { if (!best || t < best.t) best = { t: t, v: v }; break; } });
+      var v = best ? best.v : [0, -1], d = best ? Math.max(0, best.t - 0.36) : 0, cx = x + v[0] * d, cz = z + v[1] * d, a = Math.atan2(v[0], v[1]);
+      // a floor-standing office copier: cabinet with paper drawers, the glass and lid on top, the control panel at the front, the finisher
+      FB.add(PRIMS.topSides, M4.trs(cx, y + 0.45, cz, a, 1.05, 0.9, 0.68), hex('#e6e6e2'), MT.paint);
+      for (var k = 0; k < 3; k++) FB.add(PRIMS.topSides, M4.trs(cx - v[0] * 0.345, y + 0.12 + k * 0.22, cz - v[1] * 0.345, a, 0.9, 0.012, 0.01), hex('#9aa0a6'), MT.metal);
+      FB.add(PRIMS.topSides, M4.trs(cx, y + 1.0, cz, a, 1.0, 0.2, 0.62), hex('#d4d4cf'), MT.paint);
+      FB.add(PRIMS.topSides, M4.trs(cx - v[0] * 0.25 + v[1] * 0.3, y + 1.12, cz - v[1] * 0.25 - v[0] * 0.3, a, 0.28, 0.05, 0.16), hex('#2a2d31'), MT.paint);
+      FB.add(PRIMS.topSides, M4.trs(cx - v[0] * 0.26 + v[1] * 0.3, y + 1.15, cz - v[1] * 0.26 - v[0] * 0.3, a, 0.18, 0.01, 0.1), hex('#3a7bd5', 0.6), MT.paint);
+      FB.add(PRIMS.topSides, M4.trs(cx - v[1] * 0.68, y + 0.55, cz + v[0] * 0.68, a, 0.32, 0.4, 0.5), hex('#cfcfca'), MT.paint);
+      cols.add(cx, cz, 0.53, 0.34, a, y, y + 1.15, 7); stats.items++;
     });
     if (window.console) console.log('furnished rooms', stats.rooms, 'pieces', stats.items);
   };

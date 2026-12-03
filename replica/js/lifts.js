@@ -16,23 +16,28 @@
     Rp = rp; W = rp.W; if (!W.lifts) return;
     var C = W.cols;
     LIFTS = W.lifts.map(function (l) {
-      var cx = (l.x0 + l.x1) / 2, cz = (l.z0 + l.z1) / 2, hw = (l.x1 - l.x0) / 2, hd = (l.z1 - l.z0) / 2;
-      var L = { l: l, cx: cx, cz: cz, hw: hw, hd: hd, y: l.stops[0], at: 0, to: 0, idle: 0, ride: 0, dir: 1, sides: [] };
+      var cx = l.cx != null ? l.cx : (l.x0 + l.x1) / 2, cz = l.cz != null ? l.cz : (l.z0 + l.z1) / 2, hw = l.hw != null ? l.hw : (l.x1 - l.x0) / 2, hd = l.hd != null ? l.hd : (l.z1 - l.z0) / 2, a = l.a || 0;
+      var ca = Math.cos(a), sa = Math.sin(a);
+      var L = { l: l, cx: cx, cz: cz, hw: hw, hd: hd, a: a, y: l.stops[0], at: 0, to: 0, idle: 0, ride: 0, dir: 1, sides: [] };
+      // (the shaft's own frame: u across its width, v across its depth - a shaft can stand at a wing's angle)
+      L.W = function (u, v) { return [cx + u * ca + v * sa, cz - u * sa + v * ca]; };
+      L.loc = function (x, z) { var dx = x - cx, dz = z - cz; return [dx * ca - dz * sa, dx * sa + dz * ca]; };
       // the car's floor: a slab that rides with it
-      L.car = C.add(cx, cz, hw, hd, 0, L.y - 0.14, L.y, 3);
+      L.car = C.add(cx, cz, hw, hd, a, L.y - 0.14, L.y, 3);
       // the doors on each floor: one per side of the shaft, open only where the car stands and only where nothing is built
       // behind them (a side with a wall behind it stays shut: it is the car's back wall)
       var S4 = [[-1, 0], [1, 0], [0, -1], [0, 1]];
       l.stops.forEach(function (y, k) {
         L.sides[k] = S4.map(function (s) {
-          var px = cx + s[0] * (hw + 0.35), pz = cz + s[1] * (hd + 0.35);
+          var pp = L.W(s[0] * (hw + 0.35), s[1] * (hd + 0.35)), px = pp[0], pz = pp[1];
           var walled = Rp.nearAll(px, pz, 0.05).some(function (c) { if ((c.kind !== 1 && c.kind !== 2) || c.y1 < y + 0.8 || c.y0 > y + 1.2) return false;
             var q = C.local(c, px, pz); return Math.abs(q[0]) <= c.hw + 0.05 && Math.abs(q[1]) <= c.hd + 0.05; });
           // (nor where there is no floor to step out onto at that level: a drop, or the earth behind a basement wall)
-          var ox = cx + s[0] * (hw + 0.6), oz = cz + s[1] * (hd + 0.6), fl = Rp.floorUnder(ox, oz, y + 0.3, 0.1);
+          var op = L.W(s[0] * (hw + 0.6), s[1] * (hd + 0.6)), ox = op[0], oz = op[1], fl = Rp.floorUnder(ox, oz, y + 0.3, 0.1);
           if (Math.abs(fl - y) > 0.3 || W.groundAt(ox, oz) > y + 0.3) walled = true;
-          var dx = s[0] ? cx + s[0] * (hw - 0.03) : cx, dz = s[1] ? cz + s[1] * (hd - 0.03) : cz;
-          var col = C.add(dx, dz, s[0] ? 0.03 : hw, s[1] ? 0.03 : hd, 0, y, y + 2.2, 1);
+          if (l.doors && !l.doors.some(function (q) { return q[0] === s[0] && q[1] === s[1]; })) walled = true;   // (a lift whose doors are only on some sides)
+          var dp = L.W(s[0] ? s[0] * (hw - 0.03) : 0, s[1] ? s[1] * (hd - 0.03) : 0);
+          var col = C.add(dp[0], dp[1], s[0] ? 0.03 : hw, s[1] ? 0.03 : hd, a, y, y + 2.2, 1);
           return { s: s, walled: walled, col: col, t: 0, y: y };
         });
       });
@@ -42,7 +47,7 @@
         L.car.y0 = y - 0.14; L.car.y1 = y;
         L.sides[k].forEach(function (d) { d.col.y1 = d.y - 5; });
         L.sides[k].forEach(function (d) { if (d.walled) return;
-          var p = { x: cx, y: y, z: cz }, tx = cx + d.s[0] * (hw + 1.0), tz = cz + d.s[1] * (hd + 1.0), n = 40;
+          var tq = L.W(d.s[0] * (hw + 1.0), d.s[1] * (hd + 1.0)), p = { x: cx, y: y, z: cz }, tx = tq[0], tz = tq[1], n = 40;
           for (var i = 1; i <= n; i++) { var ex = cx + (tx - cx) * i / n, ez = cz + (tz - cz) * i / n; p.x = ex; p.z = ez; Rp.pushOut(p);
             var g = Rp.floorUnder(p.x, p.z, p.y, 0.28); if (g > p.y && g <= p.y + 0.42) p.y = g;
             if (Math.hypot(p.x - ex, p.z - ez) > 0.03 || g < y - 0.45) { d.walled = true; break; } }
@@ -56,7 +61,7 @@
     if (window.console) console.log('lifts', LIFTS.length, LIFTS.map(function (L) { return L.l.stops.map(function (y, k) { return L.sides[k].filter(function (d) { return !d.walled; }).length; }).join('/'); }).join(' '));
   }
 
-  function inside(L, me, m) { return Math.abs(me.x - L.cx) < L.hw - m && Math.abs(me.z - L.cz) < L.hd - m; }
+  function inside(L, me, m) { var q = L.loc(me.x, me.z); return Math.abs(q[0]) < L.hw - m && Math.abs(q[1]) < L.hd - m; }
   function go(L, k) { if (k < 0 || k >= L.l.stops.length || k === L.at && Math.abs(L.y - L.l.stops[k]) < 0.01) return; L.to = k; L.moving = true; }
 
   function showPanel(L) {
@@ -98,7 +103,8 @@
         } else {
           L.ride = 0; L.chosen = false; L.carried = false;
           // called from another floor: someone waiting at its doors
-          if (!me.fly && Math.abs(me.x - L.cx) < L.hw + 2.2 && Math.abs(me.z - L.cz) < L.hd + 2.2) {
+          var mq = L.loc(me.x, me.z);
+          if (!me.fly && Math.abs(mq[0]) < L.hw + 2.2 && Math.abs(mq[1]) < L.hd + 2.2) {
             for (var k2 = 0; k2 < st.length; k2++) if (k2 !== L.at && Math.abs(me.y - st[k2]) < 0.6) { go(L, k2); break; }
           }
         }
@@ -123,20 +129,20 @@
     if (!MESH || !LIFTS.length) return;
     LIFTS.forEach(function (L) {
       if (!R.inView || R.inView(L.cx, L.y + 1, L.cz, 3)) {
-        R.draw(MESH.car, M4.trs(L.cx, L.y - 0.07, L.cz, 0, L.hw * 2 - 0.02, 0.14, L.hd * 2 - 0.02));
+        R.draw(MESH.car, M4.trs(L.cx, L.y - 0.07, L.cz, L.a, L.hw * 2 - 0.02, 0.14, L.hd * 2 - 0.02));
         // a slim handrail on the walled sides of the car
         L.sides[L.at] && L.sides[L.at].forEach(function (d) { if (!d.walled) return;
-          var s = d.s, x = s[0] ? L.cx + s[0] * (L.hw - 0.08) : L.cx, z = s[1] ? L.cz + s[1] * (L.hd - 0.08) : L.cz;
-          R.draw(MESH.frame, M4.trs(x, L.y + 0.95, z, 0, s[0] ? 0.04 : L.hw * 2 - 0.3, 0.04, s[1] ? 0.04 : L.hd * 2 - 0.3)); });
+          var s = d.s, hp = L.W(s[0] ? s[0] * (L.hw - 0.08) : 0, s[1] ? s[1] * (L.hd - 0.08) : 0);
+          R.draw(MESH.frame, M4.trs(hp[0], L.y + 0.95, hp[1], L.a, s[0] ? 0.04 : L.hw * 2 - 0.3, 0.04, s[1] ? 0.04 : L.hd * 2 - 0.3)); });
       }
       L.sides.forEach(function (row) { row.forEach(function (d) {
         if (R.inView && !R.inView(L.cx, d.y + 1, L.cz, 3)) return;
-        var s = d.s, len = s[0] ? L.hd * 2 : L.hw * 2, leaf = len / 2 * (1 - d.t * 0.94), x = s[0] ? L.cx + s[0] * (L.hw - 0.03) : L.cx, z = s[1] ? L.cz + s[1] * (L.hd - 0.03) : L.cz;
+        var s = d.s, len = s[0] ? L.hd * 2 : L.hw * 2, leaf = len / 2 * (1 - d.t * 0.94), u0 = s[0] ? s[0] * (L.hw - 0.03) : 0, v0 = s[1] ? s[1] * (L.hd - 0.03) : 0;
         for (var k = -1; k <= 1; k += 2) {   // two leaves sliding apart to the corners
-          var o = k * (len / 2 - leaf / 2), lx = s[0] ? x : x + o, lz = s[0] ? z + o : z;
-          if (leaf > 0.02) R.draw(MESH.door, M4.trs(lx, d.y + 1.1, lz, 0, s[0] ? 0.05 : leaf, 2.2, s[1] ? 0.05 : leaf));
+          var o = k * (len / 2 - leaf / 2), lp = L.W(s[0] ? u0 : u0 + o, s[0] ? v0 + o : v0);
+          if (leaf > 0.02) R.draw(MESH.door, M4.trs(lp[0], d.y + 1.1, lp[1], L.a, s[0] ? 0.05 : leaf, 2.2, s[1] ? 0.05 : leaf));
         }
-        R.draw(MESH.frame, M4.trs(x, d.y + 2.25, z, 0, s[0] ? 0.08 : len, 0.1, s[1] ? 0.08 : len));   // the head of the door frame
+        var hp2 = L.W(u0, v0); R.draw(MESH.frame, M4.trs(hp2[0], d.y + 2.25, hp2[1], L.a, s[0] ? 0.08 : len, 0.1, s[1] ? 0.08 : len));   // the head of the door frame
       }); });
     });
   }

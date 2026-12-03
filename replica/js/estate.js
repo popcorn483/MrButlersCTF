@@ -86,33 +86,50 @@
       var c0 = F(0, 0); cols.add(c0[0], c0[1], hw, hl, a, yb, yr, 4);
     }
 
-    // ---------- Enniskillen Royal Boat Club: the boat sheds and clubhouse on the bank below the school ----------
+    // ---------- Portora Boat Club (Enniskillen Royal Boat Club since 2016): the boathouse on the bank below the school ----------
+    //  from photographs of it from the river: the big boat shed - dark green profiled steel cladding over a pale block plinth, a
+    //  shallow pitched roof with its ridge along the river, ENNISKILLEN ROYAL BOAT CLUB in gold letters along its river side with a
+    //  row of oars mounted over them, a roller door in its downstream gable; beyond it the pale-clad clubhouse with its deck to the
+    //  water, and a smaller pale shed with green doors
     (function () {
-      var WALL = hex('#e2dccb'), ROOF = hex('#3d4146'), DOOR = hex('#2f5a46'), LW = -26.65, y0 = ground(139, 69);
+      var GRN = hex('#2f463a'), RIB = hex('#273c31'), PL = hex('#c2b9a4'), ROOF = hex('#4a4e53'), PALE = hex('#d9cdaa'), PALE2 = hex('#cbbd97'), GOLD = hex('#dcb85e', 0.15),
+        DOOR = hex('#5b6368'), LW = -26.65, y0 = ground(139, 69);
       SITES.boat.forEach(function (S) {
         var F = frame(S), a = S.a, y = ground(S.x, S.z), hw = S.w / 2, hl = S.l / 2;   // local +x faces the river
         box(F, a, 0, 0, S.w + 0.6, S.l + 0.6, y - 1.2, y + 0.1, hex('#9d9a92'), MT.concrete, 3);
-        if (S.kind !== 'club') {
-          var Hh = S.kind === 'shed' ? 4.4 : 3.8, bays = S.kind === 'shed' ? 3 : 2, bw = S.l / bays;
-          [[-hw, 0, 0.3, S.l], [0, -hl, S.w, 0.3], [0, hl, S.w, 0.3]].forEach(function (w) { box(F, a, w[0], w[1], w[2], w[3], y, y + Hh, WALL, MT.render, 1); });
-          for (var b = 0; b < bays; b++) { var zc = -hl + (b + 0.5) * bw;   // the river face: a wide door to each bay, the long boats run in and out
-            box(F, a, hw, zc - bw / 2 + 0.4, 0.3, 0.8, y, y + Hh, WALL, MT.render, 1); box(F, a, hw + 0.04, zc + 0.2, 0.2, bw - 1.2, y, y + 3.3, DOOR, MT.metal, 1);
-            box(F, a, hw, zc + 0.2, 0.3, bw - 1.2, y + 3.3, y + Hh, WALL, MT.render, 1); }
-          box(F, a, hw, hl - 0.4, 0.3, 0.8, y, y + Hh, WALL, MT.render, 1);
-          pitched(F, a, y + Hh, hw, hl, S.w * 0.17, ROOF, WALL, 0.35);
-          for (var k = 0; k < 3; k++) box(F, a, -hw - 0.04, -hl + (k + 0.5) * S.l / 3, 0.1, 1.4, y + 2.2, y + 3.2, hex('#22303c'), MT.glass);   // high windows to the land side
-        } else {   // the clubhouse: changing and stores below, the club room above with its glass wall and balcony to the river
-          [[-hw, 0, 0.3, S.l], [0, -hl, S.w, 0.3], [0, hl, S.w, 0.3]].forEach(function (w) { box(F, a, w[0], w[1], w[2], w[3], y, y + 6.6, WALL, MT.render, 1); });
-          box(F, a, hw, 0, 0.3, S.l, y, y + 3.2, WALL, MT.render, 1);
-          for (var d = 0; d < 3; d++) box(F, a, hw + 0.04, -hl + 2.2 + d * 4.4, 0.12, 1.0, y, y + 2.2, hex('#5b4636'), MT.wood);
-          box(F, a, hw, 0, 0.12, S.l - 0.6, y + 3.4, y + 6.3, hex('#1d2a36'), MT.glass, 2);
-          for (var m = 0; m < 6; m++) box(F, a, hw + 0.02, -hl + 0.3 + m * (S.l - 0.6) / 5, 0.14, 0.1, y + 3.3, y + 6.4, hex('#d9dde0'), MT.metal);
-          box(F, a, 0, 0, S.w - 0.6, S.l - 0.6, y + 3.1, y + 3.3, hex('#c8c3b8'), MT.concrete, 3);
-          box(F, a, hw + 1.3, 0, 2.6, S.l, y + 3.1, y + 3.3, hex('#7c7f84'), MT.metal, 3);
-          box(F, a, hw + 2.57, 0, 0.06, S.l, y + 3.3, y + 4.4, hex('#c9ccd0'), MT.glass, 1);
-          box(F, a, 0, 0, S.w + 0.8, S.l + 0.8, y + 6.6, y + 7.0, ROOF, MT.roof, 4);
-          box(F, a, 0, -hl - 1.6, 1.6, 3, y + 0.1, y + 3.2, WALL, MT.render);   // the stair up to the club room
-          if (ctx.letters) { var pb = F(hw + 0.17, 0); ctx.letters('ENNISKILLEN', pb, -Math.sin(a), -Math.cos(a), Math.cos(a), -Math.sin(a), y + 2.45, 0.07, hex('#1f3b5c')); ctx.letters('ROYAL BOAT CLUB', pb, -Math.sin(a), -Math.cos(a), Math.cos(a), -Math.sin(a), y + 1.95, 0.07, hex('#1f3b5c')); }
+        var ux = -Math.sin(a), uz = -Math.cos(a), nx = Math.cos(a), nz = -Math.sin(a);   // (along the river face, and out of it)
+        if (S.kind === 'shed') {
+          var Hh = 4.6, PLh = 0.9;
+          // walls: the plinth, the cladding over it (the river face, the land face, the two gables), ribs on the cladding
+          [[hw, 0, 0.3, S.l], [-hw, 0, 0.3, S.l], [0, -hl, S.w, 0.3], [0, hl, S.w, 0.3]].forEach(function (w) {
+            box(F, a, w[0], w[1], w[2], w[3], y, y + PLh, PL, MT.concrete, 1); box(F, a, w[0], w[1], w[2], w[3], y + PLh, y + Hh, GRN, MT.metal, 1); });
+          for (var r = -hl + 0.5; r < hl; r += 0.9) { box(F, a, hw + 0.17, r, 0.05, 0.12, y + PLh, y + Hh, RIB, MT.metal); box(F, a, -hw - 0.17, r, 0.05, 0.12, y + PLh, y + Hh, RIB, MT.metal); }
+          // the downstream gable: a wide roller door the boats come out through; a door for people at the end of the river face
+          box(F, a, 0.6, hl + 0.17, 5.0, 0.12, y, y + 3.9, DOOR, MT.metal); for (var dr = 0; dr < 12; dr++) box(F, a, 0.6, hl + 0.24, 5.0, 0.02, y + 0.15 + dr * 0.31, y + 0.18 + dr * 0.31, hex('#4a5155'), MT.metal);
+          box(F, a, hw + 0.17, hl - 1.6, 0.1, 1.0, y, y + 2.15, hex('#22302a'), MT.metal);
+          pitched(F, a, y + Hh, hw, hl, S.w * 0.11, ROOF, GRN, 0.3);
+          // the name, and the oars over it
+          if (ctx.letters) { var pb = F(hw + 0.2, -0.8); ctx.letters('ENNISKILLEN ROYAL BOAT CLUB', pb, ux, uz, nx, nz, y + 2.0, 0.1, GOLD); }
+          var BL = [hex('#151515'), hex('#f2c230'), hex('#c8202f')];
+          for (var o = 0; o < 11; o++) { var oz = -hl + 2.4 + o * (S.l - 5.4) / 10, oc = F(hw + 0.25, oz);
+            B.add(BC.P.box(), M4.trs(oc[0], y + 3.45, oc[1], a, 0.04, 1.3, 0.04), hex('#e8e2d0'), MT.wood);
+            B.add(BC.P.box(), M4.trs(oc[0], y + 4.25, oc[1], a, 0.03, 0.42, 0.17), BL[0], MT.paint); B.add(BC.P.box(), M4.trs(oc[0] + nx * 0.01, y + 4.32, oc[1] + nz * 0.01, a, 0.03, 0.08, 0.17), BL[1 + (o % 2)], MT.paint); }
+        } else if (S.kind === 'club') {   // the clubhouse: pale cladding, two floors, its deck along the water
+          var H2 = 5.4;
+          [[hw, 0, 0.3, S.l], [-hw, 0, 0.3, S.l], [0, -hl, S.w, 0.3], [0, hl, S.w, 0.3]].forEach(function (w) { box(F, a, w[0], w[1], w[2], w[3], y, y + 0.5, PL, MT.concrete, 1); box(F, a, w[0], w[1], w[2], w[3], y + 0.5, y + H2, PALE, MT.wood, 1); });
+          for (var cb = -hl + 0.15; cb < hl; cb += 0.2) box(F, a, hw + 0.16, cb, 0.02, 0.03, y + 0.5, y + H2, PALE2, MT.wood);   // (vertical boarding)
+          [-hl + 2.6, 0, hl - 2.6].forEach(function (wz, i) { box(F, a, hw + 0.17, wz, 0.06, 1.5, y + 3.0, y + 4.4, hex('#1d2a36'), MT.glass); box(F, a, hw + 0.18, wz, 0.08, 1.62, y + 2.95, y + 3.02, hex('#efece4'), MT.paint);
+            if (i !== 1) box(F, a, hw + 0.17, wz, 0.06, 1.5, y + 0.9, y + 2.1, hex('#1d2a36'), MT.glass); else box(F, a, hw + 0.17, wz, 0.08, 1.8, y + 0.05, y + 2.3, hex('#3b4a41'), MT.paint); });
+          pitched(F, a, y + H2, hw, hl, S.w * 0.18, ROOF, PALE, 0.35);
+          // the deck along the river side, its rail
+          box(F, a, hw + 1.1, 0, 2.0, S.l, y + 0.05, y + 0.3, hex('#8a6a4a'), MT.wood, 3);
+          box(F, a, hw + 2.05, 0, 0.06, S.l, y + 1.25, y + 1.3, hex('#d9dde0'), MT.metal); box(F, a, hw + 2.05, 0, 0.03, S.l, y + 0.3, y + 1.25, hex('#c9ccd0'), MT.glass, 1);
+          for (var pn = 0; pn < 7; pn++) box(F, a, hw + 2.05, -hl + pn * S.l / 6, 0.06, 0.06, y + 0.3, y + 1.3, hex('#d9dde0'), MT.metal);
+        } else {   // the small shed: pale cladding, two green doors to the water
+          var H3 = 3.6;
+          [[hw, 0, 0.3, S.l], [-hw, 0, 0.3, S.l], [0, -hl, S.w, 0.3], [0, hl, S.w, 0.3]].forEach(function (w) { box(F, a, w[0], w[1], w[2], w[3], y, y + 0.5, PL, MT.concrete, 1); box(F, a, w[0], w[1], w[2], w[3], y + 0.5, y + H3, PALE, MT.wood, 1); });
+          [-hl / 2, hl / 2].forEach(function (dz) { box(F, a, hw + 0.17, dz, 0.1, S.l / 2 - 1.2, y, y + 2.9, GRN, MT.metal); });
+          pitched(F, a, y + H3, hw, hl, S.w * 0.14, ROOF, PALE, 0.3);
         }
       });
       // the hard standing between the sheds and the water, the pontoon on the river and the gangway down to it

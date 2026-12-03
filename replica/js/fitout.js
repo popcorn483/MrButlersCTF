@@ -59,12 +59,17 @@
     var WHITE = hex('#f4f4f2'), FRAME = hex('#9aa0a6'), BLACK = hex('#121416'), DESK = hex('#c9b48e'), DARK = hex('#2a2d31');
     var POSTER = ['#d8553f', '#2f78b7', '#f2c14e', '#4aa36b', '#8e5aa8', '#e98a3c', '#3fb0b0', '#c7d1d9', '#f0e6c8'].map(hex);
     var stats = { rooms: 0, ict: 0, signs: 0 }, ROOMS = [];
+    // every doorway the plans draw, in world (centre, half length): furniture keeps clear of them
+    var DWAYS = []; (S.parts || []).forEach(function (part) { var a = part.ang || 0, c = Math.cos(a), sn = Math.sin(a);
+      part.levels.forEach(function (L) { (L.doors || []).forEach(function (d) { var x = (d[0] + d[2]) / 2, z = (d[1] + d[3]) / 2; DWAYS.push([x * c + z * sn, -x * sn + z * c, L.y, Math.max(d[2] - d[0], d[3] - d[1]) / 2]); }); }); });
+    function nearDoorway(x, z, y, m) { for (var i = 0; i < DWAYS.length; i++) { var d = DWAYS[i]; if (Math.abs(d[2] - y) < 0.5 && Math.hypot(d[0] - x, d[1] - z) < d[3] + m) return true; } return false; }
     S.labels.forEach(function (lab, k) {
       var x = lab[0], z = lab[1], y = lab[2], name = lab[4] || '', area = lab[5] || 0;
       if (y > 3 && y < 5) y = 4.15;
       var nm = name.toLowerCase();
       if (/wc|toilet|store|st\.|plant|circ|corridor|lift|stair|riser|clean|shower|chang|lobby|void|duct|bin|kitchen|server/.test(nm) && !/class|ict/.test(nm)) return;
       if (/hub|foyer|disp|street|atrium|landing/.test(nm)) return;   // (open circulation: no classroom furniture)
+      if (/tank|boiler|plant|switch|elect|kiln|dark ?r|meter|comms|sprinkler|gas/.test(nm)) return;   // (plant rooms: no desk, no display - js/furnish.js puts in the plant)
       // the room's own frame: the rotated wing or the main grid (whichever the nearest wall follows)
       var ang = 0, nr = null;
       for (var d = 0.5; d < 8 && !nr; d += 0.5) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) { if (!nr) nr = hitWall(x + v[0] * d, z + v[1] * d, y); });
@@ -104,6 +109,7 @@
           var q = [fr[0] + inn[0] * 1.35 + sx * wid * k, fr[1] + inn[1] * 1.35 + sz * wid * k], pts = [q, [q[0] - inn[0] * 0.75, q[1] - inn[1] * 0.75]];
           [-1, 1].forEach(function (e) { [-1, 1].forEach(function (f) { pts.push([q[0] + sx * e * 0.85 + inn[0] * f * 0.45, q[1] + sz * e * 0.85 + inn[1] * f * 0.45]); }); });
           if (info.inGP && pts.some(function (p) { return info.inGP(p[0], p[1], y); })) return false;
+          if (pts.some(function (p) { return nearDoorway(p[0], p[1], y, 1.0); })) return false;   // (nor beside any doorway the plans draw, tagged or not)
           dp = q; return true; });
         if (dp) {
         FB.add(PRIMS.topSides, M4.trs(dp[0], y + 0.72, dp[1], da, 1.5, 0.04, 0.75), DESK, MT.wood);
@@ -172,8 +178,10 @@
     function headAt(x, z, y) { return cols.near(x, z).some(function (c) { if ((c.kind !== 1 && c.kind !== 2) || c.y0 > y + 2.4 || c.y1 < y + 2.4) return false; var l = cols.local(c, x, z); return Math.abs(l[0]) <= c.hw + 0.06 && Math.abs(l[1]) <= c.hd + 0.06; }); }
     // rooms the school uses as locked stores, whatever the plans name them: the two small rooms off the corridor between the Dining
     //  Room's WCs (the plans' 'D. WC' L00_029 and L00_030)
-    var FORCED = [[-43.16, -73.03, 0, 'Accessible WC'], [-43.16, -71.15, 0, 'Accessible WC']];
-    function forcedStore(fit, y) { for (var i = 0; i < FORCED.length; i++) { var f = FORCED[i]; if (Math.abs(f[2] - y) < 0.3 && Math.hypot(fit.x - f[0], fit.z - f[1]) < 0.6) return { name: f[3], side: sideToward(fit, f[0] - 1.5, f[1]) }; } return null; }
+    //  and the General Office's own small offices (doors ID00-0009 and -0010 off it, -0002 off the foyer): shut, someone busy inside
+    var FORCED = [[-43.16, -73.03, 0, 'Accessible WC', -44.66, -73.03], [-43.16, -71.15, 0, 'Accessible WC', -44.66, -71.15],
+      [-35.5, -40.3, 0, 'Office', -35.5, -41.8, 1], [-33.45, -40.3, 0, 'Office', -33.45, -41.8, 1], [-38.0, -41.35, 0, 'Office', -37.0, -41.35, 1]];
+    function forcedStore(fit, y) { for (var i = 0; i < FORCED.length; i++) { var f = FORCED[i]; if (Math.abs(f[2] - y) < 0.3 && Math.hypot(fit.x - f[0], fit.z - f[1]) < 0.7) return { name: f[3], side: sideToward(fit, f[4], f[5]), busy: !!f[6] }; } return null; }
     function sideToward(fit, tx, tz) { var nx = Math.sin(fit.a), nz = Math.cos(fit.a); return ((tx - fit.x) * nx + (tz - fit.z) * nz) > 0 ? 1 : -1; }
     var DOORS = [];
     S.parts.forEach(function (part) { var W = info.parts[part.id].W, pa = part.ang || 0;
@@ -219,7 +227,7 @@
       var t = ' ' + n + ' ';
       [[/ Eq\. ?/g, ' Equipment '], [/ Equip\.? /g, ' Equipment '], [/ St\.? (?=$| )/g, ' Store '], [/ Cl\. Cent\. /g, ' Cleaning Centre '], [/ Cl\. /g, ' Cleaners '], [/ Clnr\.? /g, ' Cleaners '],
        [/ Prot\. Fl Cov /g, ' Protected Floor Cover '], [/ Furn\/ ?/g, ' Furniture / '], [/ D\. WC /g, ' Accessible WC '], [/ Acc\. WC /g, ' Accessible WC ']].forEach(function (q) { t = t.replace(q[0], q[1]); });
-      t = t.trim().replace(/\s+/g, ' '); if (!/store|storage|wc/i.test(t)) t += ' Store'; return t; }
+      t = t.trim().replace(/\s+/g, ' '); if (!/store|storage|wc|office/i.test(t)) t += ' Store'; return t; }
     function wrap(t, n) { var w = t.split(' '), L = [''], i; for (i = 0; i < w.length; i++) { var cur = L[L.length - 1]; if (cur && (cur + ' ' + w[i]).length > n) L.push(w[i]); else L[L.length - 1] = cur ? cur + ' ' + w[i] : w[i]; } return L; }
     DOORS.forEach(function (d) { if (!d.store) return; stats.stores = (stats.stores || 0) + 1;
       var ux = Math.cos(d.a), uz = -Math.sin(d.a), nx = Math.sin(d.a) * -d.store.side, nz = Math.cos(d.a) * -d.store.side;   // (normal out of the store)
@@ -276,7 +284,14 @@
       // the ticker's letters and the clock's digits, one small mesh each
       var GL = {}, TP = 0.05; 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-/&!?:,\'+'.split('').forEach(function (ch) { var q = new SB(); q.text(ch, 1.5 * TP, 0, TP, E('#ffffff', 1), 3); GL[ch] = q.done(); });
       var CK = {}; '0123456789:'.split('').forEach(function (ch) { var q = new SB(); q.text(ch, 0.12, 0, 0.08, E('#ffd23f', 1), 3); CK[ch] = q.done(); });
-      SCREEN = { x: wx + 0.135, y: y0, zl: zc + w / 2, w: w, h: h, slides: SL, glyph: GL, clock: CK,
+      function wrap2(t, n) { var ws = t.split(' '), L = [''];
+        ws.forEach(function (x) { var c = L[L.length - 1]; if (c && (c + ' ' + x).length > n) L.push(x); else L[L.length - 1] = c ? c + ' ' + x : x; }); return L; }
+      function objSlide(title, hint) {   // the player's current objective, from the game
+        return slide('#08324a', function (q) { q.rect(0, h - 0.9, w, h - 0.82, E('#ffd23f'), 1); q.text('YOUR OBJECTIVE', w / 2, h - 0.72, 0.06, E('#ffd23f', 1));
+          var clean = function (t) { return String(t || '').replace(/[’‘]/g, "'").replace(/[“”]/g, '').replace(/[^A-Za-z0-9 .\-\/&=+!?:,'%()]/g, '').toUpperCase(); };
+          var tl = wrap2(clean(title), 24).slice(0, 2); tl.forEach(function (ln, i) { q.text(ln, w / 2, h - 1.5 - i * 0.62, 0.1, E('#ffffff', 1)); });
+          var hl = wrap2(clean(hint), 44).slice(0, 4); hl.forEach(function (ln, i) { q.text(ln, w / 2, h - 1.6 - tl.length * 0.62 - 0.25 - i * 0.36, 0.05, E('#bfe6ff', 1)); }); }); }
+      SCREEN = { x: wx + 0.135, y: y0, zl: zc + w / 2, w: w, h: h, slides: SL, glyph: GL, clock: CK, objSlide: objSlide, objKey: null, objMesh: null,
         tick: '  WELCOME TO ENNISKILLEN ROYAL GRAMMAR SCHOOL   -   BYTE CITY NEEDS YOU: FIND MR BUTLER IN RECEPTION   -   DIGITAL TECHNOLOGY: CODE, CREATE, COLLABORATE   -   ERGS 1ST XV: FOLLOW EVERY MATCH ON ERGS LIVE   -   THINK BEFORE YOU CLICK   ' };
       stats.screen = 1; })();
     // the sports hall: a sprung timber floor with court markings (Level B1)
@@ -315,8 +330,11 @@
   // each frame: the hall's LED screen - the slide showing (6 s each, fading through dark between them), the clock, the ticker
   BC.drawScreen = function (R, T) {
     var S2 = SCREEN; if (!S2 || !R.inView(S2.x, S2.y + S2.h / 2, S2.zl - S2.w / 2, S2.w)) return;
-    var per = 6, k = Math.floor(T / per) % S2.slides.length, ph = T % per, f = Math.min(1, ph / 0.45, (per - ph) / 0.45), fade = 0.15 + 0.85 * Math.max(0, f);
-    R.draw(S2.slides[k], M4.trs(S2.x, S2.y, S2.zl, 0, 1, 1, 1), [fade, fade, fade, 1]);
+    var ob = BC.game && BC.game.objective ? BC.game.objective() : null, key = ob ? ob.title + '|' + ob.hint : '';
+    if (key !== S2.objKey) { S2.objKey = key; try { S2.objMesh = ob ? S2.objSlide(ob.title, ob.hint) : null; } catch (e) { S2.objMesh = null; } }
+    var per = 6, n = Math.floor(T / per), ph = T % per, f = Math.min(1, ph / 0.45, (per - ph) / 0.45), fade = 0.15 + 0.85 * Math.max(0, f);
+    var mesh = S2.objMesh && n % 2 === 0 ? S2.objMesh : S2.slides[Math.floor(n / (S2.objMesh ? 2 : 1)) % S2.slides.length];   // (every other slide: your objective)
+    R.draw(mesh, M4.trs(S2.x, S2.y, S2.zl, 0, 1, 1, 1), [fade, fade, fade, 1]);
     var now = new Date(), hh = ('0' + now.getHours()).slice(-2), mm = ('0' + now.getMinutes()).slice(-2), ck = hh + (now.getSeconds() % 2 ? ':' : ' ') + mm;
     for (var i = 0; i < ck.length; i++) { var g = S2.clock[ck[i]]; if (g) R.draw(g, M4.trs(S2.x, S2.y + S2.h - 0.6, S2.zl - (S2.w - 1.75 + i * 0.32), 0, 1, 1, 1)); }
     var cw = 0.2, L = S2.tick.length, off = (T * 1.1) % (L * cw), u0 = 0.25, u1 = S2.w - 0.25;
@@ -332,6 +350,8 @@
       // a door opens as you come up to it - in front of it, not just walking past along the corridor - and swings away from you
       // (into the room as you go in, out as you come out), so the leaves never stand in the corridor in front of you
       var ca = Math.cos(d.a), sa = Math.sin(d.a), along = dx * ca - dz * sa, across = dx * sa + dz * ca;
+      if (d.store && d.store.busy && dist < 1.5 && dy > -1 && dy < 2.5 && BC.game && BC.game.toast) { var nowT = Date.now(); if (!d.msgT || nowT - d.msgT > 9000) { d.msgT = nowT;
+        BC.game.toast(['🤫 It sounds busy in there. Best not disturb.', '📞 There’s a private phone call happening. Best not disturb.', '🚪 Someone’s in a meeting in there - best not disturb.'][(d.msgN = ((d.msgN || 0) + 1)) % 3], 3200); } }
       var want = !d.store && (d.slide ? dist < 3.2 : Math.abs(along) < d.len / 2 + 0.45 && Math.abs(across) < 2.2) && dy > -1 && dy < 2.5 ? 1 : 0;
       // (in third person it also stays open while the camera behind you is near it, so it never shuts between you and the camera)
       if (!want && eye && !d.slide) { var ex = eye[0] - d.x, ez = eye[2] - d.z, ea = ex * ca - ez * sa, ec = ex * sa + ez * ca;

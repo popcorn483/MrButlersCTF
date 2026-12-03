@@ -185,7 +185,7 @@
   function placeStaff() {   // every teacher in their own department's room (the room schedule's names), at the front by the display
     L.staff.forEach(function (s) {
       var info = storyLook(s.id); if (!info) return;
-      var pl = PLACE[s.id], at = pl ? roomSpot(pl[0], pl[1], pl[2]) : null; if (!at) return;
+      var pl = PLACE[s.id], at = pl ? roomSpot(pl[0], pl[1], pl[2], pl[3]) : null; if (!at) return;
       NPCS.push({ id: s.id, kind: 'staff', staff: s, name: info.name, role: s.subj, look: info.look, idle: info.idle, x: at.p[0], y: at.p[1], z: at.p[2], ry: at.ry, ry0: at.ry, seed: Math.random() * 10, room: at.room, inside: true });
     });
     var hb = storyLook('hubbot'), hub = W.labels.filter(function (l) { return /ICT Hub/.test(l[4] || '') && l[2] < 1 && !offLimits(l[0], l[2], l[1]); })[0];
@@ -530,8 +530,8 @@
   function fitRoomNear(x, y, z) { var best = null, bd = 5; (W.rooms || []).forEach(function (r) { var d = Math.hypot(r.x - x, r.z - z); if (r.front && Math.abs(r.y - y) < 0.5 && d < bd) { bd = d; best = r; } }); return best; }
   var PLACE = { mrb: ['ICT Classroom', 4.15], cipher: ['Computer Graphics'], sampla: ['Music Classroom'], hue: ['2D Classroom'], ohm: ['Manufacture Room'], zip: ['Business Studies'],
     chip: ['Physics Classroom'], mag: ['Chemistry Classroom'], patch: ['Biology Classroom'], hogg: ['Biology Classroom'], tcp: ['English Classroom'], penny: ['English Resource Room'], dot: ['Maths Classroom'],
-    hexer: ['Group Room'], loop: ['Maths Resource Room'], rhea: ['Geography Resource Room'], nimbus: ['Classroom'], morse: ['Languages Classroom'], judge: ['History Classroom'],
-    dpo: ['RE Classroom'], dojo: ['Fitness Room'], val: ['Science Resource Room'], trace: ['Sixth Form Annex'], reed: ['Systems and Design'], kernel: ['Technician’s Room', null, 'Technician\'s Room'], bolt: ['Learning Support Classroom'] };
+    hexer: ['Maths Classroom'], loop: ['Maths Resource Room'], rhea: ['Geography Resource Room'], nimbus: ['Geography Resource Room', null, null, 2.0], morse: ['Languages Classroom'], judge: ['History Classroom'],
+    dpo: ['History Classroom'], dojo: ['Fitness Room'], val: ['Physics Classroom'], trace: ['Sixth Form Annex'], reed: ['Geography Resource Room', null, null, 4.0], kernel: ['Technician’s Room', null, 'Technician\'s Room'], bolt: ['Business Studies', null, null, 2.0] };   // (every teacher in their own subject's rooms: Miss Ellis teaches Maths, Mr Holland Geography, Mr Gallagher Business)
   var USED_ROOM = {};
   function roomSpot(name, y, alt, off) {   // a free spot in the named room (the next of that name not yet used by a teacher)
     var list = roomsNamed(name, y); if (!list.length && alt) list = roomsNamed(alt, y); if (!list.length) return null;
@@ -1089,5 +1089,5 @@
     var bx = R.meshCache.box; FXP.forEach(function (p) { var k = 1 - p.age / p.life, sz = p.size * (1 + (p.grow || 0) * (1 - k)); R.draw(bx, M4.trs(p.x, p.y, p.z, 0, sz, sz, sz), p.col || [1, 1, 1], 1); }); }
   function combatAlpha() { if (!cbtOn || !G || !started || !gameOn || me.fly) return; if (BC.Combat.drawAlpha) BC.Combat.drawAlpha(); }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });
-  BC.game = { relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS };
+  BC.game = { toast: function (h, ms) { toast(h, ms); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS };
 })(window.BC = window.BC || {});

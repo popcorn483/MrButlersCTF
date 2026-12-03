@@ -75,7 +75,7 @@
   // Architecturally Integrated Stair to new Courtyard/Cloister Level 73.00m', Level 01 drawing)
   var FLAT = [[[[-41.44, -6.3], [-30.5, -6.3], [-30.5, 0.5], [-41.44, 0.5]], 2.0, 4],
               // the ground along the sports block's west and north sides at Level B1 (+68.00): its lower storey opens onto it (B1 sheet)
-              [[[-98, -50], [-77.5, -50], [-77.5, -92], [-84.2, -92], [-84.2, -133.5], [-40, -133.5], [-40, -142], [-98, -142]], -4.2, 8]   // the street in front of the entrance pavilion (+74.15)
+              [[[-98, -50], [-77.5, -50], [-77.5, -113.5], [-84.2, -113.5], [-84.2, -128.5], [-76.3, -128.5], [-76.3, -125.5], [-73.3, -125.5], [-73.3, -128.5], [-59.8, -128.5], [-59.8, -125.5], [-56.8, -125.5], [-56.8, -128.5], [-40, -128.5], [-40, -142], [-98, -142]], -4.2, 8]   // (right up to the sports hall's west wall - its doors and the bin store open onto it - the changing rooms' north wall, and into the two open entrance recesses in it)   // the street in front of the entrance pavilion (+74.15)
 ].concat(BC.ESTATE_PADS || []);   // (and the estate's level pads, js/estate.js; Portora House's basement area has its own floor)
   // (each pad's reach - its outline grown by its blend distance - as a box: points beyond it are not measured against the pad)
   FLAT.forEach(function (f) { var xs = f[0].map(function (p) { return p[0]; }), zs = f[0].map(function (p) { return p[1]; });
@@ -87,7 +87,10 @@
   // (+73.00, the half level); tiered seating along the north-west block (built as steps, see build)
   var CY_LOW = [[-21.5, -93.5], [-20.5, -98], [-19, -113.5], [5.5, -114.5], [7.2, -107], [3, -104], [2.8, -100], [1.5, -95.5], [-1, -92.5], [-4, -90.8], [-8, -90.1], [-14, -90.2], [-20, -90.6]];
   var CY_LO = -4.15, CY_UP = 0, NB1A = -0.3141592653589793;   // lower courtyard at Level B1 (+68.00), upper at Level 00 (+72.15)
+  // the yard south of the WC block's link, between it and the Maths block, at Level 00 (its doors 0016 open onto it, Level 00 sheet)
+  var LINK_YARD = [[4.6, -114.4], [16.0, -110.7], [16.0, -107.45], [7.7, -107.45], [4.6, -109.5]];
   function courtyard(x, z) {
+    if (x > 4 && x < 16.5 && z > -115 && z < -107 && polyDist(x, z, LINK_YARD) <= 0) return CY_UP;
     if (x < -42 || x > 8 || z < -116 || z > -33) return null;
     var c = Math.cos(NB1A), s = Math.sin(NB1A), lx = x * c - z * s, lz = x * s + z * c;
     if (lx > -61.5 && lx < -47.5 && lz > -82.5 && lz < -71.7) return CY_LO;      // under the tiered seating
@@ -167,13 +170,23 @@
     //      mouth - the lift doors on the plans) is built
     var LIFTS = [
       { x0: 18.47, z0: -63.72, x1: 20.34, z1: -61.95, stops: [0, 4.15] },             // beside the Level 00 ICT hub
-      { x0: -42.15, z0: -92.44, x1: -40.03, z1: -90.44, stops: [-4.15, 0] }          // beside the ICT hub at the foot of the link stair (Stage 4 Level B1 drawing)
+      // the lift in the lobby east of the Dining Room, where the Level 00 sheet draws it - square to the north wing (2.4 m x 1.9 m), its
+      // doors west into the lobby - down to Level B1 (the Stage 4 basement put it behind the Dining Room's doors: the owner chose the
+      // Level 00 sheet)
+      { cx: -34.72, cz: -90.88, hw: 1.2, hd: 0.95, a: -0.3141592653589793, stops: [-4.15, 0], doors: [[-1, 0]] }   // (its doors on its west side only, on both floors)
     ];
+    LIFTS.forEach(function (l) {   // (each lift's centre, half sizes and angle; and the box round it square to the world, for quick tests)
+      if (l.cx == null) { l.cx = (l.x0 + l.x1) / 2; l.cz = (l.z0 + l.z1) / 2; l.hw = (l.x1 - l.x0) / 2; l.hd = (l.z1 - l.z0) / 2; l.a = 0; }
+      var c = Math.cos(l.a), s2 = Math.sin(l.a), ex = Math.abs(l.hw * c) + Math.abs(l.hd * s2), ez = Math.abs(l.hw * s2) + Math.abs(l.hd * c);
+      l.x0 = l.cx - ex; l.x1 = l.cx + ex; l.z0 = l.cz - ez; l.z1 = l.cz + ez;
+      l.loc = function (x, z) { var dx = x - l.cx, dz = z - l.cz; return [dx * c - dz * s2, dx * s2 + dz * c]; };   // (world to the lift's own frame)
+    });
     function liftAt(wx, wz, y, m, r) {   // the lift whose shaft (grown by m) holds this point, on a storey it serves
       for (var i = 0; i < LIFTS.length; i++) { var l = LIFTS[i], s = l.stops;
         if (y < s[0] - 0.1 || y > s[s.length - 1] + 0.1) continue;
-        if (r) { if (r[0] < l.x1 + m && r[2] > l.x0 - m && r[1] < l.z1 + m && r[3] > l.z0 - m) return l; }
-        else if (wx > l.x0 - m && wx < l.x1 + m && wz > l.z0 - m && wz < l.z1 + m) return l; }
+        if (r) { if (!l.a) { if (r[0] < l.x1 + m && r[2] > l.x0 - m && r[1] < l.z1 + m && r[3] > l.z0 - m) return l; continue; }
+          var q = l.loc((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), rh = Math.max(r[2] - r[0], r[3] - r[1]) / 2; if (Math.abs(q[0]) < l.hw + m + rh * 0.3 && Math.abs(q[1]) < l.hd + m + rh * 0.3) return l; }
+        else { var q2 = l.loc(wx, wz); if (Math.abs(q2[0]) < l.hw + m && Math.abs(q2[1]) < l.hd + m) return l; } }
       return null; }
     // every tagged doorway that leads somewhere, worked out before anything is built (js below: the walls keep them clear - a
     // wing's sealing lines can cross another wing's doorway): per part and storey in the part's frame, and all of them in world
@@ -239,6 +252,11 @@
       info.parts[part.id] = { ang: ang, W: W };
       var ext = EXT[part.kind], fm = FLOORM[part.kind];
       var CEILM = part.kind === 'nb' ? MT.ceiling : MT.ceilPlain;   // (the new build's suspended ceilings; the old houses' plain plaster)
+      // (a parapet of another wing's roof edge standing in a curved stair's well: not built - it stood across the flights)
+      var angOf0 = {}; S.parts.forEach(function (q) { angOf0[q.id] = q.ang || 0; });
+      function overUStair(r) { var c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
+        return (S.stairs || []).some(function (st) { if (st.type !== 'ucurve') return false; var a2 = angOf0[st.part] || 0, q = [c[0] * Math.cos(a2) - c[1] * Math.sin(a2), c[0] * Math.sin(a2) + c[1] * Math.cos(a2)];
+          return q[0] > st.x0 - 0.5 && q[0] < st.c[0] + st.ro + 0.5 && Math.abs(q[1] - st.c[1]) < st.ro + 0.5; }); }
       // a curved stair's treads as rectangles: its two legs, and its half turn in slices
       function ucHoles(st) { var c = st.c, ri = st.ri, ro = st.ro, out = [[st.x0, c[1] + ri - 0.02, c[0], c[1] + ro + 0.02], [st.x0, c[1] - ro - 0.02, c[0], c[1] - ri + 0.02]], n = 10;
         for (var i = 0; i < n; i++) { var xa = c[0] + ro * i / n, xb = c[0] + ro * (i + 1) / n, dxa = xa - c[0], dxb = xb - c[0];
@@ -259,7 +277,8 @@
         if (st.type === 'ucurve') { ucHoles(st).forEach(function (q) { hl.push(q); }); return; }   // (a curved stair: the floor above opened over its treads only - its core and the corners outside its curve stay floored)
         var r = st.r || st.cut; hl.push(r);
       });
-      LIFTS.forEach(function (l) { var q = [[l.x0, l.z0], [l.x1, l.z0], [l.x1, l.z1], [l.x0, l.z1]].map(function (p) { return [p[0] * ca - p[1] * sa, p[0] * sa + p[1] * ca]; });
+      LIFTS.forEach(function (l) { var lc = Math.cos(l.a), ls = Math.sin(l.a), same = Math.abs(l.a - ang) < 0.01, sh = same || !l.a ? 0 : 0.45;   // (in another wing's frame: the box inside the turned shaft)
+        var q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (e) { var u = e[0] * (l.hw - sh), v = e[1] * (l.hd - sh), X = l.cx + u * lc + v * ls, Z = l.cz - u * ls + v * lc; return [X * ca - Z * sa, X * sa + Z * ca]; });
         var r = [Math.min.apply(null, q.map(function (p) { return p[0]; })), Math.min.apply(null, q.map(function (p) { return p[1]; })),
                  Math.max.apply(null, q.map(function (p) { return p[0]; })), Math.max.apply(null, q.map(function (p) { return p[1]; }))];
         l.stops.slice(1).forEach(function (y) { (holes[y] || (holes[y] = [])).push(r); }); });
@@ -358,6 +377,10 @@
         function builtBelow(w) {   // (anything of a lower storey under the wall - at its middle, ends or quarter points: a wall partly over a
           //  stair core or basement must not hang down into it)
           var al = (w[2] - w[0]) > (w[3] - w[1]);
+          // (over an open undercroft the upper storey's outside walls stop at its floor: the Level 00 sheet leaves the ground under
+          //  the Computer Graphics room open - the covered way north of the link, where its doors 0004-0006 come out)
+          var wc = W((w[0] + w[2]) / 2, (w[1] + w[3]) / 2), uc = [wc[0] * Math.cos(-0.3141592653589793) - wc[1] * Math.sin(-0.3141592653589793), wc[0] * Math.sin(-0.3141592653589793) + wc[1] * Math.cos(-0.3141592653589793)];
+          if (y > 2 && uc[0] > -33.3 && uc[0] < -18.8 && uc[1] > -128.6 && uc[1] < -121.2) return true;
           for (var s = 0; s <= 4; s++) { var u = s / 4, c = W(al ? w[0] + (w[2] - w[0]) * u : (w[0] + w[2]) / 2, al ? (w[1] + w[3]) / 2 : w[1] + (w[3] - w[1]) * u);
             if (LOW.some(function (e) { var M = e[0], cx = c[0] * e[1] - c[1] * e[2], cz = c[0] * e[2] + c[1] * e[1];
               return M.floor.concat(M.walls).some(function (q) { return cx > q[0] - 0.4 && cx < q[2] + 0.4 && cz > q[1] - 0.4 && cz < q[3] + 0.4; }); })) return true; }
@@ -630,7 +653,7 @@
           var e3 = 0.03; if (r[2] - r[0] > 2 * e3 + 0.01 && r[3] - r[1] > 2 * e3 + 0.01) box(B, r[0] + e3, r[1] + e3, r[2] - e3, r[3] - e3, top, top + 0.34, EC, EM, false, 0, PRIMS.sides);
           box(B, r[0], r[1], r[2], r[3], top, top + 0.35, COL.ceiling, CEILM, false, 0, PRIMS.bottom);
         }); });
-        (L.parapet || []).forEach(function (r0) { zsplit(r0, 0.3).forEach(function (pc) { var r = pc[0], top = pc[1]; if (atGround(r, top) || underPitch(part.id, r)) return;
+        (L.parapet || []).forEach(function (r0) { zsplit(r0, 0.3).forEach(function (pc) { var r = pc[0], top = pc[1]; if (atGround(r, top) || underPitch(part.id, r) || overUStair(r)) return;
           PAR.push({ r: r, y0: top + 0.35, y1: top + 1.05, W: W, ang: ang, col: EC, mat: EM });   // (built once every wall is in: see below)
         }); });
       });
@@ -838,10 +861,11 @@
     });
     // ---- the courtyard's tiered seating (as drawn: four seating tiers parallel to the north wing, up to the upper courtyard) ----
     (function () { var W1 = info.parts.nb1.W, a1 = info.parts.nb1.ang;
-      for (var k = 1; k <= 4; k++) { var z0 = -81.7 + 2.5 * (k - 1) + 0.5, yt = CY_LO + (CY_UP - CY_LO) * k / 5, c = W1(-54.6, (z0 - 71.7) / 2);
-        B.add(P.box(), M4.trs(c[0], (yt + CY_LO - 0.5) / 2, c[1], a1, 12.8, yt - CY_LO + 0.5, -71.7 - z0), hex('#b9b2a4'), MT.concrete);
-        cols.add(c[0], c[1], 6.4, (-71.7 - z0) / 2, a1, CY_LO - 0.5, yt, 5);
-        var cs = W1(-54.6, z0 + 0.12); B.add(P.box(), M4.trs(cs[0], yt + 0.03, cs[1], a1, 12.8, 0.06, 0.3), hex('#8a6a4a'), MT.wood);   // timber seat edge
+      // (from the lift shaft's east wall, x -59.6 in the wing's frame, to x -48.2: the shaft stands at its west end)
+      for (var k = 1; k <= 4; k++) { var z0 = -81.7 + 2.5 * (k - 1) + 0.5, yt = CY_LO + (CY_UP - CY_LO) * k / 5, c = W1(-53.9, (z0 - 71.7) / 2);
+        B.add(P.box(), M4.trs(c[0], (yt + CY_LO - 0.5) / 2, c[1], a1, 11.4, yt - CY_LO + 0.5, -71.7 - z0), hex('#b9b2a4'), MT.concrete);
+        cols.add(c[0], c[1], 5.7, (-71.7 - z0) / 2, a1, CY_LO - 0.5, yt, 5);
+        var cs = W1(-53.9, z0 + 0.12); B.add(P.box(), M4.trs(cs[0], yt + 0.03, cs[1], a1, 11.4, 0.06, 0.3), hex('#8a6a4a'), MT.wood);   // timber seat edge
       }
     })();
     // ---- roofs from the consultation video: the two teaching wings under charcoal pitched roofs with glazed monitor rooflights
@@ -1092,6 +1116,17 @@
       cols.add(c[0], c[1], L2 / 2, 0.05, a2, y, y + 2.2, 2);
       return true; });
     info.inGP = inGP; info.dropDoor = function (x, z, y) { return DROPS.concat(DEAD).some(function (d) { return Math.abs(d.y - y) < 0.3 && Math.hypot(d.c[0] - x, d.c[1] - z) < 1.2; }); };
+    // the Bin Store west of the sports hall (B1 sheet, LB1_049): an open-topped enclosure on the apron - a 2.4 m slatted timber
+    //  screen on three sides, against the hall's wall on the fourth, a pair of gates in its west side (kept shut), its name on them
+    (function () { var x0 = -86.4, x1 = -78.25, z0 = -107.1, z1 = -97.6, y = -4.15, h = 2.4, TB = hex('#7a6248'), SL = hex('#5e4a36');
+      function run(ax, az, bx2, bz, gate) { var L = Math.hypot(bx2 - ax, bz - az), n = Math.round(L / 0.12), along = Math.abs(bx2 - ax) > Math.abs(bz - az);
+        B.add(P.box(), M4.trs((ax + bx2) / 2, y + h / 2, (az + bz) / 2, 0, along ? L : 0.06, h, along ? 0.06 : L), gate ? SL : TB, MT.wood);
+        for (var i = 0; i < n; i += 2) { var t = (i + 0.5) / n, px = ax + (bx2 - ax) * t, pz = az + (bz - az) * t; B.add(P.box(), M4.trs(px + (along ? 0 : 0.04), y + h / 2, pz + (along ? 0.04 : 0), 0, along ? 0.05 : 0.03, h - 0.1, along ? 0.03 : 0.05), SL, MT.wood); }
+        cols.add((ax + bx2) / 2, (az + bz) / 2, along ? L / 2 : 0.05, along ? 0.05 : L / 2, 0, y, y + h, 1); }
+      run(x0, z0, x1, z0); run(x0, z1, x1, z1); run(x0, z0, x0, -103.6); run(x0, -101.1, x0, z1); run(x0, -103.6, x0, -101.1, true);
+      [-102.95, -101.75].forEach(function (gz) { B.add(P.box(), M4.trs(x0 - 0.06, y + 1.1, gz, 0, 0.04, 0.05, 0.3), hex('#2a2d31'), MT.metal); });
+      if (BC.blockText) BC.blockText(B, 'BIN STORE', [x0 - 0.07, -102.35], 0, 1, -1, 0, y + 1.7, 0.05, hex('#f4f1e6'), MT);
+    })();
     if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: B, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS });   // (js/dressing.js: the renders' cars, letters, benches, rooflights)
     if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
     info.lifts = LIFTS;
@@ -1115,6 +1150,9 @@
       part.levels.forEach(function (L0, li) { if (li > 0 && L0.y > 0.1) return; var code = L0.y < -1 ? 2 : 1;   // (every storey at or below Level 00: B1 = 2)
         L0.floor.forEach(function (r) { for (var x = r[0]; x < r[2]; x += 0.2) for (var z = r[1]; z < r[3]; z += 0.2) { var p = W(x + 0.1 < r[2] ? x + 0.1 : (x + r[2]) / 2, z + 0.1 < r[3] ? z + 0.1 : (z + r[3]) / 2), i = Math.floor((p[0] - gx0) * 4), j = Math.floor((p[1] - gz0) * 4); if (i >= 0 && j >= 0 && i < fw && j < fh && FA[j * fw + i] < code) FA[j * fw + i] = code; } }); }); });
     AREAS.forEach(function (r) { for (var ax = r[0] + 0.125; ax < r[2]; ax += 0.25) for (var az = r[1] + 0.125; az < r[3]; az += 0.25) FA[Math.floor((az - gz0) * 4) * fw + Math.floor((ax - gx0) * 4)] = 1; });
+    // (the basement opened out under the lobby east of the Dining Room, for its stair: the ground kept below it a metre past its walls,
+    //  so the bank does not show through them)
+    [[-43.5, -89.2, -36.4, -77.2]].forEach(function (r) { for (var ax = r[0] + 0.125; ax < r[2]; ax += 0.25) for (var az = r[1] + 0.125; az < r[3]; az += 0.25) FA[Math.floor((az - gz0) * 4) * fw + Math.floor((ax - gx0) * 4)] = 2; });
     // (a lift shaft is open down to its lowest stop: no ground standing up inside it)
     LIFTS.forEach(function (l) { var code = l.stops[0] < -1 ? 2 : 1;
       for (var ax = l.x0 - 0.125; ax < l.x1 + 0.125; ax += 0.25) for (var az = l.z0 - 0.125; az < l.z1 + 0.125; az += 0.25) FA[Math.floor((az - gz0) * 4) * fw + Math.floor((ax - gx0) * 4)] = code; });
