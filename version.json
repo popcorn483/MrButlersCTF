@@ -1,14 +1,16 @@
 {
- "version": "mbctf-v127",
+ "version": "mbctf-v128",
  "date": "2026-12-03",
  "notes": [
-  "📐 The visitors' entrance pavilion now matches its own drawing (9202, Elevation 01): the crest 2.6 m across on the board-marked concrete wall, which rises above the canopy; the school's name along the right of the bronze fascia; a slatted timber panel in the west bay",
-  "🎮 Byte City needs no sign-in: the sign-in and waiting boxes have a 'Play Byte City - no sign-in needed' button, and the game has its own short address, /bytecity/",
-  "🛡️ The real school crest on the visitors' entrance pavilion, built from the crest image in full colour",
-  "🏫 The replica now follows the architects' renders: Portora House and Steele Hall in white painted render with pale stone dressings; the teaching wings in Forum Smoked Branco grey brick under dark clay-tile roofs; the sports hall in cream profiled cladding above a dark brick lower-ground block; the classroom block by Portora House in charcoal brick; the stair tower in bronze aluminium siding",
-  "🚗 The west (staff) and east car parks marked out with 100+ bays and parked cars; school buses at the drop-off; trees in the loop's island",
-  "🏛️ The visitors' entrance pavilion: flat roof on columns, ENNISKILLEN ROYAL GRAMMAR SCHOOL on the fascia, the crest on its board-marked wall, white fins; the big ERGS letters and VISITOR ENTRANCE on the planter; ERGS letters at the pupils' entrance",
-  "🪑 Picnic tables across the upper courtyard; rooflights on the flat roofs",
-  "🧬 Dr Hogg, Head of Biology, joins the story in a Biology classroom: Miss Curran sends you to her after the Virus Ward, and her side quest 'Something You Are' covers biometrics - templates, false rejections and acceptances, special category data - with a new mini-game"
+  "🧭 Coordinates on screen for debugging: x / y / z, the way you face, the floor and the room - press C to hide or show, click to copy",
+  "🪜 Staircore 6 (by Technology) rebuilt as the Level 00/01 sheets draw it: a curved U-shaped stair round its core, on every floor down to B1, with glass balustrades; the Cl. Cent. Store's basement corner closed in, the store entered from the south and locked",
+  "🏠 Level B1 now has ceilings everywhere, so you no longer see the floor above's furniture from underneath",
+  "🧱 Between Biology and ICT: the riser cupboards beside the WC block are solid walls again (no door into Biology); Systems and Design: the stray full-height walls (a curved desk run and the oval island read as walls) are gone, with its curved run of computer desks and the oval counter built as furniture",
+  "🚻 WCs fitted out: cubicles with pans, basins on a vanity with a mirror; accessible WCs with a pan, basin and grab rail; no glass into toilets, changing rooms, showers or the medical room - those are solid walls",
+  "🔒 Every store door carries its own name (CHAIR STORE, CLEANING CENTRE STORE ...) and is locked, including the two between the Dining Room's WCs; doors with nothing to hang in are gone",
+  "🟦 Carpet in the classrooms, ICT and music rooms, offices and the staff room; every teaching room has subject wall displays (MATHEMATICS, ENGLISH, HISTORY, LANGUAGES, SCIENCE ...) with posters for that subject",
+  "🍽️ The Dining Room laid out as drawn (far fewer tables), the kitchen's servery along the west wall with hot food wells, menu boards, a queue lane with posts and belts, and the tills (PAY HERE) at its end; a café counter with its own till",
+  "📺 The hall's LED screen is now 9.6 m x 5 m and animated: slides, a clock and a scrolling ticker",
+  "🪑 Heads of Department's offices: one corner desk, an executive chair and a PC; workbenches in the Manufacture rooms"
  ]
 }

@@ -322,10 +322,14 @@ def north_core(yb):
         else: out.append(dict({'part':'nb1','type':'flat','r':f[1],'y0':round(yb+f[2]-0.3,3),'y1':round(yb+f[2],3)},**({'base':yb} if yb<-1 else {})))
     return out
 for yb in (-4.15,0.0): OUT['stairs']+=north_core(yb)
-for yb in (-4.15,0.0): OUT['stairs'].append({'part':'nb0','type':'switch','r':[21.0,-114.4,24.6,-110.5],'side':'E','y0':yb,'y1':round(yb+4.15,2),'fa':[0,1.6],'fb':[2.4,3.9],'land':1.6,'nr':13})
+# Staircore 6 (by the technology rooms): the curved feature stair of the Level 00 and Level 01 sheets - a straight leg, a half turn
+# round its core, a straight leg back (wing frame: centre of the turn (-15.45,-114.5), inner radius 1.95 m, outer 3.7 m, legs from
+# x -18.9) - stacked storey over storey down to Level B1, where it lands in the Stage 4 sheet's circulation (the owner's choice: the
+# Stage 4 basement sheet draws a dog-leg core here instead)
+for yb in (-4.15,0.0): OUT['stairs'].append({'part':'nb1','type':'ucurve','c':[-15.45,-114.5],'ri':1.95,'ro':3.7,'x0':-18.9,'y0':yb,'y1':round(yb+4.15,2),'cut':[-18.9,-118.2,-11.75,-110.8]})
 CORES=[{'part':'nb1','new':[-71.7,-131.6,-65.1,-125.1],'old':[[-72.4,-129.6,-67.9,-124.25]],'land':[[-67.08,-127.48,-65.3,-125.5],[-66.58,-131.03,-65.3,-127.48]],
         'open':[[-65.5,-128.6,-64.9,-126.6]],'close':[[-67.1,-125.45,-65.25,-125.2]]},   # (upstairs: into the lobby east of it, not through its basement door into a classroom)
-       {'part':'nb0','new':[18.9,-116.3,26.3,-107.8],'old':[[17.4,-118.0,24.6,-109.2]],'land':None,'open':[],'close':[]}]
+      ]
 def carry_cores(OUT):
     # Level 00 / 01 over the Stage 4 stair cores: the new flights stand where the drawing of Level B1 puts them; what the 2023 sheet
     # draws inside them (its own flights, treads, a lift) goes, and the old stair's well is floored. The walls round about stay as

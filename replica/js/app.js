@@ -106,6 +106,30 @@
   //            The camera never passes through a wall: it closes in, and right up close it is your own eyes. The drone is always
   //            a quadcopter, seen from behind (V: its own camera) ----------
   var TP = true; try { TP = localStorage.getItem('replica.view') !== 'first'; } catch (e) {}
+  // ---- coordinates on screen, for finding things (C shows or hides it; click it to copy) ----
+  var CO = { on: true, el: null, t: 0, txt: '' };
+  try { CO.on = localStorage.getItem('replica.coords') !== 'off'; } catch (e) {}
+  function coordsEl() {
+    if (CO.el) return CO.el;
+    var d = document.createElement('div'); d.id = 'coords'; d.title = 'Your position (metres; x east, y up, z south). Click to copy. C hides it.';
+    d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:max(6px,env(safe-area-inset-top));z-index:6;background:rgba(10,16,26,.72);color:#e8f0f7;font:600 12px ui-monospace,Menlo,Consolas,monospace;padding:4px 9px;border-radius:8px;cursor:copy;white-space:nowrap;pointer-events:auto';
+    d.addEventListener('click', function () { try { navigator.clipboard.writeText(CO.txt); d.style.background = 'rgba(30,110,60,.85)'; setTimeout(function () { d.style.background = 'rgba(10,16,26,.72)'; }, 500); } catch (e) {} });
+    document.body.appendChild(d); CO.el = d; return d;
+  }
+  window.addEventListener('keydown', function (e) {
+    if (e.code !== 'KeyC' || e.repeat || /input|textarea|select/i.test((e.target && e.target.tagName) || '')) return;
+    CO.on = !CO.on; try { localStorage.setItem('replica.coords', CO.on ? 'on' : 'off'); } catch (x) {}
+    if (CO.el) CO.el.style.display = CO.on ? '' : 'none';
+  });
+  function coordsTick(T) {
+    if (!CO.on || T - CO.t < 0.12) return; CO.t = T;
+    var el = coordsEl(); el.style.display = '';
+    var deg = ((-me.yaw * 180 / Math.PI) % 360 + 360) % 360, dir = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(deg / 45) % 8];
+    var lv = me.y < -1.5 ? 'B1' : me.y < 2.4 ? 'L00' : me.y < 8 ? 'L01' : 'roof';
+    var rm = BC.roomAt ? BC.roomAt(me.x, me.y, me.z) : null;
+    CO.txt = 'x ' + me.x.toFixed(2) + '  y ' + me.y.toFixed(2) + '  z ' + me.z.toFixed(2);
+    el.textContent = CO.txt + '   ' + dir + ' ' + Math.round(deg) + '°   ' + lv + (rm && rm.name ? ' · ' + rm.name : '') + (me.fly ? ' · drone' : '');
+  }
   var camD = 3.2, camClear = 0, avShow = true, vw = null, avRy = me.yaw + Math.PI, AV = { body: 'bot', eyes: 'two', pattern: 'belly', hat: 'none', back: 'pack', trail: 'none', c1: '#1f3a73', c2: '#f5f6fa', c3: '#8e1b2f', iris: '#2e86de', scale: 0.8 };
   BC.avatarLook = AV;
   function setView(tp) { TP = tp; try { localStorage.setItem('replica.view', tp ? 'third' : 'first'); } catch (e) {} var b = document.getElementById('view'); if (b) b.textContent = tp ? '👁 1st person' : '👁 3rd person'; }
@@ -241,6 +265,7 @@
     var tgt = [eye[0] + dir[0], eye[1] + dir[1], eye[2] + dir[2]];
     var cam = { eye: eye, target: tgt, fov: window.__fov || 1.15 };
     if (BC.replica) BC.replica.cam = cam;
+    coordsTick(T);
     hook('update', me, dt, T);
     // the shadow map is redrawn only when you have moved a few metres from where it was last drawn, or four times a second (for
     // anything moving about): the sun stands still, so the rest of the time last frame's map is as good
@@ -250,7 +275,7 @@
       shAt = [me.x, me.y, me.z, me.fly]; shAge = 0; }
     R.begin(cam, T);
     R.draw(W.ground, BC.M4.ident()); R.draw(W.far, BC.M4.ident()); W.forest.draw(eye, false);
-    R.draw(W.mesh, BC.M4.ident()); if (!me.fly || me.y < 30) R.draw(W.furn, BC.M4.ident()); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null);
+    R.draw(W.mesh, BC.M4.ident()); if (!me.fly || me.y < 30) R.draw(W.furn, BC.M4.ident()); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null); if (BC.drawScreen) BC.drawScreen(R, T);
     if (droneSeen) drawDrone(R, vw[0], vw[1], vw[2], me.yaw);
     if (third && BC.Char && R.meshCache.sph) BC.Char.draw(R, AV, { t: T, walk: Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround ? 0 : 1 }, vw[0], vw[1], vw[2], avRy);
     hook('draw', R, cam, T);

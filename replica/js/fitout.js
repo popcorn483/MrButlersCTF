@@ -12,7 +12,10 @@
     S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101',
     Y: '101101010010010', Z: '111001010100111', '0': '111101101101111', '1': '010110010010111', '2': '110001010100111', '3': '110001010001110',
     '4': '101101111001001', '5': '111100110001110', '6': '011100111101111', '7': '111001010010010', '8': '111101111101111', '9': '111101111001110',
-    '.': '000000000000010', '-': '000000111000000', '/': '001001010100100', '&': '010101010101011', ' ': '000000000000000' };
+    '.': '000000000000010', '-': '000000111000000', '/': '001001010100100', '&': '010101010101011', ' ': '000000000000000',
+    '=': '000111000111000', '+': '000010111010000', '!': '010010010000010', '?': '110001010000010', ':': '000010000010000', ',': '000000000010100',
+    "'": '010010000000000', '%': '101001010100101', '(': '010100100100010', ')': '010001001001010', '*': '000101010101000', '<': '001010100010001', '>': '100010001010100' };
+  BC.FONT3 = F;
   function quad(B, p, ux, uz, w, h, y0, col, mat, nx, nz) {   // a vertical rectangle facing (nx,nz), centred at p (x,z), w along (ux,uz)
     var a = [p[0] - ux * w / 2, p[1] - uz * w / 2], b = [p[0] + ux * w / 2, p[1] + uz * w / 2], n = [nx, 0, nz];
     var P1 = [a[0], y0, a[1]], P2 = [b[0], y0, b[1]], P3 = [b[0], y0 + h, b[1]], P4 = [a[0], y0 + h, a[1]];
@@ -20,7 +23,7 @@
     B.add(prim, M4.ident(), col, mat);
   }
   function text(B, s, p, ux, uz, nx, nz, y, px, col, MT) {   // block letters on a wall, centred at p, baseline y
-    s = s.toUpperCase().replace(/[^A-Z0-9 .\-\/&]/g, ''); var cw = 4 * px, x0 = -(s.length * cw - px) / 2;
+    s = s.toUpperCase().replace(/[^A-Z0-9 .\-\/&=+!?:,'%()*<>]/g, ''); var cw = 4 * px, x0 = -(s.length * cw - px) / 2;
     for (var i = 0; i < s.length; i++) { var g = F[s[i]] || F[' '];
       for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (g[r * 3 + c] === '1') {
         var off = x0 + i * cw + (c + 0.5) * px; quad(B, [p[0] + ux * off + nx * 0.004, p[1] + uz * off + nz * 0.004], ux, uz, px, px, y + (4 - r) * px, col, MT.paint, nx, nz); } }
@@ -117,7 +120,7 @@
         ctx.cols.add(dp[0], dp[1], 0.6, 0.25, da, y, y + 0.76, 7);
         }
       }
-      if (isClass || isOffice) {
+      if (isOffice || (isClass && !BC.wallDisplays)) {   // (the teaching rooms' own subject displays: js/displays.js)
         // displays and work on the side walls (framed paintings in the art rooms)
         [-1, 1].forEach(function (s) {
           var wallp = [cx + Bv[0] * s * (wid / 2 - 0.03), cz + Bv[1] * s * (wid / 2 - 0.03)], nI = [-Bv[0] * s, -Bv[1] * s], L2 = longX ? wX : wZ;
@@ -166,6 +169,12 @@
           var inP = inBox(b, px, pz), inQ = inBox(b, qx, qz);
           if (inP && !inQ) return { name: r[3], side: s2 }; } }
       return null; }
+    function headAt(x, z, y) { return cols.near(x, z).some(function (c) { if ((c.kind !== 1 && c.kind !== 2) || c.y0 > y + 2.4 || c.y1 < y + 2.4) return false; var l = cols.local(c, x, z); return Math.abs(l[0]) <= c.hw + 0.06 && Math.abs(l[1]) <= c.hd + 0.06; }); }
+    // rooms the school uses as locked stores, whatever the plans name them: the two small rooms off the corridor between the Dining
+    //  Room's WCs (the plans' 'D. WC' L00_029 and L00_030)
+    var FORCED = [[-43.16, -73.03, 0, 'Accessible WC'], [-43.16, -71.15, 0, 'Accessible WC']];
+    function forcedStore(fit, y) { for (var i = 0; i < FORCED.length; i++) { var f = FORCED[i]; if (Math.abs(f[2] - y) < 0.3 && Math.hypot(fit.x - f[0], fit.z - f[1]) < 0.6) return { name: f[3], side: sideToward(fit, f[0] - 1.5, f[1]) }; } return null; }
+    function sideToward(fit, tx, tz) { var nx = Math.sin(fit.a), nz = Math.cos(fit.a); return ((tx - fit.x) * nx + (tz - fit.z) * nz) > 0 ? 1 : -1; }
     var DOORS = [];
     S.parts.forEach(function (part) { var W = info.parts[part.id].W, pa = part.ang || 0;
       part.levels.forEach(function (L) { (L.doors || []).forEach(function (d) {
@@ -176,20 +185,51 @@
         //  on the door as the data gives it: a doorway without its door is a way through)
         var fit = seat(c, a, len, y); if (!fit) { stats.unseated = (stats.unseated || 0) + 1; (BC.__unseated = BC.__unseated || []).push([+c[0].toFixed(2), +c[1].toFixed(2), L.y]); fit = { x: c[0], z: c[1], a: a, len: len }; }
         var glassy = hitWall(fit.x + Math.cos(fit.a) * (fit.len / 2 + 0.1), fit.z - Math.sin(fit.a) * (fit.len / 2 + 0.1), y);
-        var st = storeAt(fit, L.y);
+        var st = storeAt(fit, L.y) || forcedStore(fit, L.y);
+        // a door needs something to hang in: a wall (or glazing) at its jambs and over its head. One with neither jamb, or with no
+        //  head and a jamb missing, stands on its own in the room - it is left out (a store's door is kept, and given its frame)
+        var ux0 = Math.cos(fit.a), uz0 = -Math.sin(fit.a), e0 = fit.len / 2 + 0.12;
+        var jA = !!hitWall(fit.x + ux0 * e0, fit.z + uz0 * e0, y), jB = !!hitWall(fit.x - ux0 * e0, fit.z - uz0 * e0, y), head = headAt(fit.x, fit.z, y);
+        if (!jA && !jB || (!head && (!jA || !jB))) {
+          if (!st) { stats.unsupported = (stats.unsupported || 0) + 1; (BC.__unsupported = BC.__unsupported || []).push([+fit.x.toFixed(2), +fit.z.toFixed(2), y]); return; }
+          var FR = hex('#e9e6df');   // the store door's frame: a head panel to the ceiling line, and a post where a jamb is missing
+          FB.add(PRIMS.topSides, M4.trs(fit.x, y + 2.45, fit.z, fit.a, fit.len + 0.24, 0.7, 0.12), FR, MT.plaster); cols.add(fit.x, fit.z, fit.len / 2 + 0.12, 0.06, fit.a, y + 2.1, y + 2.8, 1);
+          [[jA, 1], [jB, -1]].forEach(function (j) { if (j[0]) return; var px = fit.x + ux0 * j[1] * (fit.len / 2 + 0.06), pz = fit.z + uz0 * j[1] * (fit.len / 2 + 0.06);
+            FB.add(PRIMS.topSides, M4.trs(px, y + 1.4, pz, fit.a, 0.12, 2.8, 0.12), FR, MT.plaster); cols.add(px, pz, 0.06, 0.06, fit.a, y, y + 2.8, 1); });
+        }
         DOORS.push({ x: fit.x, z: fit.z, y: y, a: fit.a, len: fit.len, pair: fit.len > 1.45, glass: !st && !!(glassy && glassy.kind === 2), t: 0, slide: false, store: st });
         if (st) cols.add(fit.x, fit.z, fit.len / 2, 0.05, fit.a, y, y + 2.1, 1);   // (a store's door stays shut)
       }); }); });
+    // every named store is locked: one whose extent the plans don't give gets its nearest door (into it, not a corridor's)
+    STORES.forEach(function (r) {
+      if (DOORS.some(function (d) { return d.store && d.store.name === r[3] && Math.abs(d.y - r[2]) < 0.5 && Math.hypot(d.x - r[0], d.z - r[1]) < 8; })) return;
+      var reach = Math.min(2.3, Math.sqrt(r[5] || 6) + 0.8), best = null, bd = 1e9;
+      // (a door nearer another room's tag - an office, a classroom - is that room's door, not the store's)
+      var others = (S.rooms || []).filter(function (q) { return q !== r && Math.abs(q[2] - r[2]) < 0.5 && STORES.indexOf(q) < 0; });
+      DOORS.forEach(function (d) { if (d.store || Math.abs(d.y - r[2]) > 0.5) return; var dd = Math.hypot(d.x - r[0], d.z - r[1]); if (dd >= reach || dd >= bd) return;
+        if (others.some(function (q) { return Math.hypot(d.x - q[0], d.z - q[1]) < dd; })) return; bd = dd; best = d; });
+      if (!best) return; (BC.__lateLock = BC.__lateLock || []).push([r[3], +best.x.toFixed(2), +best.z.toFixed(2), best.y, +bd.toFixed(2), r[5]]);
+      best.store = { name: r[3], side: sideToward(best, r[0], r[1]) }; best.glass = false;
+      cols.add(best.x, best.z, best.len / 2, 0.05, best.a, best.y, best.y + 2.1, 1); stats.lockedLate = (stats.lockedLate || 0) + 1;
+    });
     // the main entrance: automatic sliding glass doors (Level 00, the entrance screen at the back of the porch)
     DOORS.forEach(function (d) { if (Math.abs(d.x + 40.05) < 0.7 && Math.abs(d.z + 34.7) < 0.6 && Math.abs(d.y) < 0.1) { d.slide = true; d.glass = true; } });
-    // the store doors' signs: a white plate with STORE on the corridor face of the shut leaf
+    // the store doors' signs: a white plate with the store's own name (the plans' abbreviations written out) on the corridor face
+    function storeName(n) {
+      var t = ' ' + n + ' ';
+      [[/ Eq\. ?/g, ' Equipment '], [/ Equip\.? /g, ' Equipment '], [/ St\.? (?=$| )/g, ' Store '], [/ Cl\. Cent\. /g, ' Cleaning Centre '], [/ Cl\. /g, ' Cleaners '], [/ Clnr\.? /g, ' Cleaners '],
+       [/ Prot\. Fl Cov /g, ' Protected Floor Cover '], [/ Furn\/ ?/g, ' Furniture / '], [/ D\. WC /g, ' Accessible WC '], [/ Acc\. WC /g, ' Accessible WC ']].forEach(function (q) { t = t.replace(q[0], q[1]); });
+      t = t.trim().replace(/\s+/g, ' '); if (!/store|storage|wc/i.test(t)) t += ' Store'; return t; }
+    function wrap(t, n) { var w = t.split(' '), L = [''], i; for (i = 0; i < w.length; i++) { var cur = L[L.length - 1]; if (cur && (cur + ' ' + w[i]).length > n) L.push(w[i]); else L[L.length - 1] = cur ? cur + ' ' + w[i] : w[i]; } return L; }
     DOORS.forEach(function (d) { if (!d.store) return; stats.stores = (stats.stores || 0) + 1;
       var ux = Math.cos(d.a), uz = -Math.sin(d.a), nx = Math.sin(d.a) * -d.store.side, nz = Math.cos(d.a) * -d.store.side;   // (normal out of the store)
       if (ux * nz - uz * nx < 0) { ux = -ux; uz = -uz; }   // (lettering reads left to right from the corridor)
-      var p = [d.x + nx * 0.03, d.z + nz * 0.03];
-      quad(FB, p, ux, uz, 0.42, 0.16, d.y + 1.42, hex('#f4f1e6'), MT.paint, nx, nz);
-      quad(FB, [p[0] - nx * 0.002, p[1] - nz * 0.002], ux, uz, 0.45, 0.19, d.y + 1.405, hex('#2b2b2b'), MT.paint, nx, nz);
-      text(FB, 'STORE', [p[0] + nx * 0.002, p[1] + nz * 0.002], ux, uz, nx, nz, d.y + 1.45, 0.02, hex('#b3261e'), MT); });
+      var p = [d.x + nx * 0.03, d.z + nz * 0.03], nm = storeName(d.store.name).toUpperCase(), lines = wrap(nm, 13);
+      var maxw = Math.min(d.len - 0.12, 0.82), longest = Math.max.apply(null, lines.map(function (l) { return l.length; })), px = Math.min(0.024, maxw / (4 * longest)), lh = 7 * px;
+      var pw = longest * 4 * px + 0.08, ph = lines.length * lh + 0.06, yb = d.y + 1.38;
+      quad(FB, p, ux, uz, pw, ph, yb, hex('#f4f1e6'), MT.paint, nx, nz);
+      quad(FB, [p[0] - nx * 0.002, p[1] - nz * 0.002], ux, uz, pw + 0.03, ph + 0.03, yb - 0.015, hex('#2b2b2b'), MT.paint, nx, nz);
+      lines.forEach(function (ln, k) { text(FB, ln, [p[0] + nx * 0.002, p[1] + nz * 0.002], ux, uz, nx, nz, yb + ph - 0.03 - (k + 1) * lh + px, px, hex('#1b2a38'), MT); }); });
     // signs: each fitted room's name by its nearest doorway, on the corridor side
     ROOMS.forEach(function (r) {
       var best = null, bd = 1e9;
@@ -209,15 +249,35 @@
       stats.signs++;
     });
     // the Multi-Purpose Hall's LED screen: facing the folding partition from the far end of the hall - on the stage's proscenium
-    // wall (its hall face, x -56.44), over the stage opening, 6 m x 3.4 m, its foot at 3.0 m (the hall rises to 7.5 m)
-    (function () { var wx = -56.44, zc = -56.1, y0 = 3.0, w = 6.0, h = 3.4, n = [1, 0];
-      if (!hitWall(wx - 0.12, zc, 2.6) || !hitWall(wx - 0.12, zc - 2.6, 2.6) || !hitWall(wx - 0.12, zc + 2.6, 2.6)) return;   // (only on the wall as built)
-      FB.add(PRIMS.topSides, M4.trs(wx + 0.05, y0 + h / 2, zc, 0, 0.1, h + 0.24, w + 0.24), hex('#15171a'), MT.metal);   // the frame
-      quad(FB, [wx + 0.105, zc], 0, -1, w, h, y0, hex('#0b2a5b', 0.85), MT.glass, n[0], n[1]);   // the lit panel
-      quad(FB, [wx + 0.107, zc], 0, -1, w, h * 0.16, y0, hex('#1f6fd1', 0.9), MT.glass, n[0], n[1]);   // a band along its foot
-      text(FB, 'ENNISKILLEN ROYAL', [wx + 0.11, zc], 0, -1, n[0], n[1], y0 + 2.15, 0.08, hex('#ffffff', 1), MT);
-      text(FB, 'GRAMMAR SCHOOL', [wx + 0.11, zc], 0, -1, n[0], n[1], y0 + 1.5, 0.08, hex('#ffffff', 1), MT);
-      text(FB, 'WELCOME', [wx + 0.11, zc], 0, -1, n[0], n[1], y0 + 0.72, 0.055, hex('#ffd23f', 1), MT);
+    // wall (its hall face, x -56.44), over the stage opening: 9.6 m x 5.0 m, its foot at 2.3 m (the hall rises to 7.5 m). It is
+    // animated: slides that fade one into the next, a clock, and a news ticker running along its foot (BC.drawScreen, each frame)
+    (function () { var wx = -56.44, zc = -55.75, y0 = 2.3, w = 9.6, h = 5.0;
+      if (!hitWall(wx - 0.12, zc, 3.5) || !hitWall(wx - 0.12, zc - 4.6, 3.5) || !hitWall(wx - 0.12, zc + 4.6, 3.5)) return;   // (only on the wall as built)
+      FB.add(PRIMS.topSides, M4.trs(wx + 0.06, y0 + h / 2, zc, 0, 0.12, h + 0.3, w + 0.3), hex('#15171a'), MT.metal);   // the frame
+      FB.add(PRIMS.topSides, M4.trs(wx + 0.06, y0 - 0.35, zc, 0, 0.1, 0.5, 0.25), hex('#15171a'), MT.metal);
+      // a mesh drawn in screen units: u across from its left edge as you face it (towards -z), v up from its foot; d out from the panel
+      function SB() { var b = new BC.Builder();
+        this.rect = function (u0, v0, u1, v1, col, d) { var x = 0.002 + (d || 0) * 0.003, n = [1, 0, 0];
+          var P1 = [x, v0, -u0], P2 = [x, v0, -u1], P3 = [x, v1, -u1], P4 = [x, v1, -u0];
+          b.add({ p: [P1, P2, P3, P1, P3, P4], n: [n, n, n, n, n, n] }, M4.ident(), col, MT.paint); };
+        this.text = function (str, uc, v, px, col, d) { str = str.toUpperCase(); var cw = 4 * px, u0 = uc - (str.length * cw - px) / 2;
+          for (var i = 0; i < str.length; i++) { var g = F[str[i]]; if (!g) continue;
+            for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (g[r * 3 + c] === '1') this.rect(u0 + i * cw + c * px, v + (4 - r) * px, u0 + i * cw + (c + 1) * px, v + (5 - r) * px, col, d || 2); } };
+        this.done = function () { return R.upload(b); }; }
+      var E = function (c, e) { return hex(c, e == null ? 0.9 : e); };
+      function slide(bg, f) { var q = new SB(); q.rect(0, 0, w, h, E(bg, 0.75), 0); q.rect(0, 0, w, 0.62, E('#06101f', 0.6), 1); f(q); return q.done(); }
+      var SL = [
+        slide('#0b2a5b', function (q) { q.rect(0, 0.62, w, 0.72, E('#ffd23f'), 1); q.text('ENNISKILLEN ROYAL', w / 2, 3.2, 0.12, E('#ffffff', 1)); q.text('GRAMMAR SCHOOL', w / 2, 2.25, 0.12, E('#ffffff', 1)); q.text('WELCOME', w / 2, 1.2, 0.085, E('#ffd23f', 1)); }),
+        slide('#12081f', function (q) { for (var k = 0; k < 14; k++) q.rect(0.3 + (k * 0.71) % 8.8, 0.9 + (k * 1.37) % 3.6, 0.9 + (k * 0.71) % 8.8, 1.0 + (k * 1.37) % 3.6, E(k % 2 ? '#39ff14' : '#ff2bd6'), 1);
+          q.text('BYTE CITY', w / 2, 2.9, 0.16, E('#39ff14', 1)); q.text('THE GLITCH PROTOCOL', w / 2, 1.85, 0.07, E('#ffffff', 1)); q.text('PATCH THE SCHOOL!', w / 2, 1.1, 0.05, E('#ff2bd6', 1)); }),
+        slide('#0d3b2e', function (q) { q.text('DIGITAL TECHNOLOGY', w / 2, 3.4, 0.085, E('#ffffff', 1)); ['01000101', '01010010', '01000111', '01010011'].forEach(function (t, k) { q.text(t, w / 2, 2.6 - k * 0.42, 0.05, E('#39ff14', 1)); }); }),
+        slide('#5b0b0b', function (q) { q.text('THINK BEFORE', w / 2, 3.25, 0.11, E('#ffffff', 1)); q.text('YOU CLICK', w / 2, 2.3, 0.11, E('#ffd23f', 1)); q.text('STAY SAFE ONLINE', w / 2, 1.2, 0.06, E('#ffffff', 1)); }),
+        slide('#1b1f24', function (q) { q.rect(3.9, 1.5, 5.7, 3.3, E('#8b5a2b'), 1); q.rect(4.6, 2.2, 5.0, 2.6, E('#ffffff'), 2); q.text('ERGS RUGBY', w / 2, 3.7, 0.1, E('#ffffff', 1)); q.text('FOLLOW THE 1ST XV ON ERGS LIVE', w / 2, 1.0, 0.05, E('#ffd23f', 1)); })];
+      // the ticker's letters and the clock's digits, one small mesh each
+      var GL = {}, TP = 0.05; 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-/&!?:,\'+'.split('').forEach(function (ch) { var q = new SB(); q.text(ch, 1.5 * TP, 0, TP, E('#ffffff', 1), 3); GL[ch] = q.done(); });
+      var CK = {}; '0123456789:'.split('').forEach(function (ch) { var q = new SB(); q.text(ch, 0.12, 0, 0.08, E('#ffd23f', 1), 3); CK[ch] = q.done(); });
+      SCREEN = { x: wx + 0.135, y: y0, zl: zc + w / 2, w: w, h: h, slides: SL, glyph: GL, clock: CK,
+        tick: '  WELCOME TO ENNISKILLEN ROYAL GRAMMAR SCHOOL   -   BYTE CITY NEEDS YOU: FIND MR BUTLER IN RECEPTION   -   DIGITAL TECHNOLOGY: CODE, CREATE, COLLABORATE   -   ERGS 1ST XV: FOLLOW EVERY MATCH ON ERGS LIVE   -   THINK BEFORE YOU CLICK   ' };
       stats.screen = 1; })();
     // the sports hall: a sprung timber floor with court markings (Level B1)
     (function () { var x0 = -77.6, x1 = -42.5, z0 = -113.0, z1 = -93.1, y = -4.15 + 0.012;
@@ -250,6 +310,18 @@
     info.doors = { list: DOORS, mesh: MESH }; info.rooms = ROOMS;
     if (BC.furnish) BC.furnish(ctx);   // (js/furnish.js: standard furniture in every room)
     if (window.console) console.log('fit-out: classrooms', stats.rooms, 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length, 'store doors', stats.stores || 0, 'dropped (no doorway)', stats.dropped || 0, 'unseated', stats.unseated || 0, 'sliding', DOORS.filter(function (d) { return d.slide; }).length);
+  };
+  var SCREEN = null;
+  // each frame: the hall's LED screen - the slide showing (6 s each, fading through dark between them), the clock, the ticker
+  BC.drawScreen = function (R, T) {
+    var S2 = SCREEN; if (!S2 || !R.inView(S2.x, S2.y + S2.h / 2, S2.zl - S2.w / 2, S2.w)) return;
+    var per = 6, k = Math.floor(T / per) % S2.slides.length, ph = T % per, f = Math.min(1, ph / 0.45, (per - ph) / 0.45), fade = 0.15 + 0.85 * Math.max(0, f);
+    R.draw(S2.slides[k], M4.trs(S2.x, S2.y, S2.zl, 0, 1, 1, 1), [fade, fade, fade, 1]);
+    var now = new Date(), hh = ('0' + now.getHours()).slice(-2), mm = ('0' + now.getMinutes()).slice(-2), ck = hh + (now.getSeconds() % 2 ? ':' : ' ') + mm;
+    for (var i = 0; i < ck.length; i++) { var g = S2.clock[ck[i]]; if (g) R.draw(g, M4.trs(S2.x, S2.y + S2.h - 0.6, S2.zl - (S2.w - 1.75 + i * 0.32), 0, 1, 1, 1)); }
+    var cw = 0.2, L = S2.tick.length, off = (T * 1.1) % (L * cw), u0 = 0.25, u1 = S2.w - 0.25;
+    for (var j = 0; j < L; j++) { var u = j * cw - off; if (u < u0 - 0.01) u += L * cw; if (u < u0 || u + cw > u1) continue;
+      var gm = S2.glyph[S2.tick[j]]; if (gm) R.draw(gm, M4.trs(S2.x, S2.y + 0.19, S2.zl - u, 0, 1, 1, 1)); }
   };
   // each frame: doors open as you come within reach (swing about the hinge; the entrance pair slides apart) and close behind you
   BC.drawDoors = function (R, D, me, dt, eye) {

@@ -239,11 +239,25 @@
       info.parts[part.id] = { ang: ang, W: W };
       var ext = EXT[part.kind], fm = FLOORM[part.kind];
       var CEILM = part.kind === 'nb' ? MT.ceiling : MT.ceilPlain;   // (the new build's suspended ceilings; the old houses' plain plaster)
+      // a curved stair's treads as rectangles: its two legs, and its half turn in slices
+      function ucHoles(st) { var c = st.c, ri = st.ri, ro = st.ro, out = [[st.x0, c[1] + ri - 0.02, c[0], c[1] + ro + 0.02], [st.x0, c[1] - ro - 0.02, c[0], c[1] - ri + 0.02]], n = 10;
+        for (var i = 0; i < n; i++) { var xa = c[0] + ro * i / n, xb = c[0] + ro * (i + 1) / n, dxa = xa - c[0], dxb = xb - c[0];
+          var zo = Math.sqrt(Math.max(0, ro * ro - dxa * dxa)) + 0.02, zi = dxb < ri ? Math.sqrt(Math.max(0, ri * ri - dxb * dxb)) - 0.02 : 0;
+          out.push([xa, c[1] + zi, xb, c[1] + zo]); out.push([xa, c[1] - zo, xb, c[1] - zi]); }
+        return out; }
+      // a room that must not be seen into (toilets, changing rooms, showers, hygiene and medical rooms), by the room schedule
+      var PRIV = /\bWC\b|Toilet|Changing|Shower|Hygiene|Hyg\.|Medical|Medic/i;
+      function privAt(lx, lz, y) { var w = W(lx, lz), best = null, bd = 1e9;
+        (S.rooms || []).forEach(function (r) { if (Math.abs(r[2] - y) > 0.5) return; var b = r[4];
+          if (b && (w[0] < b[0] || w[0] > b[2] || w[1] < b[1] || w[1] > b[3])) return; var d = Math.hypot(r[0] - w[0], r[1] - w[1]); if (!b && d > 3) return; if (d < bd) { bd = d; best = r; } });
+        return !!best && PRIV.test(best[3]); }
       // stair holes in the floors above them
       var holes = {};
       (S.stairs || []).forEach(function (st) {
         if (st.part !== part.id || st.ext) return;
-        var r = st.r || st.cut; (holes[st.y1] || (holes[st.y1] = [])).push(r);
+        var hl = holes[st.y1] || (holes[st.y1] = []);
+        if (st.type === 'ucurve') { ucHoles(st).forEach(function (q) { hl.push(q); }); return; }   // (a curved stair: the floor above opened over its treads only - its core and the corners outside its curve stay floored)
+        var r = st.r || st.cut; hl.push(r);
       });
       LIFTS.forEach(function (l) { var q = [[l.x0, l.z0], [l.x1, l.z0], [l.x1, l.z1], [l.x0, l.z1]].map(function (p) { return [p[0] * ca - p[1] * sa, p[0] * sa + p[1] * ca]; });
         var r = [Math.min.apply(null, q.map(function (p) { return p[0]; })), Math.min.apply(null, q.map(function (p) { return p[1]; })),
@@ -299,7 +313,7 @@
           var q = st.r, m = 0.4;
           return al ? (Math.abs(lz - q[1]) < m || Math.abs(lz - q[3]) < m) : (Math.abs(lx - q[0]) < m || Math.abs(lx - q[2]) < m); }); }
       part.levels.forEach(function (L, li) {
-        var y = L.y, h = L.h, top = y + h, upper = y > 0.1;
+        var y = L.y, h = L.h, top = y + h, upper = y > 0.1 || part.levels.some(function (M) { return M.y < y - 1; });   // (a slab with a storey under it is that storey's ceiling - Level B1's too)
         var TZ = (S.tall || []).filter(function (t) { return t[0] === part.id && Math.abs(t[1] - y) < 0.01; });
         var NL = part.levels[li + 1];   // a double-height hall rises only where nothing is built over it
         function covered(x, z) { return !!NL && NL.floor.some(function (f) { return x > f[0] && x < f[2] && z > f[1] && z < f[3]; }); }
@@ -483,6 +497,10 @@
             if (!(e1 && e2)) { gIn = false; g = g.slice(0, 4).concat([1]); } }
           if (gIn) { var gx = (g[0] + g[2]) / 2, gz = (g[1] + g[3]) / 2;
             if (!L.floor.some(function (f) { return gx > f[0] && gx < f[2] && gz > f[1] && gz < f[3]; })) return;   // (lines out past the floor's edge - reveals, mullions - are no wall at all)
+            // (no glass into a toilet, a changing room, a shower or the medical room: a wall between those and anything else - and
+            //  between the ladies' and the gents')
+            var gAx2 = (g[2] - g[0]) >= (g[3] - g[1]);
+            if (privAt(gAx2 ? gx : g[0] - 0.5, gAx2 ? g[1] - 0.5 : gz, y) || privAt(gAx2 ? gx : g[2] + 0.5, gAx2 ? g[3] + 0.5 : gz, y)) { box(B, g[0], g[1], g[2], g[3], y, top, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
             // glazing between two rooms is a glazed screen, as drawn (the Fitness Room's walls to the sports hall and corridor, the
             // General Office's screen to the foyer): a frame at the floor and head, glass between, plaster above the head
             var yb0 = ZN.length && nearZone(g, 0.6) ? ylow : y, gh = part.kind === 'nb' ? Math.min(top, y + 2.75) : Math.max(y + 2.4, top - 0.75), gv = (g[3] - g[1]) > (g[2] - g[0]);
@@ -709,6 +727,37 @@
             cols.add(wc[0], wc[1], wid / 2, len / 2, aa, Math.max(y0, yt - 0.35), yt, 5);
           }
           for (var e = 0; e < nLeg; e++, q++) step([[c[0] - e * leg / nLeg, c[1] - ri], [c[0] - (e + 1) * leg / nLeg, c[1] - ro]], y0 + (q + 1) * rh2);
+          // its enclosure: the core it turns round (a wall at the inner edge of both legs and of the half turn) and the curved wall
+          // round the outside of the turn, a storey high - carried up to a rail's height on the top floor, where no stair goes on up;
+          // balustrades up the open outer edges of the legs, and round the head of the stairwell on the floor above
+          var topmost = !(S.stairs || []).some(function (o) { return o !== st && o.type === 'ucurve' && o.part === st.part && Math.abs(o.c[0] - c[0]) < 0.1 && Math.abs(o.c[1] - c[1]) < 0.1 && Math.abs(o.y0 - y1) < 0.05; });
+          var wTop = y1 + (topmost ? 1.1 : 0), WC = COL.plaster;
+          function seg(xa, za, xb, zb, ya, yb, th, col, mat, kind) {   // a wall (or rail) piece from (xa,za) to (xb,zb) in the part's frame
+            var pa = W(xa, za), pb = W(xb, zb), L = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]); if (L < 0.02) return;
+            var a2 = Math.atan2(pb[0] - pa[0], pb[1] - pa[1]) + Math.PI / 2, mx = (pa[0] + pb[0]) / 2, mz = (pa[1] + pb[1]) / 2;
+            B.add(P.box(), M4.trs(mx, (ya + yb) / 2, mz, a2, L + 0.02, yb - ya, th), col, mat); cols.add(mx, mz, L / 2 + 0.01, th / 2, a2, ya, yb, kind); }
+          var nW = 24;
+          for (var k2 = 0; k2 < nW; k2++) { var ta = Math.PI / 2 - k2 * Math.PI / nW, tb = Math.PI / 2 - (k2 + 1) * Math.PI / nW;
+            seg(c[0] + Math.cos(ta) * (ro + 0.08), c[1] + Math.sin(ta) * (ro + 0.08), c[0] + Math.cos(tb) * (ro + 0.08), c[1] + Math.sin(tb) * (ro + 0.08), y0, wTop, 0.16, WC, MT.plaster, 1);
+            seg(c[0] + Math.cos(ta) * (ri - 0.08), c[1] + Math.sin(ta) * (ri - 0.08), c[0] + Math.cos(tb) * (ri - 0.08), c[1] + Math.sin(tb) * (ri - 0.08), y0, wTop, 0.16, WC, MT.plaster, 1); }
+          [1, -1].forEach(function (sg) { seg(st.x0 + 0.02, c[1] + sg * (ri - 0.08), c[0] + 0.02, c[1] + sg * (ri - 0.08), y0, wTop, 0.16, WC, MT.plaster, 1); });
+          seg(st.x0 + 0.1, c[1] - ri + 0.1, st.x0 + 0.1, c[1] + ri - 0.1, y0, wTop, 0.2, WC, MT.plaster, 1);   // (the core's end wall)
+          // the legs' outer edges: a glass balustrade with a steel handrail, stepping up with the treads (each leg's quarter)
+          for (var g = 0; g < nLeg; g++) {
+            var ya1 = y0 + (g + 1) * rh2, yb1 = y1 - g * rh2;   // (the +z leg climbs from x0; the -z leg comes back down to x0)
+            var xg0 = st.x0 + g * leg / nLeg, xg1 = st.x0 + (g + 1) * leg / nLeg;
+            if (g > 0) seg(xg0, c[1] + ro + 0.03, xg1, c[1] + ro + 0.03, ya1, ya1 + 1.0, 0.04, COL.glass, MT.glass, 1);
+            seg(xg0, c[1] + ro + 0.03, xg1, c[1] + ro + 0.03, ya1 + 0.96, ya1 + 1.02, 0.06, COL.rail, MT.metal, 8);
+            var yq = yb1;   // (the -z leg: the quarter from xg0 to xg1 sits at the top of the stair, highest at x0)
+            seg(xg0, c[1] - ro - 0.03, xg1, c[1] - ro - 0.03, yq, yq + 1.0, 0.04, COL.glass, MT.glass, 1);
+            seg(xg0, c[1] - ro - 0.03, xg1, c[1] - ro - 0.03, yq + 0.96, yq + 1.02, 0.06, COL.rail, MT.metal, 8);
+          }
+          if (topmost) {   // round the head of the stairwell, on the floor the stair climbs to: across the foot of the +z leg and along its side
+            seg(st.x0 - 0.03, c[1] + ri - 0.08, st.x0 - 0.03, c[1] + ro + 0.03, y1, y1 + 1.0, 0.04, COL.glass, MT.glass, 1);
+            seg(st.x0, c[1] + ro + 0.03, c[0], c[1] + ro + 0.03, y1, y1 + 1.0, 0.04, COL.glass, MT.glass, 1);
+            seg(st.x0 - 0.03, c[1] + ri - 0.08, st.x0 - 0.03, c[1] + ro + 0.03, y1 + 0.96, y1 + 1.02, 0.06, COL.rail, MT.metal, 8);
+            seg(st.x0, c[1] + ro + 0.03, c[0], c[1] + ro + 0.03, y1 + 0.96, y1 + 1.02, 0.06, COL.rail, MT.metal, 8);
+          }
         }
       });
     });
