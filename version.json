@@ -1,12 +1,12 @@
 {
- "version": "mbctf-v120",
+ "version": "mbctf-v121",
  "date": "2026-12-03",
  "notes": [
-  "🚻 The WC block by the Level 00 corridor opens off the corridor as drawn (no doors), and every non-store room on Levels 00 and 01 can now be reached",
-  "🪟 Missing outside walls added: the glazed side of the corridor north of the WC block (three pairs of doors) and the link between the two wings",
-  "☕ The west half of the Level 01 Staff Room was missing - now built, over the open undercroft",
-  "🚪 Over 20 doors turned to face the right way (they were across their walls), using the direction the door tags are written",
-  "🧹 No more false walls or glass: in front of cupboard folding doors, over the outside steps, across a music group room",
-  "⚠️ Still being checked: a few small gaps at wall corners, and the Physics/Biology rooms' corridor corners"
+  "🚪 Visitor entrance: the glass slab across the inside of the doors has gone - the automatic sliding doors open straight into the foyer, in a glazed screen as in the walkthrough video",
+  "🛎️ Reception hatch: the General Office's glazed screen to the foyer has a serving hatch at counter height, with the receptionist's desk, monitor and chair behind it",
+  "🏋️ Fitness Room walls are glass as drawn (west, south and east sides), and every other glazed screen between rooms is now glass, not solid wall",
+  "🧹 Door swings drawn as glass cleared from 79 doorways (many outside doors were blocked) - plus three outside doors moved into their wall line, and the courtyard double door opens both leaves",
+  "🪑 All rooms refurnished: desks in rows facing the front, computer desks, lab benches, art tables, kitchen islands, keyboards, office desks, staff-room sofas, dining tables and benches, gym machines, benches in cloaks and changing rooms",
+  "🧱 Furniture the plans' reading had turned into walls removed (treadmills, dining chairs, desks, a kitchenette - now a counter)"
  ]
 }

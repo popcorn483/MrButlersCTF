@@ -455,7 +455,15 @@
             if (!(e1 && e2)) { gIn = false; g = g.slice(0, 4).concat([1]); } }
           if (gIn) { var gx = (g[0] + g[2]) / 2, gz = (g[1] + g[3]) / 2;
             if (!L.floor.some(function (f) { return gx > f[0] && gx < f[2] && gz > f[1] && gz < f[3]; })) return;   // (lines out past the floor's edge - reveals, mullions - are no wall at all)
-            box(B, g[0], g[1], g[2], g[3], ZN.length && nearZone(g, 0.6) ? ylow : y, top, COL.plaster, MT.plaster, true, 1, PRIMS.topSides); return; }
+            // glazing between two rooms is a glazed screen, as drawn (the Fitness Room's walls to the sports hall and corridor, the
+            // General Office's screen to the foyer): a frame at the floor and head, glass between, plaster above the head
+            var yb0 = ZN.length && nearZone(g, 0.6) ? ylow : y, gh = part.kind === 'nb' ? Math.min(top, y + 2.75) : Math.max(y + 2.4, top - 0.75), gv = (g[3] - g[1]) > (g[2] - g[0]);
+            if (top - gh > 0.05) box(B, g[0], g[1], g[2], g[3], gh, top, COL.plaster, MT.plaster, true, 1, PRIMS.topSides);
+            box(B, g[0], g[1], g[2], g[3], yb0, y + 0.1, COL.frame, MT.metal, false, 0, PRIMS.topSides);
+            box(B, g[0], g[1], g[2], g[3], gh - 0.08, gh, COL.frame, MT.metal, false, 0, PRIMS.sides);
+            box(G, gv ? (g[0] + g[2]) / 2 - 0.02 : g[0], gv ? g[1] : (g[1] + g[3]) / 2 - 0.02, gv ? (g[0] + g[2]) / 2 + 0.02 : g[2], gv ? g[3] : (g[1] + g[3]) / 2 + 0.02, y + 0.1, gh - 0.08, COL.glass, MT.glass, false);
+            cols.add.apply(cols, (function () { var c = W(gx, gz); return [c[0], c[1], (g[2] - g[0]) / 2, (g[3] - g[1]) / 2, ang, y, gh, 2]; })());   // (the pane up to its head: the plaster above stands on it)
+            return; }
           // the new build's windows, as in the architects' views: punched windows on a sill (0.9 m) up to 2.75 m; a clerestory band
           // high in the halls; full height only in the screens round its entrance doors on the ground floor
           var gAlongX = (g[2] - g[0]) >= (g[3] - g[1]), gLine = gAlongX ? (g[1] + g[3]) / 2 : (g[0] + g[2]) / 2;
@@ -477,6 +485,18 @@
           cols.add.apply(cols, (function () { var c = W((g[0] + g[2]) / 2, (g[1] + g[3]) / 2); return [c[0], c[1], (g[2] - g[0]) / 2, (g[3] - g[1]) / 2, ang, y, top, 2]; })());
           });
         });
+        // serving hatches (reception): in the glazed screen, a panel to counter height with a timber sill shelf, the opening above it
+        // (0.95 - 1.45 m) where you speak to the receptionist, a glazed sliding pane parked over half of it, glass to the head above
+        (L.hatches || []).forEach(function (h) { var hv = (h[3] - h[1]) > (h[2] - h[0]), mx = (h[0] + h[2]) / 2, mz = (h[1] + h[3]) / 2, hh = Math.min(y + L.h, y + 2.75);
+          box(B, h[0], h[1], h[2], h[3], y, y + 0.95, COL.plaster, MT.plaster, true, 1, PRIMS.topSides);
+          if (hv) box(B, h[0] - 0.22, h[1], h[2] + 0.22, h[3], y + 0.95, y + 0.99, hex('#a8794f'), MT.wood, false, 0, PRIMS.topSides);
+          else box(B, h[0], h[1] - 0.22, h[2], h[3] + 0.22, y + 0.95, y + 0.99, hex('#a8794f'), MT.wood, false, 0, PRIMS.topSides);
+          box(B, h[0], h[1], h[2], h[3], y + 1.45, y + 1.53, COL.frame, MT.metal, false, 0, PRIMS.topSides);
+          box(G, hv ? mx - 0.02 : h[0], hv ? h[1] : mz - 0.02, hv ? mx + 0.02 : h[2], hv ? h[3] : mz + 0.02, y + 1.53, hh - 0.08, COL.glass, MT.glass, false);
+          box(G, hv ? mx + 0.03 : h[0], hv ? h[1] : mz + 0.03, hv ? mx + 0.06 : (h[0] + h[2]) / 2, hv ? mz : mz + 0.06, y + 0.99, y + 1.45, COL.glass, MT.glass, false);   // (the sliding pane, open)
+          box(B, h[0], h[1], h[2], h[3], hh - 0.08, hh, COL.frame, MT.metal, false, 0, PRIMS.sides);
+          if (L.h - (hh - y) > 0.05) box(B, h[0], h[1], h[2], h[3], hh, y + L.h, COL.plaster, MT.plaster, true, 1, PRIMS.topSides);
+          var hc = W(mx, mz); cols.add(hc[0], hc[1], (h[2] - h[0]) / 2, (h[3] - h[1]) / 2, ang, y, y + 0.99, 1); cols.add(hc[0], hc[1], (h[2] - h[0]) / 2, (h[3] - h[1]) / 2, ang, y + 1.45, hh, 2); });
         // round each hall's edge, where no wall of the plans rises to the hall's height and the storey beside it stops at its own
         // roof: an upstand from that roof to the hall's (so a raised hall roof never floats over the rooms next to it)
         TZ.forEach(function (t) { var zt = y + t[6], X0 = t[2], Z0 = t[3], X1 = t[4], Z1 = t[5], T = 0.25;
@@ -517,6 +537,7 @@
         });
         // furniture where the plans draw it: tables and desks (with legs), worktops and counters, chairs, round tables
         (L.furn || []).forEach(function (f, k) {
+          if (f[6] !== 'fix') return;   // (only the fixed counters read off the drawings by eye: the rooms' furniture is js/furnish.js)
           var c = W(f[0], f[1]), a = ang - f[4], w = f[2] - 0.05, d = f[3] - 0.05, sh = (k * 0.618) % 1, y = zoneY(f[0], f[1]);
           // (nothing drawn standing in a doorway's way is put there: the plans' furniture sometimes overlaps a door swing)
           var fa = Math.cos(a), fb = Math.sin(a); if ([[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(function (e) { var u = e[0] * (w / 2 - 0.08), v = e[1] * (d / 2 - 0.08);

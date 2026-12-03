@@ -56,6 +56,14 @@ for pid,kind,levels in PARTS:
             _T=json.load(open('door_tags.json'))['L00' if lv<-1 else 'L01']; _ca,_sa=math.cos(ang),math.sin(ang)
             vr.TAGS[(pid,'%s'%lv)]=[(t[0],t[1]*_ca-t[2]*_sa,t[1]*_sa+t[2]*_ca) for t in _T if t[0][:2] in ('ID','ED') and t[0][2:4]==('00' if lv<-1 else '01')]
             wall,glass=vr.combine(pid,'%s'%lv,d)
+            # glazing is a line: a window in an outside wall reads as a band up to ~0.45 m across (the wall's depth, sill and frame).
+            # What the reading took for glass that is thicker than 0.55 m is something else drawn in grey - a run of desks along a
+            # wall, the risers of steps, raked seating - and none of it stands as a screen: dropped (the glazing beside it stays)
+            gu_=glass.astype(np.uint8); Dk_=int(0.55/RES)|1
+            th_=cv2.morphologyEx(gu_,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(Dk_,Dk_)))
+            th_=cv2.dilate(th_,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))&gu_
+            print(pid,lv,'thick glass dropped m2',round(float(th_.sum())*RES*RES,1))
+            glass=glass&~(th_>0)
         P['ang']=ang; G=3*RES; px_m2=RES*RES
         if kind in ('ph','sh'):   # masonry is drawn solid grey; anything white taken as wall must be a straight partition 1 m+ long
             img0=cv2.imread('out/%s_%s.jpg'%(pid,lv)); g0=img0.min(axis=2)
@@ -466,6 +474,17 @@ carry_cores(OUT)
 clear_hall(OUT)
 # corrections read off the drawings by eye where the automatic reading is wrong (corrections_v2.json, each with its reason)
 for c in json.load(open('corrections_v2.json'))['items']:
+    if c['op']=='wdrop':   # (furniture the reading took for wall: every wall piece of the new build centred in this box (world frame), dropped)
+        for P in OUT['parts']:
+            if P['kind']!='nb': continue
+            a_=P.get('ang',0) or 0; ca_,sa_=math.cos(a_),math.sin(a_); b=c['r']
+            for L in P['levels']:
+                if abs(L['y']-c['y'])>0.01: continue
+                def _in(w):
+                    x_,z_=(w[0]+w[2])/2,(w[1]+w[3])/2; X_,Z_=x_*ca_+z_*sa_,-x_*sa_+z_*ca_
+                    return b[0]<=X_<=b[2] and b[1]<=Z_<=b[3]
+                L['walls']=[w for w in L['walls'] if not _in(w)]
+        continue
     P=[p for p in OUT['parts'] if p['id']==c['part']][0]; L=[l for l in P['levels'] if abs(l['y']-c['y'])<0.01][0]; r=c['r']
     if c['op']=='open':
         L['walls']=cut_all(L['walls'],r); L['glass']=cut_all(L['glass'],r); L['floor'].append(list(r))
@@ -481,9 +500,11 @@ for c in json.load(open('corrections_v2.json'))['items']:
         L['floor'].append(list(r))
         for M in P['levels']:   # (no roof of the storey below under a floor)
             if abs(M['y']+M['h']-c['y'])<0.05 and M.get('roof'): M['roof']=cut_all(M['roof'],r)
+    elif c['op']=='hatch':   # (a serving hatch in a glazed screen: its glass taken out, the hatch built by world.js)
+        L['glass']=cut_all(L['glass'],r); L.setdefault('hatches',[]).append(list(r))
     elif c['op']=='furn':   # (a counter: furniture height, walls taken out of its line)
         L['walls']=cut_all(L['walls'],r); L['glass']=cut_all(L['glass'],r)
-        L['furn'].append([round((r[0]+r[2])/2,3),round((r[1]+r[3])/2,3),round(r[2]-r[0],3),round(r[3]-r[1],3),0,'counter'])
+        L['furn'].append([round((r[0]+r[2])/2,3),round((r[1]+r[3])/2,3),round(r[2]-r[0],3),round(r[3]-r[1],3),0,'counter','fix'])
 # over every doorway of the new build the wall carries on from the door head (2.15 m) to the ceiling: a lintel as thick as the wall
 # at its jambs (the doors of Level 00/01, Level B1's drawn doorways, and the open entrances read off the drawings)
 def lintels_nb(OUT):
@@ -518,6 +539,33 @@ def lintels_nb(OUT):
                 out.append([d[0],round(lo,3),d[2],round(hi,3)] if alongx else [round(lo,3),d[1],round(hi,3),d[3]])
             L['lintels']=out; n+=len(out)
     print('lintels over the new build doorways:',n)
+def clear_passages(OUT):
+    # every doorway's way through is clear: nothing the reading took for glazing or furniture stands within 0.9 m of a door on
+    # either side across its width (the swing of a door, its leaves and the arcs drawn round them came through as glass or wall -
+    # at the visitor entrance a 0.47 m slab of 'glass' stood behind the doors, built as a window on a brick sill across the way in)
+    n=0; LOG=[]
+    for P in OUT['parts']:
+        if P['kind']!='nb': continue
+        a=P.get('ang',0) or 0; ca,sa=math.cos(a),math.sin(a)
+        for L in P['levels']:
+            for d in L.get('doors',[]):
+                alongx=(d[2]-d[0])>=(d[3]-d[1])
+                if alongx: zones=[[d[0]+0.08,d[3],d[2]-0.08,d[3]+0.9],[d[0]+0.08,d[1]-0.9,d[2]-0.08,d[1]]]
+                else: zones=[[d[2],d[1]+0.08,d[2]+0.9,d[3]-0.08],[d[0]-0.9,d[1]+0.08,d[0],d[3]-0.08]]
+                for z in zones:
+                    for k in ('glass',):   # (glass only: a wall within 0.9 m of a door is a cupboard's back or an outside wall behind a shallow cupboard)
+                        before=L[k]; hit=[r for r in before if not (z[0]>=r[2] or z[2]<=r[0] or z[1]>=r[3] or z[3]<=r[1])]
+                        if not hit: continue
+                        L[k]=cut_all(before,z); n+=len(hit)
+                        cx,cz=(z[0]+z[2])/2,(z[1]+z[3])/2; LOG.append((P['id'],L['y'],k,round(cx*ca+cz*sa,2),round(-cx*sa+cz*ca,2)))
+                    fr=[f for f in L.get('furn',[]) if z[0]<f[0]<z[2] and z[1]<f[1]<z[3]]
+                    if fr: L['furn']=[f for f in L['furn'] if f not in fr]; n+=len(fr)
+    print('doorway passages cleared (pieces):',n); json.dump(LOG,open('/tmp/passages.json','w'))
+clear_passages(OUT)
+# the plans' own furniture symbols are not used (js/furnish.js furnishes every room afresh): only the fixed counters read off the
+# drawings by eye stay
+for P in OUT['parts']:
+    for L in P['levels']: L['furn']=[f for f in L.get('furn',[]) if len(f)>6 and f[6]=='fix']
 lintels_nb(OUT)
 def roofs_xwing(OUT, Gc=0.1):
     # no roof of a storey under a floor of the storey above, whichever wing that floor belongs to (the wings overlap where they meet)

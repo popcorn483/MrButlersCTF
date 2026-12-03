@@ -287,7 +287,7 @@ def combine(pid,lv,d):
         return bad[c_]
     _p('ow',ow,X0,Z0,RES); _p('wb',wb,X0,Z0,RES)
     OW,OM=other_wing(pid,lv,d,H_,W_)
-    for m_,g_ in FACX: wb&=~g_
+    for m_,g_ in FACX: wb&=~g_; wb&=~(m_&og)   # (a screen read off the drawing as glass is glass, not the band's wall)
     wall=(ow|wb)&mine
     # the outside wall: an unhatched stretch of its line is a window (the classifier took some windows for wall)
     BAR=OW   # (where the two wings meet, the outdoors stops at the other wing's walls too)

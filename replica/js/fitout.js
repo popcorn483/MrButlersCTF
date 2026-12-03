@@ -139,19 +139,7 @@
       if (isICT) stats.ict++;
       ROOMS[ROOMS.length - 1].ict = isICT;
     });
-    // monitors on every desk in the ICT rooms (the desks the plans draw)
-    S.parts.forEach(function (part) { var W = info.parts[part.id].W, pa = part.ang || 0;
-      part.levels.forEach(function (L) { (L.furn || []).forEach(function (f, k) {
-        if (f[5] !== 'table' || f[2] * f[3] > 2.2) return;
-        var c = W(f[0], f[1]), rm = null;
-        ROOMS.forEach(function (r) { if (r.ict && Math.abs(r.y - L.y) < 1 && Math.abs((c[0] - r.x) * r.ex[0] + (c[1] - r.z) * r.ex[1]) < r.wX / 2 && Math.abs((c[0] - r.x) * r.ez[0] + (c[1] - r.z) * r.ez[1]) < r.wZ / 2) rm = r; });
-        if (!rm) return;
-        var a = pa - f[4], along = f[2] >= f[3], n = Math.max(1, Math.round((along ? f[2] : f[3]) / 0.75)), ca = Math.cos(a), sa = Math.sin(a);
-        for (var i = 0; i < n; i++) { var lx = along ? (i + 0.5) / n * f[2] - f[2] / 2 : 0, lz = along ? -f[3] * 0.18 : (i + 0.5) / n * f[3] - f[3] / 2;
-          var p = [c[0] + lx * ca + lz * sa, c[1] - lx * sa + lz * ca];
-          FB.add(PRIMS.topSides, M4.trs(p[0], L.y + 0.98, p[1], a + (along ? 0 : Math.PI / 2), 0.52, 0.33, 0.03), BLACK, MT.glass);
-          FB.add(PRIMS.topSides, M4.trs(p[0], L.y + 0.8, p[1], a, 0.05, 0.12, 0.05), DARK, MT.metal); }
-      }); }); });
+    // (the plans' own desks are not used: every room is furnished afresh by js/furnish.js)
     // ---- doors: every doorway the plans give gets its leaf (or pair), and a sign with the room's name beside the nearest one ----
     // (a store's or cleaners' store's door is a different door: painted steel, shut, a STORE sign on it - searching it is worth a little)
     var STORES = (S.rooms || []).filter(function (r) { return /\b(stores?|storage|st\.?|clnr|cleaners?'?|equip\.?)(\b|$)/i.test(r[3]) && !/staff|stair|street|office/i.test(r[3]); });
@@ -233,6 +221,7 @@
     }
     var MESH = { wood: leafMesh(false), glass: leafMesh(true), store: storeMesh() };
     info.doors = { list: DOORS, mesh: MESH }; info.rooms = ROOMS;
+    if (BC.furnish) BC.furnish(ctx);   // (js/furnish.js: standard furniture in every room)
     if (window.console) console.log('fit-out: classrooms', stats.rooms, 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length, 'store doors', stats.stores || 0, 'dropped (no doorway)', stats.dropped || 0, 'sliding', DOORS.filter(function (d) { return d.slide; }).length);
   };
   // each frame: doors open as you come within reach (swing about the hinge; the entrance pair slides apart) and close behind you

@@ -396,6 +396,226 @@
     -121.2
    ],
    "why": "Level 01 Cloakroom: its floor (the room is so small the bench read as wall left almost none)"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "hatch",
+   "r": [
+    -38.1,
+    -37.78,
+    -37.9,
+    -36.94
+   ],
+   "why": "Reception (General Office L00_001): the receptionist's window - the last pane of the glazed screen to the foyer, where the reception counter, monitor and chair are drawn (z -37.78..-36.94): built as a serving hatch at counter height (INTERPRETATION: the plans draw the screen and counter, not the hatch itself)"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "facade",
+   "kind": "glass",
+   "r": [
+    -42.52,
+    -112.85,
+    -42.11,
+    -102.65
+   ],
+   "reach": 0.1,
+   "why": "Level 00 Fitness Room (L00_126): its west side, to the sports hall, is a glazed screen as drawn (two lines, grey glass between, mullion ticks; no hatching) - it was read as wall"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "facade",
+   "kind": "glass",
+   "r": [
+    -71.7,
+    -84.43,
+    -64.3,
+    -84.27
+   ],
+   "reach": 0.1,
+   "why": "Level 00 Fitness Room: its south side is a glazed screen as drawn - it was missing"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "facade",
+   "kind": "glass",
+   "r": [
+    -64.46,
+    -95.6,
+    -64.28,
+    -84.27
+   ],
+   "gaps": [
+    [
+     -86.39,
+     -85.41
+    ]
+   ],
+   "reach": 0.1,
+   "why": "Level 00 Fitness Room: its east side is a glazed screen with door ID00-0065 at its south end, as drawn - it was read as wall"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "clear",
+   "r": [
+    -74.39,
+    -94.72,
+    -70.29,
+    -88.12
+   ],
+   "why": "Level 00 Fitness Room: the four treadmills drawn along its west side were read as walls"
+  },
+  {
+   "part": "*",
+   "y": 0.0,
+   "op": "wdrop",
+   "r": [
+    -22.1,
+    -128.85,
+    -20.8,
+    -126.7
+   ],
+   "why": "Level 00: two pieces of furniture in a room (south-west of the WC block) were read as walls"
+  },
+  {
+   "part": "*",
+   "y": 0.0,
+   "op": "wdrop",
+   "r": [
+    11.25,
+    -96.85,
+    12.55,
+    -96.3
+   ],
+   "why": "Level 00: a desk in a room in the east wing was read as a wall"
+  },
+  {
+   "part": "*",
+   "y": 0.0,
+   "op": "wdrop",
+   "r": [
+    -58.25,
+    -81.2,
+    -57.45,
+    -79.35
+   ],
+   "why": "Level 00 Dining Room: chairs round a round table were read as walls"
+  },
+  {
+   "part": "*",
+   "y": 0.0,
+   "op": "wdrop",
+   "r": [
+    -54.35,
+    -81.2,
+    -52.5,
+    -80.35
+   ],
+   "why": "Level 00 Dining Room: chairs round a round table were read as walls"
+  },
+  {
+   "part": "*",
+   "y": 0.0,
+   "op": "wdrop",
+   "r": [
+    -46.5,
+    -81.2,
+    -44.6,
+    -79.35
+   ],
+   "why": "Level 00 Dining Room: chairs round a round table were read as walls"
+  },
+  {
+   "part": "*",
+   "y": 0.0,
+   "op": "wdrop",
+   "r": [
+    -75.8,
+    -58.45,
+    -74.3,
+    -57.85
+   ],
+   "why": "Level 00: a piece of furniture in the music block was read as a wall"
+  },
+  {
+   "part": "*",
+   "y": 4.15,
+   "op": "wdrop",
+   "r": [
+    20.9,
+    -41.1,
+    23.9,
+    -40.55
+   ],
+   "why": "Level 01: four desks in a row were read as a wall"
+  },
+  {
+   "part": "nb0",
+   "y": 4.15,
+   "op": "furn",
+   "r": [
+    -48.85,
+    -46.05,
+    -48.2,
+    -42.55
+   ],
+   "why": "Level 01 Staff Room: the kitchenette run of units (with the cooker) was read as a wall - built as a counter"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "tagdoor",
+   "name": "ED00-0010",
+   "r": [
+    -5.92,
+    -110.42,
+    -4.2,
+    -110.18
+   ],
+   "why": "Level 00: outside double door ED00-0010 in the glazed wall, as drawn (the tag's reading put it 0.6 m out from the wall, leaving the wall across the way)"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "tagdoor",
+   "name": "ED00-0009",
+   "r": [
+    -0.38,
+    -110.42,
+    1.4,
+    -110.18
+   ],
+   "why": "Level 00: outside double door ED00-0009 in the glazed wall, as drawn (same)"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "tagdoor",
+   "name": "ID00-0068",
+   "r": [
+    -64.5,
+    -106.78,
+    -64.28,
+    -105.42
+   ],
+   "why": "Level 00: door ID00-0068 in the gap of the wall line, as drawn (the tag's reading put it out in the room)"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "tagdoor",
+   "name": "ED00-0018",
+   "r": [
+    -38.42,
+    -62.95,
+    -37.82,
+    -61.0
+   ],
+   "why": "Level 00: the pupils' way in from the courtyard - outside double door ED00-0018 from the courtyard into the corridor, both leaves as drawn (z -62.95..-61.0); only one leaf's width was open and the other half was glass"
   }
  ],
  "partitions": [
