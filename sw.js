@@ -2,7 +2,7 @@
    Stale-while-revalidate: serve fast from cache, refresh in the background.
    A new deploy = a new CACHE/VERSION; the new worker WAITS so the page can offer
    "Update now" (with patch notes), and activates when it receives SKIP_WAITING. */
-var VERSION = 'mbctf-v125';
+var VERSION = 'mbctf-v126';
 var CACHE = VERSION;
 var CORE = [
   './', 'index.html', 'teacher.html', 'manifest.webmanifest',
@@ -50,7 +50,8 @@ self.addEventListener('fetch', function (e) {
           return res;
         }).catch(function () {
           // offline: for a page navigation, fall back to the app shell
-          if (req.mode === 'navigate') return cache.match(new URL('index.html', self.location).toString());
+          // (Byte City's pages fall back to the game, which needs no sign-in, not to the CTF's sign-in)
+          if (req.mode === 'navigate') return cached || cache.match(new URL(/\/(replica|game|bytecity)\//.test(new URL(req.url).pathname) ? 'replica/index.html' : 'index.html', self.location).toString());
           return cached;
         });
         return cached || network;

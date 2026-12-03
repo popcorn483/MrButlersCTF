@@ -897,6 +897,7 @@
       '<textarea class="io" id="whoCode" rows="2" placeholder="…or paste your resume code" spellcheck="false"></textarea>' +
       '<button type="button" class="btn small" id="whoCodeGo">▶ Load resume code</button>' +
       '<p class="who-load-msg small" aria-live="polite"></p></div></details>' +
+      '<a class="who-play" href="replica/index.html">🎮 Just here to play <b>Byte City</b>? Play now — no sign-in needed →</a>' +
       '<button type="button" class="linkish who-teacher" id="whoTeacher">👩‍🏫 Teacher? Sign in here</button></form>';
     document.body.appendChild(d); document.documentElement.style.overflow = 'hidden';
     var n = $('#whoN', d), c = $('#whoC', d), pinI = $('#whoP', d), m = $('.who-msg', d), go = $('#whoGo', d), uI = $('#whoU', d);
@@ -1183,6 +1184,7 @@
         : 'Thanks, ' + esc((S.name || '').split(' ')[0] || 'you') + '! Mr Butler needs to approve you before you can use Mr Butler’s CTF. This page opens by itself as soon as he does.') + '</p>' +
       '<div class="who-btns"><button type="button" class="btn" id="waitOther">Sign out</button>' + (declined ? '' : '<button type="button" class="btn primary" id="waitCheck">Check again</button>') + '</div>' +
       '<p class="who-msg" aria-live="polite"></p>' +
+      '<a class="who-play" href="replica/index.html">🎮 Just here to play <b>Byte City</b>? Play now — no sign-in needed →</a>' +
       '<button type="button" class="linkish who-teacher" id="waitTeacher">👩‍🏫 Teacher? Sign in here</button></div>';
     var wc = d.querySelector('#waitCheck');
     if (wc) wc.addEventListener('click', function () { var b = this, m = d.querySelector('.who-msg'); b.disabled = true; m.textContent = 'Checking…';

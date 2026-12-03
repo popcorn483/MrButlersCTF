@@ -988,6 +988,8 @@ button.pd-tile:hover { transform: scale(1.25); box-shadow: 0 0 0 2px var(--tc, v
 .who-btns .primary { flex: 1; }
 .who-msg { min-height: 1.2em; color: var(--amber); font-size: .88rem; margin: 4px 0 0; }
 .who-teacher { justify-self: center; font-size: .82rem; margin-top: 4px; }
+.who-play { justify-self: center; display: block; text-align: center; margin: 10px 0 2px; padding: 9px 14px; border-radius: 12px; background: rgba(57,255,158,.1); border: 1px solid rgba(57,255,158,.45); color: var(--text, #eef3f8); text-decoration: none; font-size: .9rem; }
+.who-play:hover, .who-play:focus-visible { background: rgba(57,255,158,.2); }
 .teacher-filter { margin: 10px 0 0; } .teacher-filter select { width: auto; }
 #teacherModal { z-index: 2147483001; }
 

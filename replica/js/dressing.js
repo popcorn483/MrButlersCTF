@@ -69,6 +69,13 @@
         if (solid) { var q = at(x, z, ry, lx0 + i * adv + 2.5 * px, 0); cols.add(q[0], q[1], 2.5 * px, depth / 2, ry, y, y + h, 1); } });
     }
 
+    // ---------------- the school crest (data/crest.js), built as rows of coloured runs standing proud of a wall ----------------
+    function crest(x, y, z, ry, h) {
+      var C = BC.CREST; if (!C) return; var px = h / C.h, pal = C.pal.map(hex);
+      C.rows.forEach(function (row, r) { if (!row) return; row.split(';').forEach(function (t) { var q = t.split(',').map(Number);
+        var p = at(x, z, ry, (q[0] + q[1] / 2 - C.w / 2) * px, 0.012);
+        B.add(P.box(), M4.trs(p[0], y + (C.h - r - 0.5) * px, p[1], ry, q[1] * px, px * 1.02, 0.024), pal[q[2]], MT.paint); }); });
+    }
     // ---------------- the visitors' entrance pavilion (9202; the Visitor Entrance render) ----------------
     (function () {
       var y0 = gA(-45, -4.6), CONC = hex('#d8d6d0'), BOARD = hex('#b4b0a7'), SLAT = hex('#ece9e1'), FASC = hex('#dcdcd8'), RF = hex('#45464a');
@@ -76,9 +83,7 @@
       [[-50.23, -5.6], [-50.23, -8.43], [-42.95, -5.6], [-42.95, -8.6], [-48.41, -8.6]].forEach(function (p) {
         bx(p[0], (y0 + R0) / 2, p[1], 0.3, R0 - y0, 0.3, 0, CONC, MT.concrete, 1); });
       bx(-47.0, (y0 + R1 + 0.9) / 2, -5.6, 3.14, R1 + 0.9 - y0, 0.3, 0, BOARD, MT.concrete, 1);      // the board-marked concrete wall, the crest on it
-      bx(-47.0, y0 + 2.55, -5.43, 1.05, 1.3, 0.05, 0, hex('#20242c'), MT.paint);                     // the crest: a dark shield
-      bx(-47.0, y0 + 1.86, -5.42, 0.62, 0.3, 0.05, 0, hex('#20242c'), MT.paint);
-      bx(-47.0, y0 + 2.6, -5.39, 0.5, 0.5, 0.03, 0, hex('#b08d3c'), MT.metal);                      // and its gold charge
+      crest(-47.0, y0 + 1.25, -5.44, 0, 1.75);                                                     // the school crest, on the board-marked wall
       for (var i = 0; i < 11; i++) bx(-45.36 + i * 0.2235, (y0 + 0.35 + R0) / 2, -5.6, 0.07, R0 - y0 - 0.35, 0.25, 0, SLAT, MT.paint);   // white fins
       bx(-44.9, (R0 + R1) / 2 - 0.04, -7.28, 11.39, R1 - R0 - 0.08, 4.05, 0, FASC, MT.metal, 4);       // soffit and fascia (its east end over the path in to the court: cantilevered)
       bx(-44.9, R1 - 0.04, -7.28, 11.39, 0.08, 4.05, 0, RF, MT.roof);
