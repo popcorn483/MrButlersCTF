@@ -142,10 +142,23 @@
     var FOREST = new BC.Trees(R), AREAS = [];
     var S = BC.SCHOOL, PAR = [], B = new BC.Builder(), G = new BC.Builder(), FB = new BC.Builder(), cols = new Cols(), info = { parts: {}, labels: S.labels };
     var COL = {
-      brick: hex('#4d3f37'), buff: hex('#b9ab92'), stone: hex('#77716a'), render: hex('#ece8df'), plaster: hex('#f0efea'),
+      brick: hex('#4d3f37'), buff: hex('#b9ab92'), stone: hex('#e8e5dd'), render: hex('#ece8df'), plaster: hex('#f0efea'),
       vinyl: hex('#c8cbcc'), timber: hex('#a07b55'), ceiling: hex('#f4f4f2'), roof: hex('#45464a'), frame: hex('#30343a'),
       glass: hex('#9fb8c8'), stair: hex('#bdb7ab'), rail: hex('#6f7a80'), slab: hex('#8c8a86')
     };
+    // the new build's facing, block by block (elevations 1450/1451 material key; the architects' renders): (1) clay facing brick,
+    //  Forum Smoked Branco - a pale smoky grey - on the teaching wings; the lower-ground sports block in a dark grey brick; the sports
+    //  hall above it in (2) polycarbonate profiled sheet; the classroom block beside Portora House in charcoal brick
+    var FAC = { light: hex('#bcb6ab'), dark: hex('#4f4d4b'), clad: hex('#e4dfcf') };
+    function nbFacade(wx, wz, y0, y1) {
+      if (wx > -81.5 && wx < -44 && wz > -127.5 && wz < -93.2) {   // the sports hall: cladding above its single-storey surround
+        if (y1 <= 0.35) return [[y0, y1, FAC.dark, MT.brick]];
+        if (y0 >= 0.35) return [[y0, y1, FAC.clad, MT.metal]];
+        return [[y0, 0.35, FAC.dark, MT.brick], [0.35, y1, FAC.clad, MT.metal]]; }
+      if (y1 <= 0.4) return [[y0, y1, FAC.dark, MT.brick]];                       // the lower ground storey
+      if (wx > 5.5 && wx < 29 && wz > -57.5 && wz < -34) return [[y0, y1, FAC.dark, MT.brick]];   // the classroom block by Portora House
+      return [[y0, y1, FAC.light, MT.brick]];
+    }
     var EXT = { nb: [MT.brick, COL.brick, MT.brick, COL.buff], ph: [MT.render, COL.stone], sh: [MT.render, COL.stone] };
     var FLOORM = { nb: [MT.tile, COL.vinyl], ph: [MT.wood, COL.timber], sh: [MT.wood, COL.timber] };
 
@@ -215,6 +228,10 @@
       function box(b, x0, z0, x1, z1, y0, y1, col, mat, solid, kind, prim) {
         if (x1 - x0 < 1e-3 || z1 - z0 < 1e-3 || y1 - y0 < 1e-3) return;
         var c = W((x0 + x1) / 2, (z0 + z1) / 2);
+        if (b === B && (col === COL.brick || col === COL.buff)) { var fs = nbFacade(c[0], c[1], y0, y1);
+          fs.forEach(function (f, i) { box(b, x0, z0, x1, z1, f[0], f[1], f[2], f[3], solid && i === 0, kind, prim); });
+          if (solid && fs.length > 1) cols.add(c[0], c[1], (x1 - x0) / 2, (z1 - z0) / 2, ang, y0, y1, kind);
+          return; }
         if (prim === PRIMS.topSides && b === B && y1 - y0 > 0.3 && slabOver(c[0], c[1], y1)) prim = PRIMS.sides;
         b.add(prim || P.box(), M4.trs(c[0], (y0 + y1) / 2, c[1], ang, x1 - x0, y1 - y0, z1 - z0), col, mat);
         if (solid) cols.add(c[0], c[1], (x1 - x0) / 2, (z1 - z0) / 2, ang, y0, y1, kind);
@@ -730,7 +747,8 @@
         q[lo] = a; q[hi] = b; q[5] = ya + (yb - ya) * (a - sl[lo]) / L0; q[6] = ya + (yb - ya) * (b - sl[lo]) / L0; return q; }).filter(function (q) { return q; });
       CT.boxes.forEach(function (b) {
         var x0 = b[0], z0 = b[1], x1 = b[2], z1 = b[3], y0 = b[4], y1 = b[5], k = b[8], yv = y0 <= -0.9 ? -3 : y0;   // (built ground goes down out of sight)
-        if (b[9] !== 'invisible') B.add(y0 > 0.5 ? P.box() : PRIMS.topSides, M4.trs((x0 + x1) / 2, (yv + y1) / 2, (z0 + z1) / 2, 0, x1 - x0, y1 - yv, z1 - z0), hex(b[7]), MT[b[6]]);   // (overhead pieces - the porch soffit, the link's roof - have undersides)
+        var bc = b[7], bm = MT[b[6]]; if (bc === '#1d1e20' && y1 > 6) { bc = '#bfae8e'; bm = MT.metal; }   // (the stair tower: (4) Prefa aluminium siding, bronze - the Upper Courtyard render)
+        if (b[9] !== 'invisible') B.add(y0 > 0.5 ? P.box() : PRIMS.topSides, M4.trs((x0 + x1) / 2, (yv + y1) / 2, (z0 + z1) / 2, 0, x1 - x0, y1 - yv, z1 - z0), hex(bc), bm);   // (overhead pieces - the porch soffit, the link's roof - have undersides)
         if (k) cols.add((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y0, y1, k);
       });
       CT.slopes.forEach(function (sl) {   // a ramp: one sloping slab to look at, short level strips to walk on
@@ -765,7 +783,8 @@
         if (k.kind !== 1 || k.y1 < q.y1 - 0.05 || k.y0 > q.y0 + 0.05) return false;
         var l = cols.local(k, c[0], c[1]); return Math.abs(l[0]) < k.hw + Math.min(hw, hd) && Math.abs(l[1]) < k.hd + Math.min(hw, hd); });
       if (clash) return;
-      B.add(PRIMS.topSides, M4.trs(c[0], (q.y0 + q.y1) / 2, c[1], q.ang, r[2] - r[0], q.y1 - q.y0, r[3] - r[1]), q.col, q.mat);
+      var pf = (q.col === COL.brick || q.col === COL.buff) ? nbFacade(c[0], c[1], q.y0, q.y1)[0] : [0, 0, q.col, q.mat];
+      B.add(PRIMS.topSides, M4.trs(c[0], (q.y0 + q.y1) / 2, c[1], q.ang, r[2] - r[0], q.y1 - q.y0, r[3] - r[1]), pf[2], pf[3]);
       cols.add(c[0], c[1], (r[2] - r[0]) / 2, (r[3] - r[1]) / 2, q.ang, q.y0, q.y1, 8);
     });
     // ---- the courtyard's tiered seating (as drawn: four seating tiers parallel to the north wing, up to the upper courtyard) ----
@@ -784,10 +803,10 @@
       B.add(pr, M4.trs(c[0], y, c[1], ry, L, rise, D), col, mat);
       cols.add(c[0], c[1], (x1 - x0) / 2, (z1 - z0) / 2, ang, y, y + rise * 0.5, 4);
     }
-    var RCH = hex('#3c3d41'), SLATE = hex('#4a4f57');
+    var RCH = hex('#323337'), SLATE = hex('#3f434a');
     [['nb0', [7.3, -112.3, 27.2, -34.6]], ['nb1', [-72.2, -130.2, 14.2, -109.8]]].forEach(function (q) {
       var p = info.parts[q[0]], r = q[1], alongX = (r[2] - r[0]) > (r[3] - r[1]), D = alongX ? r[3] - r[1] : r[2] - r[0], rise = D / 2 * Math.tan(0.5), y = 4.15 + 4.0 + 0.35;
-      prism(p.W, p.ang, r[0] - 0.3, r[1] - 0.3, r[2] + 0.3, r[3] + 0.3, y, rise, alongX, RCH, MT.slate, false);
+      prism(p.W, p.ang, r[0] - 0.3, r[1] - 0.3, r[2] + 0.3, r[3] + 0.3, y, rise, alongX, RCH, MT.roof, false);   // (Wienerberger Rivius clay interlocking tiles, dark grey)
       var L = alongX ? r[2] - r[0] : r[3] - r[1];
       for (var t = 6; t < L - 5; t += 9.5) {   // monitor rooflights astride the ridge
         var mx = alongX ? r[0] + t : (r[0] + r[2]) / 2, mz = alongX ? (r[1] + r[3]) / 2 : r[1] + t, c = p.W(mx, mz), ry = p.ang + (alongX ? 0 : Math.PI / 2);
@@ -801,7 +820,7 @@
     //      round-headed windows over the porticoes, the basement area and its railings, hipped slate roofs and chimneys ----
     (function () {
       // (photographs: smooth grey render, sandstone quoins and columns, paler architraves, white sashes, green railings and doors)
-      var FZ = -5.85, F0 = FZ + 0.05, STONE = COL.stone, DRESS = hex('#998e78'), ARCH = hex('#8f897d'), COLS = hex('#a59c8b'), SASHC = hex('#f4f1ea'), GLC = hex('#2b3a48'), LEAD = hex('#7d8790'), RAILC = hex('#1f5f3a');
+      var FZ = -5.85, F0 = FZ + 0.05, STONE = COL.stone, DRESS = hex('#c9c3b7'), ARCH = hex('#d2cdc2'), COLS = hex('#dad5ca'), SASHC = hex('#f4f1ea'), GLC = hex('#2b3a48'), LEAD = hex('#7d8790'), RAILC = hex('#1f5f3a');
       var GND = 2.0, G0 = 2.81, F1 = 7.58, T1 = 12.18, TOPC = 15.1, TOPP = 13.6, RZ = -9.31, BACKC = -20.15;
       var PAVW = [-36.48, -27.69], PORW = [-27.69, -20.83], CEN = [-20.83, 4.27], PORE = [4.27, 10.51], PAVE = [10.51, 19.71];
       var HALF = (function () {
@@ -1024,6 +1043,7 @@
       cols.add(c[0], c[1], L2 / 2, 0.05, a2, y, y + 2.2, 2);
       return true; });
     info.inGP = inGP; info.dropDoor = function (x, z, y) { return DROPS.concat(DEAD).some(function (d) { return Math.abs(d.y - y) < 0.3 && Math.hypot(d.c[0] - x, d.c[1] - z) < 1.2; }); };
+    if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: B, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS });   // (js/dressing.js: the renders' cars, letters, benches, rooflights)
     if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
     info.lifts = LIFTS;
     info.mesh = R.upload(B); info.glass = R.upload(G); info.furn = R.upload(FB);
