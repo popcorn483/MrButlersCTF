@@ -183,6 +183,8 @@
       talk: ['A processor has billions of transistors - tiny switches that are either on or off. That’s why computers use binary.', 'Clock speed is a frequency, like the ones we measure in waves. 3 GHz is three billion cycles a second.'] },
     { id: 'mag', room: /h ?9?0? ?e ?m ?i ?s|chemistry/i, subj: 'Chemistry', topics: { ks3: 1, y11: 6, y12: 3, as: 4 },
       talk: ['Hard disks store data magnetically, DVDs with pits read by a laser, SSDs by trapping electrons in flash memory.', 'Phones contain rare and toxic elements. Recycling e-waste properly matters.'] },
+    { id: 'hogg', room: /biology/i, subj: 'Biology', topics: { ks3: 0, y11: 4, y12: 5, as: 5 },
+      talk: ['Biology gives security its best passwords - fingerprints, faces and irises are unique to each person. That’s biometrics.', 'Our data loggers record temperature and pH every few seconds for days. Computers are very patient lab assistants.'] },
     { id: 'patch', room: /B ?9?0? ?i ?o ?l|biology/i, subj: 'Biology', topics: { ks3: 0, y11: 4, y12: 5, as: 5 },
       talk: ['A biological virus needs a host to copy itself. A computer virus attaches itself to a program in the same way.', 'Worms are worse: they spread across a network on their own, like an infection through a school.'] },
     { id: 'tcp', room: /English/i, subj: 'English', topics: { ks3: 0, y11: 3, y12: 2, as: 6 },

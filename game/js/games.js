@@ -727,6 +727,22 @@
     ]);
   };
 
+  // ---- Biometrics (Dr Hogg) ----
+  G.biometrics = function () {
+    return run('Something You Are', 'Biometrics', '#2ecc71', [
+      function (m) { return info(m, '<h3>Biometrics = security from biology</h3><p>Dr Hogg’s doors check <b>something you are</b>: a physical feature (fingerprint, face, iris, voice, hand) or a behaviour (how you type). The scanner keeps a <b>template</b> - numbers measured from the feature - not a photo, and it should be <b>encrypted</b>.</p><p>Get it wrong one way and the right person is refused: a <b>false rejection</b>. Get it wrong the other way and the wrong person gets in: a <b>false acceptance</b>.</p>'); },
+      function (m) { return match(m, 'Re-enrol each scanner: match it to what it measures.', [
+        ['Fingerprint scanner', 'The ridges and patterns on a fingertip'], ['Iris scan', 'The pattern in the coloured ring of the eye'], ['Facial recognition', 'Distances between features such as the eyes, nose and mouth'],
+        ['Voice recognition', 'The pitch and pattern of how someone speaks'], ['Hand geometry', 'The length and width of the fingers and palm'], ['Typing pattern', 'A behaviour: the rhythm of how someone types']
+      ]); },
+      function (m) { return quiz(m, [
+        { q: 'Which is an advantage of biometrics over a password?', a: ['It can’t be forgotten or easily shared', 'It never makes a mistake', 'The scanners are always cheap', 'It needs no personal data'], c: 0 },
+        { q: 'A pupil with a plaster on their finger is refused by the fingerprint scanner. What is this?', a: ['A false rejection', 'A false acceptance', 'A brute-force attack', 'Phishing'], c: 0 },
+        { q: 'How should the school keep its fingerprint data?', a: ['As encrypted templates, with consent, under data protection law', 'As photos on a shared drive', 'On the notice board', 'It doesn’t need protecting'], c: 0 }
+      ], 2); }
+    ]);
+  };
+
   // ---- Firewall ----
   G.firewall = function () {
     var rules = [

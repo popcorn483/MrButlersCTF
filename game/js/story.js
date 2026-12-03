@@ -38,6 +38,7 @@
     { id: 'cipher', name: 'Mr Glass', role: 'Digital Technology · Cyber Squad', spot: 'rm_ict1', look: { body: 'mech', eyes: 'visor', hat: 'none', back: 'cape', c1: '#222f3e', c2: '#2f3542', c3: '#ff4dd2' }, idle: ['Trust, but verify. Then verify again.', 'Most hacks start with a person, not a computer. Social engineering.'] },
     { id: 'penny', name: 'Ms Gilmore', role: 'English · Post Office', spot: 'cb_corr0', look: { body: 'rover', eyes: 'two', hat: 'cap', back: 'pack', c1: '#e74c3c', c2: '#ffffff', c3: '#222f3e' }, idle: ['If an email makes you panic, slow down. That’s exactly what the scammer wants.'] },
     { id: 'bolt', name: 'Mr Gallagher', role: 'Economics & Business · Byte Bank', spot: 'rm_bus2', look: { body: 'cube', eyes: 'two', hat: 'tophat', back: 'none', c1: '#fbc531', c2: '#2f3640', c3: '#2f3640' }, idle: ['Length beats complexity. Three random words — that’s my motto.'] },
+    { id: 'hogg', name: 'Dr Hogg', role: 'Biology · Head of Department · Biometrics', spot: 'rm_biohod', look: { body: 'mech', eyes: 'two', hat: 'none', back: 'none', c1: '#f1f8e9', c2: '#2e7d32', c3: '#81c784' }, idle: ['Your fingerprint, your face, your iris: biology makes the best passwords. You can’t forget them.', 'A biometric scanner never stores a picture of your fingerprint - just a template of numbers measured from it.', 'Biometric data is special category data. Treat it like a patient’s notes.'] },
     { id: 'patch', name: 'Miss Curran', role: 'Biology · Virus Ward', spot: 'rm_bio', look: { body: 'bot', eyes: 'two', hat: 'none', back: 'none', c1: '#ffffff', c2: '#55efc4', c3: '#00b894' }, idle: ['An update a day keeps the malware away.'] },
     { id: 'warden', name: 'Warden Wall', role: 'Firewall Gate', spot: 'firewall', look: { body: 'tank', eyes: 'visor', hat: 'cone', back: 'none', c1: '#ff793f', c2: '#2d3436', c3: '#ff793f' }, idle: ['NONE SHALL PASS. UNLESS THE RULES SAY SO.'] },
     // the Assembly Hall
@@ -335,7 +336,8 @@
     steps: [
       { kind: 'talk', npc: 'patch', hint: 'Find Miss Curran in the Biology lab (STEAM Block, ground floor).', say: [
         ['patch', 'Every computer in this ward is infected with something different. I need a diagnosis for each one.'],
-        ['patch', 'Viruses, worms, trojans, ransomware… if we know what it is, we know how to treat it.']
+        ['patch', 'Viruses, worms, trojans, ransomware… if we know what it is, we know how to treat it.'],
+        ['patch', 'And when we’re done, Dr Hogg - our Head of Biology - has a problem with her fingerprint scanners. Biology and security, her favourite combination.']
       ] },
       { kind: 'game', npc: 'patch', game: 'malware', hint: 'Diagnose the patients with Miss Curran.' }
     ],
@@ -584,6 +586,26 @@
       ['pix', 'Also, the door logs are a great example of personal data. Mr Butler’s snack habits are protected by the Data Protection Act.']
     ] }
   ], reward: { bits: 60, xp: 60 } });
+  q('s_bio', { title: 'Something You Are', ch: 4, side: true, giver: 'hogg', spec: 'Side quest · Unit 1 · Biometrics', after: 'c_malware', steps: [
+    { kind: 'talk', npc: 'hogg', hint: 'Dr Hogg, the Head of Biology, needs a hand. Talk to her.', say: [
+      ['hogg', 'You must be the Cadet Miss Curran keeps talking about. I’m Dr Hogg, Head of Biology.'],
+      ['hogg', 'The prep room doors have fingerprint scanners. That’s biometrics: security from something you ARE, not something you know, like a password, or something you have, like a card.'],
+      ['hogg', 'Since the Glitch got in, they recognise nobody. It wiped the fingerprint templates. There’s a backup on the school’s servers.'],
+      ['pix', 'The servers live in the ICT Hubs - not really rooms, just cupboards full of server cabinets, one on each floor. Every network cable in that part of the school ends up in one.'],
+      ['hogg', 'Then off you go. And mind the cabinets - they’re warmer than my incubators.']
+    ] },
+    { kind: 'fetch', item: 'Fingerprint template backup', icon: '🧬', at: 'servers', hint: 'Collect the template backup from the server cabinets in an ICT Hub.' },
+    { kind: 'talk', npc: 'hogg', hint: 'Take the backup to Dr Hogg.', say: [
+      ['hogg', 'Excellent. Notice what’s on it: not pictures of fingerprints, but templates - numbers measured from the ridges - and encrypted.'],
+      ['hogg', 'Biometric data is special category personal data under data protection law. We need consent to collect it and we have to keep it secure.'],
+      ['hogg', 'Now help me re-enrol the scanners, and tell me which biometric is which.']
+    ] },
+    { kind: 'game', npc: 'hogg', game: 'biometrics', hint: 'Re-enrol the scanners with Dr Hogg.' },
+    { kind: 'talk', npc: 'hogg', hint: 'Report back to Dr Hogg.', say: [
+      ['hogg', 'Doors working, nobody locked out, nobody let in who shouldn’t be. A low false rejection rate AND a low false acceptance rate - that’s the balance.'],
+      ['pix', 'I tried the iris scanner. It said I have no iris. I said I have a camera. We agreed to disagree.']
+    ] }
+  ], reward: { bits: 90, xp: 100, codex: ['biometrics'] } });
   q('s_tour', { title: 'Staffroom Tour', ch: 1, side: true, giver: 'mrb', spec: 'Side quest · Digital Technology across the curriculum', after: 'p_arrive', steps: [
     { kind: 'links', n: 10, hint: 'Ask 10 teachers how their subject uses Digital Technology (talk to them and choose 💡).' }
   ], reward: { bits: 150, xp: 150, title: 'Staffroom Regular' } });
@@ -700,6 +722,7 @@
     cloud: { t: 'Cloud & wireless', u: 'Unit 1 · Cloud technology', x: 'Cloud = storing data and running software on remote servers via the internet. Pros: access anywhere, collaboration, automatic backup, scalable storage. Cons: needs internet, rely on provider security, ongoing costs, data may be stored abroad. Wired is faster, more reliable, more secure; wireless is flexible and cheaper to set up but has interference and range limits.' },
     phishing: { t: 'Social engineering', u: 'Unit 1 · Cyber security', x: 'Attacks that trick people. Phishing: fake emails/messages pretending to be trusted organisations. Red flags: odd sender, generic greeting, urgency, spelling errors, requests for personal details, unexpected links or attachments. Also: shoulder surfing, blagging (pretexting), pharming (redirect to fake website). Defence: staff training, check senders, never share passwords.' },
     passwords: { t: 'Passwords & authentication', u: 'Unit 1 · Cyber security', x: 'Brute-force attacks try every combination; dictionary attacks try common words. Combinations = characters ^ length, so length matters most. Use long passphrases with mixed character types, a different password for each account, 2FA (a second factor such as a phone code) and biometrics. Limit login attempts.' },
+    biometrics: { t: 'Biometrics', u: 'Unit 1 · Cyber security', x: 'Biometrics authenticate you by something you ARE: a physical characteristic (fingerprint, face, iris, voice, hand geometry) or a behaviour (typing rhythm, signature). The scanner stores a template - numbers measured from the feature - not a photo, and it should be encrypted. Pros: cannot be forgotten, lost or easily shared; hard to forge; quick. Cons: scanners cost more; injury or dirt can cause a false rejection; a false acceptance lets the wrong person in; privacy - biometric data is special category personal data, so it needs consent and strong protection.' },
     malware: { t: 'Malware', u: 'Unit 1 · Cyber security', x: 'Virus: attaches to files, spreads when they are run/shared. Worm: self-replicates across networks without a host file. Trojan: disguised as useful software. Ransomware: encrypts files and demands payment. Spyware/keylogger: secretly records activity/keys. Adware: unwanted adverts. Defence: anti-malware, updates/patches, firewall, backups, care with downloads and attachments.' },
     firewall: { t: 'Firewalls & prevention', u: 'Unit 1 · Cyber security', x: 'A firewall checks incoming and outgoing traffic against rules and blocks anything unauthorised (e.g. certain ports or IP addresses). Other measures: user access levels, anti-malware, encryption, physical security, penetration testing (authorised ethical hackers find weaknesses), staff training, backups.' },
     encryption: { t: 'Encryption', u: 'Unit 1 · Cyber security', x: 'Encryption uses an algorithm and a key to turn plaintext into ciphertext that can’t be understood without the key. Symmetric: same key encrypts and decrypts (fast; key must be shared securely). Asymmetric: public key encrypts, private key decrypts (used in HTTPS). Caesar cipher: shift letters by the key — only 25 keys, so easily brute-forced.' },
@@ -811,6 +834,8 @@
       ['What does encryption do?', ['Deletes stolen data', 'Scrambles data so it can’t be understood without the key', 'Makes files smaller', 'Blocks viruses'], 1, 'Encrypted data is useless to anyone without the decryption key.']],
     patch: ['Biology', 'Unit 1 · Malware & biometrics', ['A computer virus is named after the biological kind: it needs a host file and spreads when that file is run.', 'Biometrics use biology for security — your fingerprint, face or iris is something you are.'],
       ['Which is a biometric security method?', ['A PIN', 'Fingerprint recognition', 'A security question', 'A swipe card'], 1, 'Biometrics measure a physical characteristic of the person.']],
+    hogg: ['Biology', 'Unit 1 · Biometrics & data', ['Biology gives security its best passwords: fingerprints, faces and irises are unique to each person - that’s biometrics.', 'In the lab, data loggers record temperature, light and pH every few seconds for days, so nobody has to sit up all night with an experiment.'],
+      ['A fingerprint scanner refuses a pupil whose finger is cut. What is this called?', ['A false acceptance', 'A false rejection', 'A brute-force attack', 'A firewall'], 1, 'The right person was refused - a false rejection. Letting the wrong person in is a false acceptance.']],
     judge: ['History, Government & Politics', 'Unit 1 · Legislation', ['The Computer Misuse Act 1990 came after two hackers got into Prince Philip’s mailbox in the 1980s — and there was no law to charge them with!', 'Now unauthorised access to a computer is a crime, and it’s worse if you mean to commit more crimes or cause damage.'],
       ['Guessing a friend’s password and logging into their account breaks…', ['The Copyright Act', 'The Computer Misuse Act', 'The Health and Safety Act', 'No law'], 1, 'Unauthorised access to computer material is an offence under the Computer Misuse Act 1990.']],
     dpo: ['Government & Politics', 'Unit 1 · Data protection', ['The Data Protection Act 2018 is the UK’s version of GDPR. It controls how organisations collect and use your personal data.', 'You have rights — like seeing the data a school or company holds about you.'],

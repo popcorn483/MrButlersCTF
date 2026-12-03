@@ -30,7 +30,7 @@
     '.gh-bar{height:6px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:5px;overflow:hidden}.gh-bar i{display:block;height:100%;background:#39ff9e}.gh-bar.hp i{background:#ff6b81}' +
     '.gh-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;color:#cfe0ef}#gQuest b{color:#ffd166}#gQuest small{display:block;color:#cfe0ef;margin-top:3px;line-height:1.35}' +
     '#gBtns{position:fixed;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 46px);z-index:5;display:flex;flex-direction:column;gap:6px}body:not(.game) #gBtns .gonly{display:none}' +
-    '#gPrompt{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:6;background:rgba(14,20,30,.85);color:#fff;padding:9px 14px;border-radius:12px;font:600 15px system-ui;pointer-events:auto;cursor:pointer;user-select:none;border:1px solid rgba(57,255,158,.5)}' +
+    '#gPrompt{position:fixed;left:50%;bottom:max(22%,172px);transform:translateX(-50%);z-index:6;background:rgba(14,20,30,.85);color:#fff;padding:9px 14px;border-radius:12px;font:600 15px system-ui;pointer-events:auto;cursor:pointer;user-select:none;border:1px solid rgba(57,255,158,.5)}' +
     '#gPrompt:hover{background:rgba(20,40,30,.92)}' +
     '#gPrompt kbd{background:#39ff9e;color:#0b1a12;border-radius:6px;padding:1px 7px;margin-right:6px}' +
     '#gArrow{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 8px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;background:rgba(14,20,30,.78);color:#fff;border-radius:20px;padding:5px 12px 5px 6px;font:600 13px system-ui;pointer-events:none}' +
@@ -189,6 +189,10 @@
       NPCS.push({ id: s.id, kind: 'staff', staff: s, name: info.name, role: s.subj, look: info.look, idle: info.idle, x: at.p[0], y: at.p[1], z: at.p[2], ry: at.ry, ry0: at.ry, seed: Math.random() * 10, room: at.room, inside: true });
     });
     var hb = storyLook('hubbot'), hub = W.labels.filter(function (l) { return /ICT Hub/.test(l[4] || '') && l[2] < 1 && !offLimits(l[0], l[2], l[1]); })[0];
+    var rk = RACKS.filter(function (q) { return Math.abs(q.y) < 1; })[0];
+    if (hb && rk) { var hp0 = spotNear(rk.front[0], rk.front[2], rk.y, rk.front[0], rk.front[2], null, 1.2, 0.3) || [rk.front[0], rk.y, rk.front[2]]; take(hp0);
+      NPCS.push({ id: 'hubbot', kind: 'robot', name: hb.name, role: 'Network switch, ICT Hub', look: hb.look, x: hp0[0], y: hp0[1], z: hp0[2], ry: rk.ry, ry0: rk.ry, seed: 3, room: 'ICT Hub', inside: true,
+        lines: ['This is an ICT Hub. Not a room - a cupboard full of server cabinets. There’s one like it on each floor.', 'Every network cable in this part of the school ends here, in my switches. ALL TRAFFIC PASSES THROUGH ME.', 'It’s warm in here. Servers make a lot of heat, so the hub has its own cooling.'].concat(hb.idle || []) }); hb = null; }
     if (hb && hub) { var hroom = BC.roomAt ? BC.roomAt(hub[0], hub[2], hub[1]) : null, hp = spotNear(hub[0] + 1.2, hub[1], hub[2], hub[0], hub[1], hroom, 6) || [hub[0], floorAt(hub[0], hub[1], hub[2] + 0.3), hub[1]]; take(hp);
       NPCS.push({ id: 'hubbot', kind: 'robot', name: hb.name, role: 'Central switch', look: hb.look, x: hp[0], y: hp[1], z: hp[2], ry: 0, ry0: 0, seed: 3, lines: hb.idle, room: 'ICT Hub', inside: true }); }
     var mrb = NPCS.filter(function (n) { return n.id === 'mrb'; })[0];
@@ -268,10 +272,44 @@
   // places no one can walk to yet: Level B1 (no stair from the floors above lands where the drawings put it - see the notes) and the
   //  ground-floor ICT Hub by the junction of the two wings, which has no floor drawn under it
   function offLimits(x, y, z) { return y < -2 || (Math.abs(y) < 1 && x > -35.3 && x < -32.3 && z > -94.9 && z < -91.6); }
+  // ---------------- the ICT Hubs: not rooms you work in, just cupboards of server cabinets (one or two on each floor) ----------------
+  var RACKS = [];
+  function placeRacks() {
+    var DL = (W.doors && W.doors.list) || [];
+    function solidAt(x, z, y) { var Ls = RP.nearAll(x, z, 0.06); for (var i = 0; i < Ls.length; i++) { var c = Ls[i]; if ((c.kind !== 1 && c.kind !== 2) || c.y1 < y + 1 || c.y0 > y + 1) continue; var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + 0.02 && Math.abs(l[1]) <= c.hd + 0.02) return true; } return false; }
+    SR.filter(function (r) { return r[3] === 'ICT Hub' && !offLimits(r[0], r[2], r[1]); }).forEach(function (r) {
+      var x = r[0], z = r[1], y = floorAt(x, z, r[2] + 0.3); if (Math.abs(y - r[2]) > 0.5) return;
+      var door = null, dd = 1e9; DL.forEach(function (d) { if (Math.abs(d.y - y) > 1) return; var e = Math.hypot(d.x - x, d.z - z); if (e < dd) { dd = e; door = d; } });
+      var best = null;
+      for (var k = 0; k < 24; k++) { var a = k / 24 * 6.2832, dx = Math.sin(a), dz = Math.cos(a), hit = null;
+        for (var t = 0.2; t < 2.4; t += 0.04) if (solidAt(x + dx * t, z + dz * t, y)) { hit = t; break; }
+        if (hit == null || hit < 0.75) continue;
+        var away = door && dd < 4 ? -((door.x - x) * dx + (door.z - z) * dz) / Math.max(0.2, dd) : 0, sc = away * 2 - Math.abs(hit - 1.0);
+        if (!best || sc > best.s) best = { s: sc, a: a, t: hit, dx: dx, dz: dz }; }
+      if (!best) return;
+      var D = 0.62, Wd = 0.8, cx = x + best.dx * (best.t - D / 2 - 0.04), cz = z + best.dz * (best.t - D / 2 - 0.04), ry = best.a + Math.PI;   // (its front faces into the cupboard)
+      W.cols.add(cx, cz, Wd / 2, D / 2, ry, y, y + 2.0, 7);
+      RACKS.push({ x: cx, y: y, z: cz, ry: ry, w: Wd, d: D, seed: RACKS.length * 3.7, front: [cx + Math.sin(ry) * (D / 2 + 0.75), y, cz + Math.cos(ry) * (D / 2 + 0.75)] });
+    });
+  }
+  function drawRacks(R, e) {
+    var mc = R.meshCache; if (!mc.box) return;
+    RACKS.forEach(function (k) { if (Math.hypot(k.x - e[0], k.z - e[2]) > 30 || Math.abs(k.y - e[1]) > 4 || !R.inView(k.x, k.y + 1, k.z, 1.4)) return;
+      var w = M4.trs(k.x, k.y, k.z, k.ry);
+      function bx(x, y, z, sx, sy, sz, col, em) { R.draw(mc.box, M4.mul(w, M4.trs(x, y, z, 0, sx, sy, sz)), col, em || 0); }
+      bx(0, 1.0, 0, k.w, 2.0, k.d, [0.09, 0.1, 0.12]);                                   // the cabinet
+      bx(0, 1.0, k.d / 2 + 0.006, k.w - 0.08, 1.86, 0.01, [0.13, 0.15, 0.19], 0.05);      // its perforated front door
+      for (var u = 0; u < 11; u++) { var yy = 0.35 + u * 0.14;                            // the kit inside: switches and servers, lights blinking
+        bx(0, yy, k.d / 2 + 0.013, k.w - 0.16, 0.1, 0.005, [0.2, 0.22, 0.26], 0);
+        for (var l = 0; l < 6; l++) { var on = Math.sin(T * (3 + (u * 7 + l * 3) % 9) + k.seed + u * 1.7 + l) > 0.1;
+          bx(-0.26 + l * 0.035, yy, k.d / 2 + 0.017, 0.016, 0.016, 0.004, u % 4 === 3 ? [1, 0.7, 0.2] : l % 3 === 2 ? [0.3, 0.6, 1] : [0.25, 1, 0.45], on ? 1.4 : 0.05); } }
+      bx(0, 2.04, 0, k.w * 0.6, 0.08, 0.2, [0.15, 0.3, 0.85], 0.1);                       // cable tray to the ceiling
+    });
+  }
   function placeBots() {
     var homes = [];
     // (in the big rooms - the halls, the dining room, the foyer, the hub and the library - not lost in the corridors)
-    W.labels.forEach(function (l) { if (/Dining Room|Multi Purpose Hall|Foyer|Sports Hall|Stage|ICT Hub|Library/.test(l[4] || '') && !offLimits(l[0], l[2], l[1])) homes.push([l[0], l[2], l[1], BC.roomAt ? BC.roomAt(l[0], l[2], l[1]) : null]); });
+    W.labels.forEach(function (l) { if (/Dining Room|Multi Purpose Hall|Foyer|Sports Hall|Stage|Library/.test(l[4] || '') && !offLimits(l[0], l[2], l[1])) homes.push([l[0], l[2], l[1], BC.roomAt ? BC.roomAt(l[0], l[2], l[1]) : null]); });
     [[-36, 2.0, -3], [122, null, 72], [-100, null, -470], [-80, null, -540], [-36, null, 205], [4, null, -585], [-120, null, -430], [60, null, -250]].forEach(function (h) { homes.push([h[0], h[1] == null ? W.groundAt(h[0], h[2]) : h[1], h[2], null]); });
     homes.forEach(function (h, i) {
       var p = h[3] ? (spotNear(h[0], h[2], h[1], h[0], h[2], h[3], 6, 0.6) || [h[0], floorAt(h[0], h[2], h[1] + 0.3), h[2]]) : [h[0], floorAt(h[0], h[2], h[1]), h[2]]; take(p);
@@ -407,7 +445,7 @@
     var s = stepOf(Q); if (!s) return '';
     var n = s.npc ? npc(s.npc) : null;
     if (s.kind === 'talk') return 'Talk to ' + (n ? n.name : s.npc) + (n ? ' in ' + whereOf(n) : '') + '.';
-    if (s.kind === 'game') return s.hint.replace(/\s*\(.*\)\s*$/, '') + (n ? ' · ' + n.name + ', ' + whereOf(n) : '');
+    if (s.kind === 'game') return here(s.hint).replace(/\s*\(.*\)\s*$/, '') + (n ? ' · ' + n.name + ', ' + whereOf(n) : '');
     if (s.kind === 'reach') return s.spot === 'academy' ? 'Go in through the glazed visitor entrance to reception.' : s.spot === 'towerTop' ? 'Go down to Portora Castle by the water and climb the scaffolding inside it to the top.' : 'Go to the marked place.';
     if (s.kind === 'custom') return 'Use the Wardrobe Mirror in the foyer, beside reception, to choose your look.';
     if (s.kind === 'fetch') return 'Find the ' + (s.icon || '') + ' ' + s.item + ' · ' + (SPOTNAME[s.at] || '') + '.';
@@ -467,11 +505,15 @@
     else if (kind === 'restore') { sfx('quest'); banner('ADA restored', 'The school’s systems are coming back online'); }
     else if (kind === 'confetti') { sfx('win'); toast('🎉🎉🎉'); }
   }
+  var HERE = [
+    [/Hub-Bot in the middle of the STEAM Block runs our network\./, 'Hub-Bot runs our network from the ICT Hub - a cupboard of server cabinets on the ground floor.'],
+    [/from the server racks by the STEAM Block/, 'from the server cabinets in an ICT Hub']];
+  function here(t) { HERE.forEach(function (h) { t = t.replace(h[0], h[1]); }); return t; }
   async function dialog(lines, choices) {
     var r = 0, shown = lines.filter(function (l) { return l[0] !== 'fx'; }).length, k = 0;
     for (var i = 0; i < lines.length; i++) { var L0 = lines[i];
       if (L0[0] === 'fx') { fx(L0[1]); continue; }
-      k++; r = await talkBox(speaker(L0[0]), L0[1], k === shown ? choices : null); }
+      k++; r = await talkBox(speaker(L0[0]), here(L0[1]), k === shown ? choices : null); }
     return r;
   }
   function gameIntro(g) {
@@ -487,7 +529,7 @@
   function roomsNamed(name, y) { return SR.filter(function (r) { return r[3] === name && (y == null || Math.abs(r[2] - y) < 0.5); }); }
   function fitRoomNear(x, y, z) { var best = null, bd = 5; (W.rooms || []).forEach(function (r) { var d = Math.hypot(r.x - x, r.z - z); if (r.front && Math.abs(r.y - y) < 0.5 && d < bd) { bd = d; best = r; } }); return best; }
   var PLACE = { mrb: ['ICT Classroom', 4.15], cipher: ['Computer Graphics'], sampla: ['Music Classroom'], hue: ['2D Classroom'], ohm: ['Manufacture Room'], zip: ['Business Studies'],
-    chip: ['Physics Classroom'], mag: ['Chemistry Classroom'], patch: ['Biology Classroom'], tcp: ['English Classroom'], penny: ['English Resource Room'], dot: ['Maths Classroom'],
+    chip: ['Physics Classroom'], mag: ['Chemistry Classroom'], patch: ['Biology Classroom'], hogg: ['Biology Classroom'], tcp: ['English Classroom'], penny: ['English Resource Room'], dot: ['Maths Classroom'],
     hexer: ['Group Room'], loop: ['Maths Resource Room'], rhea: ['Geography Resource Room'], nimbus: ['Classroom'], morse: ['Languages Classroom'], judge: ['History Classroom'],
     dpo: ['RE Classroom'], dojo: ['Fitness Room'], val: ['Science Resource Room'], trace: ['Sixth Form Annex'], reed: ['Systems and Design'], kernel: ['Technician’s Room', null, 'Technician\'s Room'], bolt: ['Learning Support Classroom'] };
   var USED_ROOM = {};
@@ -512,7 +554,7 @@
       academy: foyer ? { p: [foyer[0], 0, foyer[1]], label: 'reception, inside the visitor entrance' } : null,
       recycle: rp('Kitchen', 0, 'by the bins in the Kitchen behind the Dining Room'), softshop: rp('Technician\'s Room', 0, 'in the Technician’s Room'),
       bank: rp('General Office', 0, 'in the General Office (reception)'), sports: (function () { var d = roomsNamed('Dining Room', 0)[0], room = d && BC.roomAt ? BC.roomAt(d[0], 0, d[1]) : null, p = d ? spotNear(-51.5, -91.7, 0, -51.5, -91.7, room, 3, 0.4) : null; return p ? { p: take(p), label: 'by the Dining Room’s glass wall over the Sports Hall' } : null; })(),
-      servers: (function () { var r = roomsNamed('ICT Hub', 0).filter(function (q) { return !offLimits(q[0], q[2], q[1]); })[0]; if (!r) return null; var room = BC.roomAt ? BC.roomAt(r[0], r[2], r[1]) : null, p = spotNear(r[0], r[1], r[2], r[0], r[1], room, 4, 0.3) || [r[0], floorAt(r[0], r[1], 0.3), r[1]]; return { p: p, label: 'in the ICT Hub (the server room)' }; })(),
+      servers: (function () { var k = RACKS.filter(function (q) { return Math.abs(q.y) < 1; })[1] || RACKS[0]; if (!k) return null; return { p: [k.front[0], k.front[1], k.front[2]], label: 'at the server cabinets in the ICT Hub (' + storey(k.y) + ')' }; })(),
       lab: rp('ICT Classroom', 4.15, 'in the ICT Classroom on Level 01'), library: rp('Sixth Form Annex', 4.15, 'in the Sixth Form Annex (the study library)'),
       solarfarm: { p: [-12, W.groundAt(-12, 38) + 0.1, 38], label: 'on the lawn in front of the school' }, pitches: { p: [-62, W.groundAt(-62, -360) + 0.1, -360], label: 'by the rugby pitches, west of the school' },
       gate: { p: [-33, W.groundAt(-33, 198) + 0.1, 198], label: 'at the Portora Gates, at the end of the drive' },
@@ -946,6 +988,7 @@
       R.draw(MESH.cyl, M4.trs(r.x, r.y + 0.9, r.z, 0, 0.5, 1.8, 0.5), [0.16, 0.18, 0.22, 1], 0);
       R.draw(MESH.cyl, M4.trs(r.x, r.y + 2.3 + 0.1 * Math.sin(T * 2), r.z, T, 0.22, 1.0, 0.22), on ? [0.25, 0.95, 1, 1] : [0.5, 0.55, 0.6, 1], on ? 1.6 : 0.3);
       R.draw(MESH.tor, M4.trs(r.x, r.y + 1.95, r.z, -T * 0.9, 0.7, 0.7, 0.7, Math.PI / 2), on ? [0.25, 0.95, 1, 1] : [0.5, 0.55, 0.6, 1], on ? 1.2 : 0.2); });
+    drawRacks(R, e);
     // the ICT stations (arcade cabinets), Easter eggs and things to fetch
     STATIONS.forEach(function (o) { if (Math.hypot(o.x - e[0], o.z - e[2]) > 45 || !R.inView(o.x, o.y + 1, o.z, 1.5)) return; var w = M4.trs(o.x, o.y, o.z, o.ry), dn = G.arcade[o.id] && G.arcade[o.id].done;
       R.draw(R.meshCache.box, M4.mul(w, M4.trs(0, 0.85, 0, 0, 0.7, 1.7, 0.6)), [0.13, 0.12, 0.2], 0); R.draw(R.meshCache.box, M4.mul(w, M4.trs(0, 1.25, 0.31, 0, 0.55, 0.45, 0.02)), dn ? [0.25, 0.95, 0.5] : [0.3, 0.6, 1], 1.2);
@@ -973,7 +1016,7 @@
     RP = rp; W = rp.W; R = rp.R; me = rp.me;
     if (BC.Char) BC.Char.init(R);
     BUTLER0 = null;
-    placeStaff(); placeOffices(); placeBots(); placePupils(); placeShards(); placeTrials(); placeRelays(); buildCastle(); placeStory();
+    placeRacks(); placeStaff(); placeOffices(); placeBots(); placePupils(); placeShards(); placeTrials(); placeRelays(); buildCastle(); placeStory();
     var gl = npc('glitch'); if (gl && BOSS) { gl.look = BOSS.look; gl.role = 'NullSec’s worm, wearing ADA'; }
     initCombat();
     // Mr Butler waits at reception for a new pupil
@@ -1046,5 +1089,5 @@
     var bx = R.meshCache.box; FXP.forEach(function (p) { var k = 1 - p.age / p.life, sz = p.size * (1 + (p.grow || 0) * (1 - k)); R.draw(bx, M4.trs(p.x, p.y, p.z, 0, sz, sz, sz), p.col || [1, 1, 1], 1); }); }
   function combatAlpha() { if (!cbtOn || !G || !started || !gameOn || me.fly) return; if (BC.Combat.drawAlpha) BC.Combat.drawAlpha(); }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });
-  BC.game = { relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS };
+  BC.game = { relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS };
 })(window.BC = window.BC || {});
