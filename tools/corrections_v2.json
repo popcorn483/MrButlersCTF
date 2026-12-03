@@ -1519,6 +1519,30 @@
     -108.25
    ],
    "why": "Level B1, Circulation LB1_012: its double doors in the west wall out to the lower courtyard's yard (B1 sheet)"
+  },
+  {
+   "part": "ph",
+   "y": 2.81,
+   "op": "clear",
+   "r": [
+    -8.2,
+    -20.25,
+    -6.95,
+    -19.45
+   ],
+   "why": "Portora House ground floor: the end of the corridor wall ran 0.8 m into the main staircase's top flight (PD26/PD27 stair RB-201)"
+  },
+  {
+   "part": "ph",
+   "y": 2.81,
+   "op": "door",
+   "r": [
+    13.5,
+    -25.6,
+    14.05,
+    -24.3
+   ],
+   "why": "Portora House east wing: the door from the outside landing on its west wall into the stair (PD26) - the landing had no way in"
   }
  ],
  "partitions": [

@@ -273,6 +273,10 @@
     if (R.shadowsOn && (!shAt || shAge > 0.25 || Math.hypot(me.x - shAt[0], me.z - shAt[2]) > (me.fly ? 8 : 3) || Math.abs(me.y - shAt[1]) > 2 || me.fly !== shAt[3])) {
       if (R.beginShadow(me.x, me.y, me.z, me.fly ? 90 : 45, T)) { R.draw(W.mesh, BC.M4.ident()); W.forest.draw(eye, true, me.fly ? 90 : 45); hook('shadow', R); R.endShadow(); }
       shAt = [me.x, me.y, me.z, me.fly]; shAge = 0; }
+    // (indoors - under a ceiling - the cool outdoor shade of the painted look is eased off, so rooms stay warm and their colours true)
+    if (R.styleCool == null) R.styleCool = R.env.cool || 0;
+    var inDoors = W.inFoot && W.inFoot(me.x, me.z) && me.y < 8.2 && R.styleCool > 0;
+    R.env.cool += ((inDoors ? R.styleCool * 0.2 : R.styleCool) - R.env.cool) * Math.min(1, dt * 3);
     R.begin(cam, T);
     R.draw(W.ground, BC.M4.ident()); R.draw(W.far, BC.M4.ident()); W.forest.draw(eye, false);
     R.draw(W.mesh, BC.M4.ident()); if (!me.fly || me.y < 30) R.draw(W.furn, BC.M4.ident()); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null); if (BC.drawScreen) BC.drawScreen(R, T);
@@ -301,7 +305,7 @@
   function start() {
     R.scale = Math.min(1, 2 / Math.min(devicePixelRatio || 1, 2)); R.setShadowSize(Math.min(2048, R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048));
     R.maxPix = PIX0 = Math.min(2100000, (screen.width || 1920) * (screen.height || 1080));
-    R.env.fogR = [420, 2300];   // (a clear day: the lough and the hills beyond in view, as in the walkthrough)
+    R.env.fogR = R.styleFog ? R.styleFog.slice() : [420, 2300];   // (a clear day: the lough and the hills beyond in view; the art style may set a bluer haze)
     W = BC.buildSchool(R);
     if (!Q('at')) { me.y = Math.max(me.y, W.groundAt(me.x, me.z)); }
     setFly(me.fly);

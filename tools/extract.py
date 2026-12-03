@@ -301,7 +301,7 @@ OUT['stairs']=[
  {'part':'ph','type':'switch','r':[13.7,-26.1,18.2,-23.4],'side':'W','y0':2.81,'y1':7.58},
  {'part':'ph','type':'flat','r':[12.15,-26.1,13.7,-23.2],'y0':1.6,'y1':2.81,'ext':1},   # its landings outside the west wall, at the doors
  {'part':'ph','type':'flat','r':[12.15,-26.1,13.7,-23.2],'y0':7.23,'y1':7.58,'ext':1},
- {'part':'ph','type':'switch','r':[-35.9,-9.4,-30.6,-6.9],'side':'E','y0':2.81,'y1':7.58},
+ {'part':'ph','type':'switch','r':[-35.25,-9.4,-29.95,-6.9],'side':'E','y0':2.81,'y1':7.58},   # (clear of the west pavilion's 0.9 m outside wall)
  # (Portora House's west entrance, its landing and Stair 1 are part of the visitors' entrance court: court.py)
  # the west porch: steps up from the front (survey ~74.17) to the ground floor (+74.96), and its floor behind the columns
  {'part':'ph','type':'straight','r':[-27.4,-7.0,-21.0,-4.6],'side':'S','y0':1.7,'y1':2.81,'ext':1},   # (from the forecourt as built: even risers)

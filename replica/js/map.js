@@ -29,7 +29,12 @@
     ['Changing rooms', -4.15, 'Male Changing', '🚿'],
     ['PE Classroom', -4.15, 'PE Classroom', '📋']
   ];
-  var STOREYS = [[-4.15, 'Lower ground (B1)'], [0, 'Ground floor (00)'], [4.15, 'First floor (01)']];
+  var STOREYS = [[-4.15, 'Lower ground (B1)'], [0, 'Ground floor (00)'], [4.15, 'First floor (01)'], [999, 'Grounds & estate']];
+  // the grounds and the estate (the map's last tab): [label, x, z, y (null: the ground there), icon]
+  var ESTATE = [
+    ['Lower courtyard', -6, -104, -4.15, '🌳'], ['Upper courtyard', -14, -62, null, '🌿'], ['Art terrace', 54.4, -116.2, 4.5, '🖌'],
+    ['Main sports field', 66, -205, null, '🏟'], ['Rugby pitches', -100, -470, null, '🏉'], ['Rugby pavilions', -72, -386, null, '🏠'],
+    ['Boat Club', 126, 64, null, '🚣'], ['Portora Castle', 4, -590, null, '🏰'], ['Portora Gates', -36, 204, null, '⛩']];
   var S, Rp, places = [], cur = 0, ui = null;
 
   function W(part, x, z) { var a = part.ang || 0, ca = Math.cos(a), sa = Math.sin(a); return [x * ca + z * sa, -x * sa + z * ca]; }
@@ -47,6 +52,7 @@
   }
   function build() {
     S = BC.SCHOOL; Rp = BC.replica; places = [];
+    ESTATE.forEach(function (e) { places.push({ name: e[0], estate: true, x: e[1], z: e[2], y: e[3] == null ? Rp.W.groundAt(e[1], e[2]) : e[3], icon: e[4], outside: true }); });
     PLACES.forEach(function (p) {
       if (p[2] === 'spawn') { places.push({ name: p[0], y: 1.95, x: -7, z: 12, icon: p[3], outside: true }); return; }
       var r = (S.rooms || []).filter(function (r) { return r[3] === p[2] && Math.abs(r[2] - p[1]) < 0.3; })[0]; if (!r) return;
@@ -74,6 +80,7 @@
     var cv = ui.querySelector('canvas'), g = cv.getContext('2d'), dpr = window.devicePixelRatio || 1, Wd = cv.clientWidth, Hd = cv.clientHeight;
     cv.width = Wd * dpr; cv.height = Hd * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, Wd, Hd);
     var y = STOREYS[cur][0], polys = [], bb = [1e9, 1e9, -1e9, -1e9];
+    if (y === 999) return drawEstate(g, Wd, Hd);
     (S.parts || []).forEach(function (part) { if (part.kind !== 'nb') return; (part.levels || []).forEach(function (L) { if (Math.abs(L.y - y) > 0.3) return;
       (L.floor || []).forEach(function (r) { var q = [W(part, r[0], r[1]), W(part, r[2], r[1]), W(part, r[2], r[3]), W(part, r[0], r[3])]; polys.push(q);
         q.forEach(function (p) { bb[0] = Math.min(bb[0], p[0]); bb[1] = Math.min(bb[1], p[1]); bb[2] = Math.max(bb[2], p[0]); bb[3] = Math.max(bb[3], p[1]); }); }); }); });
@@ -94,8 +101,37 @@
       g.font = '600 11px system-ui, sans-serif'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.9)'; g.strokeText(p.name, s[0], s[1] + 22); g.fillStyle = '#e8eef2'; g.fillText(p.name, s[0], s[1] + 22);
       ui._pins.push([s[0], s[1], p]); });
     var list = ui.querySelector('.mapList'); list.innerHTML = '';
-    places.filter(function (p) { return p.outside || Math.abs(p.y - y) < 0.3; }).forEach(function (p) {
+    places.filter(function (p) { return !p.estate && (p.outside || Math.abs(p.y - y) < 0.3); }).forEach(function (p) {
       var b = document.createElement('button'); b.textContent = p.icon + ' ' + p.name; b.onclick = function () { go(p); }; list.appendChild(b); });
+  }
+  // ---- the grounds and the estate: the lough, the roads, the school, the pitches, the Boat Club, the castle and the gates ----
+  function drawEstate(g, Wd, Hd) {
+    var bb = [-330, -665, 235, 300], k = Math.min((Wd - 16) / (bb[2] - bb[0]), (Hd - 16) / (bb[3] - bb[1])), ox = (Wd - (bb[2] - bb[0]) * k) / 2, oz = (Hd - (bb[3] - bb[1]) * k) / 2;
+    function P(x, z) { return [ox + (x - bb[0]) * k, oz + (z - bb[1]) * k]; }
+    var Wm = Rp.W, st = 6;
+    g.fillStyle = '#3f7a46'; var a = P(bb[0], bb[1]), b2 = P(bb[2], bb[3]); g.fillRect(a[0], a[1], b2[0] - a[0], b2[1] - a[1]);
+    g.fillStyle = '#3a78b8';
+    for (var z = bb[1]; z < bb[3]; z += st) for (var x = bb[0]; x < bb[2]; x += st) if (Wm.waterDist && Wm.waterDist(x + st / 2, z + st / 2) <= 0) { var q = P(x, z); g.fillRect(q[0], q[1], st * k + 0.6, st * k + 0.6); }
+    function line(pts, col, w) { if (!pts) return; g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); pts.forEach(function (p, i) { var s = P(p[0], p[1]); if (i) g.lineTo(s[0], s[1]); else g.moveTo(s[0], s[1]); }); g.stroke(); }
+    var SI = BC.SITE || {}; line(SI.a46, '#cfd3d8', Math.max(2, 7 * k)); line(SI.castleLane, '#cfd3d8', Math.max(1.5, 5 * k)); line(SI.gateDrive, '#e4dcc8', Math.max(1.5, 5 * k));
+    function poly(R, fill, stroke) { g.beginPath(); R.forEach(function (p, i) { var s = P(p[0], p[1]); if (i) g.lineTo(s[0], s[1]); else g.moveTo(s[0], s[1]); }); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); } }
+    function rect(cx, cz, hw, hd, an) { var c = Math.cos(an), sn = Math.sin(an); return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(function (p) { return [cx + p[0] * c + p[1] * sn, cz - p[0] * sn + p[1] * c]; }); }
+    var ES = BC.ESTATE_SITES || {};
+    (ES.pitches || []).forEach(function (p) { poly(rect(p.x, p.z, p.s[0], p.s[1], p.a), '#5aa64f', '#e8f5e0'); poly(rect(p.x, p.z, p.X, p.Z, p.a), null, '#ffffff'); });
+    (ES.boat || []).forEach(function (bt) { poly(rect(bt.x, bt.z, bt.w / 2, bt.l / 2, bt.a), '#2f5d3a', '#d7c27a'); });
+    if (ES.castle) poly(rect(ES.castle.x, ES.castle.z, 11, 13, ES.castle.a || 0), '#9a948a', '#fff');
+    (S.parts || []).forEach(function (part) { (part.levels || []).forEach(function (L) { if (Math.abs(L.y) > 0.3 && !(part.kind !== 'nb' && L === part.levels[0])) return;
+      (L.floor || []).forEach(function (r) { poly([W(part, r[0], r[1]), W(part, r[2], r[1]), W(part, r[2], r[3]), W(part, r[0], r[3])], part.kind === 'nb' ? '#55657a' : '#c9a990', null); }); }); });
+    var me = Rp.me, m = P(me.x, me.z);
+    g.save(); g.translate(m[0], m[1]); g.rotate(-me.yaw); g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(0, -9); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fill(); g.restore();
+    ui._pins = [];
+    places.filter(function (p) { return p.estate; }).forEach(function (p) { var s = P(p.x, p.z);
+      g.fillStyle = '#2e7d5b'; g.beginPath(); g.arc(s[0], s[1], 12, 0, 6.283); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+      g.font = '13px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.icon, s[0], s[1] + 1);
+      g.font = '600 11px system-ui, sans-serif'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.9)'; g.strokeText(p.name, s[0], s[1] + 21); g.fillStyle = '#e8eef2'; g.fillText(p.name, s[0], s[1] + 21);
+      ui._pins.push([s[0], s[1], p]); });
+    var list = ui.querySelector('.mapList'); list.innerHTML = '';
+    places.filter(function (p) { return p.estate; }).forEach(function (p) { var bt = document.createElement('button'); bt.textContent = p.icon + ' ' + p.name; bt.onclick = function () { go(p); }; list.appendChild(bt); });
   }
   function open() {
     if (!places.length) build();
@@ -113,7 +149,8 @@
       ui.querySelector('canvas').addEventListener('click', function (e) { var r = e.target.getBoundingClientRect(), x = e.clientX - r.left, z = e.clientY - r.top;
         var best = null, bd = 22; (ui._pins || []).forEach(function (q) { var d = Math.hypot(q[0] - x, q[1] - z); if (d < bd) { bd = d; best = q[2]; } }); if (best) go(best); });
     }
-    var me = Rp.me; cur = me.y < -2 ? 0 : me.y > 2.5 && me.y < 7 ? 2 : 1;
+    var me = Rp.me, inSchool = me.x > -95 && me.x < 65 && me.z > -152 && me.z < -25;
+    cur = !inSchool ? 3 : me.y < -2 ? 0 : me.y > 2.5 && me.y < 7 ? 2 : 1;
     ui.style.display = 'flex'; tabsOn(); draw(); BC.mapOpen = true;
   }
   function tabsOn() { Array.prototype.forEach.call(ui.querySelectorAll('.mapTabs button'), function (b, i) { b.classList.toggle('on', i === cur); }); }

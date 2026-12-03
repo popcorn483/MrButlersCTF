@@ -73,7 +73,13 @@
     var a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), e = hash(i + 1, j + 1); return (a + (b - a) * fx + (c - a) * fz + (a - b - c + e) * fx * fz) * 2 - 1; }
   // level pads written on the plans: [poly, y, blend metres]. The new courtyard/cloister west of Portora House at +73.00 ('New
   // Architecturally Integrated Stair to new Courtyard/Cloister Level 73.00m', Level 01 drawing)
-  var FLAT = [[[[-41.44, -6.3], [-30.5, -6.3], [-30.5, 0.5], [-41.44, 0.5]], 2.0, 4],
+  // ---- the sports area north of the school (Overall Landscape Proposals): the 3G hockey / football pitch inside its fence, the
+  //      multi-use games area below it and two tennis courts beside that, all on one level platform at Level 00 ----
+  var SP_TL = [49, -306], SP_U = [0.9597, 0.2813], SP_V = [-0.2813, 0.9597], SP_W = 60.4, SP_L = 104, SP_ML = 43;   // (pitch: 60.4 x 104 m; the MUGA 43 m on below it)
+  function spP(s, t) { return [SP_TL[0] + SP_U[0] * s + SP_V[0] * t, SP_TL[1] + SP_U[1] * s + SP_V[1] * t]; }
+  var SP_COURTS = [[73.7, 102.7], [73.7, 130.3]];   // (the two tennis courts' centres beside the MUGA, in the pitch's frame [s across, t down])
+  var SP_PAD = [spP(-3, -3), spP(SP_W + 26, -3), spP(SP_W + 26, SP_L + SP_ML + 3), spP(-3, SP_L + SP_ML + 3)];
+  var FLAT = [[SP_PAD, 0, 10],[[[-41.44, -6.3], [-30.5, -6.3], [-30.5, 0.5], [-41.44, 0.5]], 2.0, 4],
               // the ground along the sports block's west and north sides at Level B1 (+68.00): its lower storey opens onto it (B1 sheet)
               [[[-98, -45.6], [-77.5, -45.6], [-77.5, -113.5], [-84.2, -113.5], [-84.2, -128.5], [-76.3, -128.5], [-76.3, -125.5], [-73.3, -125.5], [-73.3, -128.5], [-59.8, -128.5], [-59.8, -125.5], [-56.8, -125.5], [-56.8, -128.5], [-40, -128.5], [-40, -142], [-98, -142]], -4.2, 8]   // (right up to the sports hall's west wall - its doors and the bin store open onto it - the changing rooms' north wall, and into the two open entrance recesses in it)   // the street in front of the entrance pavilion (+74.15)
 ].concat(BC.ESTATE_PADS || []);   // (and the estate's level pads, js/estate.js; Portora House's basement area has its own floor)
@@ -117,6 +123,8 @@
   // (the path to the visitor entrance kept clear: the round planting bed drawn across it at the sign wall's west end, paved)
   if (FC) for (var vj = 0; vj < FN.h; vj++) { var vz = FN.z0 + (vj + 0.5) * FN.res; if (vz < -4.5 || vz > 2) continue;
     for (var vi = 0; vi < FN.w; vi++) { var vx = FN.x0 + (vi + 0.5) * FN.res; if (vx < -39 || vx > -30) continue; if (FC[vj * FN.w + vi] === 2) FC[vj * FN.w + vi] = 4; } }
+  if (FC) for (var sj = 0; sj < FN.h; sj++) { var sz0 = FN.z0 + (sj + 0.5) * FN.res; if (sz0 < -312 || sz0 > -140) continue;
+    for (var si = 0; si < FN.w; si++) { var sx0 = FN.x0 + (si + 0.5) * FN.res; if (sx0 < -5 || sx0 > 130) continue; if (polyDist(sx0, sz0, SP_PAD) <= -2.5) FC[sj * FN.w + si] = 5; } }
   // (the yard south of the WC block, between it and the Maths block: at Level B1 under a deck at Level 00 - the B1 sheet's
   //  Circulation LB1_012 opens onto it at the foot of Staircore 6, the Level 00 sheet's doors 0015/0016 onto the deck above)
   function courtyard(x, z) {
@@ -1077,6 +1085,57 @@
       for (var q = 0; q <= k; q += 3) { var px = e0[0] + along[0] * (0.95 + q * 0.3), pz = e0[1] + along[1] * (0.95 + q * 0.3), py = y - 0.17 * q; B.add(P.box(), M4.trs(px, py + 0.5, pz, 0, 0.05, 1.0, 0.05), RL, MT.metal); }
       cols.add((e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2, Math.hypot(e1[0] - e0[0], e1[1] - e0[1]) / 2, 0.05, ang, y - 0.17 * k, y + 1.0, 1); }
     // (Steele Hall's west door: left as drawn until its outside is confirmed)
+    // ---- the sports area: 3G hockey pitch (markings, goals, fence, floodlights), multi-use games area, two tennis courts ----
+    (function () {
+      var ANG = Math.atan2(-SP_U[1], SP_U[0]), WH = hex('#f4f6f2'), TURF = hex('#46a84c'), MUGA = hex('#6c9c86'), TEN = hex('#3f72b5'), TENS = hex('#4f9a5f'), FEN = hex('#2d4a38'), STEEL = hex('#7d858c');
+      function at(s, t, y) { var q = spP(s, t); return [q[0], y == null ? 0 : y, q[1]]; }
+      function slab(s, t, w, l, y, col, mat) { var q = spP(s + w / 2, t + l / 2); B.add(P.box(), M4.trs(q[0], y, q[1], ANG, w, 0.04, l), col, mat); }
+      function lineST(s0, t0, s1, t1, y, wd) { var L = Math.hypot(s1 - s0, t1 - t0), q = spP((s0 + s1) / 2, (t0 + t1) / 2), a = ANG - Math.atan2(t1 - t0, s1 - s0);
+        B.add(P.box(), M4.trs(q[0], y, q[1], a, L, 0.012, wd || 0.1), WH, MT.paint); }
+      function arcST(cs, ct, r, a0, a1, y, dash) { var n = Math.max(8, Math.round(r * Math.abs(a1 - a0) / 0.8)); for (var i = 0; i < n; i++) { if (dash && i % 2) continue;
+          var u0 = a0 + (a1 - a0) * i / n, u1 = a0 + (a1 - a0) * (i + 1) / n; lineST(cs + Math.cos(u0) * r, ct + Math.sin(u0) * r, cs + Math.cos(u1) * r, ct + Math.sin(u1) * r, y, 0.1); } }
+      function fence(s0, t0, s1, t1, h, gapAt) { var L = Math.hypot(s1 - s0, t1 - t0), n = Math.max(1, Math.round(L / 2.5));
+        for (var i = 0; i <= n; i++) { var s = s0 + (s1 - s0) * i / n, t = t0 + (t1 - t0) * i / n; if (gapAt && Math.abs(i / n - gapAt) < 0.05) continue; var q = spP(s, t); B.add(P.box(), M4.trs(q[0], h / 2, q[1], 0, 0.08, h, 0.08), FEN, MT.metal); }
+        var segs = gapAt ? [[0, gapAt - 0.04], [gapAt + 0.04, 1]] : [[0, 1]];
+        segs.forEach(function (g) { var a0 = [s0 + (s1 - s0) * g[0], t0 + (t1 - t0) * g[0]], a1 = [s0 + (s1 - s0) * g[1], t0 + (t1 - t0) * g[1]], LL = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]), q = spP((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2), a = ANG - Math.atan2(a1[1] - a0[1], a1[0] - a0[0]);
+          G.add(P.box(), M4.trs(q[0], h / 2, q[1], a, LL, h, 0.02), hex('#b9cdbf'), MT.glass); [0.05, h - 0.05].forEach(function (ry) { B.add(P.box(), M4.trs(q[0], ry, q[1], a, LL, 0.06, 0.06), FEN, MT.metal); });
+          cols.add(q[0], q[1], LL / 2, 0.06, a, -0.5, h, 1); }); }
+      // the 3G pitch
+      slab(0, 0, SP_W, SP_L, 0.075, TURF, MT.grass);
+      var Y = 0.1, ps0 = (SP_W - 55) / 2, pt0 = (SP_L - 91.4) / 2, ps1 = ps0 + 55, pt1 = pt0 + 91.4, cs = SP_W / 2;
+      lineST(ps0, pt0, ps1, pt0, Y); lineST(ps0, pt1, ps1, pt1, Y); lineST(ps0, pt0, ps0, pt1, Y); lineST(ps1, pt0, ps1, pt1, Y);
+      lineST(ps0, SP_L / 2, ps1, SP_L / 2, Y); [22.9, 91.4 - 22.9].forEach(function (d) { lineST(ps0, pt0 + d, ps1, pt0 + d, Y); });
+      [[pt0, 1], [pt1, -1]].forEach(function (g) { var t = g[0], k = g[1];   // the shooting circles (14.63 m) and the dashed 5 m line, the goals
+        arcST(cs - 1.83, t, 14.63, k > 0 ? Math.PI / 2 : -Math.PI, k > 0 ? Math.PI : -Math.PI / 2, Y); arcST(cs + 1.83, t, 14.63, k > 0 ? 0 : -Math.PI / 2, k > 0 ? Math.PI / 2 : 0, Y);
+        lineST(cs - 1.83, t + k * 14.63, cs + 1.83, t + k * 14.63, Y); arcST(cs - 1.83, t, 19.63, k > 0 ? Math.PI / 2 : -Math.PI, k > 0 ? Math.PI : -Math.PI / 2, Y, true); arcST(cs + 1.83, t, 19.63, k > 0 ? 0 : -Math.PI / 2, k > 0 ? Math.PI / 2 : 0, Y, true);
+        var gq = at(cs, t - k * 0.6); [-1.83, 1.83].forEach(function (o) { var pq = spP(cs + o, t); B.add(P.box(), M4.trs(pq[0], 1.07, pq[1], 0, 0.06, 2.14, 0.06), WH, MT.paint); });
+        var bar = spP(cs, t); B.add(P.box(), M4.trs(bar[0], 2.14, bar[1], ANG, 3.72, 0.06, 0.06), WH, MT.paint);
+        var bk = spP(cs, t - k * 1.2); G.add(P.box(), M4.trs(bk[0], 1.07, bk[1], ANG, 3.66, 2.14, 0.02), hex('#e8e8e8'), MT.glass); B.add(P.box(), M4.trs(bk[0], 0.23, bk[1], ANG, 3.66, 0.46, 0.05), hex('#2d4a8f'), MT.paint);
+        cols.add(bk[0], bk[1], 1.9, 0.6, ANG, 0, 2.2, 1); });
+      fence(0, 0, SP_W, 0, 4.5); fence(0, 0, 0, SP_L, 4.5); fence(SP_W, 0, SP_W, SP_L, 4.5); fence(0, SP_L, SP_W, SP_L, 3.0, 0.5);   // (the gate on the MUGA side)
+      [[-1.2, 12], [-1.2, SP_L / 2], [-1.2, SP_L - 12], [SP_W + 1.2, 12], [SP_W + 1.2, SP_L / 2], [SP_W + 1.2, SP_L - 12]].forEach(function (m) {   // floodlight masts
+        var q = spP(m[0], m[1]); B.add(P.cyl(8, 1, 1, true), M4.trs(q[0], 7.5, q[1], 0, 0.28, 15, 0.28), STEEL, MT.metal); cols.add(q[0], q[1], 0.2, 0.2, 0, 0, 15, 1);
+        var hq = spP(m[0] + (m[0] < 0 ? 0.6 : -0.6), m[1]); B.add(P.box(), M4.trs(hq[0], 15.2, hq[1], ANG, 1.6, 0.7, 0.5), hex('#3a3f45'), MT.metal); B.add(P.box(), M4.trs(hq[0], 15.0, hq[1], ANG, 1.4, 0.06, 0.4), hex('#fff6d8'), MT.paint); });
+      // the multi-use games area (football and netball markings) on the level ground below the pitch
+      var T0 = SP_L + 1.5, ML = SP_ML - 3;
+      slab(0, T0, SP_W, ML, 0.075, MUGA, MT.paint);
+      lineST(2, T0 + 2, SP_W - 2, T0 + 2, Y); lineST(2, T0 + ML - 2, SP_W - 2, T0 + ML - 2, Y); lineST(2, T0 + 2, 2, T0 + ML - 2, Y); lineST(SP_W - 2, T0 + 2, SP_W - 2, T0 + ML - 2, Y);
+      lineST(SP_W / 2, T0 + 2, SP_W / 2, T0 + ML - 2, Y); arcST(SP_W / 2, T0 + ML / 2, 5, 0, Math.PI * 2, Y);
+      [2, SP_W - 2].forEach(function (s, k) { var d = k ? -1 : 1; arcST(s, T0 + ML / 2, 9, k ? Math.PI / 2 : -Math.PI / 2, k ? Math.PI * 1.5 : Math.PI / 2, Y);
+        [-1.5, 1.5].forEach(function (o) { var pq = spP(s - d * 0.3, T0 + ML / 2 + o); B.add(P.box(), M4.trs(pq[0], 1.0, pq[1], 0, 0.08, 2.0, 0.08), WH, MT.paint); });
+        var bq = spP(s - d * 0.3, T0 + ML / 2); B.add(P.box(), M4.trs(bq[0], 2.0, bq[1], ANG + Math.PI / 2, 3.08, 0.08, 0.08), WH, MT.paint); });
+      fence(0, T0 + ML, SP_W, T0 + ML, 3.0, 0.5); fence(0, SP_L, 0, T0 + ML, 3.0, 0.5);
+      // two tennis courts beside the MUGA: blue courts on a green surround, white lines, nets
+      SP_COURTS.forEach(function (c) { var s0 = c[0] - 7.5, t0 = c[1] - 13.75;
+        slab(s0, t0, 15, 27.5, 0.075, TENS, MT.paint); slab(c[0] - 6.25, c[1] - 12.5, 12.5, 25, 0.087, TEN, MT.paint);
+        var a = c[0] - 10.97 / 2, b = c[1] - 23.77 / 2, Yt = 0.112; lineST(a, b, a + 10.97, b, Yt, 0.05); lineST(a, b + 23.77, a + 10.97, b + 23.77, Yt, 0.05); lineST(a, b, a, b + 23.77, Yt, 0.05); lineST(a + 10.97, b, a + 10.97, b + 23.77, Yt, 0.05);
+        [1.37, 10.97 - 1.37].forEach(function (o) { lineST(a + o, b, a + o, b + 23.77, Yt, 0.05); }); [6.4, 23.77 - 6.4].forEach(function (o) { lineST(a + 1.37, b + o, a + 10.97 - 1.37, b + o, Yt, 0.05); });
+        lineST(a + 10.97 / 2, b + 6.4, a + 10.97 / 2, b + 23.77 - 6.4, Yt, 0.05);
+        var nq = spP(a + 10.97 / 2, b + 23.77 / 2); G.add(P.box(), M4.trs(nq[0], 0.48, nq[1], ANG, 12.8, 0.9, 0.02), hex('#1d1f22'), MT.glass); B.add(P.box(), M4.trs(nq[0], 0.93, nq[1], ANG, 12.8, 0.06, 0.04), WH, MT.paint);
+        [-6.4, 6.4].forEach(function (o) { var pq = spP(a + 10.97 / 2 + o, b + 23.77 / 2); B.add(P.cyl(8, 1, 1, true), M4.trs(pq[0], 0.53, pq[1], 0, 0.08, 1.07, 0.08), FEN, MT.metal); });
+        cols.add(nq[0], nq[1], 6.4, 0.06, ANG, 0, 0.95, 1);
+        fence(s0, t0, s0 + 15, t0, 3.0); fence(s0 + 15, t0, s0 + 15, t0 + 27.5, 3.0); fence(s0, t0 + 27.5, s0 + 15, t0 + 27.5, 3.0); fence(s0, t0, s0, t0 + 27.5, 3.0, 0.5); });
+    })();
     // ---- the ART TERRACE (Level 01 sheet): the flat roof of Level 00 round the art rooms, opening off the 3D classroom (its double
     //      doors, east) and the 3D store and corridor (south): paved, a glass balustrade on its parapets, easels and tables to paint at ----
     (function () {
@@ -1577,6 +1636,7 @@
     GR.trees.forEach(function (t, k) {
       var x = t[0], z = t[1], s = t[2] || 2, h = groundAt(x, z); if (h < LOUGH + 0.2) return;
       if (UNDER[Math.floor(x) + ',' + Math.floor(z)]) return;
+      if (polyDist(x, z, SP_PAD) < 2) return;   // (not on the pitches and courts)
       FOREST.add(x, h, z, 'mature', s / 2.5 * (0.9 + 0.2 * ((k * 0.618) % 1)), k);
       cols.add(x, z, 0.12 * s, 0.12 * s, 0, h - 1, h + 3, 6);
     });

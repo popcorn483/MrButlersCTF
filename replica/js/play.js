@@ -18,6 +18,7 @@
   // ---------------- page ----------------
   var css = '' +
     'body.game #where{display:none}#gTitle{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,rgba(22,33,58,.86),rgba(8,12,20,.96));color:#eef3f8;overflow:auto}' +
+    '.gt-sty{margin-top:12px;display:flex;flex-direction:column;gap:6px}.gt-sty span{display:flex;flex-wrap:wrap;gap:6px}.gt-sty button{font-size:12px;padding:6px 9px;background:#2a3646;color:#fff;border-radius:8px;border:1px solid transparent}.gt-sty button.on{border-color:#39ff9e;background:#1f4a3a}' +
     '#gTitle[hidden],#gHud[hidden],#gDlg[hidden],#gQz[hidden],#gJ[hidden],#gPrompt[hidden],#gArrow[hidden]{display:none}' +
     '.gt-in{max-width:620px;padding:26px 22px;text-align:center}.gt-in small{letter-spacing:.18em;text-transform:uppercase;color:#9fb3c8;font-size:12px}' +
     '.gt-in h1{margin:.25em 0 .1em;font-size:clamp(30px,7vw,52px);letter-spacing:.04em;color:#39ff9e;text-shadow:0 0 18px rgba(57,255,158,.35)}' +
@@ -365,7 +366,7 @@
     (W.rooms || []).forEach(function (r, i) { if (/class|ict|art|office|other/.test(r.cls) && !offLimits(r.x, r.y, r.z) && !/Store|Darkroom/.test(r.name || '')) pts.push([r.x, r.y, r.z]); });   // (a data packet in every fitted room)
     W.labels.forEach(function (l) { if (/Dining Room|Sports Hall|Stage|Fitness|Library|Staff Room|Foyer/.test(l[4] || '') && !offLimits(l[0], l[2], l[1])) pts.push([l[0], l[2], l[1]]); });
     var S = BC.ESTATE_SITES || {};
-    [[-34, null, -1], [-20, null, 30], [128, null, 62], [146, null, 96], [-27, null, 211], [-60, null, -610], [-111, null, -523], [-113, null, -443], [-60, null, -396], [12, null, -598], [60, null, -240], [-10, null, 80]].forEach(function (p) { pts.push([p[0], W.groundAt(p[0], p[2]), p[2]]); });
+    [[-34, null, -1], [-20, null, 30], [128, null, 62], [124, null, 92], [-27, null, 211], [-60, null, -610], [-111, null, -523], [-113, null, -443], [-60, null, -396], [12, null, -598], [60, null, -240], [-10, null, 80]].forEach(function (p) { pts.push([p[0], W.groundAt(p[0], p[2]), p[2]]); });
     pts.forEach(function (p, i) { var y = floorAt(p[0], p[2], p[1]); SHARDS.push({ i: i, x: p[0], y: y + 1.1, z: p[2], t: 0 }); });
   }
   function placeRelays() {   // data relays: once found, fast travel between them from the journal
@@ -428,6 +429,19 @@
   // stations, pupils helped, Easter eggs, teachers' subject links, real CTF flags, paintings). Where Byte City's world had
   // something the real school has not (sky islands, rooftop beacons, gem trails) those side quests are left out.
   var S = BC.Story || { Q: {}, NPCS: [], CODEX: {}, SUBJECT_LINKS: {}, STATIONS: [] };
+  // (in the replica the finale starts out on the estate: before the castle, break THE GLITCH's firewall at its three outposts - the
+  //  Boat Club on the river, the rugby pavilion by the pitches and the Portora Gates - so the grounds are part of the main story)
+  if (S.Q && S.Q.f_climb && !S.Q.f_trials) {
+    S.Q.f_trials = { id: 'f_trials', title: 'Break the Firewall', ch: 7, main: true, spec: 'Finale · Firewall Trials', after: S.Q.f_climb.after,
+      steps: [{ kind: 'talk', npc: 'mrb', hint: 'Talk to Mr Butler about THE GLITCH’s firewall.', say: [
+          ['mrb', 'Cadet - THE GLITCH has walled itself up in Portora Castle behind a firewall, and it’s anchored at three outposts round the estate.'],
+          ['mrb', 'One at the Boat Club down on the river, one at the rugby pavilion beside the pitches, and one at the Portora Gates on Lough Shore Road.'],
+          ['pix', 'Each one is a Firewall Trial: five questions, get four right and that part of the firewall comes down. I’ll mark them for you!'],
+          ['mrb', 'Open the map (M) and look at the Grounds tab if you get lost. Off you go - and mind the malware in the grounds.']] },
+        { kind: 'trials', n: 3, hint: 'Pass the three Firewall Trials: the Boat Club, the rugby pavilion and the Portora Gates.' }],
+      reward: { bits: 80, xp: 120 } };
+    S.Q.f_climb.after = 'f_trials';
+  }
   var NOT_HERE = { s_gems: 1, s_cores: 1, s_roof: 1 };
   function qs(id) { return G.q[id] || (G.q[id] = { s: 0, done: false, started: false }); }
   function done(id) { return !!(G.q && G.q[id] && G.q[id].done); }
@@ -465,6 +479,7 @@
     if (kind === 'packets') return Object.keys(G.packets).length;
     if (kind === 'gallery') return G.gallery.length;
     if (kind === 'citizens') return Object.keys(G.citizens).length;
+    if (kind === 'trials') return Object.keys(G.trials || {}).filter(function (k) { return G.trials[k]; }).length;
     if (kind === 'ctf') return ctfSolved();
     if (kind === 'stations') return stationsDone();
     if (kind === 'eggs') return Object.keys(G.flags).filter(function (k) { return k.indexOf('egg_') === 0; }).length;
@@ -478,7 +493,7 @@
     if (!G) return;
     activeQuests().forEach(function (Q) {
       var s = stepOf(Q); if (!s) return;
-      if (['packets', 'gallery', 'citizens', 'ctf', 'stations', 'links', 'eggs'].indexOf(s.kind) >= 0 && counterFor(s.kind) >= needOf(s)) advanceQ(Q);
+      if (['packets', 'gallery', 'citizens', 'ctf', 'stations', 'links', 'eggs', 'trials'].indexOf(s.kind) >= 0 && counterFor(s.kind) >= needOf(s)) advanceQ(Q);
       else if (s.kind === 'fetch') { var fp = SPOT[s.at]; if (fp && Math.hypot(me.x - fp[0], me.z - fp[2]) < 2.6 && Math.abs(me.y - fp[1]) < 2.5) { G.inv[s.item] = 1; sfx('coin'); toast('🎒 You picked up: <b>' + (s.icon || '') + ' ' + esc(s.item) + '</b>'); advanceQ(Q); } }
       else if (s.kind === 'reach') { var p = SPOT[s.spot]; if (p && Math.hypot(me.x - p[0], me.z - p[2]) < (s.r || 4) && Math.abs(me.y - p[1]) < 3) advanceQ(Q); }
     });
@@ -495,6 +510,8 @@
     if (s.kind === 'custom') return 'Use the Wardrobe Mirror in the foyer, beside reception, to choose your look.';
     if (s.kind === 'fetch') return 'Find the ' + (s.icon || '') + ' ' + s.item + ' · ' + (SPOTNAME[s.at] || '') + '.';
     var nn = needOf(s), c = Math.min(counterFor(s.kind), nn);
+    if (s.kind === 'trials') { var tn = TRIALS.filter(function (t) { return !(G.trials || {})[t.id]; }).map(function (t) { return t.name; });
+      return 'Pass the Firewall Trials · ' + counterFor('trials') + '/' + s.n + (tn.length ? ' · still to do: ' + tn.join(', ') : ''); }
     var what = { packets: 'glowing data packets (round the school and grounds)', stations: 'ICT stations (the glowing cabinets in the classrooms)', citizens: 'pupils’ questions (pupils with a ? in the classrooms)', ctf: 'challenges on the real CTF board (notice board in the foyer)', eggs: 'Easter eggs hidden round the school and grounds', links: 'teachers: ask how their subject uses Digital Technology (💡)', gallery: 'paintings in Miss Brady’s Pixel Studio (2D Classroom)' }[s.kind] || s.kind;
     return (s.kind === 'links' ? 'Ask ' + s.n + ' ' : (s.kind === 'gallery' ? 'Paint ' : s.kind === 'citizens' ? 'Answer ' : s.kind === 'stations' ? 'Complete ' : s.kind === 'ctf' ? 'Solve ' : 'Find ') + nn + ' ') + what + ' · ' + c + '/' + nn;
   }
@@ -504,6 +521,7 @@
     if (s.npc) { var n = npc(s.npc); return n ? [n.x, n.y, n.z] : null; }
     if (s.kind === 'custom') { var w = npc('wardrobe'); return w ? [w.x, w.y, w.z] : null; }
     if (s.kind === 'reach' || s.kind === 'fetch') { var p = SPOT[s.spot || s.at]; return p ? [p[0], p[1], p[2]] : null; }
+    if (s.kind === 'trials') return near(TRIALS.filter(function (t) { return !(G.trials || {})[t.id]; }));
     if (s.kind === 'packets') return near(SHARDS.filter(function (o) { return !G.packets[o.i]; }));
     if (s.kind === 'citizens') return near(PUPILS.filter(function (o) { return o.named && !G.citizens[o.id]; }));
     if (s.kind === 'stations') return near(STATIONS.filter(function (o) { return !(G.arcade[o.id] && G.arcade[o.id].done); }));
@@ -887,8 +905,11 @@
       '<div class="gt-go">' + (started ? '<button class="pri" id="gtRes">▶ Resume</button>' : '') + (sv && !started ? '<button class="pri" id="gtCont">▶ Continue · ' + esc(L[sv.level].name) + ' · Level ' + (Math.floor(Math.sqrt(sv.xp / 60)) + 1) + '</button>' : '') +
       '<button class="' + (sv || started ? 'sec' : 'pri') + '" id="gtNew">' + (sv || started ? '↺ New game at ' : '▶ Play at ') + '<span id="gtLv">' + L[selLevel].name + '</span></button>' +
       '<button class="sec" id="gtTour">🚁 Drone tour only - no NPCs or tasks</button></div>' +
+      '' +
       '<p style="font-size:12px;color:#9fb3c8;margin-top:14px">WASD / arrows to move · drag to look · Shift to run · Space to jump · E to talk or interact · click or K to attack · 1-6 weapons · B armoury · J journal · V first / third person · F drone</p><p style="font-size:12px;margin:0"><a style="color:#9fb3c8" href="../game/classic.html">The original Byte City</a> · <a style="color:#9fb3c8" href="../index.html">Mr B’s CTF</a></p></div>';
     UI.title.querySelectorAll('.gt-lv button').forEach(function (b) { b.onclick = function () { selLevel = b.getAttribute('data-l'); UI.title.querySelectorAll('.gt-lv button').forEach(function (x) { x.classList.toggle('on', x === b); }); $('gtLv').textContent = L[selLevel].name; armed = false; }; });
+    UI.title.querySelectorAll('.gt-sty button').forEach(function (b) { b.onclick = function () { if (BC.replica && BC.replica.R) BC.replica.R.setStyle(+b.getAttribute('data-s'));
+      UI.title.querySelectorAll('.gt-sty button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     var armed = false;
     $('gtNew').onclick = function () { if ((sv || started) && !armed) { armed = true; this.innerHTML = 'Start over at ' + L[selLevel].name + '? Tap again'; return; } begin(fresh(selLevel)); };
     if ($('gtCont')) $('gtCont').onclick = function () { begin(sv); };

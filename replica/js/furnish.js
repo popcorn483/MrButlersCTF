@@ -157,7 +157,7 @@
           if (solid(p[0], p[1], y, true) || (info.inGP && info.inGP(p[0], p[1], y)) || doorZone(p[0], p[1], y)) return false; }
         return true; }
       // carpet tiles in the teaching rooms, offices and staff room, so a room reads differently from the corridor's vinyl
-      var CPT = { 'class': '#6a9be0', ict: '#56b3ad', music: '#9c7ad6', ensemble: '#9c7ad6', group: '#6a9be0', office: '#d6a26a', staff: '#e0866f', library: '#7fbf6a', board: '#c96f5a' }[kind];   // (bright, cheerful floors)
+      var CPT = { 'class': '#c99a64', ict: '#8a9fb0', music: '#a7845f', ensemble: '#a7845f', group: '#c99a64', office: '#b5835a', staff: '#c4724f', library: '#8f9a5c', board: '#a35d45' }[kind];   // (warm floors under the painted walls: the room's colour reads on the walls, the floor keeps it homely)
       if (CPT) FB.add(PRIMS.top, M4.trs(cx, y + 0.008, cz, ang, wX - 0.04, 0.012, wZ - 0.04), hex(CPT), MT.carpet);
       var rmName = schedName(o, y) || name;
       if (BC.wallDisplays && /^(class|ict|lab|art|food|music|group|workshop|sysdesign)$/.test(kind)) BC.wallDisplays({ FB: FB, cols: cols, MT: MT, hex: hex, o: o, L: Lr, W: Wd, y: y, at: at, name: rmName + ' ' + name, kind: kind });

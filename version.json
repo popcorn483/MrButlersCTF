@@ -1,11 +1,12 @@
 {
- "version": "mbctf-v141",
+ "version": "mbctf-v142",
  "date": "2026-12-03",
  "notes": [
-  "🎨 A new cartoon look (in the spirit of Pokémon Let's Go): bright, clean colours, soft bands of light and shade, a soft ink line round everything and round every robot, warm shade indoors",
-  "🖌️ Colourful walls: every room painted in its subject's colours (a strong dado, white rails, a pale tint above, a wavy feature on the back wall), the corridors colour-coded by floor - B1 green, Level 00 blue, Level 01 coral - with a sunny stripe and dotted wallpaper",
-  "🪴 Cosy rooms and corridors: leafy plants in pots, bright bookcases, rugs and cheerful floors in the rooms; plants, notice boards, lockers and benches along the corridors",
-  "🏗️ A full check of the buildings against the plans: the lower courtyard now runs along the undercroft walkway to the pupils' entrance plaza (level, with a clean retaining wall); the yard by the WC block reaches the plan's walls, with Circulation LB1_012's doors out onto it; the ART TERRACE round the art rooms, reached through the 3D classroom's doors; the ground outside Grounds Maintenance's door at B1; the covered way under Computer Graphics back at Level 00",
-  "🎮 ICT stations, packets and glitch bots kept to places you can reach"
+  "🗡️ A new painted adventure look (in the spirit of the Zelda open-world games): soft two-tone light, warm sun and cool blue-violet shade, hand-painted colour instead of fine texture, bright rims on every edge, lush greens and a blue haze over the distance; rooms indoors stay warm",
+  "🏑 The sports area north of the school, from the landscape drawing: the 3G hockey pitch with its markings, goals, fence and floodlights, the multi-use games area below it and two tennis courts with nets",
+  "🏉 The rugby pitches refitted to the site plan (three pitches, no overlaps, the nearest one shorter) and levelled at the playing fields' real height by the lough, with the pavilions settled on the ground",
+  "🗺️ The map has a Grounds & estate tab: the lough, the roads, the pitches, the Boat Club, Portora Castle and the Gates - tap to go there",
+  "⚔️ New main-story chapter before the castle: Break the Firewall - pass the Firewall Trials at the Boat Club, the rugby pavilion and the Portora Gates",
+  "🪜 Portora House's three stairs to the first floor fixed; the whole estate checked walkable on foot from the school"
  ]
 }

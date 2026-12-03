@@ -8,17 +8,19 @@
   // sites in world metres (x north, z east), placed from the satellite trace geo-referenced to Google's place markers (the
   // game's BC.SITE.feat, the same frame) and, for the pitches and their pavilions, from the landscape architects' plan
   function rect(cx, cz, hw, hd, a) { var c = Math.cos(a), s = Math.sin(a); return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(function (p) { return [cx + p[0] * c + p[1] * s, cz - p[0] * s + p[1] * c]; }); }
-  var PA = -0.236;   // the pitches' grid (the plan's slabs run at 13.5 degrees off the compass)
+  var PA = -0.195;   // the pitches' grid (the Proposed Site Plan's slabs run 11 degrees off the world's axes)
   var SITES = {
     castle: { x: 26.5, z: -599, a: 0 },                      // on the south bank by Portora Lock (marker 40.3, -599.2), its river wall along the water
     boat: [{ x: 137.0, z: 92.25, a: -0.126, w: 14.7, l: 21.5, kind: 'shed' },     // the club's three buildings (traced footprints)
            { x: 139.3, z: 53.6, a: -0.15, w: 12.5, l: 13.4, kind: 'club' },
            { x: 145.8, z: 38.6, a: -0.107, w: 12.1, l: 10.3, kind: 'shed2' }],
     // three pitches on one levelled field, their slabs fitted to the plan: [half width, half length] of each slab, the pitch inside it
-    pitches: [{ x: -60.2, z: -609.9, y: -18.0, a: PA, s: [37.8, 59.8], X: 35, Z: 50, G: 9 },
-              { x: -111.2, z: -522.8, y: -18.0, a: PA + Math.PI / 2, s: [35, 58.8], X: 30, Z: 45, G: 8 },
-              { x: -113.5, z: -443.1, y: -18.0, a: PA, s: [39.8, 62], X: 35, Z: 50, G: 10 }],
-    pavilions: [{ x: -52.6, z: -403.6, y: -18.4 }, { x: -58.4, z: -381.2, y: -14.1 }, { x: -64.6, z: -357.5, y: -9.4 }],
+    // (refitted to the Proposed Site Plan's three slabs, Dec 2026: no overlaps; levelled at the playing fields' height by the lough -
+    //  EU-DEM spot heights round them 44-49 m AOD - the nearest pitch to the school a little shorter, as on site)
+    pitches: [{ x: -72.6, z: -611.0, y: -25.1, a: PA, s: [38.7, 56.6], X: 35, Z: 50, G: 8 },
+              { x: -114.5, z: -522.3, y: -25.1, a: PA + Math.PI / 2, s: [33.8, 58.4], X: 30, Z: 45, G: 8 },
+              { x: -116.7, z: -427.8, y: -25.1, a: PA, s: [39.4, 58.7], X: 35, Z: 46, G: 8 }],
+    pavilions: [{ x: -52.6, z: -403.6, y: -24.2 }, { x: -58.4, z: -381.2, y: -23.6 }, { x: -64.6, z: -357.5, y: -23.4 }],
     gates: { x: -27.2, z: 219.0, a: 0.357 }                  // across the drive where it leaves the road (gates marker)
   };
   BC.ESTATE_PADS = [[rect(26.5, -599, 15, 18, 0), -25.6, 16], [rect(139, 69, 10, 40, -0.12), -25.3, 6]]

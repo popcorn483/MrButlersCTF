@@ -294,7 +294,16 @@
       var c = p[2]; TMP[0] = c[0]; TMP[1] = c[1]; TMP[2] = c[2];
       R.draw(mesh, M4.mul(W, p[1]), TMP, Math.max(p[3], c[3] || 0), p[4]);
     }
+    // the cartoon ink line round the robot: each body part drawn again a little larger, inside out, in a dark ink
+    if (!shadowPass && pose.detail && R.cullFront && R.env && R.env.ink > 0.05) {
+      R.cullFront(true);
+      for (var k = 0; k < L.length; k++) { var q = L[k], ms = R.meshCache[q[0]]; if (!ms || q[3] > 0 || (q[2][3] || 0) > 0) continue;
+        var m = q[1], sz = Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), Math.hypot(m[8], m[9], m[10])); if (sz < 0.07) continue;
+        var g = 1 + Math.min(0.12, 0.035 / sz) * Math.min(1, R.env.ink / 0.3); R.draw(ms, M4.mul(W, M4.mul(m, M4.trs(0, 0, 0, 0, g, g, g))), INK, 1, q[4]); }
+      R.cullFront(false);
+    }
   }
+  var INK = [0.09, 0.08, 0.12, 1];
   function init(R) {
     R.prim('box', P.box()); R.prim('sphere', P.sphere(14)); R.prim('cyl', P.cyl(18)); R.prim('cone', P.cone(14)); R.prim('torus', P.torus(22, 0.12)); R.prim('octa', P.octa());
     R.prim('disc', P.cyl(24, 1, 1, true));
