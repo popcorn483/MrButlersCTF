@@ -98,7 +98,7 @@
     for (var ix = 0; ix < FN.w; ix++) { var x = FN.x0 + (ix + 0.5) * FN.res; if (x < -38 || x > 7.5) continue; var k = jz * FN.w + ix;
       var dl = polyDist(x, z, CY_LOW);
       if (dl <= 0.2) FC[k] = 4;
-      else if (polyDist(x, z, CY_OUT) <= 0) FC[k] = x >= -6.5 && z > -101 ? 0 : (z < -90.4 ? 4 : 0);   // (the rock garden's turf; the steps; the court's paving round their foot)
+      else if (polyDist(x, z, CY_OUT) <= 0) FC[k] = x >= -12.5 && z > -101 ? 0 : (z < -90.4 ? 4 : 0);   // (the rock garden's turf; the steps; the court's paving round their foot)
       else if (z < -96 && dl < 4) FC[k] = 4;
       else if (z > -96 && z < -36) FC[k] = CY_LAWNS.some(function (P) { return inPoly(x, z, P); }) ? 0 : 4; } } })();
   // the yard south of the WC block's link, between it and the Maths block, at Level 00 (its doors 0016 open onto it, Level 00 sheet)
@@ -886,17 +886,19 @@
     //      second curve on the Level 00 sheet, the wide terrace of steps to sit on and climb (west) and the raised rock garden in
     //      its curved dark brick wall (east); on the upper courtyard, two lawns and the covered walkways ----
     (function () {
-      var G0 = 0.25, rows = {}, STONE = [hex('#bdb6a8'), hex('#b3ab9c')], BRICK = hex('#2f2d2e'), TURF = hex('#5e8a45'), NT = 10, RISE = (CY_UP - CY_LO) / NT;
+      var G0 = 0.25, rows = {}, STONE = [hex('#bdb6a8'), hex('#b3ab9c')], BRICK = hex('#2f2d2e'), TURF = hex('#5e8a45'), NT = 10, RISE = (CY_UP - CY_LO) / NT, RG_X = -12.5;
       for (var z = -96; z < -76.2; z += G0) for (var x = -27.5; x < 7.4; x += G0) { var cx = x + G0 / 2, cz = z + G0 / 2;
         var dIn = polyDist(cx, cz, CY_LOW); if (dIn <= 0) continue; var dOut = -polyDist(cx, cz, CY_OUT); if (dOut < -2.9) continue;
         if (inFoot(cx, cz)) continue;   // (not inside the buildings round it)
         var f = dOut <= 0 ? 1 : dIn / (dIn + dOut), top, kind, col, mat;
         if (dOut <= 0) { top = CY_UP; kind = 3; col = hex('#bdb2a0'); mat = MT.paving; }   // (the paved strip along their top, over the ground's step)
-        else if (cx < -8.3) {   // the wide steps, straight across (as in the walkthrough): ten broad treads to sit on, from the court's edge
-          if (cz < -90.4) continue; var k = Math.min(NT, Math.floor((cz + 90.4) / 0.95) + 1); top = CY_LO + k * RISE; kind = 5; col = STONE[k % 2]; mat = MT.concrete; }
-        else if (cx < -6.5) {   // beside them, by the rock garden, an ordinary stair: 24 risers over the same run, a cheek wall between
-          if (cz < -90.4) continue; var k2 = Math.min(24, Math.floor((cz + 90.4) / 0.396) + 1); top = CY_LO + k2 * (CY_UP - CY_LO) / 24; kind = 5; col = STONE[1]; mat = MT.concrete;
-          if (cx < -8.05) { top = Math.min(CY_UP, top) + 0.9; kind = 1; col = hex('#a59d8f'); } }
+        else if (cx < RG_X) {   // (as in the walkthrough) the steps up, straight across, between the building and the rock garden: an
+          //  ordinary stair by the building, the broad seating steps (ten treads), an ordinary stair beside them, then the rock
+          //  garden's pale cheek wall
+          if (cz < -90.4) continue;
+          if (cx >= RG_X - 0.3) { top = CY_UP + 0.9; kind = 1; col = hex('#a59d8f'); mat = MT.concrete; }
+          else if (cx < -22 || cx >= -14.6) { var k2 = Math.min(24, Math.floor((cz + 90.4) / 0.396) + 1); top = CY_LO + k2 * (CY_UP - CY_LO) / 24; kind = 5; col = STONE[1]; mat = MT.concrete; }
+          else { var k = Math.min(NT, Math.floor((cz + 90.4) / 0.95) + 1); top = CY_LO + k * RISE; kind = 5; col = STONE[k % 2]; mat = MT.concrete; } }
         else if (dIn < 0.4) { top = CY_LO + 1.25; kind = 1; col = BRICK; mat = MT.brick; }
         else { top = CY_LO + 1.25 + Math.round(Math.pow(f, 0.8) * (CY_UP - CY_LO - 1.25) / 0.2) * 0.2; kind = 5; col = TURF; mat = MT.grass; }
         var key = z.toFixed(2); (rows[key] = rows[key] || []).push([x, top, kind, col, mat]); }
@@ -907,11 +909,11 @@
           cols.add((x0 + x1) / 2, z + G0 / 2, (x1 - x0) / 2, G0 / 2, 0, CY_LO - 0.3, top, R[i][2]); i = j + 1; } });
       // the rock garden: big sandstone boulders, low shrubs, three trees (deterministic places on the mound)
       var ROCK = [hex('#b58f72'), hex('#a7836a'), hex('#c29d80')], SHR = [hex('#4f7d3a'), hex('#5c8c40')];
-      function mound(x, z) { var dIn = polyDist(x, z, CY_LOW), dOut = -polyDist(x, z, CY_OUT); if (dIn < 0.9 || dOut < 0.6 || x < -6) return null; var f = dIn / (dIn + dOut); return CY_LO + 1.25 + Math.pow(f, 0.8) * (CY_UP - CY_LO - 1.25); }
+      function mound(x, z) { var dIn = polyDist(x, z, CY_LOW), dOut = -polyDist(x, z, CY_OUT); if (dIn < 0.9 || dOut < 0.6 || x < RG_X + 1.2) return null; var f = dIn / (dIn + dOut); return CY_LO + 1.25 + Math.pow(f, 0.8) * (CY_UP - CY_LO - 1.25); }
       // (as in the walkthrough: big rounded sandstone boulders two or three metres across, round clipped shrubs between them, tall
       //  trees rising out of the grass behind - picked over the mound on a jittered grid, the same every time)
       var spots = [];
-      for (var gz2 = -101; gz2 < -80; gz2 += 2.2) for (var gx2 = -6; gx2 < 4.4; gx2 += 2.2) { var jx = gx2 + ((gz2 * 3.7 + gx2 * 1.3) % 1 + 1) % 1 * 1.2, jz = gz2 + ((gx2 * 2.9 - gz2) % 1 + 1) % 1 * 1.2, hh = mound(jx, jz); if (hh !== null) spots.push([jx, jz, hh]); }
+      for (var gz2 = -101; gz2 < -80; gz2 += 2.2) for (var gx2 = RG_X + 1.2; gx2 < 4.4; gx2 += 2.2) { var jx = gx2 + ((gz2 * 3.7 + gx2 * 1.3) % 1 + 1) % 1 * 1.2, jz = gz2 + ((gx2 * 2.9 - gz2) % 1 + 1) % 1 * 1.2, hh = mound(jx, jz); if (hh !== null) spots.push([jx, jz, hh]); }
       spots.forEach(function (q, i) { var px = q[0], pz = q[1], h = q[2], t = i % 5;
         if (t === 0 || t === 2) { var sc = 2.1 + (i % 4) * 0.35; B.add(P.sphere(12), M4.trs(px, h + sc * 0.22, pz, i * 0.9, sc * 1.2, sc * 0.75, sc), ROCK[i % 3], MT.rock);
           if (i % 3 === 0) B.add(P.sphere(10), M4.trs(px + 0.9, h + sc * 0.15, pz - 0.6, i, sc * 0.8, sc * 0.55, sc * 0.7), ROCK[(i + 1) % 3], MT.rock);
