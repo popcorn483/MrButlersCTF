@@ -908,13 +908,18 @@
       // the rock garden: big sandstone boulders, low shrubs, three trees (deterministic places on the mound)
       var ROCK = [hex('#b58f72'), hex('#a7836a'), hex('#c29d80')], SHR = [hex('#4f7d3a'), hex('#5c8c40')];
       function mound(x, z) { var dIn = polyDist(x, z, CY_LOW), dOut = -polyDist(x, z, CY_OUT); if (dIn < 0.9 || dOut < 0.6 || x < -6) return null; var f = dIn / (dIn + dOut); return CY_LO + 1.25 + Math.pow(f, 0.8) * (CY_UP - CY_LO - 1.25); }
-      var placed = 0;
-      for (var n = 0; n < 160 && placed < 26; n++) { var px = -6 + ((n * 7.31) % 10.4), pz = -96 + ((n * 3.77) % 16), h = mound(px, pz); if (h === null) continue;
-        var t = placed % 6, sc = t < 3 ? 1.3 + (n % 4) * 0.35 : 0.7 + (n % 3) * 0.2;
-        if (t < 3) { B.add(P.sphere(10), M4.trs(px, h + sc * 0.28, pz, n * 0.7, sc * 1.25, sc * 0.95, sc), ROCK[n % 3], MT.rock); cols.add(px, pz, sc * 0.5, sc * 0.45, 0, h - 0.3, h + sc * 0.6, 1); }
-        else if (t < 5) B.add(P.sphere(8), M4.trs(px, h + sc * 0.3, pz, 0, sc, sc * 0.75, sc), SHR[n % 2], MT.leaf);
-        else { B.add(P.cyl(8, 1, 1, false), M4.trs(px, h + 1.3, pz, 0, 0.22, 2.6, 0.22), hex('#5b4636'), MT.bark); [[0, 3.4, 2.6], [0.6, 2.9, 1.8], [-0.5, 3.0, 1.9]].forEach(function (q) { B.add(P.sphere(10), M4.trs(px + q[0], h + q[1], pz + q[0] * 0.5, 0, q[2], q[2] * 0.85, q[2]), hex('#5f8f3e'), MT.leaf); }); cols.add(px, pz, 0.15, 0.15, 0, h, h + 2.6, 6); }
-        placed++; }
+      // (as in the walkthrough: big rounded sandstone boulders two or three metres across, round clipped shrubs between them, tall
+      //  trees rising out of the grass behind - picked over the mound on a jittered grid, the same every time)
+      var spots = [];
+      for (var gz2 = -101; gz2 < -80; gz2 += 2.2) for (var gx2 = -6; gx2 < 4.4; gx2 += 2.2) { var jx = gx2 + ((gz2 * 3.7 + gx2 * 1.3) % 1 + 1) % 1 * 1.2, jz = gz2 + ((gx2 * 2.9 - gz2) % 1 + 1) % 1 * 1.2, hh = mound(jx, jz); if (hh !== null) spots.push([jx, jz, hh]); }
+      spots.forEach(function (q, i) { var px = q[0], pz = q[1], h = q[2], t = i % 5;
+        if (t === 0 || t === 2) { var sc = 2.1 + (i % 4) * 0.35; B.add(P.sphere(12), M4.trs(px, h + sc * 0.22, pz, i * 0.9, sc * 1.2, sc * 0.75, sc), ROCK[i % 3], MT.rock);
+          if (i % 3 === 0) B.add(P.sphere(10), M4.trs(px + 0.9, h + sc * 0.15, pz - 0.6, i, sc * 0.8, sc * 0.55, sc * 0.7), ROCK[(i + 1) % 3], MT.rock);
+          cols.add(px, pz, sc * 0.55, sc * 0.5, i * 0.9, h - 0.3, h + sc * 0.5, 1); }
+        else if (t === 1 || t === 4) { var sh = 1.1 + (i % 3) * 0.2; B.add(P.sphere(10), M4.trs(px, h + sh * 0.42, pz, 0, sh, sh * 0.85, sh), SHR[i % 2], MT.leaf); }
+        else { var th = 4.5 + (i % 3) * 0.8; B.add(P.cyl(8, 1, 1, false), M4.trs(px, h + th / 2, pz, 0, 0.25, th, 0.25), hex('#5b4636'), MT.bark);
+          [[0, th + 0.6, 3.0], [0.8, th - 0.4, 2.2], [-0.7, th - 0.2, 2.3], [0.2, th + 1.6, 2.0]].forEach(function (c2) { B.add(P.sphere(10), M4.trs(px + c2[0], h + c2[1], pz + c2[0] * 0.6, 0, c2[2], c2[2] * 0.9, c2[2]), hex(i % 2 ? '#5f8f3e' : '#6b9b45'), MT.leaf); });
+          cols.add(px, pz, 0.18, 0.18, 0, h, h + th, 6); } });
       // a steel handrail along the top of the rock garden's wall and where the terraces meet it
       // the covered walkways on the upper courtyard: across it between the two lawns, and down its east side by the east wing -
       // dark steel posts every 3 m, a flat roof with a fascia at 3.0 m
