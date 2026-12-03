@@ -75,7 +75,7 @@
   // Architecturally Integrated Stair to new Courtyard/Cloister Level 73.00m', Level 01 drawing)
   var FLAT = [[[[-41.44, -6.3], [-30.5, -6.3], [-30.5, 0.5], [-41.44, 0.5]], 2.0, 4],
               // the ground along the sports block's west and north sides at Level B1 (+68.00): its lower storey opens onto it (B1 sheet)
-              [[[-98, -50], [-77.5, -50], [-77.5, -113.5], [-84.2, -113.5], [-84.2, -128.5], [-76.3, -128.5], [-76.3, -125.5], [-73.3, -125.5], [-73.3, -128.5], [-59.8, -128.5], [-59.8, -125.5], [-56.8, -125.5], [-56.8, -128.5], [-40, -128.5], [-40, -142], [-98, -142]], -4.2, 8]   // (right up to the sports hall's west wall - its doors and the bin store open onto it - the changing rooms' north wall, and into the two open entrance recesses in it)   // the street in front of the entrance pavilion (+74.15)
+              [[[-98, -45.6], [-77.5, -45.6], [-77.5, -113.5], [-84.2, -113.5], [-84.2, -128.5], [-76.3, -128.5], [-76.3, -125.5], [-73.3, -125.5], [-73.3, -128.5], [-59.8, -128.5], [-59.8, -125.5], [-56.8, -125.5], [-56.8, -128.5], [-40, -128.5], [-40, -142], [-98, -142]], -4.2, 8]   // (right up to the sports hall's west wall - its doors and the bin store open onto it - the changing rooms' north wall, and into the two open entrance recesses in it)   // the street in front of the entrance pavilion (+74.15)
 ].concat(BC.ESTATE_PADS || []);   // (and the estate's level pads, js/estate.js; Portora House's basement area has its own floor)
   // (each pad's reach - its outline grown by its blend distance - as a box: points beyond it are not measured against the pad)
   FLAT.forEach(function (f) { var xs = f[0].map(function (p) { return p[0]; }), zs = f[0].map(function (p) { return p[1]; });
@@ -89,7 +89,8 @@
   //  between their columns, to the gym block's wall, the Circulation LB1_031's doors and the lightwell beside it; north to the
   //  wing's B1 rooms under Level 00's overhang; east under the deck by the WC block to Circulation LB1_012's doors at the foot of
   //  Staircore 6. South, the foot of the steps and the rock garden's curved wall, as on the Level 00 sheet)
-  var CY_LOW = [[-35.23, -129.4], [6.14, -115.97], [11.3, -114.3], [15.1, -114.3], [15.1, -107.5], [4.1, -107.45], [4.1, -104], [3, -104], [2.8, -100], [1.5, -95.5], [-1, -92.5], [-4, -90.8], [-8, -90.1], [-14, -90.2], [-19.89, -92.48],
+  //  (and north along the walkway to Staircore 4's door, open to the pupils' entrance plaza beyond its columns - B1 sheet)
+  var CY_LOW = [[-55.36, -127.34], [-46.09, -155.87], [-28.49, -150.15], [-30.81, -143.02], [-22.25, -140.24], [-26.67, -126.64], [6.14, -116.15], [11.3, -114.5], [11.6, -114.5], [11.6, -115.85], [16.1, -115.85], [16.1, -107.5], [4.1, -107.45], [4.1, -104], [3, -104], [2.8, -100], [1.5, -95.5], [-1, -92.5], [-4, -90.8], [-8, -90.1], [-14, -90.2], [-19.89, -92.48],
     [-31.31, -96.4], [-30.8, -98.7], [-36.4, -100.7], [-38.6, -92.7], [-42.2, -92.6], [-42.2, -112.5]];
   var CY_LO = -4.15, CY_UP = 0, NB1A = -0.3141592653589793;
   // the outer edge of the terraces and rock garden (Level 00 sheet: the second curve round the lower courtyard), closed round it
@@ -105,8 +106,8 @@
   function inPoly(x, z, P) { var ins = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; return ins; }   // lower courtyard at Level B1 (+68.00), upper at Level 00 (+72.15)
   // (the courtyards' surfaces, over the landscape raster: the lower courtyard paved, the terraces built, the upper courtyard paved
   //  round its two lawns - its old planting beds and paths gone)
-  if (FC) (function () { for (var jz = 0; jz < FN.h; jz++) { var z = FN.z0 + (jz + 0.5) * FN.res; if (z < -131 || z > -36) continue;
-    for (var ix = 0; ix < FN.w; ix++) { var x = FN.x0 + (ix + 0.5) * FN.res; if (x < -44 || x > 15.5) continue; var k = jz * FN.w + ix;
+  if (FC) (function () { for (var jz = 0; jz < FN.h; jz++) { var z = FN.z0 + (jz + 0.5) * FN.res; if (z < -160 || z > -36) continue;
+    for (var ix = 0; ix < FN.w; ix++) { var x = FN.x0 + (ix + 0.5) * FN.res; if (x < -60 || x > 15.5) continue; var k = jz * FN.w + ix;
       var dl = polyDist(x, z, CY_LOW);
       if (dl <= 0.2) FC[k] = 4;
       else if (x > 7.5 || z < -118) continue;
@@ -119,9 +120,9 @@
   // (the yard south of the WC block, between it and the Maths block: at Level B1 under a deck at Level 00 - the B1 sheet's
   //  Circulation LB1_012 opens onto it at the foot of Staircore 6, the Level 00 sheet's doors 0015/0016 onto the deck above)
   function courtyard(x, z) {
-    if (x < -44 || x > 15.5 || z < -131 || z > -33) return null;
+    if (x < -60 || x > 15.5 || z < -160 || z > -33) return null;
     var dl = polyDist(x, z, CY_LOW); if (dl <= 0) return CY_LO;
-    if (dl < 6 && (footCode(x, z) === 2 || (dl < 1.0 && inFoot(x, z)))) return CY_LO;   // (under the B1 rooms round it the ground stays down too: no bank up to their walls)
+    if (dl < 1.0 && inFoot(x, z)) return CY_LO;   // (in the thickness of the walls round it the ground stays down too: no bank up to them)
     if (x < -42 || x > 12 || z < -122) return null;
     var c = Math.cos(NB1A), s = Math.sin(NB1A), lx = x * c - z * s, lz = x * s + z * c;
     // two levels, as in the walkthrough: the lower courtyard paved at Level B1, the wide terrace of steps and the raised rock garden
@@ -194,6 +195,7 @@
   function inFoot(x, z) { return footCode(x, z) > 0; }
   function footY(x, z) { var c = footCode(x, z); return c === 2 ? -4.2 : -0.05; }   // (the ground under Level B1 rooms is below their floor)
   function groundRaw(x, z) {
+    if (x > -61 && x < 16.5 && z > -161 && z < -84) { var dq = polyDist(x, z, CY_LOW); if (dq <= 0.36) return CY_LO; if (dq < 1.5) return terrain(x, z); }   // (the lower courtyard exactly level to its edges, and a clean step at them: no slope from the 1 m grid)
     if (HG) { var fx = x - HG.x0, fz = z - HG.z0, i = Math.floor(fx), j = Math.floor(fz);
       if (i >= 0 && j >= 0 && i < HG.w - 1 && j < HG.h - 1) { var tx = fx - i, tz = fz - j, a = HG.a, w = HG.w;
         return (a[j * w + i] * (1 - tx) + a[j * w + i + 1] * tx) * (1 - tz) + (a[(j + 1) * w + i] * (1 - tx) + a[(j + 1) * w + i + 1] * tx) * tz; } }
@@ -992,7 +994,7 @@
       // the deck over the yard by the WC block (Level 00), its soffit over the lower courtyard, a glass balustrade along its edge and
       //  on along the upper courtyard's edge above the lower one (the Level 00 sheet's double line with its posts)
       (function () { var drow = {};
-        for (var z = -116.5; z < -107.45; z += G0) for (var x = 4.1; x < 15.1; x += G0) { var cx = x + G0 / 2, cz = z + G0 / 2; if (nbl(cx, cz)[1] < -109.95) continue;
+        for (var z = -116.5; z < -107.45; z += G0) for (var x = 4.1; x < 16.1; x += G0) { var cx = x + G0 / 2, cz = z + G0 / 2; if (nbl(cx, cz)[1] < -109.95) continue;
           (drow[z.toFixed(2)] = drow[z.toFixed(2)] || []).push(x); }
         Object.keys(drow).forEach(function (kz) { var R = drow[kz], z = +kz, i = 0;
           while (i < R.length) { var j = i; while (j + 1 < R.length && Math.abs(R[j + 1] - R[j] - G0) < 1e-6) j++;
@@ -1061,6 +1063,55 @@
         [-1, 1].forEach(function (e) { var o = alongX ? p.W(mx, mz + e * 1.52) : p.W(mx + e * 1.52, mz); G.add(P.box(), M4.trs(o[0], y + rise * 0.95 + 0.25, o[1], ry, 3.0, 0.5, 0.06), COL.glass, MT.glass); });
       }
     });
+    // ---- external steps from a door standing above the ground outside it: a landing at the door, then a flight along the wall down
+    //      to the ground, its risers sized to meet it (Steele Hall's west door, over the lower ground on that side) ----
+    function doorSteps(x, z, y, out, along, w) {   // out: unit vector away from the wall; along: the flight's direction
+      var STONE2 = hex('#b9b2a5'), RL = hex('#2e3338'), ang = Math.atan2(-along[1], along[0]), lc = [x + out[0] * 0.8, z + out[1] * 0.8];
+      B.add(PRIMS.topSides, M4.trs(lc[0], (y - 0.3 + groundAt(lc[0], lc[1]) - 0.3) / 2 + 0.15, lc[1], ang, 1.6, y - groundAt(lc[0], lc[1]) + 0.3, 1.6), STONE2, MT.concrete);
+      cols.add(lc[0], lc[1], 0.8, 0.8, ang, groundAt(lc[0], lc[1]) - 0.3, y, 5);
+      var top = y, k = 0, sx = lc[0] + along[0] * 0.95, sz = lc[1] + along[1] * 0.95;
+      while (k < 30) { var gx = sx + along[0] * k * 0.3, gz = sz + along[1] * k * 0.3, g = groundAt(gx, gz); top -= 0.17; if (top <= g + 0.04) break;
+        B.add(PRIMS.topSides, M4.trs(gx, (g - 0.3 + top) / 2, gz, ang, 0.3, top - g + 0.3, w), STONE2, MT.concrete); cols.add(gx, gz, 0.15, w / 2, ang, g - 0.3, top, 5); k++; }
+      // a steel handrail on the open side
+      var e0 = [lc[0] + out[0] * 0.75, lc[1] + out[1] * 0.75], e1 = [e0[0] + along[0] * (0.95 + k * 0.3), e0[1] + along[1] * (0.95 + k * 0.3)];
+      for (var q = 0; q <= k; q += 3) { var px = e0[0] + along[0] * (0.95 + q * 0.3), pz = e0[1] + along[1] * (0.95 + q * 0.3), py = y - 0.17 * q; B.add(P.box(), M4.trs(px, py + 0.5, pz, 0, 0.05, 1.0, 0.05), RL, MT.metal); }
+      cols.add((e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2, Math.hypot(e1[0] - e0[0], e1[1] - e0[1]) / 2, 0.05, ang, y - 0.17 * k, y + 1.0, 1); }
+    // (Steele Hall's west door: left as drawn until its outside is confirmed)
+    // ---- the ART TERRACE (Level 01 sheet): the flat roof of Level 00 round the art rooms, opening off the 3D classroom (its double
+    //      doors, east) and the 3D store and corridor (south): paved, a glass balustrade on its parapets, easels and tables to paint at ----
+    (function () {
+      var TER = [[30.70, -131.33], [57.78, -121.83], [50.77, -99.33], [26.89, -107.36], [26.64, -115.99]], G2 = 0.5, rows = {}, PAVE = [hex('#c9c1b3'), hex('#beb6a8')];
+      function hitAt(x, z, k, ytop) { var L = cols.near(x, z); for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.kind !== k || Math.abs(c.y1 - ytop) > 0.06) continue; var l = cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) return true; } return false; }
+      for (var z = -132; z < -99; z += G2) for (var x = 26; x < 58; x += G2) { var cx = x + G2 / 2, cz = z + G2 / 2;
+        if (!inPoly(cx, cz, TER) || hitAt(cx, cz, 3, 4.15) || !hitAt(cx, cz, 4, 4.5)) continue; (rows[z.toFixed(1)] = rows[z.toFixed(1)] || []).push(x); }
+      Object.keys(rows).forEach(function (kz) { var R = rows[kz], z = +kz, i = 0;
+        while (i < R.length) { var j = i; while (j + 1 < R.length && Math.abs(R[j + 1] - R[j] - G2) < 1e-6) j++;
+          B.add(P.box(), M4.trs((R[i] + R[j] + G2) / 2, 4.515, z + G2 / 2, 0, R[j] + G2 - R[i], 0.03, G2), PAVE[Math.round(z * 2) % 2 ? 0 : 1], MT.paving); i = j + 1; } });
+      // the balustrade: glass on a steel top rail along the terrace's outer edges, 0.2 m in
+      var GL = hex('#b8d4e0'), RL = hex('#3a3d42');
+      [[0, 1], [1, 2], [2, 3]].forEach(function (e) { var a = TER[e[0]], b = TER[e[1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = -uz, nz = ux;
+        if (inPoly((a[0] + b[0]) / 2 + nx * 0.5, (a[1] + b[1]) / 2 + nz * 0.5, TER) === false) { nx = -nx; nz = -nz; }
+        var ang = Math.atan2(-uz, ux), cx = (a[0] + b[0]) / 2 + nx * 0.2, cz = (a[1] + b[1]) / 2 + nz * 0.2;
+        G.add(P.box(), M4.trs(cx, 4.5 + 0.55, cz, ang, L, 1.0, 0.03), GL, MT.glass); B.add(P.box(), M4.trs(cx, 4.5 + 1.08, cz, ang, L, 0.06, 0.08), RL, MT.metal);
+        cols.add(cx, cz, L / 2, 0.06, ang, 4.5, 5.6, 2); });
+      // easels with canvases, painting tables with stools, planters (deterministic, on the paving only)
+      var WOODE = hex('#b3874f'), CANV = [hex('#f4f0e6'), hex('#f8e9c8'), hex('#e9f1f6')], SPLASH = [hex('#ff6b6b'), hex('#48dbfb'), hex('#feca57'), hex('#1dd1a1'), hex('#5f27cd')];
+      function onT(x, z) { return inPoly(x, z, TER) && !hitAt(x, z, 3, 4.15) && hitAt(x, z, 4, 4.5) && inPoly(x + 0.6, z, TER) && inPoly(x - 0.6, z, TER) && inPoly(x, z + 0.6, TER) && inPoly(x, z - 0.6, TER); }
+      var n = 0;
+      [[54.2, -118.5], [54.6, -115.2], [53.2, -111.8], [52.2, -108.2], [51.0, -104.6], [36.5, -111.2], [33.0, -112.2], [40.2, -109.6]].forEach(function (q, i) { var x = q[0], z = q[1]; if (!onT(x, z)) return; n++;
+        var a = i < 5 ? -1.88 : 0.33;   // (facing the view: east over the lough, or south over the grounds)
+        function leg(dx, dz, tilt) { B.add(P.box(), M4.trs(x + dx, 4.5 + 0.8, z + dz, a, 0.04, 1.65, 0.04, tilt, 0), WOODE, MT.wood); }
+        leg(Math.cos(a) * 0.3, -Math.sin(a) * 0.3, 0.12); leg(-Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0.12); leg(-Math.sin(a) * 0.35, -Math.cos(a) * 0.35, -0.3);
+        var cv = [x + Math.sin(a) * 0.08, z + Math.cos(a) * 0.08]; B.add(P.box(), M4.trs(cv[0], 4.5 + 1.25, cv[1], a, 0.62, 0.78, 0.03, 0.12, 0), CANV[i % 3], MT.paint);
+        [0, 1, 2].forEach(function (k) { B.add(P.box(), M4.trs(cv[0] + Math.sin(a) * 0.02 + Math.cos(a) * (k - 1) * 0.16, 4.5 + 1.15 + k * 0.12, cv[1] + Math.cos(a) * 0.02 - Math.sin(a) * (k - 1) * 0.16, a, 0.18, 0.12, 0.012, 0.12, 0), SPLASH[(i + k) % 5], MT.paint); });
+        cols.add(x, z, 0.35, 0.3, a, 4.5, 6.2, 7); });
+      [[46.0, -103.0], [33.5, -109.0]].forEach(function (q) { var x = q[0], z = q[1]; if (!onT(x, z)) return;
+        B.add(P.box(), M4.trs(x, 4.5 + 0.74, z, 0.33, 1.8, 0.06, 0.9), WOODE, MT.wood); cols.add(x, z, 0.9, 0.45, 0.33, 4.5, 5.25, 7);
+        [[-0.6, -0.65], [0.6, -0.65], [-0.6, 0.65], [0.6, 0.65]].forEach(function (s2) { var sx = x + s2[0] * Math.cos(0.33) + s2[1] * Math.sin(0.33), sz = z - s2[0] * Math.sin(0.33) + s2[1] * Math.cos(0.33);
+          B.add(P.cyl(10, 1, 1, true), M4.trs(sx, 4.5 + 0.45, sz, 0, 0.36, 0.06, 0.36), SPLASH[(n++) % 5], MT.paint); B.add(P.cyl(6, 1, 1, false), M4.trs(sx, 4.5 + 0.21, sz, 0, 0.06, 0.42, 0.06), RL, MT.metal); }); });
+      [[31.6, -129.0], [56.0, -121.6], [49.6, -101.0], [28.2, -108.6]].forEach(function (q) { var x = q[0], z = q[1]; if (!inPoly(x, z, TER)) return;
+        B.add(P.box(), M4.trs(x, 4.5 + 0.3, z, 0.33, 1.0, 0.6, 1.0), hex('#8a8f96'), MT.concrete); B.add(P.sphere(10), M4.trs(x, 4.5 + 0.95, z, 0, 1.1, 0.8, 1.1), hex('#5aa83c'), MT.leaf); cols.add(x, z, 0.5, 0.5, 0.33, 4.5, 5.1, 7); });
+    })();
     // ---- Portora House: its Georgian front as photographed (carried over from the first version of the game) on the plans' walls:
     //      pavilion | Tuscan portico | seven-bay centre of three storeys | Tuscan portico | pavilion; quoins, string course and
     //      cornices in a paler dressed stone, sash windows with glazing bars and sills, bracketed hoods over the ground floor,
@@ -1375,6 +1426,7 @@
       for (var z = z0; z < z1; z += step) for (var x = x0; x < x1; x += step) {
         var near = false;
         for (var a = 0; a <= 4 && !near; a++) for (var b = 0; b <= 4 && !near; b++) if (inFoot(x + a * step / 4, z + b * step / 4)) near = true;
+        if (!near && x > -63 && x < 18 && z > -163 && z < -82 && Math.abs(polyDist(x + step / 2, z + step / 2, CY_LOW)) < 2.5) near = true;   // (the lower courtyard's edge: in small pieces, a clean step)
         if (!near) { quad(T, x, z, step, groundRaw(x, z), groundRaw(x + step, z), groundRaw(x, z + step), groundRaw(x + step, z + step)); continue; }
         var n = Math.round(step / 0.25), s = step / n, H = [], I = [], all = true;
         for (var j = 0; j <= n; j++) for (var i = 0; i <= n; i++) { var vx = x + i * s, vz = z + j * s, inn = interior(vx, vz), h = groundRaw(vx, vz); I.push(inn); H.push(inn ? Math.min(h, footY(vx, vz)) : h); all = all && inn; }
@@ -1394,6 +1446,7 @@
     function nearTile(tx, tz) { var k = tx + ',' + tz; if (NEARC[k] !== undefined) return NEARC[k]; var nr = false;
       for (var a = 0; a <= 4 && !nr; a++) for (var b = 0; b <= 4 && !nr; b++) if (inFoot(tx + a * 0.5, tz + b * 0.5)) nr = true; return (NEARC[k] = nr); }
     function meshH(x, z) {
+      if (x > -61 && x < 16.5 && z > -161 && z < -84 && polyDist(x, z, CY_LOW) <= 0.36) return CY_LO;   // (the lower courtyard's paving dead level to its edge, under its retaining walls)
       var tx = -160 + Math.floor((x + 160) / 2) * 2, tz = -320 + Math.floor((z + 320) / 2) * 2;
       if (nearTile(tx, tz)) return groundRaw(x, z);
       var fx = (x - tx) / 2, fz = (z - tz) / 2, h00 = groundRaw(tx, tz), h10 = groundRaw(tx + 2, tz), h01 = groundRaw(tx, tz + 2), h11 = groundRaw(tx + 2, tz + 2);

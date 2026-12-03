@@ -254,7 +254,7 @@
       ['Rep 47... rep 48... my servos are burning!', 'Leg day. I don’t have legs. I’m doing it anyway.', 'Cardio keeps my fans spinning. Want to spot me?', 'Hydrate! (I use coolant.)'], 'gym');
   }
   function placePupils() {
-    var rooms = (W.rooms || []).filter(function (r) { return r.front && /class|ict|art/.test(r.cls); }), n = 0, MAX = 48;
+    var rooms = (W.rooms || []).filter(function (r) { return r.front && /class|ict|art/.test(r.cls) && r.y < 6; }), n = 0, MAX = 48;
     rooms.forEach(function (r, ri) {
       var lab = labelFor(r.name, r.x, r.z, r.y), ax = lab ? lab[0] : r.x, az = lab ? lab[1] : r.z, y = lab ? lab[2] : r.y, room = BC.roomAt ? BC.roomAt(ax, y, az) : null;
       for (var k = 0; k < (ri % 3 === 0 ? 2 : 1) && n < MAX; k++) {
@@ -290,7 +290,7 @@
   var GLITCH_LOOKS = ['drone', 'bot', 'rover', 'cube'];
   // places no one can walk to yet: Level B1 (no stair from the floors above lands where the drawings put it - see the notes) and the
   //  ground-floor ICT Hub by the junction of the two wings, which has no floor drawn under it
-  function offLimits(x, y, z) { return y < -2 || (Math.abs(y) < 1 && x > -35.3 && x < -32.3 && z > -94.9 && z < -91.6); }
+  function offLimits(x, y, z) { return y < -2 || (Math.abs(y) < 1 && x > -35.3 && x < -32.3 && z > -94.9 && z < -91.6) || (y > 6 && x > -38 && x < 21 && z > -32.6 && z < -4); }   // (and Portora House's first floor: its stairs are still being checked)
   // ---------------- the ICT Hubs: not rooms you work in, just cupboards of server cabinets (one or two on each floor) ----------------
   var RACKS = [];
   function placeRacks() {
@@ -616,7 +616,7 @@
     var court = RELAYS.filter(function (r) { return r.id === 'court'; })[0]; if (court) add('warden', outside(court.x + 3, court.z - 2.5));
     if (BOSS) { add('glitch', { p: [BOSS.x, BOSS.y, BOSS.z], ry: BOSS.ry, room: 'top of Portora Castle', inside: false }, 'boss'); add('ada', { p: [BOSS.x - 1.5, BOSS.y, BOSS.z + 1.2], ry: -Math.PI / 2, room: 'top of Portora Castle', inside: false }); }
     // the ICT stations: an arcade cabinet each, in the classrooms
-    var rooms = (W.rooms || []).filter(function (r) { return r.front && /class|ict|art/.test(r.cls) && !offLimits(r.x, r.y, r.z) && !/Store|Tank|Plant|Boiler|Switch|Ref\./.test(r.name || ''); });
+    var rooms = (W.rooms || []).filter(function (r) { return r.front && /class|ict|art/.test(r.cls) && !offLimits(r.x, r.y, r.z) && !/Store|Tank|Plant|Boiler|Switch|Ref\./.test(r.name || '') && !(r.x > -38 && r.x < 21 && r.z > -32.6 && r.z < -4); });   // (the new build's classrooms: not Portora House)
     (S.STATIONS || []).forEach(function (st, i) {
       var r = rooms[(i * 7 + 3) % Math.max(1, rooms.length)]; if (!r) return; var room = BC.roomAt ? BC.roomAt(r.x, r.y, r.z) : null;
       var bx = r.x - r.inn[0] * 0.5 - r.side[0] * 2.0, bz = r.z - r.inn[1] * 0.5 - r.side[1] * 2.0, p = spotNear(bx, bz, r.y, r.x, r.z, room, 4, 0.5); if (!p) return; take(p);

@@ -1495,6 +1495,30 @@
     -82.05
    ],
    "why": "Level 00, Chemistry Classroom: its south wall (the thick line on the Level 00 sheet along the foot of the courtyard steps), windowed"
+  },
+  {
+   "part": "nb1",
+   "y": 4.15,
+   "op": "door",
+   "r": [
+    13.3,
+    -127.65,
+    13.95,
+    -125.95
+   ],
+   "why": "Level 01, 3D Classroom L01_021: the double doors in its east wall out onto the ART TERRACE (Level 01 sheet)"
+  },
+  {
+   "part": "nb0",
+   "y": -4.15,
+   "op": "door",
+   "r": [
+    16.0,
+    -110.45,
+    16.6,
+    -108.25
+   ],
+   "why": "Level B1, Circulation LB1_012: its double doors in the west wall out to the lower courtyard's yard (B1 sheet)"
   }
  ],
  "partitions": [

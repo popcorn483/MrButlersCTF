@@ -157,7 +157,7 @@
           if (solid(p[0], p[1], y, true) || (info.inGP && info.inGP(p[0], p[1], y)) || doorZone(p[0], p[1], y)) return false; }
         return true; }
       // carpet tiles in the teaching rooms, offices and staff room, so a room reads differently from the corridor's vinyl
-      var CPT = { 'class': '#4f5d73', ict: '#3e5c66', music: '#5d4a6e', ensemble: '#5d4a6e', group: '#4f5d73', office: '#55606b', staff: '#7a4b45' }[kind];
+      var CPT = { 'class': '#6a9be0', ict: '#56b3ad', music: '#9c7ad6', ensemble: '#9c7ad6', group: '#6a9be0', office: '#d6a26a', staff: '#e0866f', library: '#7fbf6a', board: '#c96f5a' }[kind];   // (bright, cheerful floors)
       if (CPT) FB.add(PRIMS.top, M4.trs(cx, y + 0.008, cz, ang, wX - 0.04, 0.012, wZ - 0.04), hex(CPT), MT.carpet);
       var rmName = schedName(o, y) || name;
       if (BC.wallDisplays && /^(class|ict|lab|art|food|music|group|workshop|sysdesign)$/.test(kind)) BC.wallDisplays({ FB: FB, cols: cols, MT: MT, hex: hex, o: o, L: Lr, W: Wd, y: y, at: at, name: rmName + ' ' + name, kind: kind });
@@ -494,6 +494,25 @@
       if (stats.items === n0 && kind !== 'cloaks' && kind !== 'changing' && kind !== 'kitchen') {   // (a small room the layout left empty: one desk and a chair)
         var uu = Math.max(0.7, Math.min(Lr / 2, Lr - 0.9));
         if (fits(uu, 0, 1.2, 1.3, 0.02)) { table(o, uu, 0, 1.2, 0.6, y, 0.72); if (kind === 'office' || kind === 'reception') monitor(o, uu - 0.1, 0, y, 1); chair(o, uu + 0.5, 0, y, 1, ci++); seat(o, uu + 0.55, 0, y, name, kind); }
+      }
+      // ---- cosy cartoon touches (as in Pokemon Let's Go's rooms): a leafy plant in each back corner, a low bookcase of bright books
+      //      on the back wall, a round rug in the offices and staff room ----
+      if (/^(class|ict|office|staff|library|board|group|music|lab|art|chill|sysdesign)$/.test(kind)) {
+        var POTS = ['#e2725b', '#f2c14e', '#4aa3df', '#ffffff', '#ff9ff3'].map(hex), GRN = ['#4caf50', '#66bb6a', '#2e9e5b'].map(hex);
+        [[Lr - 0.45, Wd / 2 - 0.45], [Lr - 0.45, -(Wd / 2 - 0.45)], [0.55, Wd / 2 - 0.45]].forEach(function (q, qi) { if (qi === 2 && Lr < 8) return; if (!fits(q[0], q[1], 0.5, 0.5, 0.02)) return;
+          var c = at(o, q[0], q[1]), pc = POTS[(ci + qi) % 5];
+          FB.add(P.cyl(14, 1, 1, true), M4.trs(c[0], y + 0.22, c[1], 0, 0.42, 0.44, 0.42), pc, MT.paint);
+          [[0, 0.82, 0, 0.56], [0.14, 0.7, 0.08, 0.38], [-0.12, 0.68, -0.07, 0.4], [0.04, 1.06, -0.04, 0.36]].forEach(function (b2, i2) {
+            FB.add(P.sphere(10), M4.trs(c[0] + b2[0], y + b2[1], c[1] + b2[2], 0, b2[3], b2[3] * 0.92, b2[3]), GRN[(i2 + qi) % 3], MT.leaf); });
+          cols.add(c[0], c[1], 0.24, 0.24, 0, y, y + 1.2, 7); stats.items++; });
+        if (/^(class|library|office|group|staff)$/.test(kind) && Wd > 4) { var bw = Math.min(2.4, Wd * 0.35), bu = Lr - 0.25;
+          if (fits(bu, 0, bw, 0.34, 0.02)) { cabinet(o, bu, 0, bw, 0.34, y, 0.95, hex('#e0a96d'), hex('#cf9559'));
+            var BK = ['#e74c3c', '#3498db', '#f1c40f', '#2ecc71', '#9b59b6', '#e67e22', '#1abc9c'].map(hex);
+            [0.08, 0.52].forEach(function (sy, r) { for (var vv = -bw / 2 + 0.08, bi = 0; vv < bw / 2 - 0.08; vv += 0.085, bi++) { var hb = 0.28 + ((bi * 7 + r * 3) % 4) * 0.025, c = at(o, bu - 0.175, vv);
+              bx(c[0], c[1], y + sy, y + sy + hb, o.a, 0.07, 0.015, BK[(bi + r * 2) % 7], MT.paint); } }); } }
+        if (/^(office|staff|board|chill)$/.test(kind) && kind !== 'chill') { var rc = at(o, Lr / 2, 0), rr = Math.min(Lr, Wd) * 0.55;
+          FB.add(P.cyl(28, 1, 1, true), M4.trs(rc[0], y + 0.018, rc[1], 0, rr, 0.01, rr), hex('#f6c35b'), MT.carpet);
+          FB.add(P.cyl(28, 1, 1, true), M4.trs(rc[0], y + 0.022, rc[1], 0, rr * 0.7, 0.01, rr * 0.7), hex('#f08a5d'), MT.carpet); }
       }
       RMlog.n = stats.items - n0;
     });
