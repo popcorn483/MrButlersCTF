@@ -88,7 +88,7 @@
   var CY_LOW = [[-21.5, -93.5], [-20.5, -98], [-19, -113.5], [5.5, -114.5], [7.2, -107], [3, -104], [2.8, -100], [1.5, -95.5], [-1, -92.5], [-4, -90.8], [-8, -90.1], [-14, -90.2], [-20, -90.6]];
   var CY_LO = -4.15, CY_UP = 0, NB1A = -0.3141592653589793;
   // the outer edge of the terraces and rock garden (Level 00 sheet: the second curve round the lower courtyard), closed round it
-  var CY_OUT = [[-24.5, -96], [-22.7, -83.3], [-13, -81.2], [-4.3, -80], [1.5, -80.6], [4.1, -83.6], [4.6, -88], [4.6, -108], [-24.5, -108]];
+  var CY_OUT = [[-24.5, -96], [-24.5, -80.9], [-6.5, -80.9], [-4.3, -80], [1.5, -80.6], [4.1, -83.6], [4.6, -88], [4.6, -108], [-24.5, -108]];   // (the steps' head straight across)
   // the upper courtyard's lawns (the walkthrough: two lawns either side of a covered walkway across the courtyard)
   var CY_LAWNS = [[[-33, -76.5], [2.5, -76.5], [2.5, -60.2], [-33, -60.2]], [[-26.5, -55.8], [2.5, -55.8], [2.5, -40], [-26.5, -40]]];
   function inPoly(x, z, P) { var ins = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; return ins; }   // lower courtyard at Level B1 (+68.00), upper at Level 00 (+72.15)
@@ -96,7 +96,10 @@
   //  round its two lawns - its old planting beds and paths gone)
   if (FC) (function () { for (var jz = 0; jz < FN.h; jz++) { var z = FN.z0 + (jz + 0.5) * FN.res; if (z < -118 || z > -36) continue;
     for (var ix = 0; ix < FN.w; ix++) { var x = FN.x0 + (ix + 0.5) * FN.res; if (x < -38 || x > 7.5) continue; var k = jz * FN.w + ix;
-      if (polyDist(x, z, CY_LOW) <= 0.2) FC[k] = 4; else if (polyDist(x, z, CY_OUT) <= 0) FC[k] = 0;
+      var dl = polyDist(x, z, CY_LOW);
+      if (dl <= 0.2) FC[k] = 4;
+      else if (polyDist(x, z, CY_OUT) <= 0) FC[k] = x >= -6.5 && z > -101 ? 0 : (z < -90.4 ? 4 : 0);   // (the rock garden's turf; the steps; the court's paving round their foot)
+      else if (z < -96 && dl < 4) FC[k] = 4;
       else if (z > -96 && z < -36) FC[k] = CY_LAWNS.some(function (P) { return inPoly(x, z, P); }) ? 0 : 4; } } })();
   // the yard south of the WC block's link, between it and the Maths block, at Level 00 (its doors 0016 open onto it, Level 00 sheet)
   var LINK_YARD = [[4.6, -114.4], [16.0, -110.7], [16.0, -107.45], [7.7, -107.45], [4.6, -109.5]];
@@ -889,7 +892,11 @@
         if (inFoot(cx, cz)) continue;   // (not inside the buildings round it)
         var f = dOut <= 0 ? 1 : dIn / (dIn + dOut), top, kind, col, mat;
         if (dOut <= 0) { top = CY_UP; kind = 3; col = hex('#bdb2a0'); mat = MT.paving; }   // (the paved strip along their top, over the ground's step)
-        else if (cx < -6.5) { var k = Math.min(NT, Math.floor(f * NT) + 1); top = CY_LO + k * RISE; kind = 5; col = STONE[k % 2]; mat = MT.concrete; }
+        else if (cx < -8.3) {   // the wide steps, straight across (as in the walkthrough): ten broad treads to sit on, from the court's edge
+          if (cz < -90.4) continue; var k = Math.min(NT, Math.floor((cz + 90.4) / 0.95) + 1); top = CY_LO + k * RISE; kind = 5; col = STONE[k % 2]; mat = MT.concrete; }
+        else if (cx < -6.5) {   // beside them, by the rock garden, an ordinary stair: 24 risers over the same run, a cheek wall between
+          if (cz < -90.4) continue; var k2 = Math.min(24, Math.floor((cz + 90.4) / 0.396) + 1); top = CY_LO + k2 * (CY_UP - CY_LO) / 24; kind = 5; col = STONE[1]; mat = MT.concrete;
+          if (cx < -8.05) { top = Math.min(CY_UP, top) + 0.9; kind = 1; col = hex('#a59d8f'); } }
         else if (dIn < 0.4) { top = CY_LO + 1.25; kind = 1; col = BRICK; mat = MT.brick; }
         else { top = CY_LO + 1.25 + Math.round(Math.pow(f, 0.8) * (CY_UP - CY_LO - 1.25) / 0.2) * 0.2; kind = 5; col = TURF; mat = MT.grass; }
         var key = z.toFixed(2); (rows[key] = rows[key] || []).push([x, top, kind, col, mat]); }
