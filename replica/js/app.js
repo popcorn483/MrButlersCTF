@@ -130,7 +130,7 @@
     CO.txt = 'x ' + me.x.toFixed(2) + '  y ' + me.y.toFixed(2) + '  z ' + me.z.toFixed(2);
     el.textContent = CO.txt + '   ' + dir + ' ' + Math.round(deg) + '°   ' + lv + (rm && rm.name ? ' · ' + rm.name : '') + (me.fly ? ' · drone' : '');
   }
-  var camD = 3.2, camClear = 0, avShow = true, vw = null, avRy = me.yaw + Math.PI, AV = { body: 'bot', eyes: 'two', pattern: 'belly', hat: 'none', back: 'pack', trail: 'none', c1: '#1f3a73', c2: '#f5f6fa', c3: '#8e1b2f', iris: '#2e86de', scale: 0.8 };
+  var camD = 3.2, camClear = 0, avShow = true, vw = null, avRy = me.yaw + Math.PI, AV = { body: 'bot', eyes: 'two', pattern: 'belly', hat: 'none', back: 'pack', trail: 'none', c1: '#1f3a73', c2: '#f5f6fa', c3: '#8e1b2f', iris: '#2e86de', scale: 0.69 };   // (about three quarters of a door's height, like everyone else)
   BC.avatarLook = AV;
   function setView(tp) { TP = tp; try { localStorage.setItem('replica.view', tp ? 'third' : 'first'); } catch (e) {} var b = document.getElementById('view'); if (b) b.textContent = tp ? '👁 1st person' : '👁 3rd person'; }
   function blocked(x, y, z) {   // is this point inside anything solid (or under the ground)?
@@ -277,7 +277,7 @@
     R.draw(W.ground, BC.M4.ident()); R.draw(W.far, BC.M4.ident()); W.forest.draw(eye, false);
     R.draw(W.mesh, BC.M4.ident()); if (!me.fly || me.y < 30) R.draw(W.furn, BC.M4.ident()); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null); if (BC.drawScreen) BC.drawScreen(R, T);
     if (droneSeen) drawDrone(R, vw[0], vw[1], vw[2], me.yaw);
-    if (third && BC.Char && R.meshCache.sph) BC.Char.draw(R, AV, { t: T, walk: Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround ? 0 : 1 }, vw[0], vw[1], vw[2], avRy);
+    AV.scale = 0.69; if (third && BC.Char && R.meshCache.sph) BC.Char.draw(R, AV, { t: T, walk: Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround ? 0 : 1 }, vw[0], vw[1], vw[2], avRy);
     hook('draw', R, cam, T);
     R.alpha(true); R.draw(W.glass, BC.M4.ident(), [1, 1, 1, 0.32]); hook('alpha', R, cam, T);
     if (third && R.meshCache.disc) R.draw(R.meshCache.disc, BC.M4.trs(vw[0], floorUnder(vw[0], vw[2], me.y + 0.1, 0.1) + 0.03, vw[2], 0, 0.75, 0.01, 0.75), [0, 0, 0, 0.3]);   // (a soft shadow under you)

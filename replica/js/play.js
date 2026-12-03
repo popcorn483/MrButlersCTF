@@ -234,6 +234,25 @@
       NPCS.push({ id: 'off' + i, kind: 'office', name: post(q.room), role: q.room, look: look, x: q.x, y: q.y, z: q.z, ry: q.ry, ry0: q.ry, seed: 70 + i * 1.7, sit: true, room: q.room, lines: [OFFICE_LINES[i % OFFICE_LINES.length]] });
     });
   }
+  // ---------------- a band rehearsing in the ensemble room, and robots working out in the Fitness Room ----------------
+  function placeExtras() {
+    var O = BC.Char && BC.Char.OPTIONS; if (!O) return;
+    function look(i, c1, hat, back) { var rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(777 + i * 13);
+      return { body: 'bot', eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: hat || 'none', back: back || 'none', pattern: 'none', iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: c1, c2: '#dfe6e9', c3: '#2d3436', scale: 0.9 }; }
+    function group(roomName, labelRe, members, lines, id0) {
+      var r = (SR || []).filter(function (q) { return q[3] === roomName && Math.abs(q[2]) < 0.5; }); if (!r.length) return;
+      var lab = (W.labels || []).filter(function (l) { return labelRe.test(l[4] || '') && Math.abs(l[2]) < 0.5; })[0], c = lab ? [lab[0], lab[1]] : [r[0][0], r[0][1]];
+      var room = BC.roomAt ? BC.roomAt(c[0], 0, c[1]) : null;
+      members.forEach(function (m, i) { var p = spotNear(c[0] + m[0], c[1] + m[1], 0, c[0], c[1], room, 2.5, 0.3); if (!p) return; take(p);
+        var ry = Math.atan2(c[0] - p[0], c[1] - p[2]);
+        NPCS.push({ id: id0 + i, kind: 'robot', name: m[2], role: m[3], look: look(i + id0.length, m[4], m[5], m[6]), x: p[0], y: p[1], z: p[2], ry: ry, ry0: ry, seed: 90 + i * 2.3, room: roomName, inside: true, lines: lines }); });
+    }
+    group('Ensemble Practice Room', /Comb|Ens/i, [[-0.8, 0.9, 'Riff-Bot', 'Lead guitar · The Bit Shifters', '#c0392b', 'headphones'], [0.9, 0.9, 'Bass-Bot', 'Bass · The Bit Shifters', '#2980b9', 'none'],
+      [0, -1.2, 'Kick-Bot', 'Drums · The Bit Shifters', '#27ae60', 'spikes'], [0.2, 1.6, 'Echo-Bot', 'Vocals · The Bit Shifters', '#8e44ad', 'quiff']],
+      ['We’re The Bit Shifters - rehearsing for the school concert!', 'One, two, one-two-three-four!', 'Our drummer runs at 120 beats per minute. Exactly. Every time. It’s a bit robotic.', 'Sound is just numbers - we sample it 44,100 times a second.'], 'band');
+    group('Fitness Room', /Fitness/i, [[-1.5, 0.5, 'Flex-Bot', 'Working out', '#e67e22', 'none'], [1.2, -0.8, 'Rep-Bot', 'Working out', '#16a085', 'cap'], [0.4, 1.6, 'Cardio-Bot', 'Working out', '#c0392b', 'none']],
+      ['Rep 47... rep 48... my servos are burning!', 'Leg day. I don’t have legs. I’m doing it anyway.', 'Cardio keeps my fans spinning. Want to spot me?', 'Hydrate! (I use coolant.)'], 'gym');
+  }
   function placePupils() {
     var rooms = (W.rooms || []).filter(function (r) { return r.front && /class|ict|art/.test(r.cls); }), n = 0, MAX = 48;
     rooms.forEach(function (r, ri) {
@@ -289,21 +308,44 @@
       if (!best) return;
       var D = 0.62, Wd = 0.8, cx = x + best.dx * (best.t - D / 2 - 0.04), cz = z + best.dz * (best.t - D / 2 - 0.04), ry = best.a + Math.PI;   // (its front faces into the cupboard)
       W.cols.add(cx, cz, Wd / 2, D / 2, ry, y, y + 2.0, 7);
-      RACKS.push({ x: cx, y: y, z: cz, ry: ry, w: Wd, d: D, seed: RACKS.length * 3.7, front: [cx + Math.sin(ry) * (D / 2 + 0.75), y, cz + Math.cos(ry) * (D / 2 + 0.75)] });
+      // (a second rack beside it where the cupboard is wide enough)
+      var sx2 = cx - Math.cos(ry) * (Wd + 0.02), sz2 = cz + Math.sin(ry) * (Wd + 0.02), pair = !solidAt(sx2 - Math.cos(ry) * 0.45, sz2 + Math.sin(ry) * 0.45, y) && !solidAt(sx2, sz2, y);
+      if (pair) W.cols.add(sx2, sz2, Wd / 2, D / 2, ry, y, y + 2.0, 7);
+      RACKS.push({ x: cx, y: y, z: cz, ry: ry, w: Wd, d: D, pair: pair, seed: RACKS.length * 3.7, front: [cx + Math.sin(ry) * (D / 2 + 0.75), y, cz + Math.cos(ry) * (D / 2 + 0.75)] });
     });
   }
   function drawRacks(R, e) {
     var mc = R.meshCache; if (!mc.box) return;
-    RACKS.forEach(function (k) { if (Math.hypot(k.x - e[0], k.z - e[2]) > 30 || Math.abs(k.y - e[1]) > 4 || !R.inView(k.x, k.y + 1, k.z, 1.4)) return;
+    RACKS.forEach(function (k) { if (Math.hypot(k.x - e[0], k.z - e[2]) > 14 || Math.abs(k.y - e[1]) > 4 || !R.inView(k.x, k.y + 1, k.z, 1.4)) return;
       var w = M4.trs(k.x, k.y, k.z, k.ry);
       function bx(x, y, z, sx, sy, sz, col, em) { R.draw(mc.box, M4.mul(w, M4.trs(x, y, z, 0, sx, sy, sz)), col, em || 0); }
-      bx(0, 1.0, 0, k.w, 2.0, k.d, [0.09, 0.1, 0.12]);                                   // the cabinet
-      bx(0, 1.0, k.d / 2 + 0.006, k.w - 0.08, 1.86, 0.01, [0.13, 0.15, 0.19], 0.05);      // its perforated front door
-      for (var u = 0; u < 11; u++) { var yy = 0.35 + u * 0.14;                            // the kit inside: switches and servers, lights blinking
-        bx(0, yy, k.d / 2 + 0.013, k.w - 0.16, 0.1, 0.005, [0.2, 0.22, 0.26], 0);
-        for (var l = 0; l < 6; l++) { var on = Math.sin(T * (3 + (u * 7 + l * 3) % 9) + k.seed + u * 1.7 + l) > 0.1;
-          bx(-0.26 + l * 0.035, yy, k.d / 2 + 0.017, 0.016, 0.016, 0.004, u % 4 === 3 ? [1, 0.7, 0.2] : l % 3 === 2 ? [0.3, 0.6, 1] : [0.25, 1, 0.45], on ? 1.4 : 0.05); } }
-      bx(0, 2.04, 0, k.w * 0.6, 0.08, 0.2, [0.15, 0.3, 0.85], 0.1);                       // cable tray to the ceiling
+      // a 42U rack: black frame and side panels, a glass front door with its handle, and the kit behind it - patch panels with
+      //  their rainbow of patch leads, switches with rows of port lights, 1U and 2U servers with drive bays and status lights, a
+      //  UPS at the foot with its display, the cable management and a ladder tray up to the ceiling; a second rack beside it
+      [0, 1].forEach(function (j) { var ox = (j ? -1 : 1) * (k.w / 2 + 0.01) * 0 + (j ? -(k.w + 0.02) : 0); if (j && !k.pair) return;
+        bx(ox, 1.0, 0, k.w, 2.0, k.d, [0.05, 0.055, 0.065]);
+        [-1, 1].forEach(function (e) { bx(ox + e * (k.w / 2 - 0.03), 1.0, k.d / 2 + 0.01, 0.05, 1.98, 0.02, [0.11, 0.12, 0.14]); });   // the rails
+        var Y = 0.12, rowsU = [['ups', 0.26], ['srv2', 0.18], ['srv2', 0.18], ['srv1', 0.09], ['srv1', 0.09], ['gap', 0.05], ['sw', 0.09], ['patch', 0.09], ['cm', 0.06], ['sw', 0.09], ['patch', 0.09], ['cm', 0.06], ['sw', 0.09], ['patch', 0.09], ['srv1', 0.09], ['srv1', 0.09]];
+        rowsU.forEach(function (q, u) { var hgt = q[1], yy = Y + hgt / 2, f = k.d / 2 + 0.012, W2 = k.w - 0.12; Y += hgt + 0.004; if (Y > 1.95) return;
+          if (q[0] === 'gap') return;
+          if (q[0] === 'ups') { bx(ox, yy, f, W2, hgt, 0.01, [0.1, 0.1, 0.11]); bx(ox - 0.15, yy + 0.03, f + 0.004, 0.12, 0.06, 0.004, [0.2, 0.6, 1], 0.9); bx(ox + 0.18, yy, f + 0.004, 0.02, 0.02, 0.004, [0.2, 1, 0.3], 1.2); return; }
+          if (q[0] === 'cm') { bx(ox, yy, f, W2, hgt, 0.02, [0.03, 0.03, 0.035]); for (var c = 0; c < 6; c++) bx(ox - W2 / 2 + 0.05 + c * (W2 - 0.1) / 5, yy, f + 0.012, 0.012, hgt * 0.8, 0.02, [0.08, 0.08, 0.09]); return; }
+          if (q[0] === 'patch') { bx(ox, yy, f, W2, hgt, 0.01, [0.12, 0.12, 0.13]); var PC = [[0.2, 0.45, 1], [1, 0.85, 0.1], [0.95, 0.2, 0.25], [0.2, 0.85, 0.35], [1, 0.5, 0.1], [0.75, 0.75, 0.8]];
+            for (var pp = 0; pp < 12; pp++) { bx(ox - W2 / 2 + 0.04 + pp * (W2 - 0.08) / 11, yy, f + 0.006, 0.02, 0.02, 0.006, [0.02, 0.02, 0.02]); if (pp % 2 === 0 || pp % 5 === 0) bx(ox - W2 / 2 + 0.04 + pp * (W2 - 0.08) / 11, yy - 0.05, f + 0.03, 0.008, 0.11, 0.008, PC[(pp + u) % PC.length], 0.15); } return; }
+          if (q[0] === 'sw') { bx(ox, yy, f, W2, hgt, 0.01, [0.16, 0.17, 0.19]); for (var sp = 0; sp < 24; sp++) { var col = sp % 12, rw = sp < 12 ? 0.018 : -0.018, on = Math.sin(T * (5 + (sp * 13) % 11) + k.seed * 3 + sp + u) > -0.2;
+              bx(ox - W2 / 2 + 0.06 + col * (W2 - 0.14) / 11, yy + rw, f + 0.006, 0.014, 0.012, 0.004, [0.05, 0.05, 0.05]); bx(ox - W2 / 2 + 0.06 + col * (W2 - 0.14) / 11 + 0.008, yy + rw + 0.008, f + 0.008, 0.004, 0.004, 0.003, sp % 7 === 3 ? [1, 0.6, 0.1] : [0.2, 1, 0.35], on ? 1.6 : 0.05); } return; }
+          // servers: a bezel, a row of drive bays with their activity lights, the power and health lights at one end
+          bx(ox, yy, f, W2, hgt - 0.008, 0.012, [0.19, 0.2, 0.23]); var nb = q[0] === 'srv2' ? 12 : 8;
+          for (var db = 0; db < nb; db++) { var dx2 = ox - W2 / 2 + 0.08 + db * (W2 - 0.2) / (nb - 1); bx(dx2, yy, f + 0.007, (W2 - 0.2) / nb * 0.85, hgt * 0.6, 0.004, [0.28, 0.3, 0.34]);
+            var act = Math.sin(T * (7 + (db * 5 + u * 3) % 13) + k.seed + db * 2.1) > 0.3; bx(dx2 + 0.012, yy + hgt * 0.22, f + 0.01, 0.006, 0.006, 0.003, [0.3, 0.7, 1], act ? 1.6 : 0.05); }
+          bx(ox + W2 / 2 - 0.03, yy, f + 0.008, 0.01, 0.01, 0.004, [0.2, 1, 0.3], 1.3); bx(ox + W2 / 2 - 0.05, yy, f + 0.008, 0.01, 0.01, 0.004, (Math.sin(T * 0.7 + k.seed + u) > 0.92) ? [1, 0.6, 0.1] : [0.15, 0.4, 1], 1.0);
+        });
+        bx(ox, 1.0, k.d / 2 + 0.05, k.w - 0.04, 1.96, 0.01, [0.4, 0.55, 0.65], 0.0);   // the glass door (its frame below, its handle)
+        bx(ox + k.w / 2 - 0.06, 1.05, k.d / 2 + 0.07, 0.025, 0.3, 0.025, [0.6, 0.62, 0.66]);
+        bx(ox, 2.08, 0, 0.3, 0.12, k.d * 0.8, [0.1, 0.1, 0.12]);   // the cable entry on top
+      });
+      bx(-k.w / 2, 2.4, 0, k.w * 2.4, 0.04, 0.3, [0.55, 0.57, 0.6]); [-1, 1].forEach(function (e) { bx(-k.w / 2, 2.4, e * 0.14, k.w * 2.4, 0.06, 0.02, [0.55, 0.57, 0.6]); });   // ladder tray
+      for (var cb = 0; cb < 5; cb++) bx(-k.w / 2 - k.w + 0.1 + cb * k.w * 0.45, 2.43, 0, 0.05, 0.04, 0.26, [[0.2, 0.45, 1], [1, 0.85, 0.1], [0.2, 0.85, 0.35], [0.9, 0.2, 0.25], [0.2, 0.45, 1]][cb], 0.1);   // the bundles on it
     });
   }
   function placeBots() {
@@ -1016,7 +1058,9 @@
     RP = rp; W = rp.W; R = rp.R; me = rp.me;
     if (BC.Char) BC.Char.init(R);
     BUTLER0 = null;
-    placeRacks(); placeStaff(); placeOffices(); placeBots(); placePupils(); placeShards(); placeTrials(); placeRelays(); buildCastle(); placeStory();
+    placeRacks(); placeStaff(); placeOffices(); placeExtras(); placeBots(); placePupils(); placeShards(); placeTrials(); placeRelays(); buildCastle(); placeStory();
+    // (the school's people and robots a little smaller than life: the rooms read as roomy, not full)
+    NPCS.concat(BOTS).forEach(function (n) { if (!n.look || n.id === 'glitch' || n.kind === 'boss') return; n.look = Object.assign({}, n.look, { scale: (n.look.scale || 1) * 0.69 }); });   // (about three quarters of a door's height)
     var gl = npc('glitch'); if (gl && BOSS) { gl.look = BOSS.look; gl.role = 'NullSec’s worm, wearing ADA'; }
     initCombat();
     // Mr Butler waits at reception for a new pupil

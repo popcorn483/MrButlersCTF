@@ -9,7 +9,7 @@
   function build(R) {
     var MT = BC.MAT, hex = BC.hex;
     function mesh(col, mat) { var q = new BC.Builder(); q.add(BC.P.box(), M4.trs(0, 0, 0, 0, 1, 1, 1), hex(col), mat); return R.upload(q); }
-    MESH = { car: mesh('#8f969c', MT.metal), door: mesh('#b5bbc1', MT.metal), frame: mesh('#3a3f46', MT.metal) };
+    MESH = { car: mesh('#8f969c', MT.metal), door: mesh('#c3c8cd', MT.metal), frame: mesh('#2e3338', MT.metal), lit: (function () { var q = new BC.Builder(); q.add(BC.P.box(), M4.trs(0, 0, 0, 0, 1, 1, 1), hex('#ffb020', 0.95), MT.paint); return R.upload(q); })() };
   }
 
   function ready(rp) {
@@ -39,7 +39,7 @@
           if (only && !only.some(function (q) { return q[0] === s[0] && q[1] === s[1]; })) walled = true;   // (a lift whose doors are only on some sides, floor by floor)
           var dp = L.W(s[0] ? s[0] * (hw - 0.03) : 0, s[1] ? s[1] * (hd - 0.03) : 0);
           var col = C.add(dp[0], dp[1], s[0] ? 0.03 : hw, s[1] ? 0.03 : hd, a, y, y + 2.2, 1);
-          return { s: s, walled: walled, col: col, t: 0, y: y };
+          return { s: s, walled: walled, col: col, t: 0, y: y, k: k };
         });
       });
       // a side is a way in and out only if you can actually walk through it from the car to floor outside: otherwise its doors stay
@@ -144,6 +144,15 @@
           if (leaf > 0.02) R.draw(MESH.door, M4.trs(lp[0], d.y + 1.1, lp[1], L.a, s[0] ? 0.05 : leaf, 2.2, s[1] ? 0.05 : leaf));
         }
         var hp2 = L.W(u0, v0); R.draw(MESH.frame, M4.trs(hp2[0], d.y + 2.25, hp2[1], L.a, s[0] ? 0.08 : len, 0.1, s[1] ? 0.08 : len));   // the head of the door frame
+        if (d.walled) return;
+        // a working landing: the steel portal round the doors, the floor indicator over them, the call buttons beside them
+        var ou = s[0] ? s[0] * (L.hw + 0.02) : 0, ov = s[1] ? s[1] * (L.hd + 0.02) : 0;
+        [-1, 1].forEach(function (e) { var jp = L.W(ou + (s[0] ? 0 : e * (len / 2 + 0.05)), ov + (s[0] ? e * (len / 2 + 0.05) : 0)); R.draw(MESH.door, M4.trs(jp[0], d.y + 1.15, jp[1], L.a, s[0] ? 0.06 : 0.1, 2.3, s[1] ? 0.06 : 0.1)); });
+        var ip = L.W(ou, ov); R.draw(MESH.frame, M4.trs(ip[0], d.y + 2.45, ip[1], L.a, s[0] ? 0.05 : 0.5, 0.18, s[1] ? 0.05 : 0.5));
+        R.draw(MESH.lit, M4.trs(ip[0] + (s[0] ? s[0] * 0.02 : 0), d.y + 2.45, ip[1] + (s[1] ? s[1] * 0.02 : 0), L.a, s[0] ? 0.02 : 0.3, 0.1, s[1] ? 0.02 : 0.3), [L.at === d.k ? 1 : 0.4, 1, L.at === d.k ? 0.6 : 0.4, 1]);
+        var bp = L.W(ou + (s[0] ? 0 : (len / 2 + 0.3)), ov + (s[0] ? (len / 2 + 0.3) : 0)); R.draw(MESH.frame, M4.trs(bp[0], d.y + 1.1, bp[1], L.a, s[0] ? 0.04 : 0.12, 0.28, s[1] ? 0.04 : 0.12));
+        R.draw(MESH.lit, M4.trs(bp[0] + (s[0] ? s[0] * 0.025 : 0), d.y + 1.14, bp[1] + (s[1] ? s[1] * 0.025 : 0), L.a, s[0] ? 0.02 : 0.05, 0.05, s[1] ? 0.02 : 0.05));
+        R.draw(MESH.lit, M4.trs(bp[0] + (s[0] ? s[0] * 0.025 : 0), d.y + 1.04, bp[1] + (s[1] ? s[1] * 0.025 : 0), L.a, s[0] ? 0.02 : 0.05, 0.05, s[1] ? 0.02 : 0.05));
       }); });
     });
   }

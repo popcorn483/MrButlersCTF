@@ -91,11 +91,13 @@
   var LINK_YARD = [[4.6, -114.4], [16.0, -110.7], [16.0, -107.45], [7.7, -107.45], [4.6, -109.5]];
   function courtyard(x, z) {
     if (x > 4 && x < 16.5 && z > -115 && z < -107 && polyDist(x, z, LINK_YARD) <= 0) return CY_UP;
-    if (x < -42 || x > 8 || z < -116 || z > -33) return null;
+    if (x < -42 || x > 12 || z < -122 || z > -33) return null;
     var c = Math.cos(NB1A), s = Math.sin(NB1A), lx = x * c - z * s, lz = x * s + z * c;
-    if (lx > -61.5 && lx < -47.5 && lz > -82.5 && lz < -71.7) return CY_LO;      // under the tiered seating
-    var d = polyDist(x, z, CY_LOW); if (d <= 0) return CY_LO;
-    return CY_LO + (CY_UP - CY_LO) * smooth(0, 7, d);
+    // (the owner had the courtyard made level at Level 00 right across, from the north wing's lobby to the Biology block: no sunken
+    //  lower courtyard, no bank)
+    if (lx > -61.5 && lx < -47.5 && lz > -82.5 && lz < -71.7) return CY_UP;
+    var d = polyDist(x, z, CY_LOW); if (d <= 7) return CY_UP;
+    return null;
   }
   function terrain(x, z) {
     var cy = courtyard(x, z); if (cy !== null) return cy;
@@ -171,10 +173,7 @@
     var LIFTS = [
       { x0: 18.47, z0: -63.72, x1: 20.34, z1: -61.95, stops: [0, 4.15] },             // beside the Level 00 ICT hub
       { x0: -46.27, z0: -34.5, x1: -44.28, z1: -32.5, stops: [0, 4.15], doorsAt: [[[0, -1]], [[1, 0]]] },   // Staircore 1's lift (Level 00/01 sheets): doors north onto the main street below, east into the Staff Room lobby above
-      // the lift in the lobby east of the Dining Room, where the Level 00 sheet draws it - square to the north wing (2.4 m x 1.9 m), its
-      // doors west into the lobby - down to Level B1 (the Stage 4 basement put it behind the Dining Room's doors: the owner chose the
-      // Level 00 sheet)
-      { cx: -34.72, cz: -90.88, hw: 1.2, hd: 0.95, a: -0.3141592653589793, stops: [-4.15, 0], doors: [[-1, 0]] }   // (its doors on its west side only, on both floors)
+      // (the lift in the lobby east of the Dining Room was taken out at the owner's request: it only went down to Level B1)
     ];
     LIFTS.forEach(function (l) {   // (each lift's centre, half sizes and angle; and the box round it square to the world, for quick tests)
       if (l.cx == null) { l.cx = (l.x0 + l.x1) / 2; l.cz = (l.z0 + l.z1) / 2; l.hw = (l.x1 - l.x0) / 2; l.hd = (l.z1 - l.z0) / 2; l.a = 0; }
@@ -870,7 +869,8 @@
       cols.add(c[0], c[1], (r[2] - r[0]) / 2, (r[3] - r[1]) / 2, q.ang, q.y0, q.y1, 8);
     });
     // ---- the courtyard's tiered seating (as drawn: four seating tiers parallel to the north wing, up to the upper courtyard) ----
-    (function () { var W1 = info.parts.nb1.W, a1 = info.parts.nb1.ang;
+    (function () { if (CY_LO !== CY_UP && false) return; return;   // (the courtyard is level now: no seating tiers down into it)
+      var W1 = info.parts.nb1.W, a1 = info.parts.nb1.ang;
       // (from the lift shaft's east wall, x -59.6 in the wing's frame, to x -48.2: the shaft stands at its west end)
       for (var k = 1; k <= 4; k++) { var z0 = -81.7 + 2.5 * (k - 1) + 0.5, yt = CY_LO + (CY_UP - CY_LO) * k / 5, c = W1(-53.9, (z0 - 71.7) / 2);
         B.add(P.box(), M4.trs(c[0], (yt + CY_LO - 0.5) / 2, c[1], a1, 11.4, yt - CY_LO + 0.5, -71.7 - z0), hex('#b9b2a4'), MT.concrete);
@@ -1138,8 +1138,8 @@
       if (BC.blockText) BC.blockText(B, 'BIN STORE', [x0 - 0.07, -102.35], 0, 1, -1, 0, y + 1.7, 0.05, hex('#f4f1e6'), MT);
     })();
     if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: B, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS });   // (js/dressing.js: the renders' cars, letters, benches, rooflights)
-    if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
     info.lifts = LIFTS;
+    if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
     info.mesh = R.upload(B); info.glass = R.upload(G); info.furn = R.upload(FB);
     // ---------- the grounds ----------
     // under the buildings the ground drops out of sight (each storey has its own floor)
@@ -1160,9 +1160,7 @@
       part.levels.forEach(function (L0, li) { if (li > 0 && L0.y > 0.1) return; var code = L0.y < -1 ? 2 : 1;   // (every storey at or below Level 00: B1 = 2)
         L0.floor.forEach(function (r) { for (var x = r[0]; x < r[2]; x += 0.2) for (var z = r[1]; z < r[3]; z += 0.2) { var p = W(x + 0.1 < r[2] ? x + 0.1 : (x + r[2]) / 2, z + 0.1 < r[3] ? z + 0.1 : (z + r[3]) / 2), i = Math.floor((p[0] - gx0) * 4), j = Math.floor((p[1] - gz0) * 4); if (i >= 0 && j >= 0 && i < fw && j < fh && FA[j * fw + i] < code) FA[j * fw + i] = code; } }); }); });
     AREAS.forEach(function (r) { for (var ax = r[0] + 0.125; ax < r[2]; ax += 0.25) for (var az = r[1] + 0.125; az < r[3]; az += 0.25) FA[Math.floor((az - gz0) * 4) * fw + Math.floor((ax - gx0) * 4)] = 1; });
-    // (the basement opened out under the lobby east of the Dining Room, for its stair: the ground kept below it a metre past its walls,
-    //  so the bank does not show through them)
-    [[-43.5, -89.2, -36.4, -77.2]].forEach(function (r) { for (var ax = r[0] + 0.125; ax < r[2]; ax += 0.25) for (var az = r[1] + 0.125; az < r[3]; az += 0.25) FA[Math.floor((az - gz0) * 4) * fw + Math.floor((ax - gx0) * 4)] = 2; });
+
     // (a lift shaft is open down to its lowest stop: no ground standing up inside it)
     LIFTS.forEach(function (l) { var code = l.stops[0] < -1 ? 2 : 1;
       for (var ax = l.x0 - 0.125; ax < l.x1 + 0.125; ax += 0.25) for (var az = l.z0 - 0.125; az < l.z1 + 0.125; az += 0.25) FA[Math.floor((az - gz0) * 4) * fw + Math.floor((ax - gx0) * 4)] = code; });

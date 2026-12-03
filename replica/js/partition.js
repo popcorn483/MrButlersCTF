@@ -34,6 +34,8 @@
       // the button: on the stack's face towards the track, both sides
       var bz = along ? s[3] + 0.02 : (s[1] + s[3]) / 2, bx = along ? (s[0] + s[2]) / 2 : s[2] + 0.02;
       P.btn = Wd(bx, bz);
+      // (the Multi-Purpose Hall's: on the wall at the hall's south-east corner, by the doors in from the lobby - where the owner asked)
+      if (Math.hypot(P.btn[0] + 43.27, P.btn[1] + 63.27) < 4) P.btn = [-44.08, -65.3];
       return P;
     });
     try { build(rp.R); } catch (e) { if (window.console) console.warn('partition: no meshes', e); }

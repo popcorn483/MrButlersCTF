@@ -294,14 +294,7 @@ OUT['stairs']=[
  # Level B1 (sports hall, changing rooms, the rooms beside them, the north wing's lower floor): the cores carried down, and the flight
  # from the lower courtyard side (B1 sheet, ERGS-IEA-G-(00)-B1-1400)
  {'part':'nb0','type':'switch','r':[-75.65,-82.05,-71.44,-79.38],'side':'W','y0':-4.15,'y1':0,'fa':[1.56,2.67],'fb':[0,1.2],'land':1.21,'nr':13},   # Staircore 2 as drawn (Stage 4 B1 vector): first flight 1.0 m wide on the south side from x -75.65, 250 mm goings, half landing at the east end, return flight 1.2 m wide
- # the stair down from the lobby east of the Dining Room, as the Level 00 sheet draws it (the owner's choice over the Stage 4
- # basement's diagonal link stair, which stood where the Level 00 sheet puts the lift): three flights south from the lobby, two
- # landings, down to Level B1 at z -80 - the basement opened out under the lobby to meet it (corrections_v2.json)
- {'part':'nb0','type':'straight','r':[-42.1,-89.4,-40.0,-87.6],'side':'S','y0':-1.383,'y1':0,'base':-4.15},
- {'part':'nb0','type':'flat','r':[-42.1,-87.6,-40.0,-86.0],'y0':-1.683,'y1':-1.383,'base':-4.15},
- {'part':'nb0','type':'straight','r':[-42.1,-86.0,-40.0,-84.0],'side':'S','y0':-2.767,'y1':-1.383,'base':-4.15},
- {'part':'nb0','type':'flat','r':[-42.1,-84.0,-40.0,-82.0],'y0':-3.067,'y1':-2.767,'base':-4.15},
- {'part':'nb0','type':'straight','r':[-42.1,-82.0,-40.0,-80.0],'side':'S','y0':-4.15,'y1':-2.767,'base':-4.15},
+ # (the lobby east of the Dining Room has no stair down and no lift: the owner had both taken out)
  {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-21.9],'side':'S','y0':0,'y1':2.81},   # (as drawn: a floor-level landing at the doorway in its west wall on each floor (z -21.9..-20.7), the flights from there - 'UP' is written at their foot - and the half landing at the far end)
  {'part':'ph','type':'switch','r':[-17.1,-25.3,-14.2,-21.9],'side':'S','y0':2.81,'y1':7.58},
  {'part':'ph','type':'switch','r':[-8.1,-20.1,-4.6,-14.8],'side':'S','y0':2.81,'y1':7.58},

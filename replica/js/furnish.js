@@ -20,6 +20,7 @@
     function clean(n) { return (n || '').toLowerCase().replace(/[^a-z]/g, ''); }
     function kindOf(name) {
       var lo = (name || '').toLowerCase(), n = clean(name);
+      if (/inst\.? ?st|instrument store/.test(lo)) return 'inststore';
       if (/\bwc\b|toilet|hygiene/.test(lo) && !/store|\bst\b|clnr|clean/.test(lo)) return /acc|^d\.|disab|hygiene/.test(lo) ? 'accwc' : 'wc';
       if (/water tank/.test(lo)) return 'tank';
       if (/boiler/.test(lo)) return 'boiler';
@@ -40,11 +41,17 @@
       if (/hemultipurpose/.test(n)) return 'food';
       if (/dclassroom|ceramics/.test(n)) return 'art';
       if (/music|ensemb|enspract|combens|keybd|record/.test(n)) return /music|keybd/.test(n) ? 'music' : 'ensemble';
-      if (/ict|computer|computing|business|graphics/.test(n)) return 'ict';
+      if (/ict|computer|computing|graphics/.test(n)) return 'ict';
+      if (/business/.test(n)) return 'class';   // (Business Studies: ordinary desks, no computers)
+      if (/instst|instrumentstore|inststore/.test(n)) return 'inststore';
       if (/grprm/.test(n)) return 'group';
       if (/classroom|genclass|english|form|annex|clas|seminar/.test(n)) return 'class';
       return null;
     }
+    // (nothing stands in front of a door: a 1.2 m clear zone each side of every door leaf, its own width plus 0.3 m either way)
+    function doorZone(x, z, y) { var DL = (info.doors && info.doors.list) || [];
+      for (var i = 0; i < DL.length; i++) { var d = DL[i]; if (Math.abs(d.y - y) > 0.5) continue; var dx = x - d.x, dz = z - d.z, ca = Math.cos(d.a), sa = Math.sin(d.a), al = dx * ca - dz * sa, ac = dx * sa + dz * ca;
+        if (Math.abs(al) < d.len / 2 + 0.3 && Math.abs(ac) < 1.2) return true; } return false; }
     // ---- the pieces (x, z: centre on the floor; a: the angle that turns the piece's local x onto the room's side axis) ----
     function bx(x, z, y0, y1, a, w, d, col, mat) { FB.add(PRIMS.topSides, M4.trs(x, (y0 + y1) / 2, z, a, w, y1 - y0, d), col, mat); stats.items++; }
     function at(o, u, v) { return [o.x + o.f[0] * u + o.s[0] * v, o.z + o.f[1] * u + o.s[1] * v]; }   // a room point from (u in from the front, v across)
@@ -68,6 +75,17 @@
       bx(c[0], c[1], y + 0.1, y + 0.45, o.a, w, 0.85, col, MT.paint); bx(b[0], b[1], y + 0.45, y + 0.85, o.a, w, 0.2, col, MT.paint);
       [-1, 1].forEach(function (e) { var q = at(o, u, v + e * (w / 2 - 0.1)); bx(q[0], q[1], y + 0.45, y + 0.62, o.a, 0.2, 0.85, col, MT.paint); });
       cols.add(c[0], c[1], w / 2 - 0.1, 0.32, o.a, y, y + 0.6, 7); }
+    function drums(x, z, a) {   // a drum kit: bass drum, snare, toms, floor tom, two cymbals on stands, a stool
+      var y = arguments[3] != null ? arguments[3] : null; var Y = drums.y; var RED = hex('#b4232a'), CH = hex('#d0d3d6'), GOLD = hex('#d8b45a');
+      function P2(f, s2) { return [x + Math.sin(a) * f + Math.cos(a) * s2, z + Math.cos(a) * f - Math.sin(a) * s2]; }
+      var b = P2(0, 0); FB.add(P.cyl(14, 1, 1, false), M4.trs(b[0], Y + 0.28, b[1], a, 0.56, 0.56, 0.4), RED, MT.paint);
+      [[0.45, -0.35, 0.36, 0.2, 0.62], [0.3, 0.12, 0.28, 0.2, 0.82], [0.3, -0.18, 0.28, 0.2, 0.82], [0.55, 0.45, 0.4, 0.35, 0.5]].forEach(function (q) { var c = P2(q[0], q[1]); FB.add(P.cyl(12, 1, 1, true), M4.trs(c[0], Y + q[4], c[1], 0, q[2], q[3], q[2]), q[2] < 0.3 ? RED : CH, MT.paint); FB.add(P.cyl(6, 1, 1, false), M4.trs(c[0], Y + q[4] / 2, c[1], 0, 0.03, q[4], 0.03), CH, MT.metal); });
+      [[0.1, -0.6, 1.25], [0.15, 0.55, 1.35]].forEach(function (q) { var c = P2(q[0], q[1]); FB.add(P.cyl(6, 1, 1, false), M4.trs(c[0], Y + q[2] / 2, c[1], 0, 0.02, q[2], 0.02), CH, MT.metal); FB.add(P.cyl(16, 1, 1, true), M4.trs(c[0], Y + q[2], c[1], 0, 0.45, 0.01, 0.45), GOLD, MT.metal); });
+      var st = P2(0.8, 0); FB.add(P.cyl(10, 1, 1, true), M4.trs(st[0], Y + 0.5, st[1], 0, 0.36, 0.06, 0.36), DARK, MT.paint); FB.add(P.cyl(6, 1, 1, false), M4.trs(st[0], Y + 0.25, st[1], 0, 0.04, 0.5, 0.04), LEG, MT.metal);
+      cols.add(b[0], b[1], 0.6, 0.6, a, Y, Y + 0.9, 7); stats.items++; }
+    function guitar(c, a, col) {   // a guitar on its stand
+      var Y = drums.y; FB.add(PRIMS.topSides, M4.trs(c[0], Y + 0.32, c[1], a, 0.36, 0.42, 0.08), hex(col), MT.paint); FB.add(PRIMS.topSides, M4.trs(c[0], Y + 0.85, c[1], a, 0.06, 0.65, 0.04), hex('#5b3a22'), MT.wood);
+      FB.add(PRIMS.topSides, M4.trs(c[0], Y + 1.2, c[1], a, 0.08, 0.1, 0.05), DARK, MT.paint); stats.items++; }
     function bench(o, u, v, w, d, y) { table(o, u, v, w, d, y, 0.45, WOOD2); }
     function schedName(o, y) { var rm = (S.rooms || []).filter(function (r) { return Math.abs(r[2] - y) < 0.4 && Math.hypot(r[0] - o.lx, r[1] - o.lz) < 3; }).sort(function (a, b) { return Math.hypot(a[0] - o.lx, a[1] - o.lz) - Math.hypot(b[0] - o.lx, b[1] - o.lz); })[0]; return rm ? rm[3] : null; }
     // (an office's first desk is somebody's: the game seats a member of staff there - BC.__seats)
@@ -128,13 +146,14 @@
       function fits(u, v, w, d, m) { m = m === undefined ? 0.12 : m;
         if (u - d / 2 < 0.25 || u + d / 2 > Lr - 0.25 || Math.abs(v) + w / 2 > Wd / 2 - 0.2) return false;
         for (var i = 0; i <= 4; i++) for (var j = 0; j <= 4; j++) { var p = at(o, u + (i / 4 - 0.5) * (d + 2 * m), v + (j / 4 - 0.5) * (w + 2 * m));
-          if (solid(p[0], p[1], y, true) || (info.inGP && info.inGP(p[0], p[1], y))) return false; }
+          if (solid(p[0], p[1], y, true) || (info.inGP && info.inGP(p[0], p[1], y)) || doorZone(p[0], p[1], y)) return false; }
         return true; }
       // carpet tiles in the teaching rooms, offices and staff room, so a room reads differently from the corridor's vinyl
       var CPT = { 'class': '#4f5d73', ict: '#3e5c66', music: '#5d4a6e', ensemble: '#5d4a6e', group: '#4f5d73', office: '#55606b', staff: '#7a4b45' }[kind];
       if (CPT) FB.add(PRIMS.top, M4.trs(cx, y + 0.008, cz, ang, wX - 0.04, 0.012, wZ - 0.04), hex(CPT), MT.carpet);
       var rmName = schedName(o, y) || name;
       if (BC.wallDisplays && /^(class|ict|lab|art|food|music|group|workshop|sysdesign)$/.test(kind)) BC.wallDisplays({ FB: FB, cols: cols, MT: MT, hex: hex, o: o, L: Lr, W: Wd, y: y, at: at, name: rmName + ' ' + name, kind: kind });
+      drums.y = y;
       stats.rooms++; var n0 = stats.items; (BC.__furn = BC.__furn || []).push(RMlog = { name: name, kind: kind, x: +cx.toFixed(1), z: +cz.toFixed(1), y: y, wX: +wX.toFixed(1), wZ: +wZ.toFixed(1), n: 0 });
       var ci = Math.round(Math.abs(x * 7 + z * 3)) % 4;
       function rows(dw, dd2, gapV, pitchU, u0, uEnd, put) {   // a grid of pieces dw x dd2, aisles gapV, rows pitchU from u0
@@ -143,14 +162,22 @@
       }
       if (kind === 'class' || kind === 'ict') {
         var ict = kind === 'ict';
-        rows(ict ? 1.4 : 1.2, 0.6, ict ? 0.9 : 0.7, ict ? 1.7 : 1.45, 2.7, Lr - 1.0, function (u, v) {
-          table(o, u, v, ict ? 1.4 : 1.2, ict ? 0.7 : 0.6, y, 0.72);
-          [-1, 1].forEach(function (e) { var vv = v + e * (ict ? 0.35 : 0.3); chair(o, u + 0.55, vv, y, 1, ci++); if (ict) monitor(o, u + 0.1, vv, y, 1); });
+        rows(ict ? 1.3 : 1.1, 0.55, ict ? 1.4 : 1.2, ict ? 2.2 : 2.0, 3.0, Lr - 1.3, function (u, v) {   // (fewer, slightly smaller desks than a real classroom: room to walk about)
+          table(o, u, v, ict ? 1.3 : 1.1, ict ? 0.65 : 0.55, y, 0.7);
+          [-1, 1].forEach(function (e) { var vv = v + e * (ict ? 0.33 : 0.28); chair(o, u + 0.52, vv, y, 1, ci++); if (ict) monitor(o, u + 0.1, vv, y, 1); });
         });
       } else if (kind === 'group') {
         if (fits(Lr / 2, 0, 1.6, 0.8 + 1.0, 0.05)) { table(o, Lr / 2, 0, 1.6, 0.8, y, 0.72); [-0.4, 0.4].forEach(function (vv) { chair(o, Lr / 2 + 0.6, vv, y, 1, ci++); chair(o, Lr / 2 - 0.6, vv, y, -1, ci++); }); }
       } else if (kind === 'lab') {
-        rows(2.4, 1.0, 1.0, 2.2, 2.9, Lr - 1.4, function (u, v) {
+        // the teacher's demonstration island across the front (a long bench, sink and gas tap, stools behind it), then the pupils'
+        //  benches - fewer of them - with the worktop along the back wall
+        var iw = Math.min(Wd - 2.4, 3.6);
+        if (iw > 1.6 && fits(1.55, 0, iw, 0.9, 0.05)) { cabinet(o, 1.55, 0, iw, 0.9, y, 0.95, hex('#d9d6cf'), hex('#2f3337'));
+          var sk = at(o, 1.55, iw / 2 - 0.45); bx(sk[0], sk[1], y + 0.94, y + 0.96, o.a, 0.4, 0.35, STEEL, MT.metal); bx(sk[0], sk[1], y + 0.95, y + 1.25, o.a, 0.03, 0.03, STEEL, MT.metal);
+          var gt = at(o, 1.55, -iw / 2 + 0.4); bx(gt[0], gt[1], y + 0.95, y + 1.18, o.a, 0.04, 0.04, STEEL, MT.metal);
+          var lt = at(o, 1.4, 0); bx(lt[0], lt[1], y + 0.95, y + 1.0, o.a, 0.36, 0.26, DARK, MT.paint);   // (a laptop on it)
+          stool(o, 1.0, 0.5, y, 0.75); }
+        rows(2.4, 1.0, 1.6, 2.7, 3.6, Lr - 1.4, function (u, v) {
           cabinet(o, u, v, 2.4, 1.0, y, 0.9, WHITE, GREYT);
           var g = at(o, u, v); bx(g[0], g[1], y + 0.9, y + 1.15, o.a, 0.04, 0.04, STEEL, MT.metal);   // gas tap
           [-0.8, 0, 0.8].forEach(function (vv) { stool(o, u + 0.75, v + vv, y, 0.65); });
@@ -163,10 +190,31 @@
           else { cabinet(o, u, v, 1.8, 0.9, y, 0.9, WHITE, hex('#9aa0a6')); var h = at(o, u, v + 0.45); bx(h[0], h[1], y + 0.9, y + 0.915, o.a, 0.6, 0.5, BLACK, MT.glass); [-0.45, 0.45].forEach(function (vv) { stool(o, u + 0.75, v + vv, y, 0.65); }); }
         });
         if (fits(Lr - 0.35, 0, Math.min(Wd - 1.2, 5), 0.6, 0.02)) cabinet(o, Lr - 0.35, 0, Math.min(Wd - 1.2, 5), 0.6, y, 0.9, WHITE, GREYT);
+      } else if (kind === 'music' && /keyb/i.test(rmName + ' ' + name)) {
+        // the Keyboard Room: keyboards on stands round the walls, a stool at each, the middle of the room left clear
+        function kbAt(u, v, a2) { var c = at(o, u, v); FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.76, c[1], o.a + a2, 1.15, 0.08, 0.32), BLACK, MT.paint); FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.805, c[1], o.a + a2, 1.05, 0.01, 0.14), WHITE, MT.paint);
+          FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.36, c[1], o.a + a2, 0.9, 0.72, 0.05), LEG, MT.metal); cols.add(c[0], c[1], 0.55, 0.16, o.a + a2, y, y + 0.8, 7); stats.items++; }
+        for (var ku = 2.2; ku < Lr - 0.8; ku += 1.3) [-1, 1].forEach(function (e) { var vv = e * (Wd / 2 - 0.3); if (fits(ku, vv, 0.4, 1.2, 0.02)) { kbAt(ku, vv, Math.PI / 2); stool(o, ku, vv - e * 0.6, y, 0.55); } });
+        var bv = Wd / 2 - 1.2; for (var kv = -bv; kv <= bv + 0.01; kv += 1.3) if (fits(Lr - 0.3, kv, 1.2, 0.4, 0.02)) { kbAt(Lr - 0.3, kv, 0); stool(o, Lr - 0.9, kv, y, 0.55); }
       } else if (kind === 'music') {
-        rows(1.3, 0.45, 0.8, 1.5, 2.6, Lr - 1.0, function (u, v) {
+        rows(1.3, 0.45, 1.1, 1.9, 2.6, Lr - 1.0, function (u, v) {
           table(o, u, v, 1.3, 0.45, y, 0.7, DARK); var k = at(o, u - 0.05, v); bx(k[0], k[1], y + 0.7, y + 0.78, o.a, 1.15, 0.3, BLACK, MT.paint); bx(k[0], k[1], y + 0.78, y + 0.785, o.a, 1.05, 0.14, WHITE, MT.paint);
           chair(o, u + 0.5, v, y, 1, ci++); });
+      } else if (kind === 'ensemble' && /comb|ensemble/i.test(rmName + ' ' + name)) {
+        // a band's kit: drum kit at the back, amps, guitars on stands, a keyboard, a mic stand at the front (the band themselves:
+        //  js/play.js)
+        var dk = at(o, Lr - 1.1, 0); drums(dk[0], dk[1], o.a);
+        [[Lr - 0.4, -Wd / 2 + 0.7, '#2a2a2a'], [Lr - 0.4, Wd / 2 - 0.7, '#3a2a1f']].forEach(function (q) { var c = at(o, q[0], q[1]); FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.35, c[1], o.a, 0.6, 0.7, 0.32), hex(q[2]), MT.paint); FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.35, c[1] , o.a, 0.5, 0.5, 0.01 + 0.32), hex('#7a6a55'), MT.paint); cols.add(c[0], c[1], 0.3, 0.16, o.a, y, y + 0.7, 7); });
+        [[1.6, -Wd / 2 + 0.5, '#b4232a'], [1.6, Wd / 2 - 0.5, '#1f4f8f']].forEach(function (q) { guitar(at(o, q[0], q[1]), o.a, q[2]); });
+        if (fits(Lr / 2, Wd / 2 - 0.4, 0.4, 1.2, 0.0)) { var kc = at(o, Lr / 2, Wd / 2 - 0.4); FB.add(PRIMS.topSides, M4.trs(kc[0], y + 0.8, kc[1], o.a + Math.PI / 2, 1.15, 0.08, 0.32), BLACK, MT.paint); FB.add(PRIMS.topSides, M4.trs(kc[0], y + 0.4, kc[1], o.a + Math.PI / 2, 0.9, 0.8, 0.05), LEG, MT.metal); }
+        var mc = at(o, 1.0, 0); FB.add(P.cyl(6, 1, 1, false), M4.trs(mc[0], y + 0.75, mc[1], 0, 0.03, 1.5, 0.03), LEG, MT.metal); FB.add(P.cyl(8, 1, 1, true), M4.trs(mc[0], y + 1.52, mc[1], 0, 0.06, 0.12, 0.06), DARK, MT.metal);
+      } else if (kind === 'inststore') {
+        // the Instrument Store: packed - drum kits, cases, guitars on racks, shelves of percussion
+        for (var iu = 0.6; iu < Lr - 0.5; iu += 1.1) [-1, 1].forEach(function (e) { var vv = e * (Wd / 2 - 0.35); if (!fits(iu, vv, 0.6, 0.9, 0.0)) return; var c = at(o, iu, vv); FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.9, c[1], o.a, 0.5, 1.8, 0.9), hex('#6b5a45'), MT.wood);
+          for (var sh = 0.45; sh < 1.8; sh += 0.45) FB.add(PRIMS.topSides, M4.trs(c[0] - Math.sin(o.a) * 0, y + sh, c[1], o.a, 0.52, 0.03, 0.92), hex('#5a4a38'), MT.wood);
+          FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.6, c[1], o.a, 0.36, 0.22, 0.3), hex(['#c8323a', '#2f6fb3', '#e0a526', '#3c9a4e'][(iu * 3 | 0) % 4]), MT.paint); stats.items++; });
+        var d1 = at(o, Lr / 2, -0.4), d2 = at(o, Lr / 2 + 1.2, 0.5); drums(d1[0], d1[1], o.a); drums(d2[0], d2[1], o.a + 0.4);
+        [[Lr / 2 - 1.0, 0.6, '#151515'], [Lr / 2 - 1.3, 0.2, '#5b3a22']].forEach(function (q) { var c = at(o, q[0], q[1]); FB.add(PRIMS.topSides, M4.trs(c[0], y + 0.55, c[1], o.a + 0.3, 0.4, 1.1, 0.14), hex(q[2]), MT.paint); });
       } else if (kind === 'ensemble') {
         if (fits(0.6, 0, 1.5, 0.6, 0.05)) { cabinet(o, 0.6, 0, 1.5, 0.6, y, 1.25, BLACK, BLACK); var kb = at(o, 0.95, 0); bx(kb[0], kb[1], y + 0.72, y + 0.76, o.a, 1.3, 0.25, WHITE, MT.paint); }   // an upright piano
         for (var k2 = 0; k2 < 4; k2++) { var vv = (k2 - 1.5) * 0.7, uu = Math.min(Lr - 0.6, 2.3) + Math.abs(vv) * -0.2; if (fits(uu, vv, 0.45, 0.45, 0.05)) chair(o, uu, vv, y, 1, ci++); }
@@ -211,7 +259,15 @@
           sofa(o, u2 - 0.85, v2, 2.0, y, -1, SOFA[(ci++) % 3]); sofa(o, u2 + 0.85, v2, 2.0, y, 1, SOFA[(ci++) % 3]);
           table(o, u2, v2, 1.0, 0.55, y, 0.42, WOOD2); }
       } else if (kind === 'chill') {
-        for (var u3 = 1.4; u3 < Lr - 0.9; u3 += 2.8) for (var v3 = -Wd / 2 + 1.4; v3 < Wd / 2 - 0.9; v3 += 2.8) if (fits(u3, v3, 1.8, 1.0, 0.05)) sofa(o, u3, v3, 1.8, y, (u3 / 2.8) % 2 < 1 ? 1 : -1, SOFA[(ci++) % 3]);
+        // the chill-out room: bright rugs, beanbags in a loose ring, a low round table, cushions, a couple of plants, fairy lights
+        var BB = ['#ff6b6b', '#feca57', '#48dbfb', '#1dd1a1', '#ff9ff3', '#5f27cd', '#ff9f43'].map(hex);
+        var rc = at(o, Lr / 2, 0); FB.add(P.cyl(24, 1, 1, true), M4.trs(rc[0], y + 0.012, rc[1], 0, Math.min(Lr, Wd) - 1.0, 0.012, Math.min(Lr, Wd) - 1.0), hex('#ffd6a5'), MT.carpet);
+        FB.add(P.cyl(24, 1, 1, true), M4.trs(rc[0], y + 0.018, rc[1], 0, Math.min(Lr, Wd) - 2.0, 0.012, Math.min(Lr, Wd) - 2.0), hex('#a0c4ff'), MT.carpet);
+        FB.add(P.cyl(14, 1, 1, true), M4.trs(rc[0], y + 0.18, rc[1], 0, 0.9, 0.36, 0.9), hex('#e9e4d6'), MT.wood); cols.add(rc[0], rc[1], 0.35, 0.35, 0, y, y + 0.36, 7);
+        var nB = Math.max(4, Math.min(9, Math.floor((Lr + Wd) * 0.6))), rr = Math.min(Lr, Wd) / 2 - 0.9;
+        for (var bi = 0; bi < nB; bi++) { var ta = bi * Math.PI * 2 / nB + 0.3, bu = Lr / 2 + Math.cos(ta) * rr * (Lr / Math.min(Lr, Wd)) * 0.8, bvv = Math.sin(ta) * rr; if (!fits(bu, bvv, 0.8, 0.8, 0.0)) continue;
+          var bc = at(o, bu, bvv); FB.add(P.sphere(10), M4.trs(bc[0], y + 0.28, bc[1], ta, 0.85, 0.55, 0.8), BB[bi % BB.length], MT.paint); FB.add(P.cyl(12, 1, 1, true), M4.trs(bc[0], y + 0.12, bc[1], 0, 0.82, 0.24, 0.82), BB[bi % BB.length], MT.paint); cols.add(bc[0], bc[1], 0.3, 0.3, 0, y, y + 0.5, 7); stats.items++; }
+        [[0.5, -Wd / 2 + 0.5], [Lr - 0.5, Wd / 2 - 0.5]].forEach(function (q) { if (!fits(q[0], q[1], 0.5, 0.5, 0.0)) return; var pc = at(o, q[0], q[1]); FB.add(P.cyl(10, 1, 1, true), M4.trs(pc[0], y + 0.2, pc[1], 0, 0.4, 0.4, 0.4), hex('#c97b4a'), MT.paint); FB.add(P.cyl(10, 1, 1, true), M4.trs(pc[0], y + 0.75, pc[1], 0, 0.7, 0.8, 0.7), hex('#3c9a4e'), MT.leaf || MT.paint); });
       } else if (kind === 'dining') {
         // the Dining Room as the Level 00 sheet furnishes it (world = the north wing's frame): three long tables along the north
         //  wall, round tables for eight, square tables for eight in two rows, an L-shaped bar with stools - and the servery: the
@@ -390,7 +446,12 @@
           else { bx(t[0], t[1], y, y + 0.1, o.a, 0.5, 1.2, DARK, MT.paint); var sd = at(o, 1.6, v4); bx(sd[0], sd[1], y + 0.1, y + 0.75, o.a, 0.12, 0.12, LEG, MT.metal); bx(sd[0], sd[1], y + 0.75, y + 0.82, o.a, 0.3, 0.35, BLACK, MT.paint);
             bx(cs[0], cs[1], y + 0.1, y + 1.1, o.a, 0.08, 0.08, LEG, MT.metal); bx(cs[0], cs[1], y + 1.05, y + 1.12, o.a, 0.55, 0.06, LEG, MT.metal); cols.add(t[0], t[1], 0.25, 0.6, o.a, y, y + 1.1, 7); }
         }
-        rows(0.5, 1.4, 1.6, 2.6, 4.0, Lr - 1.2, function (u, v) { table(o, u, v, 0.5, 1.4, y, 0.45, BLACK, LEG); });   // weight benches
+        rows(0.5, 1.4, 1.6, 2.6, 4.0, Lr - 1.2, function (u, v) { table(o, u, v, 0.5, 1.4, y, 0.45, BLACK, LEG);   // weight benches, a barbell rack over each
+          [-0.75, 0.75].forEach(function (e) { var q = at(o, u - 0.55, v + e * 0.0 + e * 0.3); bx(q[0], q[1], y, y + 1.2, o.a, 0.05, 0.05, LEG, MT.metal); });
+          var bb = at(o, u - 0.55, v); FB.add(P.cyl(8, 1, 1, false), M4.trs(bb[0], y + 1.15, bb[1], 0, 0.03, 0.03, 0.03), LEG, MT.metal); bx(bb[0], bb[1], y + 1.13, y + 1.17, o.a, 1.5, 0.03, STEEL, MT.metal);
+          [-0.62, 0.62].forEach(function (e) { var pl = at(o, u - 0.55, v + e); bx(pl[0], pl[1], y + 0.95, y + 1.35, o.a, 0.06, 0.4, BLACK, MT.paint); }); });
+        if (fits(Lr - 0.4, 0, Math.min(Wd - 1.2, 2.4), 0.5, 0.0)) { var dr = at(o, Lr - 0.4, 0), dw2 = Math.min(Wd - 1.2, 2.4); bx(dr[0], dr[1], y, y + 0.8, o.a, dw2, 0.5, DARK, MT.metal);   // a dumbbell rack
+          for (var di = 0; di < 8; di++) { var dq = at(o, Lr - 0.4, -dw2 / 2 + 0.15 + di * (dw2 - 0.3) / 7); bx(dq[0], dq[1], y + 0.8, y + 0.92, o.a, 0.1, 0.32, BLACK, MT.paint); } cols.add(dr[0], dr[1], dw2 / 2, 0.25, o.a, y, y + 0.9, 7); }
       } else if (kind === 'cloaks' || kind === 'changing') {
         [-1, 1].forEach(function (e) { var vv = e * (Wd / 2 - 0.4), len = Math.min(Lr - 1.2, 6);
           if (fits(Lr / 2, vv, 0.4, len, 0.02)) { bench(o, Lr / 2, vv, 0.4, len, y); var r = at(o, Lr / 2, e * (Wd / 2 - 0.12)); bx(r[0], r[1], y + 1.55, y + 1.6, o.a, 0.08, len, STEEL, MT.metal); } });

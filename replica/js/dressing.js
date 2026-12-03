@@ -72,9 +72,12 @@
     // ---------------- the school crest (data/crest.js), built as rows of coloured runs standing proud of a wall ----------------
     function crest(x, y, z, ry, h) {
       var C = BC.CREST; if (!C) return; var px = h / C.h, pal = C.pal.map(hex);
+      // (one flat face per run of a colour - the crest at the full resolution of its image)
+      var nx = Math.sin(ry), nz = Math.cos(ry), n = [nx, 0, nz];
       C.rows.forEach(function (row, r) { if (!row) return; row.split(';').forEach(function (t) { var q = t.split(',').map(Number);
-        var p = at(x, z, ry, (q[0] + q[1] / 2 - C.w / 2) * px, 0.012);
-        B.add(P.box(), M4.trs(p[0], y + (C.h - r - 0.5) * px, p[1], ry, q[1] * px, px * 1.02, 0.024), pal[q[2]], MT.paint); }); });
+        var a0 = at(x, z, ry, (q[0] - C.w / 2) * px, 0.014), a1 = at(x, z, ry, (q[0] + q[1] - C.w / 2) * px, 0.014), y0 = y + (C.h - r - 1) * px, y1 = y0 + px * 1.04;
+        var P1 = [a0[0], y0, a0[1]], P2 = [a1[0], y0, a1[1]], P3 = [a1[0], y1, a1[1]], P4 = [a0[0], y1, a0[1]];
+        B.add({ p: [P1, P2, P3, P1, P3, P4], n: [n, n, n, n, n, n] }, M4.ident(), pal[q[2]], MT.paint); B.add({ p: [P1, P3, P2, P1, P4, P3], n: [n, n, n, n, n, n] }, M4.ident(), pal[q[2]], MT.paint); }); });
     }
     // ---------------- the visitors' entrance pavilion (9202; the Visitor Entrance render) ----------------
     (function () {

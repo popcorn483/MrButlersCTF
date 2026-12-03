@@ -180,8 +180,13 @@
     //  Room's WCs (the plans' 'D. WC' L00_029 and L00_030)
     //  and the General Office's own small offices (doors ID00-0009 and -0010 off it, -0002 off the foyer): shut, someone busy inside
     var FORCED = [[-43.16, -73.03, 0, 'Accessible WC', -44.66, -73.03], [-43.16, -71.15, 0, 'Accessible WC', -44.66, -71.15],
-      [-35.5, -40.3, 0, 'Office', -35.5, -41.8, 1], [-33.45, -40.3, 0, 'Office', -33.45, -41.8, 1], [-38.0, -41.35, 0, 'Office', -37.0, -41.35, 1]];
-    function forcedStore(fit, y) { for (var i = 0; i < FORCED.length; i++) { var f = FORCED[i]; if (Math.abs(f[2] - y) < 0.3 && Math.hypot(fit.x - f[0], fit.z - f[1]) < 0.7) return { name: f[3], side: sideToward(fit, f[4], f[5]), busy: !!f[6] }; } return null; }
+      [-35.5, -40.3, 0, 'Office', -35.5, -41.8, 1], [-33.45, -40.3, 0, 'Office', -33.45, -41.8, 1], [-38.0, -41.35, 0, 'Office', -37.0, -41.35, 1],
+      //  the music block: the three practice rooms off the music classroom (doors 0038-0040: someone practising inside), the Instrument
+      //  Store's three doors (0033, 0034, 0036), the Desk Store's bi-fold pair (0022/0023)
+      [-76.68, -72.45, 0, 'Practice Room', -76.3, -74.5, 'music'], [-72.77, -72.41, 0, 'Practice Room', -73.4, -74.5, 'music'], [-69.6, -72.41, 0, 'Practice Room', -70.4, -74.5, 'music'],
+      [-70.71, -64.72, 0, 'Instrument Store', -70.9, -62.4], [-68.72, -64.08, 0, 'Instrument Store', -70.9, -62.4], [-71.15, -60.07, 0, 'Instrument Store', -70.9, -62.4],
+      [-61.09, -65.03, 0, 'Desk Store', -61.0, -63.0]];
+    function forcedStore(fit, y) { for (var i = 0; i < FORCED.length; i++) { var f = FORCED[i]; if (Math.abs(f[2] - y) < 0.3 && Math.hypot(fit.x - f[0], fit.z - f[1]) < 0.7) return { name: f[3], side: sideToward(fit, f[4], f[5]), busy: !!f[6], music: f[6] === 'music' }; } return null; }
     function sideToward(fit, tx, tz) { var nx = Math.sin(fit.a), nz = Math.cos(fit.a); return ((tx - fit.x) * nx + (tz - fit.z) * nz) > 0 ? 1 : -1; }
     var DOORS = [];
     S.parts.forEach(function (part) { var W = info.parts[part.id].W, pa = part.ang || 0;
@@ -205,6 +210,9 @@
           [[jA, 1], [jB, -1]].forEach(function (j) { if (j[0]) return; var px = fit.x + ux0 * j[1] * (fit.len / 2 + 0.06), pz = fit.z + uz0 * j[1] * (fit.len / 2 + 0.06);
             FB.add(PRIMS.topSides, M4.trs(px, y + 1.4, pz, fit.a, 0.12, 2.8, 0.12), FR, MT.plaster); cols.add(px, pz, 0.06, 0.06, fit.a, y, y + 2.8, 1); });
         }
+        if (DOORS.some(function (q) { return Math.abs(q.y - y) < 0.3 && Math.hypot(q.x - fit.x, q.z - fit.z) < 0.35; })) return;   // (the same doorway drawn twice - two tags on one opening: one leaf)
+        if ((info.lifts || []).some(function (l) { var lx0 = l.x0 != null ? l.x0 : l.cx - l.hw, lx1 = l.x1 != null ? l.x1 : l.cx + l.hw, lz0 = l.z0 != null ? l.z0 : l.cz - l.hd, lz1 = l.z1 != null ? l.z1 : l.cz + l.hd;
+          return fit.x > lx0 - 0.6 && fit.x < lx1 + 0.6 && fit.z > lz0 - 0.6 && fit.z < lz1 + 0.6; })) return;   // (a lift's doors are the lift's own sliding steel doors: js/lifts.js)
         DOORS.push({ x: fit.x, z: fit.z, y: y, a: fit.a, len: fit.len, pair: fit.len > 1.45, glass: !st && !!(glassy && glassy.kind === 2), t: 0, slide: false, store: st });
         if (st) cols.add(fit.x, fit.z, fit.len / 2, 0.05, fit.a, y, y + 2.1, 1);   // (a store's door stays shut)
       }); }); });
@@ -222,6 +230,29 @@
     });
     // the main entrance: automatic sliding glass doors (Level 00, the entrance screen at the back of the porch)
     DOORS.forEach(function (d) { if (Math.abs(d.x + 40.05) < 0.7 && Math.abs(d.z + 34.7) < 0.6 && Math.abs(d.y) < 0.1) { d.slide = true; d.glass = true; } });
+    // the toilets' signs: a blue plate with the white figure - man, woman, both, or the wheelchair - on the wall beside the door, on
+    //  the side away from the toilet (by the room schedule: the room the door opens into)
+    (function () {
+      var FIG = { m: ['.ww.', '.ww.', 'wwww', 'wwww', 'wwww', '.ww.', '.ww.', '.ww.', '.ww.'], f: ['.ww.', '.ww.', 'wwww', 'wwww', '.ww.', 'wwww', 'wwww', '.ww.', '.ww.'],
+        a: ['..ww..', '..ww..', '.www..', '.w.w..', 'wwwww.', 'w...w.', 'w...ww', '.www.w', '......'] };
+      function roomName(x, z, y) { var best = null, bd = 1e9; (S.rooms || []).forEach(function (r) { if (Math.abs(r[2] - y) > 0.5) return; var b = r[4]; if (b && (x < b[0] || x > b[2] || z < b[1] || z > b[3])) return; var d = Math.hypot(r[0] - x, r[1] - z); if (!b && d > 2.5) return; if (d < bd) { bd = d; best = r[3]; } }); return best; }
+      var BLUE = hex('#1f5fa8'), WH = hex('#ffffff'), n = 0;
+      DOORS.forEach(function (d) { if (d.store) return;
+        var nx = Math.sin(d.a), nz = Math.cos(d.a), ux = Math.cos(d.a), uz = -Math.sin(d.a);
+        var A = roomName(d.x + nx * 1.0, d.z + nz * 1.0, d.y), Bn = roomName(d.x - nx * 1.0, d.z - nz * 1.0, d.y), wc = /\bWC\b|Toilet|Hygiene/i;
+        var inA = A && wc.test(A), inB = Bn && wc.test(Bn); if (inA === inB) return;
+        var nm = inA ? A : Bn, side = inA ? -1 : 1, kinds = /acc|^d\.|disab|hygiene/i.test(nm) ? ['a'] : /female|ladies|girls|^f\./i.test(nm) ? ['f'] : /male|gents|boys|^m\./i.test(nm) ? ['m'] : ['m', 'f'];
+        if (/staff/i.test(nm) && kinds[0] !== 'a') kinds = kinds;   // (staff toilets: the same figure)
+        var fx = nx * side, fz = nz * side, off = d.len / 2 + 0.3, pw = 0.26 * kinds.length + 0.04, ph = 0.3;
+        [1, -1].some(function (e) { var p = [d.x + ux * e * (off + pw / 2) + fx * 0.06, d.z + uz * e * (off + pw / 2) + fz * 0.06];
+          if (!hitWall(p[0] - fx * 0.12, p[1] - fz * 0.12, d.y)) return false;
+          quad(FB, p, ux, uz, pw, ph, d.y + 1.35, BLUE, MT.paint, fx, fz);
+          kinds.forEach(function (k, i) { var G = FIG[k], gw = G[0].length, gh = G.length, px = 0.022, cx = (i - (kinds.length - 1) / 2) * 0.26;
+            for (var r = 0; r < gh; r++) for (var c = 0; c < gw; c++) if (G[r][c] === 'w') quad(FB, [p[0] + ux * (cx + (c - gw / 2 + 0.5) * px) + fx * 0.003, p[1] + uz * (cx + (c - gw / 2 + 0.5) * px) + fz * 0.003], ux, uz, px, px, d.y + 1.38 + (gh - 1 - r) * px, WH, MT.paint, fx, fz); });
+          n++; return true; });
+      });
+      stats.wcSigns = n;
+    })();
     // the store doors' signs: a white plate with the store's own name (the plans' abbreviations written out) on the corridor face
     function storeName(n) {
       var t = ' ' + n + ' ';
@@ -351,7 +382,8 @@
       // (into the room as you go in, out as you come out), so the leaves never stand in the corridor in front of you
       var ca = Math.cos(d.a), sa = Math.sin(d.a), along = dx * ca - dz * sa, across = dx * sa + dz * ca;
       if (d.store && d.store.busy && dist < 1.5 && dy > -1 && dy < 2.5 && BC.game && BC.game.toast) { var nowT = Date.now(); if (!d.msgT || nowT - d.msgT > 9000) { d.msgT = nowT;
-        BC.game.toast(['🤫 It sounds busy in there. Best not disturb.', '📞 There’s a private phone call happening. Best not disturb.', '🚪 Someone’s in a meeting in there - best not disturb.'][(d.msgN = ((d.msgN || 0) + 1)) % 3], 3200); } }
+        BC.game.toast((d.store.music ? ['🎵 Sounds like someone’s practising in there. Best not disturb.', '🎹 Scales, scales and more scales... someone’s practising. Best not disturb.', '🎻 Someone’s rehearsing for a grade exam in there - best not disturb.']
+          : ['🤫 It sounds busy in there. Best not disturb.', '📞 There’s a private phone call happening. Best not disturb.', '🚪 Someone’s in a meeting in there - best not disturb.'])[(d.msgN = ((d.msgN || 0) + 1)) % 3], 3200); } }
       var want = !d.store && (d.slide ? dist < 3.2 : Math.abs(along) < d.len / 2 + 0.45 && Math.abs(across) < 2.2) && dy > -1 && dy < 2.5 ? 1 : 0;
       // (in third person it also stays open while the camera behind you is near it, so it never shuts between you and the camera)
       if (!want && eye && !d.slide) { var ex = eye[0] - d.x, ez = eye[2] - d.z, ea = ex * ca - ez * sa, ec = ex * sa + ez * ca;

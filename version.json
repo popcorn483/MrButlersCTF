@@ -1,10 +1,16 @@
 {
- "version": "mbctf-v130",
+ "version": "mbctf-v131",
  "date": "2026-12-03",
  "notes": [
-  "🪜 Staircore 1 (by the Staff Room) rebuilt as the Level 00/01 sheets draw it: its lift at the north end (doors onto the main street below, into the Staff Room lobby above), the flights running east-west - up east, the half landing along the windows, back up west - with glass balustrades round the well",
-  "🖥️ Computer Graphics is the Mac room, laid out exactly as drawn: iMacs round the walls, two printers, the big table in the middle; open to the corridor as drawn",
-  "🔒 The plant rooms (switch, boiler and water tank rooms) are locked, their names on the doors",
-  "🏠 Roof edging that ran across the middle of flat roofs is gone (the low walls outside the Staff Room windows)"
+  "🎵 Music block: the practice rooms are shut (someone's practising), the Instrument Store is packed with drums and locked on all three doors, keyboards on stands round the Keyboard Room's walls, and a robot band - The Bit Shifters - rehearsing in the ensemble room",
+  "🏋️ Robots working out in the Fitness Room; barbell racks and a dumbbell rack",
+  "🧪 Science labs: a teacher's demonstration island across the front, fewer pupil benches; Business Studies has ordinary desks; fewer, smaller desks in classrooms",
+  "🛋️ The chill-out room: bright rugs and beanbags",
+  "🧍 Everyone (and you) is about three quarters of a door's height, so the rooms feel roomy",
+  "🛗 Lift landings look like lifts: steel portal, floor indicator and call buttons; no ordinary doors in lift shafts",
+  "🖥️ Server cabinets in the ICT Hubs: full racks with patch panels, switches, blinking servers, a UPS and the cable tray",
+  "🚻 Toilet doors have blue man / woman / accessible signs; nothing stands in front of a door any more; doorways drawn twice get one set of doors",
+  "🎨 The school crest at the visitor entrance at full detail",
+  "🚪 The double doors by the hall partition are gone, its button is on the wall by the corner; the lobby's stair and lift east of the Dining Room are removed"
  ]
 }
