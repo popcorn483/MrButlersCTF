@@ -156,6 +156,246 @@
     -120.55
    ],
    "why": "Art: the double doors from the lobby off the 2D classroom into the corridor to the 3D classroom (drawn, untagged)"
+  },
+  {
+   "part": "nb1",
+   "y": 4.15,
+   "op": "open",
+   "r": [
+    -3.1,
+    -120.7,
+    -2.85,
+    -118.6
+   ],
+   "why": "Art, Level 01: the thin line from the lobby's corner to the lower block is the edge of the roof below (drawn beyond), not glazing - the walkway between the art rooms is open to it"
+  },
+  {
+   "part": "nb0",
+   "y": 4.15,
+   "op": "open",
+   "r": [
+    13.2,
+    -106.65,
+    13.7,
+    -105.2
+   ],
+   "why": "Level 01 WC block (by the stair): open entrance from the lobby into the WC (gap in the wall line, no door drawn)"
+  },
+  {
+   "part": "nb0",
+   "y": 4.15,
+   "op": "open",
+   "r": [
+    13.2,
+    -101.3,
+    13.7,
+    -99.95
+   ],
+   "why": "Level 01 WC block (by the stair): open entrance from the lobby into the WC"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "facade",
+   "kind": "glass",
+   "r": [
+    -31.1,
+    -121.03,
+    -20.0,
+    -120.84
+   ],
+   "gaps": [
+    [
+     -30.35,
+     -28.52
+    ],
+    [
+     -26.22,
+     -24.4
+    ],
+    [
+     -21.88,
+     -20.06
+    ]
+   ],
+   "why": "Level 00, the corridor north of the WC block: its north side is a glazed screen (drawn 0.19 m band, z -121.03..-120.84 in this wing's frame) with three pairs of outward-opening doors (ED00-0004/0005/0006, leaves 1.82 m apart) - it stands over 1.5 m from the spaces the wing was cut by, so the automatic reading left it out and the corridor was open to the courtyard"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "facade",
+   "kind": "glass",
+   "r": [
+    -23.05,
+    -110.39,
+    -18.93,
+    -110.19
+   ],
+   "gaps": [
+    [
+     -21.82,
+     -20.0
+    ]
+   ],
+   "why": "Level 00, the link between the wings south of the WC block: the glazed screen from the WC block's corner (band z -110.39..-110.19) with the outward-opening double door ED00-0016 - outside both wings' ground, so it was missing"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "facade",
+   "kind": "glass",
+   "r": [
+    15.87,
+    -110.85,
+    16.07,
+    -107.24
+   ],
+   "gaps": [
+    [
+     -110.08,
+     -108.26
+    ]
+   ],
+   "why": "Level 00, the link between the wings: its west side, the glazed screen (band x 15.87..16.07) from the link's corner down to the classroom block, with the outward-opening double door ED00-0015 - only its south end was read (as glazing across the door)"
+  },
+  {
+   "part": "nb0",
+   "y": 4.15,
+   "op": "facade",
+   "kind": "glass",
+   "r": [
+    -63.05,
+    -42.62,
+    -62.85,
+    -39.15
+   ],
+   "reach": 0.1,
+   "why": "Level 01, Staff Room west wall: below its hatched length the wall line is drawn as a single line studded with small squares (z -42.62..-39.15) - read as a glazed screen with its mullions (INTERPRETATION: the plans do not say what it is)"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "clear",
+   "r": [
+    -67.9,
+    -46.83,
+    -62.95,
+    -44.95
+   ],
+   "why": "Level 00, beside the music block's south wall (Ensemble Practice L00_021): the risers of the external steps were read as a 2 m deep slab of glazing - the drawing has only the steps there (the glazed wall line itself, z -47.04..-46.84, stays)"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "tagdoor",
+   "name": "ID00-0096",
+   "r": [
+    4.33,
+    -124.12,
+    5.22,
+    -123.85
+   ],
+   "why": "Level 00: the door is the 0.9 m opening between the pier end and the wall, as drawn (the tag's reading ran it on 3 m)"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "tagdoor",
+   "name": "ED00-0014",
+   "r": [
+    11.0,
+    -62.95,
+    11.35,
+    -61.05
+   ],
+   "why": "Level 00, east wing west side: the outward-opening double door, its leaves hinged at z -62.95 and -61.05 in the glazed wall line (the tag's reading put a 1.2 m door out in the leaves' swing)"
+  },
+  {
+   "part": "nb0",
+   "y": 0.0,
+   "op": "tagdoor",
+   "name": "ID00-0156",
+   "r": [
+    18.15,
+    -36.75,
+    18.42,
+    -35.55
+   ],
+   "why": "Level 00: the door in the corridor's east wall between the two piers, leaf drawn open into the room (the tag gave no door)"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "tagdoor",
+   "name": "ID00-0102",
+   "r": [
+    7.28,
+    -110.47,
+    8.22,
+    -110.22
+   ],
+   "why": "Level 00: the left of the two doors either side of the T-shaped pier (the tag's reading made one 3 m opening of both)"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "tagdoor",
+   "name": "ID00-0103",
+   "r": [
+    9.0,
+    -110.47,
+    10.26,
+    -110.22
+   ],
+   "why": "Level 00: the right of the two doors either side of the T-shaped pier"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "wall",
+   "r": [
+    8.22,
+    -110.44,
+    9.0,
+    -110.22
+   ],
+   "why": "Level 00: the hatched T-shaped pier between doors ID00-0102 and ID00-0103 - its head in the corridor wall line"
+  },
+  {
+   "part": "nb1",
+   "y": 0.0,
+   "op": "wall",
+   "r": [
+    8.56,
+    -110.22,
+    8.83,
+    -109.06
+   ],
+   "why": "Level 00: the T-shaped pier's stem, between the two rooms"
+  },
+  {
+   "part": "nb1",
+   "y": 4.15,
+   "op": "furn",
+   "r": [
+    -46.25,
+    -123.13,
+    -45.73,
+    -121.35
+   ],
+   "why": "Level 01 Cloakroom: the drawn bench along its east wall is furniture, not wall"
+  },
+  {
+   "part": "nb1",
+   "y": 4.15,
+   "op": "floor",
+   "r": [
+    -47.0,
+    -123.75,
+    -45.73,
+    -121.2
+   ],
+   "why": "Level 01 Cloakroom: its floor (the room is so small the bench read as wall left almost none)"
   }
  ],
  "partitions": [

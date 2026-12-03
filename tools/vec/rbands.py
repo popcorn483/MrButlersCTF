@@ -20,9 +20,8 @@ def masks(img):
     b,g,r=[img[...,i].astype(np.int16) for i in range(3)]; mx=np.maximum(np.maximum(b,g),r); mn=np.minimum(np.minimum(b,g),r)
     dark=(mx<110)
     T=cv2.morphologyEx(dark.astype(np.uint8),cv2.MORPH_OPEN,np.ones((2,2),np.uint8))>0   # (strokes 2 px and more: the cut walls; thin lines go)
-    col=((mx-mn)>14)&(mn>60)                       # department colours
-    grey=(np.abs(b-209)<8)&(np.abs(g-209)<8)&(np.abs(r-209)<8)   # circulation
-    R=cv2.morphologyEx((col|grey).astype(np.uint8),cv2.MORPH_OPEN,np.ones((5,5),np.uint8))>0   # (solid fills, not coloured lines)
+    # every room's fill: any solid colour or grey that is neither white paper nor a drawn line
+    R=cv2.morphologyEx(((mn>120)&(mx<243)).astype(np.uint8),cv2.MORPH_OPEN,np.ones((5,5),np.uint8))>0   # (solid fills, not lines)
     return T,R
 def band_walls(img,RES):
     T,R=masks(img)

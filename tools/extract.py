@@ -176,6 +176,8 @@ for pid,kind,levels in PARTS:
              'floor':merge_rects(cf,X0,Z0,G),'extent':merge_rects(ce&~cf,X0,Z0,G),'src':lv,'furn':furn}
         # (Level 00/01: every drawn doorway, tagged or not, is a door)
         if kind=='nb' and lv>-10:
+            for b in vr.THRESH.get((pid,'%s'%lv),[]):   # (the open thresholds: floored, and listed for their heads and the room tests)
+                lvl['floor'].append(list(b)); OUT.setdefault('thresholds',[]).append([pid,LV[kind][lv]]+list(b))
             for b in vr.DOORWAYS.get((pid,'%s'%lv),[]):
                 lvl.setdefault('doors',[]).append(b)
                 # (the doorway cut clean through the wall's whole thickness, whatever pieces the tracing left in it)
@@ -469,6 +471,8 @@ for c in json.load(open('corrections_v2.json'))['items']:
         L['walls']=cut_all(L['walls'],r); L['glass']=cut_all(L['glass'],r); L['floor'].append(list(r))
         OUT.setdefault('thresholds',[]).append([c['part'],c['y']]+list(r))   # (an opening read off the drawing: shut for the room-sealing test)
     elif c['op']=='wall': L['walls'].append(list(r)+[0,'corr'])
+    elif c['op']=='clear':   # (drawn lines the reading took for wall or glazing where there is none: nothing else changes)
+        L['walls']=cut_all(L['walls'],r); L['glass']=cut_all(L['glass'],r)
     elif c['op']=='door':
         L.setdefault('doors',[]).append(list(r)); w_,h_=r[2]-r[0],r[3]-r[1]
         dd=[r[0]+0.04,r[1]-0.35,r[2]-0.04,r[3]+0.35] if w_>=h_ else [r[0]-0.35,r[1]+0.04,r[2]+0.35,r[3]-0.04]
@@ -515,6 +519,43 @@ def lintels_nb(OUT):
             L['lintels']=out; n+=len(out)
     print('lintels over the new build doorways:',n)
 lintels_nb(OUT)
+def roofs_xwing(OUT, Gc=0.1):
+    # no roof of a storey under a floor of the storey above, whichever wing that floor belongs to (the wings overlap where they meet)
+    NB=[p for p in OUT['parts'] if p['kind']=='nb']; n=0
+    for P in NB:
+        a=P.get('ang',0) or 0; ca,sa=math.cos(a),math.sin(a)
+        for L in P['levels']:
+            R0=L.get('roof') or []
+            if not R0: continue
+            top=L['y']+L['h']; X0=min(r[0] for r in R0)-1; Z0=min(r[1] for r in R0)-1; X1=max(r[2] for r in R0)+1; Z1=max(r[3] for r in R0)+1
+            nx=int((X1-X0)/Gc)+1; nz=int((Z1-Z0)/Gc)+1; rf=np.zeros((nz,nx),np.uint8); fl=np.zeros((nz,nx),np.uint8)
+            for r in R0: cv2.rectangle(rf,(int((r[0]-X0)/Gc),int((r[1]-Z0)/Gc)),(int(math.ceil((r[2]-X0)/Gc))-1,int(math.ceil((r[3]-Z0)/Gc))-1),1,-1)
+            for Q in NB:
+                b=Q.get('ang',0) or 0; cb,sb=math.cos(b),math.sin(b)
+                for M in Q['levels']:
+                    if abs(M['y']-top)>0.05: continue
+                    for f in M['floor']:
+                        pts=[(x*cb+z*sb,-x*sb+z*cb) for x,z in ((f[0],f[1]),(f[2],f[1]),(f[2],f[3]),(f[0],f[3]))]
+                        lp=[(X*ca-Z*sa,X*sa+Z*ca) for X,Z in pts]
+                        cv2.fillPoly(fl,[np.int32([[(x-X0)/Gc,(z-Z0)/Gc] for x,z in lp])],1)
+            keep=(rf>0)&~(fl>0)
+            keep=cv2.morphologyEx(keep.astype(np.uint8),cv2.MORPH_OPEN,np.ones((5,5),np.uint8))>0
+            new=[r[:4] for r in merge_rects(keep,X0,Z0,Gc)]
+            n+=len(R0)-len(new); L['roof']=new
+    print('roofs under the floor above taken out (pieces):',n)
+roofs_xwing(OUT)
+def thresholds_nb(OUT):
+    # every doorway has its threshold: the floor carried 0.6 m out on both sides (a door onto a roof terrace steps out onto the roof)
+    n=0
+    for P in OUT['parts']:
+        if P['kind']!='nb': continue
+        for L in P['levels']:
+            for d in L.get('doors',[]):
+                if (d[2]-d[0])>=(d[3]-d[1]): L['floor'].append([d[0],round(d[1]-0.6,3),d[2],round(d[3]+0.6,3)])
+                else: L['floor'].append([round(d[0]-0.6,3),d[1],round(d[2]+0.6,3),d[3]])
+                n+=1
+    print('door thresholds floored:',n)
+thresholds_nb(OUT)
 OUT['interpretations']=[c['why'] for c in json.load(open('corrections_v2.json'))['items']]
 OUT['partitions']=json.load(open('corrections_v2.json')).get('partitions',[])   # (operable partitions: js/partition.js)
 js="/* The school, exactly as drawn: walls, glazing, floors per storey (tools/replica/extract.py from the architects' plans). */\n(function (BC) { BC.SCHOOL = "+json.dumps(OUT,separators=(',',':'))+"; })(window.BC = window.BC || {});\n"

@@ -1,10 +1,12 @@
 {
- "version": "mbctf-v119",
- "date": "2026-12-02",
+ "version": "mbctf-v120",
+ "date": "2026-12-03",
  "notes": [
-  "🎭 Hall partition fixed: closed, it runs the whole opening from the hall's north wall to its south wall with no gap; open, its panels stand folded against the north wall inside the hall; it hangs from a track at the ceiling",
-  "🧱 The wall over each door sits on the walls either side of it, as thick as they are (some were floating)",
-  "🚁 Interact button in walking and drone view whenever something usable is in reach",
-  "⚠️ Still being fixed: a few rooms on Level 01 can't be reached yet (the art rooms, two WCs, the staff room, a cloakroom)"
+  "🚻 The WC block by the Level 00 corridor opens off the corridor as drawn (no doors), and every non-store room on Levels 00 and 01 can now be reached",
+  "🪟 Missing outside walls added: the glazed side of the corridor north of the WC block (three pairs of doors) and the link between the two wings",
+  "☕ The west half of the Level 01 Staff Room was missing - now built, over the open undercroft",
+  "🚪 Over 20 doors turned to face the right way (they were across their walls), using the direction the door tags are written",
+  "🧹 No more false walls or glass: in front of cupboard folding doors, over the outside steps, across a music group room",
+  "⚠️ Still being checked: a few small gaps at wall corners, and the Physics/Biology rooms' corridor corners"
  ]
 }
