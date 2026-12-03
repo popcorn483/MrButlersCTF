@@ -155,7 +155,7 @@
     // (the plans' own desks are not used: every room is furnished afresh by js/furnish.js)
     // ---- doors: every doorway the plans give gets its leaf (or pair), and a sign with the room's name beside the nearest one ----
     // (a store's or cleaners' store's door is a different door: painted steel, shut, a STORE sign on it - searching it is worth a little)
-    var STORES = (S.rooms || []).filter(function (r) { return /\b(stores?|storage|st\.?|clnr|cleaners?'?|equip\.?|cov|prot\.?)(\b|$)/i.test(r[3]) && !/staff|stair|street|office/i.test(r[3]); });
+    var STORES = (S.rooms || []).filter(function (r) { return (/\b(stores?|storage|st\.?|clnr|cleaners?'?|equip\.?|cov|prot\.?)(\b|$)/i.test(r[3]) || /switch room|boiler room|tank room|plant room/i.test(r[3])) && !/staff|stair|street|office/i.test(r[3]); });   // (and the plant rooms: locked)
     // (a store the drawing gives no extent for: measured from its tag - four rays out to its walls along the wing's own axes, the middle
     //  of five parallel rays each way so a doorway does not let one slip out - and kept only if it comes out the size the schedule gives)
     STORES.forEach(function (r) { if (r[4]) { r.box = { c: [(r[4][0] + r[4][2]) / 2, (r[4][1] + r[4][3]) / 2], ex: [1, 0], ez: [0, 1], hx: (r[4][2] - r[4][0]) / 2, hz: (r[4][3] - r[4][1]) / 2 }; return; }
@@ -227,7 +227,7 @@
       var t = ' ' + n + ' ';
       [[/ Eq\. ?/g, ' Equipment '], [/ Equip\.? /g, ' Equipment '], [/ St\.? (?=$| )/g, ' Store '], [/ Cl\. Cent\. /g, ' Cleaning Centre '], [/ Cl\. /g, ' Cleaners '], [/ Clnr\.? /g, ' Cleaners '],
        [/ Prot\. Fl Cov /g, ' Protected Floor Cover '], [/ Furn\/ ?/g, ' Furniture / '], [/ D\. WC /g, ' Accessible WC '], [/ Acc\. WC /g, ' Accessible WC ']].forEach(function (q) { t = t.replace(q[0], q[1]); });
-      t = t.trim().replace(/\s+/g, ' '); if (!/store|storage|wc|office/i.test(t)) t += ' Store'; return t; }
+      t = t.trim().replace(/\s+/g, ' '); if (!/store|storage|wc|office|room/i.test(t)) t += ' Store'; return t; }
     function wrap(t, n) { var w = t.split(' '), L = [''], i; for (i = 0; i < w.length; i++) { var cur = L[L.length - 1]; if (cur && (cur + ' ' + w[i]).length > n) L.push(w[i]); else L[L.length - 1] = cur ? cur + ' ' + w[i] : w[i]; } return L; }
     DOORS.forEach(function (d) { if (!d.store) return; stats.stores = (stats.stores || 0) + 1;
       var ux = Math.cos(d.a), uz = -Math.sin(d.a), nx = Math.sin(d.a) * -d.store.side, nz = Math.cos(d.a) * -d.store.side;   // (normal out of the store)

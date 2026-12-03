@@ -283,7 +283,12 @@ OUT['tall']=[['nb0',-4.15]+HALL+[12.15],['nb0',0.0,-63.9,-66.1,-42.2,-46.9,7.5],
 # ucurve: centre, inner/outer radius, legs. y0 -> y1 (heights above Level 00).
 OUT['stairs']=[
  {'part':'nb0','type':'switch','r':[20.65,-66.2,24.1,-62.9],'side':'S','y0':0,'y1':4.15},
- {'part':'nb0','type':'switch','r':[-45.62,-33.15,-43.0,-29.25],'side':'N','y0':0,'y1':4.15},   # Staircore 1 (Stage 4): a floor-level landing across the core's north end on both floors (z -34.45..-33.15), where its doors are (main street below, staff room above); the flights south from there, the half landing at the far end
+ # Staircore 1 as the Level 00/01 sheets draw it (the owner's choice over Stage 4): the lift at its north end (js/world.js LIFTS),
+ # the flights east-west south of it - up east from the corridor on the southern flight, the half landing along the windows on the
+ # east side, back up west on the middle flight to arrive on Level 01 by the corridor on the west side
+ {'part':'nb0','type':'straight','r':[-46.53,-28.74,-44.0,-27.3],'side':'W','y0':0,'y1':2.075},
+ {'part':'nb0','type':'flat','r':[-44.0,-30.78,-42.6,-27.3],'y0':1.775,'y1':2.075,'base':0},
+ {'part':'nb0','type':'straight','r':[-46.53,-30.78,-44.0,-28.74],'side':'E','y0':2.075,'y1':4.15,'base':0,'rails':[[-46.53,-30.78,-42.6,-30.78],[-46.53,-28.74,-46.53,-27.3]]},
  {'part':'nb0','type':'switch','r':[20.9,-37.0,26.5,-34.1],'side':'W','y0':0,'y1':4.15},
  # (the kitchen block's stair core goes down to Level B1 only: nothing is built over it at Level 01 - its up flight led onto the roof)
  # Level B1 (sports hall, changing rooms, the rooms beside them, the north wing's lower floor): the cores carried down, and the flight

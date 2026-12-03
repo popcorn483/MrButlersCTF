@@ -170,6 +170,7 @@
     //      mouth - the lift doors on the plans) is built
     var LIFTS = [
       { x0: 18.47, z0: -63.72, x1: 20.34, z1: -61.95, stops: [0, 4.15] },             // beside the Level 00 ICT hub
+      { x0: -46.27, z0: -34.5, x1: -44.28, z1: -32.5, stops: [0, 4.15], doorsAt: [[[0, -1]], [[1, 0]]] },   // Staircore 1's lift (Level 00/01 sheets): doors north onto the main street below, east into the Staff Room lobby above
       // the lift in the lobby east of the Dining Room, where the Level 00 sheet draws it - square to the north wing (2.4 m x 1.9 m), its
       // doors west into the lobby - down to Level B1 (the Stage 4 basement put it behind the Dining Room's doors: the owner chose the
       // Level 00 sheet)
@@ -662,6 +663,10 @@
         if (st.part !== part.id) return;
         var y0 = st.y0, y1 = st.y1, rise = y1 - y0;
         if (st.ext) { var e0 = W(st.r[0], st.r[1]), e1 = W(st.r[2], st.r[3]); EXTS.push([Math.min(e0[0], e1[0]) - 1.2, Math.min(e0[1], e1[1]) - 1.2, Math.max(e0[0], e1[0]) + 1.2, Math.max(e0[1], e1[1]) + 1.2]); }
+        (st.rails || []).forEach(function (q) {   // balustrades round a stairwell's edge on the floor the stair climbs to: glass, a steel handrail
+          var a2 = W(q[0], q[1]), b2 = W(q[2], q[3]), Ln = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]), mx = (a2[0] + b2[0]) / 2, mz = (a2[1] + b2[1]) / 2, rr = Math.atan2(b2[0] - a2[0], b2[1] - a2[1]) + Math.PI / 2;
+          G.add(P.box(), M4.trs(mx, st.y1 + 0.5, mz, rr, Ln, 1.0, 0.03), COL.glass, MT.glass); B.add(P.box(), M4.trs(mx, st.y1 + 1.02, mz, rr, Ln, 0.05, 0.06), COL.rail, MT.metal);
+          cols.add(mx, mz, Ln / 2, 0.05, rr, st.y1, st.y1 + 1.05, 1); });
         if (st.type === 'flat') { box(B, st.r[0], st.r[1], st.r[2], st.r[3], st.base != null ? st.base : y0, y1, st.ext ? hex('#b3aa9a') : COL.stair, MT.concrete, true, 5); return; }
         if (st.type === 'switch' || st.type === 'straight' || st.type === 'ramp') {
           var r = st.r, xa = r[0], za = r[1], xb = r[2], zb = r[3], d = st.side;
@@ -855,6 +860,11 @@
         if (k.kind !== 1 || k.y1 < q.y1 - 0.05 || k.y0 > q.y0 + 0.05) return false;
         var l = cols.local(k, c[0], c[1]); return Math.abs(l[0]) < k.hw + Math.min(hw, hd) && Math.abs(l[1]) < k.hd + Math.min(hw, hd); });
       if (clash) return;
+      // (a line across the middle of a roof - roof at the same level on both sides of it - is no edge: no parapet there)
+      var thinX = (r[2] - r[0]) < (r[3] - r[1]), mx = (r[0] + r[2]) / 2, mz = (r[1] + r[3]) / 2;
+      function roofAt(lx, lz) { var w = q.W(lx, lz); return cols.near(w[0], w[1]).some(function (k) { if (k.kind !== 4 || Math.abs(k.y1 - q.y0) > 0.3) return false; var l4 = cols.local(k, w[0], w[1]); return Math.abs(l4[0]) <= k.hw && Math.abs(l4[1]) <= k.hd; }); }
+      if ([-0.3, 0, 0.3].every(function (t) { var L2 = thinX ? (r[3] - r[1]) : (r[2] - r[0]), px = thinX ? mx : mx + t * L2, pz = thinX ? mz + t * L2 : mz;
+        return thinX ? roofAt(r[0] - 0.6, pz) && roofAt(r[2] + 0.6, pz) : roofAt(px, r[1] - 0.6) && roofAt(px, r[3] + 0.6); })) return;
       var pf = (q.col === COL.brick || q.col === COL.buff) ? nbFacade(c[0], c[1], q.y0, q.y1)[0] : [0, 0, q.col, q.mat];
       B.add(PRIMS.topSides, M4.trs(c[0], (q.y0 + q.y1) / 2, c[1], q.ang, r[2] - r[0], q.y1 - q.y0, r[3] - r[1]), pf[2], pf[3]);
       cols.add(c[0], c[1], (r[2] - r[0]) / 2, (r[3] - r[1]) / 2, q.ang, q.y0, q.y1, 8);

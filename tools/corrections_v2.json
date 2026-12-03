@@ -1615,6 +1615,30 @@
     -74.55
    ],
    "why": "Level B1, the lift: its shaft's south wall"
+  },
+  {
+   "part": "nb0",
+   "y": 4.15,
+   "op": "hole",
+   "r": [
+    -46.53,
+    -30.78,
+    -42.6,
+    -27.3
+   ],
+   "why": "Level 01, Staircore 1 (Level 00/01 sheets): the stairwell over the southern flight, the half landing and the middle flight"
+  },
+  {
+   "part": "nb0",
+   "y": 4.15,
+   "op": "floor",
+   "r": [
+    -46.53,
+    -32.27,
+    -42.6,
+    -30.78
+   ],
+   "why": "Level 01, Staircore 1: the lobby between the lift and the stairwell (the sheet's northern band), joining the corridor on the west to the Staff Room lobby on the east"
   }
  ],
  "partitions": [

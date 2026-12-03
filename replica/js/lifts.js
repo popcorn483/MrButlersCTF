@@ -35,7 +35,8 @@
           // (nor where there is no floor to step out onto at that level: a drop, or the earth behind a basement wall)
           var op = L.W(s[0] * (hw + 0.6), s[1] * (hd + 0.6)), ox = op[0], oz = op[1], fl = Rp.floorUnder(ox, oz, y + 0.3, 0.1);
           if (Math.abs(fl - y) > 0.3 || W.groundAt(ox, oz) > y + 0.3) walled = true;
-          if (l.doors && !l.doors.some(function (q) { return q[0] === s[0] && q[1] === s[1]; })) walled = true;   // (a lift whose doors are only on some sides)
+          var only = l.doorsAt ? l.doorsAt[k] : l.doors;
+          if (only && !only.some(function (q) { return q[0] === s[0] && q[1] === s[1]; })) walled = true;   // (a lift whose doors are only on some sides, floor by floor)
           var dp = L.W(s[0] ? s[0] * (hw - 0.03) : 0, s[1] ? s[1] * (hd - 0.03) : 0);
           var col = C.add(dp[0], dp[1], s[0] ? 0.03 : hw, s[1] ? 0.03 : hd, a, y, y + 2.2, 1);
           return { s: s, walled: walled, col: col, t: 0, y: y };

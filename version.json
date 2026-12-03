@@ -1,14 +1,10 @@
 {
- "version": "mbctf-v129",
+ "version": "mbctf-v130",
  "date": "2026-12-03",
  "notes": [
-  "🛗 The lift east of the Dining Room is where the Level 00 sheet draws it - in the lobby, doors opening west, down to Level B1 - and the stair down from the lobby is the sheet's straight flights; no more doors into it from the Dining Room",
-  "🪜 The curved stair by Technology is clear (the other wing's roof edging no longer stands across it); the lobby at its foot has a floor; the yard south of the WC block sits at ground-floor level (no ledge); the covered way under Computer Graphics is open, as drawn",
-  "🏟️ Level B1 outside: the ground along the sports hall's west side and the changing rooms' north side is at the basement's level, so its doors and entrances work; the Bin Store is an open slatted timber enclosure with locked gates",
-  "💧 The Cold Water Tank Room has its tank and the Main Boiler Room its boilers (no desks); a photocopier upstairs by the Staff Room stair",
-  "📺 The hall's LED screen shows your current objective between its slides",
-  "🤫 The General Office's own small offices are shut - someone's busy or on a private call",
-  "👩‍🏫 Teachers stand in their own subject's rooms (Miss Ellis in Maths, Mr Holland and Miss Fitzsimmons-Maguire in Geography, Mr Gallagher in Business, Mr Sloane in Physics); teachers' desks keep clear of doorways",
-  "🚣 Portora Boat Club rebuilt from photographs: the dark green clad boathouse with ENNISKILLEN ROYAL BOAT CLUB in gold and the oars above, the pale clubhouse with its deck, and the small shed"
+  "🪜 Staircore 1 (by the Staff Room) rebuilt as the Level 00/01 sheets draw it: its lift at the north end (doors onto the main street below, into the Staff Room lobby above), the flights running east-west - up east, the half landing along the windows, back up west - with glass balustrades round the well",
+  "🖥️ Computer Graphics is the Mac room, laid out exactly as drawn: iMacs round the walls, two printers, the big table in the middle; open to the corridor as drawn",
+  "🔒 The plant rooms (switch, boiler and water tank rooms) are locked, their names on the doors",
+  "🏠 Roof edging that ran across the middle of flat roofs is gone (the low walls outside the Staff Room windows)"
  ]
 }
