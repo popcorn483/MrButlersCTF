@@ -86,18 +86,29 @@
   // the courtyard (Level 00 drawing): the lower courtyard (Level 00) inside the curved bank, the bank rising to the upper courtyard
   // (+73.00, the half level); tiered seating along the north-west block (built as steps, see build)
   var CY_LOW = [[-21.5, -93.5], [-20.5, -98], [-19, -113.5], [5.5, -114.5], [7.2, -107], [3, -104], [2.8, -100], [1.5, -95.5], [-1, -92.5], [-4, -90.8], [-8, -90.1], [-14, -90.2], [-20, -90.6]];
-  var CY_LO = -4.15, CY_UP = 0, NB1A = -0.3141592653589793;   // lower courtyard at Level B1 (+68.00), upper at Level 00 (+72.15)
+  var CY_LO = -4.15, CY_UP = 0, NB1A = -0.3141592653589793;
+  // the outer edge of the terraces and rock garden (Level 00 sheet: the second curve round the lower courtyard), closed round it
+  var CY_OUT = [[-24.5, -96], [-22.7, -83.3], [-13, -81.2], [-4.3, -80], [1.5, -80.6], [4.1, -83.6], [4.6, -88], [4.6, -108], [-24.5, -108]];
+  // the upper courtyard's lawns (the walkthrough: two lawns either side of a covered walkway across the courtyard)
+  var CY_LAWNS = [[[-33, -76.5], [2.5, -76.5], [2.5, -60.2], [-33, -60.2]], [[-26.5, -55.8], [2.5, -55.8], [2.5, -40], [-26.5, -40]]];
+  function inPoly(x, z, P) { var ins = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; return ins; }   // lower courtyard at Level B1 (+68.00), upper at Level 00 (+72.15)
+  // (the courtyards' surfaces, over the landscape raster: the lower courtyard paved, the terraces built, the upper courtyard paved
+  //  round its two lawns - its old planting beds and paths gone)
+  if (FC) (function () { for (var jz = 0; jz < FN.h; jz++) { var z = FN.z0 + (jz + 0.5) * FN.res; if (z < -118 || z > -36) continue;
+    for (var ix = 0; ix < FN.w; ix++) { var x = FN.x0 + (ix + 0.5) * FN.res; if (x < -38 || x > 7.5) continue; var k = jz * FN.w + ix;
+      if (polyDist(x, z, CY_LOW) <= 0.2) FC[k] = 4; else if (polyDist(x, z, CY_OUT) <= 0) FC[k] = 0;
+      else if (z > -96 && z < -36) FC[k] = CY_LAWNS.some(function (P) { return inPoly(x, z, P); }) ? 0 : 4; } } })();
   // the yard south of the WC block's link, between it and the Maths block, at Level 00 (its doors 0016 open onto it, Level 00 sheet)
   var LINK_YARD = [[4.6, -114.4], [16.0, -110.7], [16.0, -107.45], [7.7, -107.45], [4.6, -109.5]];
   function courtyard(x, z) {
     if (x > 4 && x < 16.5 && z > -115 && z < -107 && polyDist(x, z, LINK_YARD) <= 0) return CY_UP;
     if (x < -42 || x > 12 || z < -122 || z > -33) return null;
     var c = Math.cos(NB1A), s = Math.sin(NB1A), lx = x * c - z * s, lz = x * s + z * c;
-    // (the owner had the courtyard made level at Level 00 right across, from the north wing's lobby to the Biology block: no sunken
-    //  lower courtyard, no bank)
-    if (lx > -61.5 && lx < -47.5 && lz > -82.5 && lz < -71.7) return CY_UP;
-    var d = polyDist(x, z, CY_LOW); if (d <= 7) return CY_UP;
-    return null;
+    // two levels, as in the walkthrough: the lower courtyard paved at Level B1, the wide terrace of steps and the raised rock garden
+    //  round its south side (built below), the upper courtyard at Level 00 beyond - no grassy bank between them
+    var d = polyDist(x, z, CY_LOW); if (d <= 0) return CY_LO;
+    if (polyDist(x, z, CY_OUT) <= 1.6) return CY_LO;   // (under the terraces and the rock garden, and the paved strip along their top)
+    return CY_UP;   // (the whole upper courtyard, up to Portora House, level at Level 00)
   }
   function terrain(x, z) {
     var cy = courtyard(x, z); if (cy !== null) return cy;
@@ -868,15 +879,45 @@
       B.add(PRIMS.topSides, M4.trs(c[0], (q.y0 + q.y1) / 2, c[1], q.ang, r[2] - r[0], q.y1 - q.y0, r[3] - r[1]), pf[2], pf[3]);
       cols.add(c[0], c[1], (r[2] - r[0]) / 2, (r[3] - r[1]) / 2, q.ang, q.y0, q.y1, 8);
     });
-    // ---- the courtyard's tiered seating (as drawn: four seating tiers parallel to the north wing, up to the upper courtyard) ----
-    (function () { if (CY_LO !== CY_UP && false) return; return;   // (the courtyard is level now: no seating tiers down into it)
-      var W1 = info.parts.nb1.W, a1 = info.parts.nb1.ang;
-      // (from the lift shaft's east wall, x -59.6 in the wing's frame, to x -48.2: the shaft stands at its west end)
-      for (var k = 1; k <= 4; k++) { var z0 = -81.7 + 2.5 * (k - 1) + 0.5, yt = CY_LO + (CY_UP - CY_LO) * k / 5, c = W1(-53.9, (z0 - 71.7) / 2);
-        B.add(P.box(), M4.trs(c[0], (yt + CY_LO - 0.5) / 2, c[1], a1, 11.4, yt - CY_LO + 0.5, -71.7 - z0), hex('#b9b2a4'), MT.concrete);
-        cols.add(c[0], c[1], 5.7, (-71.7 - z0) / 2, a1, CY_LO - 0.5, yt, 5);
-        var cs = W1(-53.9, z0 + 0.12); B.add(P.box(), M4.trs(cs[0], yt + 0.03, cs[1], a1, 11.4, 0.06, 0.3), hex('#8a6a4a'), MT.wood);   // timber seat edge
-      }
+    // ---- the courtyard's two levels, as in the walkthrough: round the lower courtyard's south side, between its curve and the
+    //      second curve on the Level 00 sheet, the wide terrace of steps to sit on and climb (west) and the raised rock garden in
+    //      its curved dark brick wall (east); on the upper courtyard, two lawns and the covered walkways ----
+    (function () {
+      var G0 = 0.25, rows = {}, STONE = [hex('#bdb6a8'), hex('#b3ab9c')], BRICK = hex('#2f2d2e'), TURF = hex('#5e8a45'), NT = 10, RISE = (CY_UP - CY_LO) / NT;
+      for (var z = -96; z < -76.2; z += G0) for (var x = -27.5; x < 7.4; x += G0) { var cx = x + G0 / 2, cz = z + G0 / 2;
+        var dIn = polyDist(cx, cz, CY_LOW); if (dIn <= 0) continue; var dOut = -polyDist(cx, cz, CY_OUT); if (dOut < -2.9) continue;
+        if (inFoot(cx, cz)) continue;   // (not inside the buildings round it)
+        var f = dOut <= 0 ? 1 : dIn / (dIn + dOut), top, kind, col, mat;
+        if (dOut <= 0) { top = CY_UP; kind = 3; col = hex('#bdb2a0'); mat = MT.paving; }   // (the paved strip along their top, over the ground's step)
+        else if (cx < -6.5) { var k = Math.min(NT, Math.floor(f * NT) + 1); top = CY_LO + k * RISE; kind = 5; col = STONE[k % 2]; mat = MT.concrete; }
+        else if (dIn < 0.4) { top = CY_LO + 1.25; kind = 1; col = BRICK; mat = MT.brick; }
+        else { top = CY_LO + 1.25 + Math.round(Math.pow(f, 0.8) * (CY_UP - CY_LO - 1.25) / 0.2) * 0.2; kind = 5; col = TURF; mat = MT.grass; }
+        var key = z.toFixed(2); (rows[key] = rows[key] || []).push([x, top, kind, col, mat]); }
+      Object.keys(rows).forEach(function (kz) { var R = rows[kz], z = +kz, i = 0;
+        while (i < R.length) { var j = i; while (j + 1 < R.length && Math.abs(R[j + 1][0] - R[j][0] - G0) < 1e-6 && R[j + 1][1] === R[i][1] && R[j + 1][2] === R[i][2]) j++;
+          var x0 = R[i][0], x1 = R[j][0] + G0, top = R[i][1];
+          B.add(PRIMS.topSides, M4.trs((x0 + x1) / 2, (CY_LO - 0.3 + top) / 2, z + G0 / 2, 0, x1 - x0, top - CY_LO + 0.3, G0), R[i][3], R[i][4]);
+          cols.add((x0 + x1) / 2, z + G0 / 2, (x1 - x0) / 2, G0 / 2, 0, CY_LO - 0.3, top, R[i][2]); i = j + 1; } });
+      // the rock garden: big sandstone boulders, low shrubs, three trees (deterministic places on the mound)
+      var ROCK = [hex('#b58f72'), hex('#a7836a'), hex('#c29d80')], SHR = [hex('#4f7d3a'), hex('#5c8c40')];
+      function mound(x, z) { var dIn = polyDist(x, z, CY_LOW), dOut = -polyDist(x, z, CY_OUT); if (dIn < 0.9 || dOut < 0.6 || x < -6) return null; var f = dIn / (dIn + dOut); return CY_LO + 1.25 + Math.pow(f, 0.8) * (CY_UP - CY_LO - 1.25); }
+      var placed = 0;
+      for (var n = 0; n < 160 && placed < 26; n++) { var px = -6 + ((n * 7.31) % 10.4), pz = -96 + ((n * 3.77) % 16), h = mound(px, pz); if (h === null) continue;
+        var t = placed % 6, sc = t < 3 ? 1.3 + (n % 4) * 0.35 : 0.7 + (n % 3) * 0.2;
+        if (t < 3) { B.add(P.sphere(10), M4.trs(px, h + sc * 0.28, pz, n * 0.7, sc * 1.25, sc * 0.95, sc), ROCK[n % 3], MT.rock); cols.add(px, pz, sc * 0.5, sc * 0.45, 0, h - 0.3, h + sc * 0.6, 1); }
+        else if (t < 5) B.add(P.sphere(8), M4.trs(px, h + sc * 0.3, pz, 0, sc, sc * 0.75, sc), SHR[n % 2], MT.leaf);
+        else { B.add(P.cyl(8, 1, 1, false), M4.trs(px, h + 1.3, pz, 0, 0.22, 2.6, 0.22), hex('#5b4636'), MT.bark); [[0, 3.4, 2.6], [0.6, 2.9, 1.8], [-0.5, 3.0, 1.9]].forEach(function (q) { B.add(P.sphere(10), M4.trs(px + q[0], h + q[1], pz + q[0] * 0.5, 0, q[2], q[2] * 0.85, q[2]), hex('#5f8f3e'), MT.leaf); }); cols.add(px, pz, 0.15, 0.15, 0, h, h + 2.6, 6); }
+        placed++; }
+      // a steel handrail along the top of the rock garden's wall and where the terraces meet it
+      // the covered walkways on the upper courtyard: across it between the two lawns, and down its east side by the east wing -
+      // dark steel posts every 3 m, a flat roof with a fascia at 3.0 m
+      var POST = hex('#2b2c2f'), RF = hex('#3a3b3f');
+      function walkway(x0, z0, x1, z1, alongX) { var y = CY_UP, L = alongX ? x1 - x0 : z1 - z0, n2 = Math.max(1, Math.round(L / 3));
+        B.add(P.box(), M4.trs((x0 + x1) / 2, y + 3.0, (z0 + z1) / 2, 0, x1 - x0 + 0.3, 0.18, z1 - z0 + 0.3), RF, MT.roof); cols.add((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2 + 0.15, (z1 - z0) / 2 + 0.15, 0, y + 2.9, y + 3.1, 4);
+        for (var i2 = 0; i2 <= n2; i2++) { var t2 = i2 / n2; [0, 1].forEach(function (e) { var px2 = alongX ? x0 + (x1 - x0) * t2 : (e ? x1 : x0), pz2 = alongX ? (e ? z1 : z0) : z0 + (z1 - z0) * t2;
+          B.add(P.box(), M4.trs(px2, y + 1.45, pz2, 0, 0.16, 2.9, 0.16), POST, MT.metal); cols.add(px2, pz2, 0.08, 0.08, 0, y, y + 2.9, 1); }); } }
+      walkway(-29.5, -59.6, 4.3, -56.4, true);   // across, between the lawns
+      walkway(3.4, -79.5, 6.9, -36.5, false);    // down the east side
     })();
     // ---- roofs from the consultation video: the two teaching wings under charcoal pitched roofs with glazed monitor rooflights
     //      along the ridge; Portora House under hipped slate roofs ----
