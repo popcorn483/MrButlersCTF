@@ -1,10 +1,9 @@
 {
- "version": "mbctf-v137",
+ "version": "mbctf-v138",
  "date": "2026-12-03",
  "notes": [
-  "🏫 The courtyard rebuilt from the B1 and Level 00 sheets: the steps where the plans draw them (ten seating treads, the stair with its handrail and cheek wall), the lower courtyard running on under the wings - the undercroft walkway under the labs and Fitness Room and the covered way along the B1 rooms - the lightwell by the circulation core, and the yard by the WC block at the lower level under a deck, with Circulation LB1_012's doors at the foot of Staircore 6 opening onto it",
-  "🧱 Retaining walls where the lower courtyard meets higher ground; the Chemistry Classroom's south wall rebuilt; the duplicated glazing at the wings' junction cleared",
-  "🎨 Portora House and Steele Hall in the walkthrough's warm pinkish-buff render; Portora House's basement railings turn back to the house",
-  "🌿 The visitor entrance path kept clear; invisible walls round the edge of the map"
+  "🛣️ The Lough Shore Road (A46) and Castle Lane, traced from OpenStreetMap: asphalt on graded ground, the main road with white lines and a footway on the school side, Castle Lane down past the pitches to Portora Castle",
+  "🏡 Castle Lane's row of red-brick houses, as in the walkthrough, with their fenced back gardens and sheds",
+  "⛰️ The hill's heights beyond the school's survey corrected to real spot heights (EU-DEM 25 m) round the hill and along the roads"
  ]
 }

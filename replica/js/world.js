@@ -130,8 +130,52 @@
     if (polyDist(x, z, CY_OUT) <= 1.6) return CY_LO;   // (under the terraces and the rock garden, and the paved strip along their top)
     return CY_UP;   // (the whole upper courtyard, up to Portora House, level at Level 00)
   }
+  // ---- the public roads (OpenStreetMap, registered to the site plan: game/js/site.js): the Lough Shore Road (A46) along the hill's
+  //      foot and Castle Lane down to Portora Castle - their ground graded to a smooth running level across their width ----
+  var ROADS = null, RIDX = null, RG = 20;
+  function roadsInit() { if (ROADS) return; ROADS = []; RIDX = {}; var SI = BC.SITE; if (!SI) return;
+    [[SI.a46, 3.7, 'a46'], [SI.castleLane, 2.75, 'lane']].forEach(function (r) { var P = r[0]; if (!P) return; var pts = [];
+      for (var i = 0; i < P.length - 1; i++) { var a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 3));
+        for (var k = 0; k < n; k++) pts.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+      pts.push(P[P.length - 1]);
+      pts = pts.filter(function (q) { return q[0] > -520 && q[0] < 620 && q[1] > -740 && q[1] < 520; });
+      var h0 = pts.map(function (q) { return Math.max(LOUGH + 1.2, terrain0(q[0], q[1])); }), h = h0.map(function (v, i) { var t = 0, c = 0; for (var j = Math.max(0, i - 6); j <= Math.min(h0.length - 1, i + 6); j++) { t += h0[j]; c++; } return t / c; });
+      var R = { p: pts, h: h, hw: r[1], kind: r[2] }, ri = ROADS.length; ROADS.push(R);
+      pts.forEach(function (q, i) { var gx = Math.floor(q[0] / RG), gz = Math.floor(q[1] / RG);
+        for (var a2 = -1; a2 <= 1; a2++) for (var b2 = -1; b2 <= 1; b2++) { var k = (gx + a2) + ',' + (gz + b2); (RIDX[k] = RIDX[k] || []).push([ri, i]); } }); }); }
+  function roadNear(x, z) {   // [distance, profile height, road] to the nearest road centreline within reach, or null
+    roadsInit(); var L = RIDX && RIDX[Math.floor(x / RG) + ',' + Math.floor(z / RG)]; if (!L) return null; var best = null;
+    for (var q = 0; q < L.length; q++) { var R = ROADS[L[q][0]], i = L[q][1]; if (i >= R.p.length - 1) continue; var a = R.p[i], b = R.p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1;
+      var t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
+      if (!best || d < best[0]) best = [d, R.h[i] + (R.h[i + 1] - R.h[i]) * t, R]; }
+    return best; }
   function terrain(x, z) {
+    var h = terrain0(x, z); if (courtyard(x, z) !== null) return h;
+    var rn = roadNear(x, z); if (!rn) return h; var sv = survey(x, z); if (sv && sv[1] > 0.5) return h;   // (the survey stands where it reaches)
+    var w = 1 - smooth(rn[2].hw + 0.6, rn[2].hw + 9, rn[0]); return h + (rn[1] - h) * w;
+  }
+  // ---- the hill's real heights beyond the survey: spot heights from the EU-DEM 25 m model (Copernicus, via OpenTopoData), metres
+  //      above sea level at points round the hill and along the roads; the drawn drumlin is corrected to them (inverse-distance
+  //      weighting, through each spot height), the survey round the school left as it is ----
+  var CAL = [[-8.3, 277, 50.73], [-46, 226.6, 54.66], [-98, 186, 55.10], [-143, 131.8, 53.04], [-163, 64, 52.90], [-175.6, -24, 49.83], [-151, -123, 50.94], [-135, -185, 50.62],
+    [-144, -269, 48.24], [-184, -350, 46.80], [-257, -517, 47.23], [-294, -592, 46.68], [-115, -218.5, 50.93], [-105.8, -263.3, 49.51], [-83.4, -356.2, 48.03], [-48.6, -521.1, 47.46],
+    [-24.5, -600.7, 48.45], [100, -100, 68.98], [150, 0, 44.19], [100, 100, 59.01], [0, 150, 61.82], [-100, 0, 63.13], [-100, -150, 55.88], [0, -250, 60.24], [100, -300, 59.57],
+    [-50, -400, 49.23], [-300, 100, 44.12], [-300, -300, 60.90], [-250, 300, 44.61], [40.3, -599.2, 45.68], [-27.2, 219, 54.95]], CALD = null;
+  function calDelta(x, z) {
+    if (!CALD) { CALD = []; CAL.forEach(function (c) { CALD.push(c[2] - 72.15 - terrainBase(c[0], c[1])); }); }
+    var tw = 0, td = 0, dm = 1e9; for (var i = 0; i < CAL.length; i++) { var dx = x - CAL[i][0], dz = z - CAL[i][1], r2 = dx * dx + dz * dz, w = 1 / ((r2 + 25) * (r2 + 25)); dm = Math.min(dm, r2); tw += w; td += w * CALD[i]; }
+    return (td / tw) * Math.exp(-dm / (2 * 260 * 260));   // (through every spot height; fading to the drawn ground far from them all)
+  }
+  function terrain0(x, z) {
     var cy = courtyard(x, z); if (cy !== null) return cy;
+    var h = terrainBase(x, z), sv = survey(x, z), w = (sv ? 1 - sv[1] : 1) * smooth(0, 40, polyDist(x, z, PLAT));
+    if (w > 0) h += calDelta(x, z) * w;
+    for (var k = 0; k < FLAT.length; k++) { var f = FLAT[k], bx = f.box; if (x < bx[0] || x > bx[2] || z < bx[1] || z > bx[3]) continue; var e = polyDist(x, z, f[0]); if (e < f[2]) { var w2 = 1 - smooth(0, f[2], e); h += (f[1] - h) * w2; } }
+    var dw = waterDist(x, z); h = Math.max(h, LOUGH + 1.5); if (dw < 30) h = LOUGH + 0.6 + (h - LOUGH - 0.6) * smooth(0, 30, dw);
+    if (dw <= 0) h = LOUGH - 2;
+    return h;
+  }
+  function terrainBase(x, z) {
     var front = smooth(-36, -8, z) * (1 - smooth(46, 80, x));                      // (beyond the survey) Level 00 rising towards the front
     var top = 1.9 * front;
     var d = polyDist(x, z, PLAT), h = top;
@@ -141,11 +185,7 @@
     if (sv) h += (0 - h) * sv[2];                                                   // made up to Level 00 round the new build
     var dd = Math.hypot(x + 10, z + 60);   // the drumlin country round about, rising beyond the school's own hill
     if (dd > 260) h += (15 * (vnoise(x * 0.0032, z * 0.0032) + 1) + 7 * (vnoise(x * 0.0085 + 7.1, z * 0.0085 - 3.3) + 1)) * smooth(260, 950, dd);
-    // (then the level pads: the court, B1's apron and the estate's terraces)
-    for (var k = 0; k < FLAT.length; k++) { var f = FLAT[k], bx = f.box; if (x < bx[0] || x > bx[2] || z < bx[1] || z > bx[3]) continue; var e = polyDist(x, z, f[0]); if (e < f[2]) { var w = 1 - smooth(0, f[2], e); h += (f[1] - h) * w; } }
-    var dw = waterDist(x, z); h = Math.max(h, LOUGH + 1.5); if (dw < 30) h = LOUGH + 0.6 + (h - LOUGH - 0.6) * smooth(0, 30, dw);
-    if (dw <= 0) h = LOUGH - 2;
-    return h;
+    return h;   // (the level pads and the water's edge are applied after the spot-height correction: terrain0)
   }
   var HG = null;   // cached heights on a 1 m grid round the school (filled in build)
   var FPM = null;  // the buildings' lowest floors on a 0.25 m grid (filled in build): the ground stays under them
@@ -1409,9 +1449,62 @@
       if (x2 >= -160 && x2 + 8 <= 130 && z2 >= -320 && z2 + 8 <= 120) continue;
       var c2 = clsAt(x2 + 4, z2 + 4), sf2 = SURF[c2] || SURF[0], a00 = terrain(x2, z2), a10 = terrain(x2 + 8, z2), a01 = terrain(x2, z2 + 8), a11 = terrain(x2 + 8, z2 + 8);
       if (Math.max(a00, a10, a01, a11) < LOUGH - 1.5) continue;
+      var rq = roadNear(x2 + 4, z2 + 4);
+      if (rq && rq[0] < rq[2].hw + 16) {   // (by a road: in 2 m pieces, so the graded verges and cuttings lie true to the road)
+        for (var sz2 = 0; sz2 < 8; sz2 += 2) for (var sx2 = 0; sx2 < 8; sx2 += 2) { var X0 = x2 + sx2, Z0 = z2 + sz2, e00 = terrain(X0, Z0), e10 = terrain(X0 + 2, Z0), e01 = terrain(X0, Z0 + 2), e11 = terrain(X0 + 2, Z0 + 2);
+          var nn = BC.norm([e00 - e10 + e01 - e11, 4, e00 - e01 + e10 - e11]);
+          Tf.add({ p: [[X0, e00, Z0], [X0, e01, Z0 + 2], [X0 + 2, e11, Z0 + 2], [X0, e00, Z0], [X0 + 2, e11, Z0 + 2], [X0 + 2, e10, Z0]], n: [nn, nn, nn, nn, nn, nn] }, M4.ident(), sf2[0], sf2[1]); }
+        continue; }
       var n2 = BC.norm([a00 - a10 + a01 - a11, 16, a00 - a01 + a10 - a11]);
       Tf.add({ p: [[x2, a00, z2], [x2, a01, z2 + 8], [x2 + 8, a11, z2 + 8], [x2, a00, z2], [x2 + 8, a11, z2 + 8], [x2 + 8, a10, z2]], n: [n2, n2, n2, n2, n2, n2] }, M4.ident(), sf2[0], sf2[1]);
     }
+    // the roads themselves: asphalt on the graded ground, the Lough Shore Road with white edge lines and a dashed centre line and a
+    //  footway on its school side behind a kerb; Castle Lane plain, narrower (OpenStreetMap traces)
+    roadsInit();
+    (ROADS || []).forEach(function (R) { var P = R.p, hw = R.hw, ASPH = hex('#4b4c50'), LINE = hex('#e9e7e1'), FOOT = hex('#9d9a93'), KERB = hex('#b9b5ad');
+      function nrm(i) { var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; }
+      function strip(o0, o1, lift, col, mat, every) {   // a band from offset o0 to o1 across the road (metres from its centreline), all along it
+        for (var i = 0; i < P.length - 1; i++) { if (every && !every(i)) continue; var na = nrm(i), nb = nrm(i + 1), a = P[i], b = P[i + 1];
+          if (inFoot(a[0], a[1]) || inFoot(b[0], b[1])) continue;
+          var A0 = [a[0] + na[0] * o0, a[1] + na[1] * o0], A1 = [a[0] + na[0] * o1, a[1] + na[1] * o1], B0 = [b[0] + nb[0] * o0, b[1] + nb[1] * o0], B1 = [b[0] + nb[0] * o1, b[1] + nb[1] * o1];
+          var hA0 = terrain(A0[0], A0[1]) + lift, hA1 = terrain(A1[0], A1[1]) + lift, hB0 = terrain(B0[0], B0[1]) + lift, hB1 = terrain(B1[0], B1[1]) + lift;
+          if (Math.max(hA0, hA1, hB0, hB1) < LOUGH) continue; var up = [0, 1, 0];
+          Tf.add({ p: [[A0[0], hA0, A0[1]], [B0[0], hB0, B0[1]], [B1[0], hB1, B1[1]], [A0[0], hA0, A0[1]], [B1[0], hB1, B1[1]], [A1[0], hA1, A1[1]]], n: [up, up, up, up, up, up] }, M4.ident(), col, mat);
+          Tf.add({ p: [[A0[0], hA0, A0[1]], [B1[0], hB1, B1[1]], [B0[0], hB0, B0[1]], [A0[0], hA0, A0[1]], [A1[0], hA1, A1[1]], [B1[0], hB1, B1[1]]], n: [up, up, up, up, up, up] }, M4.ident(), col, mat); } }
+      strip(-hw, hw, 0.1, ASPH, MT.asphalt);
+      if (R.kind === 'a46') {
+        strip(-hw + 0.2, -hw + 0.32, 0.13, LINE, MT.paint); strip(hw - 0.32, hw - 0.2, 0.13, LINE, MT.paint);
+        strip(-0.06, 0.06, 0.13, LINE, MT.paint, function (i) { return i % 3 === 0; });   // (3 m dashes, 6 m gaps)
+        strip(hw, hw + 0.15, 0.22, KERB, MT.concrete); strip(hw + 0.15, hw + 2.0, 0.2, FOOT, MT.paving); }
+    });
+    // Castle Lane's houses (the walkthrough): a row of red-brick two-storey houses with brown pitched roofs and chimneys at their
+    //  gables, facing the lane, their long back gardens fenced, a shed at the end of each
+    (function () { var SI = BC.SITE; if (!SI || !SI.castleLane) return;
+      var A = [-115.1, -218.5], Bq = [-105.8, -263.3], L = Math.hypot(Bq[0] - A[0], Bq[1] - A[1]), u = [(Bq[0] - A[0]) / L, (Bq[1] - A[1]) / L], n = [-u[1], u[0]];
+      if (n[0] < 0) n = [-n[0], -n[1]];   // (the side towards the playing fields)
+      var ry = Math.atan2(-u[1], u[0]), BRK = hex('#8d4b38'), RFC = hex('#7a634c'), WINC = hex('#24303a'), FR = hex('#f1efe8'), FENCE = hex('#7b5a3c'), SHED = hex('#5a4634');
+      function at(c, a, b) { return [c[0] + u[0] * a + n[0] * b, c[1] + u[1] * a + n[1] * b]; }
+      function bxL(c, a, b, y, sa, sy, sb, col, mat, kind) { var q = at(c, a, b); Tf.add(P.box(), M4.trs(q[0], y, q[1], ry, sa, sy, sb), col, mat); if (kind) cols.add(q[0], q[1], sa / 2, sb / 2, ry, y - sy / 2, y + sy / 2, kind); }
+      for (var i = 0; i < 4; i++) { var c = at(A, 9 + i * 12.5, 11), g = terrain(c[0], c[1]), W2 = 8.4, D2 = 8.2, H2 = 5.5, pitch = 0.62;
+        bxL(c, 0, 0, g + H2 / 2 - 0.3, W2, H2 + 0.6, D2, BRK, MT.brick, 1);
+        // the roof: two planes on the long sides, gables at the ends
+        var rh = (D2 / 2) * Math.tan(pitch), rl = (D2 / 2 + 0.35) / Math.cos(pitch);
+        [-1, 1].forEach(function (sd) { var q = at(c, 0, sd * D2 / 4); Tf.add(P.box(), M4.trs(q[0], g + H2 + rh / 2, q[1], ry, W2 + 0.5, 0.14, rl, -sd * pitch), RFC, MT.roof); });
+        [-1, 1].forEach(function (e) { var p0 = at(c, e * W2 / 2, -D2 / 2), p1 = at(c, e * W2 / 2, D2 / 2), p2 = at(c, e * W2 / 2, 0), nv = [u[0] * e, 0, u[1] * e];
+          Tf.add({ p: [[p0[0], g + H2, p0[1]], [p1[0], g + H2, p1[1]], [p2[0], g + H2 + rh, p2[1]]], n: [nv, nv, nv] }, M4.ident(), BRK, MT.brick);
+          Tf.add({ p: [[p0[0], g + H2, p0[1]], [p2[0], g + H2 + rh, p2[1]], [p1[0], g + H2, p1[1]]], n: [nv, nv, nv] }, M4.ident(), BRK, MT.brick);
+          bxL(c, e * (W2 / 2 - 0.35), 0, g + H2 + rh + 0.3, 0.6, 1.4, 0.9, BRK, MT.brick); });   // chimney stacks
+        // windows and the front door (to the lane), windows at the back
+        [-1, 1].forEach(function (side) { [-2.4, 2.4].forEach(function (wa) { [1.6, 4.1].forEach(function (wy) {
+          bxL(c, wa, side * (D2 / 2 + 0.03), g + wy, 1.3, 1.2, 0.06, FR, MT.paint); bxL(c, wa, side * (D2 / 2 + 0.06), g + wy, 1.1, 1.0, 0.04, WINC, MT.glass); }); }); });
+        bxL(c, 0, -(D2 / 2 + 0.05), g + 1.05, 1.0, 2.1, 0.08, hex('#2e4a6b'), MT.paint);
+        // the back garden: post-and-rail fence round it, a shed at its end
+        var G0 = D2 / 2, G1 = D2 / 2 + 24, gw = 6.2;
+        [[-gw, G0, -gw, G1], [gw, G0, gw, G1], [-gw, G1, gw, G1]].forEach(function (f) { var a0 = (f[0] + f[2]) / 2, b0 = (f[1] + f[3]) / 2, la = Math.abs(f[2] - f[0]), lb = Math.abs(f[3] - f[1]), q = at(c, a0, b0), gy = terrain(q[0], q[1]);
+          bxL(c, a0, b0, gy + 0.55, Math.max(0.08, la), 0.08, Math.max(0.08, lb), FENCE, MT.wood); bxL(c, a0, b0, gy + 0.95, Math.max(0.08, la), 0.08, Math.max(0.08, lb), FENCE, MT.wood, 1);
+          for (var t = 0; t <= 1.001; t += 0.125) { var pa = f[0] + (f[2] - f[0]) * t, pb = f[1] + (f[3] - f[1]) * t, pq = at(c, pa, pb); bxL(c, pa, pb, terrain(pq[0], pq[1]) + 0.55, 0.1, 1.1, 0.1, FENCE, MT.wood); } });
+        var sq = at(c, 2.5, G1 - 2.2), sy = terrain(sq[0], sq[1]); bxL(c, 2.5, G1 - 2.2, sy + 1.1, 3.0, 2.2, 2.4, SHED, MT.wood, 1); bxL(c, 2.5, G1 - 2.2, sy + 2.28, 3.3, 0.12, 2.7, hex('#3c3c3e'), MT.roof); }
+    })();
     // the edge of the map: invisible walls round the estate (the hillside and fields drawn in detail) - no walking off into the far country
     [[51, -641, 472, 1.5], [51, 421, 472, 1.5], [-421, -110, 1.5, 532], [521, -110, 1.5, 532]].forEach(function (e) { cols.add(e[0], e[1], e[2], e[3], 0, -80, 400, 1); });
     // the far country out to the horizon, coarsely (hills, fields, the lough where the map has it)
