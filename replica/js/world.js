@@ -1620,7 +1620,7 @@
     var DB = new BC.Builder().splitDetail();   // (the grounds' dressing - cars, buses, benches, bins, lamps, markings: a mesh of its own, drawn within 260 m)
     if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: DB, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS });   // (js/dressing.js: the renders' cars, letters, benches, rooflights)
     info.lifts = LIFTS;
-    if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
+    if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, G: G, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
     info.mesh = R.uploadTiles(B, 32); info.props = R.uploadTiles(DB, 32, 220); info.glass = R.uploadTiles(G, 32); info.furn = R.uploadTiles(FB, 24, 75);   // (drawn tile by tile: what is in view; the fittings only within 75 m)
     info.meshFine = R.uploadTiles(B.fine, 24, 110); info.propsFine = R.uploadTiles(DB.fine, 24, 80); info.furnFine = R.uploadTiles(FB.fine, 16, 35);   // (fine detail only near by)
     // ---------- the grounds ----------

@@ -269,7 +269,7 @@
       }
     });
     PUPILS.forEach(function (p) { NPCS.push(p); });
-    loadPupilNames();
+    loadPupilNames(); loadSquads();
   }
   function properName(t) {   // "jake m" -> "Jake M"; "SARAH O'NEILL" -> "Sarah O'Neill"; "mcAllister" keeps its capital A
     return String(t).replace(/\s+/g, ' ').trim().split(' ').map(function (w) {
@@ -281,6 +281,34 @@
   function applyNames(list) {
     var names = shuffle((list || []).map(function (x) { return properName(String(x).replace(/[<>&"]/g, '').trim().slice(0, 24)); }).filter(Boolean));
     PUPILS.forEach(function (p, i) { if (names[i]) { p.name = names[i]; p.named = true; } });
+  }
+  // ---- the 1st XV and the Medallions, named from ERGS Live: the public scoreboard (live/state) keeps each match's team sheet; the
+  //      latest sheet with a full side for each squad gives the names, first name and initial. Kept on the computer, refreshed every 6 h ----
+  var SQUADS = { xv1: [], meds: [] }, SQUADS_KEY = 'bytecity-ergslive-squads-v1';
+  function squadOf(t) { var x = String(t || '').toLowerCase().replace(/[’'.]/g, '').replace(/\s+/g, ' ').trim();
+    if (/\b(girl|girls|women|ladies|sg|jg)\b/.test(x)) return ''; if (/\b(meds?|medallions?|u15|under ?15)\b/.test(x)) return 'meds';
+    if (/\b(1st|first|1)\s*(xv|15s?)\b|\b1xv\b|\bseniors?\b/.test(x)) return 'xv1'; return ''; }
+  function shortName(n) { var w = String(n || '').replace(/\([^)]*\)/g, '').replace(/[<>&"]/g, '').trim().split(/\s+/).filter(Boolean); if (!w.length || /^\d+$/.test(w[0])) return '';
+    return properName(w.length > 1 ? w[0] + ' ' + w[w.length - 1].charAt(0) : w[0]); }
+  function applySquads(st) {
+    var ms = ((st && st.matches) || []).filter(function (m) { return m && Array.isArray(m.players) && m.players.length >= 10 && squadOf(m.team); });
+    function when(m) { var t = Date.parse(m.ko || '') || m.ftAt || m.created || 0; return t; }
+    ms.sort(function (a, b) { return when(b) - when(a); });
+    ['xv1', 'meds'].forEach(function (k) { var m = ms.filter(function (q) { return squadOf(q.team) === k; })[0]; if (!m) return;
+      var ps = m.players.slice().sort(function (a, b) { return (+a.n || 99) - (+b.n || 99); }), seen = {}, out = [];
+      ps.forEach(function (p) { var nm = shortName(p && (p.name || ((p.f || '') + ' ' + (p.l || '')))); if (nm && !seen[nm]) { seen[nm] = 1; out.push(nm); } });
+      if (out.length >= 8) SQUADS[k] = out.slice(0, 12); });
+  }
+  function loadSquads() {
+    var c = null; try { c = JSON.parse(localStorage.getItem(SQUADS_KEY) || 'null'); } catch (e) { }
+    if (c && c.s) { SQUADS.xv1 = c.s.xv1 || []; SQUADS.meds = c.s.meds || []; if (Date.now() - c.got < 6 * 3600000) return; }
+    setTimeout(function () {
+      fetch('https://firestore.googleapis.com/v1/projects/ergs-live/databases/(default)/documents/live/state?key=AIzaSyBvMYvV6mZral-L7i7jCQ0Sr-73YaGjXag', { cache: 'no-store', credentials: 'omit' })
+        .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          var js = j && j.fields && j.fields.json && j.fields.json.stringValue; if (!js) return; var st = null; try { st = JSON.parse(js); } catch (e) { return; }
+          applySquads(st); try { localStorage.setItem(SQUADS_KEY, JSON.stringify({ got: Date.now(), s: SQUADS })); } catch (e) { }
+        }).catch(function () { });
+    }, 3500);
   }
   function loadPupilNames() {
     var cached = null; try { cached = JSON.parse(localStorage.getItem(NAMES_KEY) || 'null'); } catch (e) { }
@@ -1175,30 +1203,40 @@
     var Y0 = { x: 144.11, z: 54.79, a: -0.1347 }, cy = Math.cos(Y0.a), sy = Math.sin(Y0.a); out.yf = function (lx, lz) { return [Y0.x + lx * cy + lz * sy, Y0.z - lx * sy + lz * cy]; }; out.pontoon = out.yf(15.5, 4);
     return out;
   }
-  var KIT = null, CREW = null, SCN = [];
-  // (the robots out in the grounds have names too: the Medallion XV's squad and their coach, the Boat Club's eight and its cox)
+  var KIT = null, KIT1 = null, CREW = null, SCN = [];
+  // (the robots out in the grounds have names too: the squads' players from ERGS Live (below), the coaches and the Boat Club's crew
+  //  named for their jobs - Bow-Bot to Stroke-Bot, and Cox-Bot; these are the stand-ins while the team sheets load)
   var KIT_NAMES = ['Prop-Bot', 'Hooker-Bot', 'Lock-Bot', 'Flanker-Bot', 'Scrum-Bot', 'Fly-Bot', 'Centre-Bot', 'Wing-Bot', 'Full-Bot', 'Tackle-Bot', 'Ruck-Bot', 'Kick-Bot', 'Coach-Bot'];
   var CREW_NAMES = ['Bow-Bot', 'Oar-Bot', 'Blade-Bot', 'Catch-Bot', 'Drive-Bot', 'Feather-Bot', 'Rigger-Bot', 'Stroke-Bot', 'Cox-Bot'];
   function scn(x, y, z, name, role) { if (SCN.length < 40) SCN.push([x, y, z, name, role]); }
   function sceneLooks() {
     if (KIT || !BC.Char || !BC.Char.OPTIONS) return; KIT = []; CREW = [];
     for (var i = 0; i < 14; i++) { var l = pupilLook(200 + i); if (!l) return; l.c1 = '#13294b'; l.c2 = '#c8202f'; l.c3 = '#13294b'; l.pattern = 'stripes'; l.back = 'none'; l.hat = 'none'; l.scale = 0.86; KIT.push(l); }
+    KIT1 = []; for (i = 0; i < 13; i++) { var l1 = pupilLook(240 + i); l1.c1 = '#13294b'; l1.c2 = '#c8202f'; l1.c3 = '#13294b'; l1.pattern = 'stripes'; l1.back = 'none'; l1.hat = 'none'; l1.scale = 0.93; KIT1.push(l1); }
     for (i = 0; i < 9; i++) { var r = pupilLook(300 + i); r.c1 = '#1d3f8f'; r.c2 = '#ffffff'; r.c3 = '#1d3f8f'; r.pattern = 'none'; r.back = 'none'; r.hat = i === 8 ? 'cap' : 'none'; r.scale = i === 8 ? 0.8 : 0.9; CREW.push(r); }
   }
   function scenes(R, shadow, e) {
     if (!shadow) SCN.length = 0;
     sceneLooks(); if (!KIT) return; var SP = scenePts();
     function vis(x, y, z) { var d = Math.hypot(x - e[0], z - e[2]); return d < (shadow ? 30 : 75) && R.inView(x, y + 1, z, 1.5); }
-    // the Medallion XV: three lines of four run a passing drill up the pitch and jog back; their coach on the touchline; the ball passed along the line
-    if (SP.pf && Math.hypot(SP.pitch.x - e[0], SP.pitch.z - e[2]) < 120) {
-      for (var g = 0; g < 3; g++) { var ph = ((T / 22 + g / 3) % 1), run = ph < 0.5, f = run ? ph / 0.5 : (ph - 0.5) / 0.5, lz = run ? -24 + 48 * f : 24 - 48 * f, ry0 = run ? 0 : Math.PI;
-        for (var k = 0; k < 4; k++) { var lx = -18 + g * 1.2 + k * 4.2 - (run ? 0 : 0), q = SP.pf(lx, lz + (run ? -k * 1.1 : k * 0.4)), y = W.groundAt(q[0], q[1]);
+    // the squads training: the Medallion XV on the near pitch, the 1st XV on the next - three lines of four run a passing drill up the
+    //  pitch and jog back, the ball passed along each line, their coach on the touchline. Every player is named from the squad's
+    //  latest team sheet on ERGS Live (first name and initial), the coaches are Coach-Bots
+    function drill(P, LOOKS, NAMES, team, ph0, seed0) {
+      if (!P || Math.hypot(P.x - e[0], P.z - e[2]) > 120) return; var c = Math.cos(P.a), sn = Math.sin(P.a);
+      function pf(lx, lz) { return [P.x + lx * c + lz * sn, P.z - lx * sn + lz * c]; }
+      for (var g = 0; g < 3; g++) { var ph = ((T / 22 + g / 3 + ph0) % 1), run = ph < 0.5, f = run ? ph / 0.5 : (ph - 0.5) / 0.5, lz = run ? -24 + 48 * f : 24 - 48 * f, ry0 = run ? 0 : Math.PI;
+        for (var k = 0; k < 4; k++) { if (NAMES.length && g * 4 + k >= NAMES.length) continue;   // (as many as the team sheet names)
+          var lx = -18 + g * 1.2 + k * 4.2, q = pf(lx, lz + (run ? -k * 1.1 : k * 0.4)), y = W.groundAt(q[0], q[1]);
           if (!vis(q[0], y, q[1])) continue;
-          BC.Char.draw(R, KIT[g * 4 + k], { t: T * (run ? 1.6 : 1.0) + k, walk: run ? 1.3 : 0.55, seed: 11 + g * 4 + k }, q[0], y, q[1], SP.pitch.a + ry0); if (!shadow) scn(q[0], y, q[1], KIT_NAMES[g * 4 + k], 'Medallion XV'); }
-        if (run && !shadow && R.meshCache.sph) { var pass = (f * 6) % 1, from = Math.floor(f * 6) % 4, to = Math.min(3, from + 1), bx = -18 + g * 1.2 + (from + (to - from) * pass) * 4.2, bq = SP.pf(bx, lz - (from + pass) * 1.1 + 0.6), by = W.groundAt(bq[0], bq[1]) + 1.1 + Math.sin(pass * Math.PI) * 0.6;
-          R.draw(R.meshCache.sph, M4.trs(bq[0], by, bq[1], SP.pitch.a + T * 3, 0.17, 0.11, 0.11), [0.95, 0.93, 0.86], 0); } }
-      var cq = SP.pf(SP.pitch.X + 2.2, 4), cyy = W.groundAt(cq[0], cq[1]); if (vis(cq[0], cyy, cq[1])) { BC.Char.draw(R, KIT[12], { t: T, walk: 0, seed: 23, talk: Math.sin(T * 0.7) > 0.2 }, cq[0], cyy, cq[1], SP.pitch.a - Math.PI / 2); if (!shadow) scn(cq[0], cyy, cq[1], KIT_NAMES[12], 'Medallion XV coach'); }
+          BC.Char.draw(R, LOOKS[g * 4 + k], { t: T * (run ? 1.6 : 1.0) + k, walk: run ? 1.3 : 0.55, seed: seed0 + g * 4 + k }, q[0], y, q[1], P.a + ry0); if (!shadow) scn(q[0], y, q[1], NAMES[g * 4 + k] || KIT_NAMES[g * 4 + k], team); }
+        if (run && !shadow && R.meshCache.sph) { var pass = (f * 6) % 1, from = Math.floor(f * 6) % 4, to = Math.min(3, from + 1), bxx = -18 + g * 1.2 + (from + (to - from) * pass) * 4.2, bq = pf(bxx, lz - (from + pass) * 1.1 + 0.6), by = W.groundAt(bq[0], bq[1]) + 1.1 + Math.sin(pass * Math.PI) * 0.5;
+          R.draw(R.meshCache.sph, M4.trs(bq[0], by, bq[1], P.a + T * 3, 0.17, 0.11, 0.11), [0.95, 0.93, 0.86], 0); } }
+      var cq = pf(P.X + 2.2, 4), cyy = W.groundAt(cq[0], cq[1]); if (vis(cq[0], cyy, cq[1])) { BC.Char.draw(R, LOOKS[12], { t: T, walk: 0, seed: seed0 + 12, talk: Math.sin(T * 0.7 + seed0) > 0.2 }, cq[0], cyy, cq[1], P.a - Math.PI / 2); if (!shadow) scn(cq[0], cyy, cq[1], 'Coach-Bot', team + ' coach'); }
     }
+    var PIT = (BC.ESTATE_SITES || {}).pitches || [];
+    drill(PIT[2], KIT, SQUADS.meds, 'Medallion XV', 0, 11);
+    drill(PIT[1], KIT1, SQUADS.xv1, '1st XV', 0.37, 61);
     // the crew: out of the boat shed, down the hard standing and the gangway to the pontoon with the boat on their shoulders, the boat
     //  lowered to the water and lifted again, and back up to the shed (a 90 s round)
     if (SP.yf && Math.hypot(144 - e[0], 55 - e[2]) < 110) {

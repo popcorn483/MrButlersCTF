@@ -457,8 +457,23 @@
         if (Wn) {
           var aw = nbP.ang || 0, TOPc = hex('#eceae4');
           function wbx(lx, lz, y0, y1, w, d, a, col, mat, colk) { var p = Wn(lx, lz); bx(p[0], p[1], y0, y1, aw + a, w, d, col, mat); if (colk) cols.add(p[0], p[1], w / 2, d / 2, aw + a, y0, y1, 7); }
-          // the sweep: outer radius 4.75 round (-5.0, -117.4), straight on east to x -1.4 top and bottom; desks 0.75 deep, a PC every 1.0 m
+          // the two curved runs of PC benches exactly where the plan draws them - their backs along the studio's glass screen
+          //  (BC.SD_OUT, js/fitout.js): the north run from the west doorway round to the pod, the south run back to the west doorway
+          var SDO = BC.SD_OUT;
+          if (SDO) [SDO.slice(0, 8), SDO.slice(27, 33)].forEach(function (RUN) {
+            var Ls = [0]; for (var q = 1; q < RUN.length; q++) Ls.push(Ls[q - 1] + Math.hypot(RUN[q][0] - RUN[q - 1][0], RUN[q][1] - RUN[q - 1][1])); var LT = Ls[Ls.length - 1];
+            function atS(sv) { sv = Math.max(0, Math.min(LT, sv)); for (var q = 1; q < RUN.length; q++) if (sv <= Ls[q]) { var t = (sv - Ls[q - 1]) / (Ls[q] - Ls[q - 1] || 1); return [RUN[q - 1][0] + (RUN[q][0] - RUN[q - 1][0]) * t, RUN[q - 1][1] + (RUN[q][1] - RUN[q - 1][1]) * t]; } return RUN[RUN.length - 1]; }
+            var nD = Math.max(1, Math.round((LT - 0.2) / 1.0)), dl = (LT - 0.2) / nD;
+            for (var k = 0; k < nD; k++) { var p0 = atS(0.1 + k * dl), p1 = atS(0.1 + (k + 1) * dl), dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+              var nx = -uz, nz = ux, mx = (p0[0] + p1[0]) / 2, mz = (p0[1] + p1[1]) / 2; if ((33.4 - mx) * nx + (-112.6 - mz) * nz < 0) { nx = -nx; nz = -nz; }   // (into the studio)
+              var an = Math.atan2(-uz, ux);
+              function pc(off) { return [mx + nx * off, mz + nz * off]; }
+              var bk = pc(0.1), tp = pc(0.5), sc = pc(0.3);
+              bx(bk[0], bk[1], y, y + 1.1, an, L + 0.02, 0.06, hex('#cfcac0'), MT.paint); cols.add(bk[0], bk[1], L / 2, 0.03, an, y, y + 1.1, 7);
+              bx(tp[0], tp[1], y + 0.72, y + 0.75, an, L + 0.03, 0.75, TOPc, MT.wood); cols.add(tp[0], tp[1], Math.max(0.12, L / 2 - 0.1), 0.27, an, y, y + 0.75, 7);
+              bx(sc[0], sc[1], y + 0.8, y + 1.15, an, 0.55, 0.03, BLACK, MT.glass); bx(sc[0], sc[1], y + 0.75, y + 0.8, an, 0.08, 0.08, hex('#2a2d31'), MT.metal); } });
           var C0 = [-5.0, -117.4], RO = 4.75, RI = 4.0, RM = 4.375;
+          if (!SDO) {
           for (var k2 = 0; k2 < 12; k2++) { var t0 = Math.PI / 2 + k2 * Math.PI / 12, t1 = t0 + Math.PI / 12, tm = (t0 + t1) / 2;
             var mx = C0[0] + Math.cos(tm) * RM, mz = C0[1] + Math.sin(tm) * RM, wd = RM * Math.PI / 12 + 0.03;
             wbx(mx, mz, y + 0.72, y + 0.75, 0.75, wd, -tm, TOPc, MT.wood, true);
@@ -467,6 +482,7 @@
           [-1, 1].forEach(function (e) { for (var xs = C0[0]; xs < -1.5; xs += 1.0) { var zc = C0[1] + e * RM;
             wbx(xs + 0.5, zc, y + 0.72, y + 0.75, 0.75, 1.02, Math.PI / 2, TOPc, MT.wood, true); wbx(xs + 0.5, C0[1] + e * (RO + 0.03), y, y + 1.1, 0.06, 1.02, Math.PI / 2, hex('#cfcac0'), MT.paint, true);
             wbx(xs + 0.5, C0[1] + e * (RO - 0.2), y + 0.8, y + 1.15, 0.03, 0.55, Math.PI / 2, BLACK, MT.glass, false); } });
+          }
           // the middle: two rows of four desks with PCs (x -7.0..-3.9, z -119.0..-117.0)
           [-118.5, -117.5].forEach(function (zr, i) { for (var xs2 = -6.6; xs2 < -3.9; xs2 += 0.8) { wbx(xs2, zr, y + 0.72, y + 0.75, 0.98, 0.78, Math.PI / 2, TOPc, MT.wood, true); wbx(xs2, zr + (i ? -0.3 : 0.3), y + 0.8, y + 1.15, 0.03, 0.5, Math.PI / 2, BLACK, MT.glass, false); } });
           // the oval island: a 1.1 m high curved counter round (1.05, -117.37), straight sides z -119.5..-115.3, ends of radius 1.58

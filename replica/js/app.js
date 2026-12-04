@@ -290,7 +290,11 @@
       if (me.y - gy0 < 18 && !(W.inFoot && W.inFoot(me.x, me.z) && me.y < gy0 + 6)) { if (!GF || Math.hypot(me.x - GF.cx, me.z - GF.cz) > 14) grassLay(me.x, me.z);
         if (GF) R.drawGrass([me.x, gy0, me.z], R.maxPix < 0.9e6 ? 10 : 14, 1); } } W.forest.draw(eye, false); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null); if (BC.drawScreen) BC.drawScreen(R, T);
     if (droneSeen) drawDrone(R, vw[0], vw[1], vw[2], me.yaw);
-    AV.scale = 0.69; if (third && BC.Char && R.meshCache.sph) BC.Char.draw(R, AV, { t: T, walk: Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround ? 0 : 1 }, vw[0], vw[1], vw[2], avRy);
+    // (in the game the right arm holds the current weapon - posed by js/combat.js - and the weapon is drawn in that hand, in its frame)
+    AV.scale = 0.69; me.handW = null; me.handMW = null; me.ry = avRy;
+    if (third && BC.Char && R.meshCache.sph) { var avP = { t: T, walk: Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround ? 0 : 1 };
+      if (BC.gameOn && !me.fly && BC.Combat && BC.Combat.holdPose && BC.Combat.showing && BC.Combat.showing()) avP.hold = BC.Combat.holdPose();
+      BC.Char.draw(R, AV, avP, vw[0], vw[1], vw[2], avRy); if (avP.hold) { me.handW = avP.handW; me.handMW = avP.handMW; } }
     hook('draw', R, cam, T);
     R.alpha(true); R.draw(W.glass, IDM, [1, 1, 1, 0.32]); hook('alpha', R, cam, T);
     if (third && R.meshCache.disc) R.draw(R.meshCache.disc, BC.M4.trs(vw[0], floorUnder(vw[0], vw[2], me.y + 0.1, 0.1) + 0.03, vw[2], 0, 0.75, 0.01, 0.75), [0, 0, 0, 0.3]);   // (a soft shadow under you)

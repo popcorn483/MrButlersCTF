@@ -389,7 +389,7 @@
     var W = M4.trs(x, y, z, ry, s, s, s, lean);
     pose.handM = null;
     var L = parts(look, pose);
-    if (pose.handM) { var hm = M4.mul(W, pose.handM); pose.handW = [hm[12], hm[13], hm[14]]; } else pose.handW = null;
+    if (pose.handM) { var hm = M4.mul(W, pose.handM); pose.handW = [hm[12], hm[13], hm[14]]; pose.handMW = hm; } else { pose.handW = null; pose.handMW = null; }
     for (var i = 0; i < L.length; i++) {
       var p = L[i], mesh = R.meshCache[p[0]];
       if (!mesh) continue;

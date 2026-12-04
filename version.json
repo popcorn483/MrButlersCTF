@@ -1,7 +1,10 @@
 {
- "version": "mbctf-v151",
+ "version": "mbctf-v152",
  "date": "2026-12-04",
  "notes": [
+  "🗡️ Your weapon is in your hand: the arm is posed to hold it, and the blade, hammer or blaster is drawn in the fist so it follows every swing, aim and step - no more floating",
+  "🏉 The 1st XV and the Medallion XV train on the pitches by Castle Lane, every player named (first name and initial) from their latest team sheet on ERGS Live; their coaches are Coach-Bots, the Boat Club's crew Bow-Bot to Stroke-Bot and Cox-Bot",
+  "🪟 Systems and Design enclosed as the plan draws it: its curved shape kept, a framed glass screen all round with three open doorways and its name over the west one; its PC benches follow the curve, with a teacher's desk and an interactive screen inside",
   "🕹️ Six new ICT stations so every year level has its own games: Year 12 (Unit 4) - Trace It!, Type Cast and Test Data Triage; AS - Life Cycle Line-Up, Key Keeper and OS Control Room, in the Sixth Form Annex",
   "🎓 Stations open by year level: each player sees their own level's cabinets and the earlier ones (hexadecimal only from Unit 4), spread over Levels B1, 00 and 01, with the topic shown as you walk up",
   "🤖 Every glitch bot has a name and a job: each one is jamming a data relay (no fast travel there) or corrupting an ICT cabinet (it won't start) until you debug it",

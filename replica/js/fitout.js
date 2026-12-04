@@ -409,6 +409,56 @@
       return R.upload(b);
     }
     var MESH = { wood: leafMesh(false), glass: leafMesh(true), store: storeMesh() };
+    // ---- Systems and Design: the Level 00 plan draws it as an open studio in the hub - a stadium of curved PC benches round the
+    //      tables, the round-ended pod at its east end, dashed lines closing the gaps. Enclosed here as drawn: a framed glass screen
+    //      along that outline (the benches' backs, the dashed lines and the pod's far side), open at three doorways - west to the
+    //      stairs, south to the hub, north-east to the ICT corridor; inside, the teacher's desk where the plan draws it and an
+    //      interactive screen on its stand beside it, facing the tables ----
+    (function () {
+      var GB = ctx.G; if (!GB) return;
+      var OUT = [[27.35, -114.99], [27.45, -115.89], [27.79, -116.69], [28.37, -117.36], [29.04, -117.87], [29.82, -118.19], [30.74, -118.33], [36.49, -116.79], [36.71, -116.57], [37.61, -116.23], [38.19, -115.67],
+        [38.48, -115.04], [38.53, -114.42], [39.09, -113.86], [39.36, -113.18], [39.42, -112.5], [39.37, -111.15], [39.2, -109.79], [38.75, -108.78], [38.07, -108.17], [37.27, -107.98], [36.49, -108.05], [36.16, -107.97],
+        [35.82, -107.37], [35.14, -107.03], [34.46, -107.02], [33.67, -107.24], [33.33, -107.42], [29.26, -108.78], [28.47, -109.34], [27.91, -110.01], [27.5, -110.93], [27.35, -112.16], [27.45, -113.52], [27.35, -114.99]];
+      // (the pod's far side runs just behind its counter, not through it)
+      for (var oi = 12; oi <= 22; oi++) { var oc = [37.27, -111.3], ov = [OUT[oi][0] - oc[0], OUT[oi][1] - oc[1]], ol = Math.hypot(ov[0], ov[1]); OUT[oi] = [OUT[oi][0] + ov[0] / ol * 0.18, OUT[oi][1] + ov[1] / ol * 0.18]; }
+      BC.SD_OUT = OUT;   // (js/furnish.js lays the curved PC benches along the same line)
+      var DOORP = [[27.42, -113.57, 1.8], [34.6, -107.05, 1.6], [37.4, -116.35, 1.5]], y = 0, H = 2.7, GLC = hex('#cfe3ea'), FRC = hex('#4a5058'), nP = 0;
+      function inDoor(x, z) { return DOORP.some(function (d) { return Math.hypot(x - d[0], z - d[1]) < d[2] / 2; }); }
+      function pane(a, b) { var dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 0.08) return; var an = Math.atan2(-dz, dx), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+        GB.add(PRIMS.topSides, M4.trs(mx, y + 0.06 + (H - 0.12) / 2, mz, an, L, H - 0.12, 0.025), GLC, MT.glass);
+        FB.add(PRIMS.topSides, M4.trs(mx, y + H - 0.03, mz, an, L + 0.02, 0.07, 0.07), FRC, MT.metal); FB.add(PRIMS.topSides, M4.trs(mx, y + 0.04, mz, an, L + 0.02, 0.08, 0.07), FRC, MT.metal);
+        cols.add(mx, mz, L / 2, 0.05, an, y, y + H, 2); nP++; }
+      function post(p) { FB.add(PRIMS.topSides, M4.trs(p[0], y + H / 2, p[1], 0, 0.06, H, 0.06), FRC, MT.metal); }
+      // walk the outline in 0.1 m steps, a pane between doorways, a mullion every 1.2 m and at every bend
+      var run = null, sinceM = 0;
+      for (var i = 0; i + 1 < OUT.length; i++) { var a = OUT[i], b = OUT[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 0.1));
+        for (var k = 0; k <= n; k++) { var t = k / n, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], door = inDoor(q[0], q[1]);
+          if (door) { if (run) { pane(run, q); post(q); run = null; } continue; }
+          if (!run) { run = q; post(q); sinceM = 0; continue; }
+          sinceM += L / n; if (k === n || sinceM >= 1.2) { pane(run, q); post(q); run = q; sinceM = 0; } } }
+      // the teacher's desk (the plan's L-desk by the pod) and the interactive screen on its stand, both facing the tables to the west
+      var dq = [35.1, -111.5], dA = Math.atan2(0, 1);
+      FB.add(PRIMS.topSides, M4.trs(dq[0], y + 0.72, dq[1], Math.PI / 2, 1.6, 0.04, 0.8), DESK, MT.wood);
+      FB.add(PRIMS.topSides, M4.trs(dq[0] + 0.2, y + 0.36, dq[1] - 0.55, Math.PI / 2, 0.42, 0.68, 0.7), hex('#d9d6cf'), MT.paint);
+      FB.add(PRIMS.topSides, M4.trs(dq[0] + 0.15, y + 0.98, dq[1] + 0.2, Math.PI / 2, 0.55, 0.34, 0.03), BLACK, MT.glass);
+      cols.add(dq[0], dq[1], 0.4, 0.8, 0, y, y + 0.76, 7);
+      var sq = [35.4, -113.9], sx = 0, sz = 1, inn = [-1, 0], fw = [sq[0], sq[1]];
+      FB.add(PRIMS.topSides, M4.trs(sq[0] + 0.12, y + 0.05, sq[1], 0, 0.7, 0.1, 1.1), FRC, MT.metal);   // the stand's feet and column
+      FB.add(PRIMS.topSides, M4.trs(sq[0] + 0.12, y + 0.7, sq[1], 0, 0.1, 1.3, 0.1), FRC, MT.metal);
+      quad(FB, [fw[0] + 0.06, fw[1]], sx, sz, 1.95, 1.12, y + 0.98, BLACK, MT.glass, inn[0], inn[1]);
+      var fs = [fw[0] + 0.056, fw[1]]; quad(FB, fs, sx, sz, 1.83, 0.98, y + 1.05, hex('#e9f0f7', 0.55), MT.paint, inn[0], inn[1]);
+      quad(FB, [fs[0] - 0.002, fs[1]], sx, sz, 1.83, 0.16, y + 1.87, hex('#1f5fa8', 0.6), MT.paint, inn[0], inn[1]);
+      quad(FB, [fw[0] + 0.065, fw[1]], sx, sz, 2.03, 1.2, y + 0.94, DARK, MT.paint, inn[0], inn[1]);
+      cols.add(sq[0] + 0.1, sq[1], 0.2, 1.0, 0, y, y + 2.1, 7);
+      (BC.BOARDS = BC.BOARDS || []).push({ x: sq[0] - 1.0, z: sq[1], y: y, fx: fw[0], fz: fw[1], room: 'Systems and Design' });
+      // (a header across each doorway, so the frame runs unbroken; over the west doorway, the room's name)
+      DOORP.forEach(function (d, di) { var j = 0, bd2 = 1e9; for (var q = 0; q + 1 < OUT.length; q++) { var mq = [(OUT[q][0] + OUT[q + 1][0]) / 2, (OUT[q][1] + OUT[q + 1][1]) / 2], e = Math.hypot(mq[0] - d[0], mq[1] - d[1]); if (e < bd2) { bd2 = e; j = q; } }
+        var tx = OUT[j + 1][0] - OUT[j][0], tz = OUT[j + 1][1] - OUT[j][1], tl = Math.hypot(tx, tz); tx /= tl; tz /= tl;
+        FB.add(PRIMS.topSides, M4.trs(d[0], y + H - 0.03, d[1], Math.atan2(-tz, tx), d[2] + 0.1, 0.07, 0.07), FRC, MT.metal);
+        if (di === 0) { quad(FB, [d[0] - 0.05, d[1]], 0, 1, 2.3, 0.3, y + H + 0.02, hex('#1f4e79'), MT.paint, -1, 0); text(FB, 'SYSTEMS AND DESIGN', [d[0] - 0.054, d[1]], 0, 1, -1, 0, y + H + 0.08, 0.03, hex('#f4f1e6'), MT); } });
+      ROOMS.push({ name: 'Systems and Design', x: 33.4, z: -112.6, y: y, ang: 0, wX: 12, wZ: 11, ex: [1, 0], ez: [0, 1], front: [39.4, -112.6], inn: [-1, 0], side: [0, 1], cls: 'class' });
+      stats.sdPanes = nP; stats.tdesk = (stats.tdesk || 0) + 1; stats.rooms++;
+    })();
     info.doors = { list: DOORS, mesh: MESH }; info.rooms = ROOMS;
     if (BC.furnish) BC.furnish(ctx);   // (js/furnish.js: standard furniture in every room)
     // ---- the corridors dressed (cartoon-bright, as a lived-in school): potted plants, banks of lockers, benches and notice boards
@@ -500,7 +550,7 @@
             nP++; } }); });
       if (window.console) console.log('painted wall pieces', nP);
     })();
-    if (window.console) console.log('fit-out: classrooms', stats.rooms, 'fronts from the plans', stats.planFront, 'teaching walls', stats.twall, 'teachers desks', stats.tdesk, 'missing', JSON.stringify(stats.tmiss || []), 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length, 'store doors', stats.stores || 0, 'dropped (no doorway)', stats.dropped || 0, 'unseated', stats.unseated || 0, 'sliding', DOORS.filter(function (d) { return d.slide; }).length);
+    if (window.console) console.log('fit-out: classrooms', stats.rooms, 'systems and design panes', stats.sdPanes, 'fronts from the plans', stats.planFront, 'teaching walls', stats.twall, 'teachers desks', stats.tdesk, 'missing', JSON.stringify(stats.tmiss || []), 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length, 'store doors', stats.stores || 0, 'dropped (no doorway)', stats.dropped || 0, 'unseated', stats.unseated || 0, 'sliding', DOORS.filter(function (d) { return d.slide; }).length);
   };
   var SCREEN = null;
   // each frame: the hall's LED screen - the slide showing (6 s each, fading through dark between them), the clock, the ticker
