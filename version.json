@@ -1,7 +1,15 @@
 {
- "version": "mbctf-v150",
+ "version": "mbctf-v151",
  "date": "2026-12-04",
  "notes": [
+  "🕹️ Six new ICT stations so every year level has its own games: Year 12 (Unit 4) - Trace It!, Type Cast and Test Data Triage; AS - Life Cycle Line-Up, Key Keeper and OS Control Room, in the Sixth Form Annex",
+  "🎓 Stations open by year level: each player sees their own level's cabinets and the earlier ones (hexadecimal only from Unit 4), spread over Levels B1, 00 and 01, with the topic shown as you walk up",
+  "🤖 Every glitch bot has a name and a job: each one is jamming a data relay (no fast travel there) or corrupting an ICT cabinet (it won't start) until you debug it",
+  "🦠 Malware zones can be secured: delete all the malware in one for a reward and five clear minutes - shown on the map, with each zone's danger level",
+  "📍 Zones: your stats show where you are - the department wing and floor indoors, the named area or malware zone outside - announced as you enter",
+  "🏗️ Scaffold climbs round the grounds: six towers of boards to jump up, each with a data cache on its top deck",
+  "🏉 The Medallion XV, their coach, the Boat Club eight and its cox all have names; pupils' names are capitalised properly",
+  "🧑‍🏫 Every classroom the plans show now has its board and teacher's desk - the science labs, the ICT Classroom, Computer Graphics and more, found by the room schedule's names",
   "🛣️ The main drive runs unbroken from the Lough Shore Road gates to the car parks - the stretches the landscape plan's drawing had lost to the grass are road again",
   "🧹 No more patches and strips of tarmac in the middle of lawns and fields: road read off fences and hatching on the plan has gone back to grass; short gaps between a car park and its drive are joined",
   "🚗 Every car parked square and centred in a real bay, sized to it - none on verges, footways or half across a line, none doubled up",

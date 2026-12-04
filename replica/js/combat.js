@@ -175,6 +175,11 @@
     A.Audio.play(e.t.boss ? 'quest' : 'coin');
     if (Math.random() < (e.t.minion ? 0.05 : 0.28)) pops.push({ x: e.x, y: A.W.groundAt(e.x, e.z) + 0.6, z: e.z, kind: 'patch', t: 0 });
     if (e.t.node && e.bots) e.bots.forEach(function (b) { if (b.alive) { b.node = null; kill(b); } });
+    // (what the malware is there for: every zone is a part of the grounds it is infecting - delete it all and the zone is secure, a
+    //  reward, and five clear minutes before it creeps back)
+    var zn = e.zone; if (zn && !e.t.minion && !e.t.boss && !zn.secured && zoneAlive(zn) === 0) {
+      zn.secured = A.T(); var zx = 30 * zn.lvl, zb = 15 * zn.lvl; g.xp += zx; g.bits += zb; g.secured = g.secured || {}; g.secured[zn.id] = (g.secured[zn.id] || 0) + 1;
+      A.banner('🛡️ ' + zn.name + ' secured', 'All its malware deleted - the network here is clean<small>+' + zx + ' XP · +' + zb + ' bits</small>', '#39ff9e'); }
     if (first) A.banner('Malware-dex: new entry', e.t.name + '<small>' + e.t.fact + '</small>', e.t.col2);
     if (e.t.boss) { A.banner('MEGAWARE defeated!', 'Byte City’s networks are clean<small>+500 XP · +400 bits</small>', '#feca57'); bossOn = null; atk.bossT = 0; }
     A.updateHUD(); A.save();
@@ -361,6 +366,7 @@
     bossOn = bossNear;
     // respawn
     zones.forEach(function (z) {
+      if (z.secured) { if (A.T() - z.secured < 300) return; z.secured = 0; if (Math.hypot(z.cx - p.x, z.cz - p.z) < z.r1 + 40) A.toast('⚠️ Malware is creeping back into <b>' + z.name + '</b>.'); }
       z.respawn += dt; if (z.respawn < 60) return; z.respawn = 0;
       enemies = enemies.filter(function (e) { return e.alive || e.deadT < 3; });
       if (zoneAlive(z) < z.n * 0.7) { var tp = pick(z.types); var pz = zonePoint(z); if (pz && Math.hypot(pz[0] - p.x, pz[1] - p.z) > 35) spawnIn(z, tp); }
@@ -727,6 +733,6 @@
     busy: function () { return atk.dead > 0; },
     spawn: function (type, lvl, x, z) { var e = make(type, lvl, x, z, zones[zones.length - 1]); if (type === 'botnet') { e.bots = []; for (var i = 0; i < 5; i++) { var b = make('bot', lvl, x + Math.cos(i) * 3, z + Math.sin(i) * 3, e.zone); b.node = e; b.orb = i; e.bots.push(b); } } return e; },
     armoury: openArmoury, hotbar: renderHotbar,
-    enemies: function () { return enemies; }, TYPES: TYPES, WEAPONS: WEAPONS, atk: atk, maxHp: maxHp
+    enemies: function () { return enemies; }, zones: function () { return zones; }, zoneAlive: zoneAlive, TYPES: TYPES, WEAPONS: WEAPONS, atk: atk, maxHp: maxHp
   };
 })();

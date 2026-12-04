@@ -785,13 +785,17 @@
 
   // ICT stations (arcade cabinets): [game, title, topic, district, pass score]
   var STATIONS = [
-    ['typing', 'Touch-Typing Trainer', 'Keyboard skills', 'plaza', 120], ['booleanSearch', 'Search Skills', 'Searching the web', 'plaza', 100], ['assistive', 'Tech for Everyone', 'Accessibility', 'plaza', 60], ['spreadsheet', 'Tuck Shop Spreadsheet', 'Spreadsheets', 'plaza', 70],
-    ['binaryBlitz', 'Binary Blitz', 'Unit 1 · Binary', 'docks', 150], ['fileTypes', 'File Type Frenzy', 'Unit 1 · File formats', 'docks', 150],
-    ['logicGates', 'Logic Gates Lab', 'Unit 1 · Logic & the CPU', 'works', 80], ['cpuSim', 'CPU Simulator', 'Unit 1 · Fetch–decode–execute', 'works', 120], ['storagePacker', 'Pack the Drive', 'Unit 1 · Storage', 'works', 140],
-    ['pipeNetwork', 'Cable Connect', 'Unit 1 · Networks', 'port', 120], ['ipCheck', 'IP Inspector', 'Unit 1 · IP addresses', 'port', 150], ['html', 'Web Page Workshop', 'Web design (HTML)', 'port', 60],
-    ['firewallDefender', 'Firewall Defender', 'Unit 1 · Firewalls', 'cyber', 200], ['virusHunter', 'Virus Hunter', 'Unit 1 · Malware', 'cyber', 150], ['phishSpot', 'Phish Finder', 'Unit 1 · Social engineering', 'cyber', 100], ['urlInspector', 'Link Detective', 'Unit 1 · Fake websites', 'cyber', 120],
-    ['hazardHunt', 'Hazard Hunt', 'Unit 1 · Health & safety law', 'justice', 100], ['footprint', 'Digital Footprint', 'Staying safe online', 'justice', 60], ['database', 'Cadet Database', 'Databases & SQL', 'justice', 70],
-    ['robotCode', 'Robo-Coder', 'Unit 4 · Algorithms', 'campus', 150], ['flowchart', 'Flowchart Runner', 'Unit 4 · Flowcharts', 'campus', 100], ['hexColour', 'Hex Colour Mixer', 'Unit 4 · Hexadecimal', 'campus', 240]
+    ['typing', 'Touch-Typing Trainer', 'Keyboard skills', 'plaza', 120, 'ks3'], ['booleanSearch', 'Search Skills', 'Searching the web', 'plaza', 100, 'ks3'], ['assistive', 'Tech for Everyone', 'Accessibility', 'plaza', 60, 'ks3'], ['spreadsheet', 'Tuck Shop Spreadsheet', 'Spreadsheets', 'plaza', 70, 'ks3'],
+    ['binaryBlitz', 'Binary Blitz', 'Unit 1 · Binary', 'docks', 150, 'ks3 y11'], ['fileTypes', 'File Type Frenzy', 'Unit 1 · File formats', 'docks', 150, 'ks3 y11'],
+    ['logicGates', 'Logic Gates Lab', 'Unit 1 · Logic & the CPU', 'works', 80, 'y11'], ['cpuSim', 'CPU Simulator', 'Unit 1 · Fetch–decode–execute', 'works', 120, 'y11'], ['storagePacker', 'Pack the Drive', 'Unit 1 · Storage', 'works', 140, 'y11'],
+    ['pipeNetwork', 'Cable Connect', 'Unit 1 · Networks', 'port', 120, 'y11'], ['ipCheck', 'IP Inspector', 'Unit 1 · IP addresses', 'port', 150, 'y11'], ['html', 'Web Page Workshop', 'Web design (HTML)', 'port', 60, 'ks3'],
+    ['firewallDefender', 'Firewall Defender', 'Unit 1 · Firewalls', 'cyber', 200, 'y11'], ['virusHunter', 'Virus Hunter', 'Unit 1 · Malware', 'cyber', 150, 'ks3 y11'], ['phishSpot', 'Phish Finder', 'Unit 1 · Social engineering', 'cyber', 100, 'ks3 y11'], ['urlInspector', 'Link Detective', 'Unit 1 · Fake websites', 'cyber', 120, 'ks3 y11'],
+    ['hazardHunt', 'Hazard Hunt', 'Unit 1 · Health & safety law', 'justice', 100, 'y11', 'PE Classroom'], ['footprint', 'Digital Footprint', 'Staying safe online', 'justice', 60, 'ks3'], ['database', 'Cadet Database', 'Databases & SQL', 'justice', 70, 'ks3 y11'],
+    ['robotCode', 'Robo-Coder', 'Unit 4 · Algorithms', 'campus', 150, 'y12', 'ICT Classroom'], ['flowchart', 'Flowchart Runner', 'Unit 4 · Flowcharts', 'campus', 100, 'y12', 'Computer Graphics'], ['hexColour', 'Hex Colour Mixer', 'Unit 4 · Hexadecimal', 'campus', 240, 'y12', 'ICT Classroom'],
+    // (Year 12 and AS: the sixth formers' own cabinets - in the Sixth Form Annex and the ICT rooms)
+    ['traceIt', 'Trace It!', 'Unit 4 · Programming constructs', 'campus', 100, 'y12', 'ICT Classroom'], ['dataTypes', 'Type Cast', 'Unit 4 · Data types', 'campus', 150, 'y12', 'Computer Graphics'],
+    ['testData', 'Test Data Triage', 'Unit 4 & AS 1 · Testing', 'campus', 160, 'y12 as', 'Sixth Form Annex'], ['sdlc', 'Life Cycle Line-Up', 'AS 1 · Systems development', 'campus', 200, 'as', 'Sixth Form Annex'],
+    ['dbKeys', 'Key Keeper', 'AS 2 · Relational databases', 'campus', 100, 'as', 'Sixth Form Annex'], ['osJobs', 'OS Control Room', 'AS 2 · Software & operating systems', 'campus', 100, 'as', 'Sixth Form Annex']
   ];
   // ---- how each ERGS department uses Digital Technology (linked to the CCEA GCSE specification) ----
   // [subject link title, spec topic, lines, [question, [options], correct index, explanation]]

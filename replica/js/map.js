@@ -122,6 +122,12 @@
     if (ES.castle) poly(rect(ES.castle.x, ES.castle.z, 11, 13, ES.castle.a || 0), '#9a948a', '#fff');
     (S.parts || []).forEach(function (part) { (part.levels || []).forEach(function (L) { if (Math.abs(L.y) > 0.3 && !(part.kind !== 'nb' && L === part.levels[0])) return;
       (L.floor || []).forEach(function (r) { poly([W(part, r[0], r[1]), W(part, r[2], r[1]), W(part, r[2], r[3]), W(part, r[0], r[3])], part.kind === 'nb' ? '#55657a' : '#c9a990', null); }); }); });
+    // the zones: where malware roams (its level, how much is left, or secured), and the scaffold climbs
+    var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : [];
+    Z.forEach(function (z) { var c = P(z.cx, z.cz), r = z.r1 * k;
+      g.beginPath(); g.arc(c[0], c[1], r, 0, 6.283); g.fillStyle = z.secured ? 'rgba(57,255,158,.10)' : 'rgba(255,59,92,.12)'; g.fill(); g.setLineDash([5, 4]); g.lineWidth = 1.5; g.strokeStyle = z.secured ? '#39ff9e' : '#ff5a78'; g.stroke(); g.setLineDash([]);
+      var t = z.name + (z.secured ? ' · secured' : ' · 🦠 L' + z.lvl); g.font = '600 10px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.85)'; g.strokeText(t, c[0], c[1] - r + 8); g.fillStyle = z.secured ? '#b9ffd9' : '#ffc2cc'; g.fillText(t, c[0], c[1] - r + 8); });
+    (BC.SCAFS || []).forEach(function (q) { var c = P(q.x, q.z); g.font = '12px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(q.done ? '✅' : '🏗️', c[0], c[1]); });
     var me = Rp.me, m = P(me.x, me.z);
     g.save(); g.translate(m[0], m[1]); g.rotate(-me.yaw); g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(0, -9); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fill(); g.restore();
     ui._pins = [];

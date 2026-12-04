@@ -67,6 +67,9 @@
     S.labels.forEach(function (lab, k) {
       var x = lab[0], z = lab[1], y = lab[2], name = lab[4] || '', area = lab[5] || 0;
       if (y > 3 && y < 5) y = 4.15;
+      // (a label takes the room schedule's name for the room whose label stands on the very same spot - the drawing's own text is
+      //  often scrambled or cut short: "B 90 i o l og y C" is the "Biology Classroom", "Gen. Class 60m2" a "Maths Classroom")
+      var sr0 = (S.rooms || []).filter(function (r) { return Math.abs(r[2] - y) < 0.5 && Math.hypot(r[0] - x, r[1] - z) < 0.5; })[0]; if (sr0) name = sr0[3];
       var nm = name.toLowerCase();
       if (/wc|toilet|store|st\.|plant|circ|corridor|lift|stair|riser|clean|shower|chang|lobby|void|duct|bin|kitchen|server/.test(nm) && !/class|ict/.test(nm)) return;
       if (/hub|foyer|disp|street|atrium|landing/.test(nm)) return;   // (open circulation: no classroom furniture)
@@ -80,12 +83,23 @@
       if (wings.length === 1) ang = wings[0].ang || 0;
       var ca = Math.cos(ang), sa = Math.sin(ang), ex = [ca, -sa], ez = [sa, ca];   // the frame's +x and +z in world
       // the room's extent: five parallel rays each way, the middle distance (a single ray slips out through a doorway)
-      function rr(dx, dz) { var v = []; [-1.2, -0.6, 0, 0.6, 1.2].forEach(function (o) { v.push(ray(x - dz * o, z + dx * o, y, dx, dz)[0]); }); v.sort(function (a, b) { return a - b; }); return [v[2]]; }
-      var r1 = rr(ex[0], ex[1]), r2 = rr(-ex[0], -ex[1]), r3 = rr(ez[0], ez[1]), r4 = rr(-ez[0], -ez[1]);
-      var wX = r1[0] + r2[0], wZ = r3[0] + r4[0]; if (wX > 15 || wZ > 15 || wX * wZ < 7) return;
-      var cxl = (r1[0] - r2[0]) / 2, czl = (r3[0] - r4[0]) / 2, cx = x + ex[0] * cxl + ez[0] * czl, cz = z + ex[1] * cxl + ez[1] * czl;
+      // (measured from the label - and where a ray slips out through a doorway or along a glazed wall, from points a little to each side
+      //  of it, keeping the reading whose floor area is nearest the schedule's for the room; a big studio may run to 19 m)
+      var A0 = (sr0 && sr0[5]) || area || 0, LIM, best = null; if (A0 < 12 || A0 > 400) A0 = 0; LIM = A0 > 150 ? 19 : 15;   // (the drawing's own area figure is sometimes a misread code)
+      function rr(x0, z0, dx, dz) { var v = []; [-1.2, -0.6, 0, 0.6, 1.2].forEach(function (o) { v.push(ray(x0 - dz * o, z0 + dx * o, y, dx, dz)[0]); }); v.sort(function (a, b) { return a - b; }); return v[2]; }
+      [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5], [1.5, 1.5], [-1.5, 1.5], [1.5, -1.5], [-1.5, -1.5], [3, 0], [-3, 0], [0, 3], [0, -3]].some(function (o, oi) {
+        var x0 = x + ex[0] * o[0] + ez[0] * o[1], z0 = z + ex[1] * o[0] + ez[1] * o[1]; if (hitWall(x0, z0, y)) return false;
+        var a1 = rr(x0, z0, ex[0], ex[1]), a2 = rr(x0, z0, -ex[0], -ex[1]), a3 = rr(x0, z0, ez[0], ez[1]), a4 = rr(x0, z0, -ez[0], -ez[1]), wx = a1 + a2, wz = a3 + a4;
+        if (wx > LIM || wz > LIM || wx * wz < 7) return false;
+        var sc = A0 ? -Math.abs(Math.log(wx * wz / A0)) : 0;
+        if (!best || sc > best.sc + 0.05) best = { sc: sc, x0: x0, z0: z0, r: [a1, a2, a3, a4] };
+        return oi === 0 && (!A0 || sc > -0.35);   // (the label's own reading, when it agrees with the schedule, is kept)
+      });
+      if (!best) return;
+      var wX = best.r[0] + best.r[1], wZ = best.r[2] + best.r[3];
+      var cxl = (best.r[0] - best.r[1]) / 2, czl = (best.r[2] - best.r[3]) / 2, cx = best.x0 + ex[0] * cxl + ez[0] * czl, cz = best.z0 + ex[1] * cxl + ez[1] * czl;
       var RM = { name: name, x: cx, z: cz, y: y, ang: ang, wX: wX, wZ: wZ, ex: ex, ez: ez }; ROOMS.push(RM);
-      var isClass = /class|ict|english|science|lab|art|music|business|math|tech|drama|geog|hist|i d|s c|studi|computing|digital|room|teach|seminar|language|french|spanish|irish|re |religi|home|food|textile|design|library/.test(nm) && !/staff|office|hod|rec\. rm|resource|meeting|interview|medic|chill|sen|office|bedroom|sick|fitness|common room|prefects|boardroom|seale|recording|practice|ref\. room|int\. room|^room$/.test(nm);   // (the plans' teaching rooms only: no board or teacher's desk in a bedroom, a common room or the boardroom)
+      var isClass = /class|graphic|annex|ict|english|science|lab|art|music|business|math|tech|drama|geog|hist|i d|s c|studi|computing|digital|room|teach|seminar|language|french|spanish|irish|re |religi|home|food|textile|design|library/.test(nm) && !/staff|office|hod|rec\. rm|resource|meeting|interview|medic|chill|sen|office|bedroom|sick|fitness|common room|group room|hygiene|cloak|prefects|boardroom|seale|recording|practice|ref\. room|int\. room|^room$/.test(nm);   // (the plans' teaching rooms only: no board or teacher's desk in a bedroom, a common room or the boardroom)
       var isOffice = /office|hod|staff|meeting|interview|resource|reprograph|medic|head|deputy|bursar|reception|sen/.test(nm);
       var isArt = /art/.test(nm), isICT = /ict|computing|digital|i d|business|it suite|hub/.test(nm);
       // the front wall: one end of the long axis, the one with less glazing
