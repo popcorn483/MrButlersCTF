@@ -1,7 +1,12 @@
 {
- "version": "mbctf-v155",
+ "version": "mbctf-v156",
  "date": "2026-12-05",
  "notes": [
+  "📐 Room-by-room check against the drawings: every storey rendered from directly above at the plans' scale and compared with them wall by wall, window by window and room by room",
+  "🚻 The partition between the Male and Female WCs by the Dining Room is solid wall (it had been glass), and the two stores beside the WC lobbies are closed as drawn, each with its door from the lobby - they had stood open from the toilets to the corridor",
+  "🏛️ Steele Hall: a 1.9 m gap in its lower floor's west wall closed with the wall and window the drawing shows",
+  "🏛️ Portora House: the first floor's wall beside the central stair rebuilt, and on the lower ground floor two gaps the drawings show as solid wall closed (one an old doorway marked as blocked up)",
+  "🖨️ Copiers and printers stand where the drawings put them; drawn chairs and stools are placed where they are drawn",
   "📲 Byte City is now an installable app: install it from the browser (Add to Home Screen / Install) and it runs full-screen on its own",
   "🔐 The game needs a password, the same one on every device, changed by the teacher from the Teacher tab (⋯ › Byte City game password); devices can remember it",
   "🦠 The glitch bots have a purpose: they are attacking the school's network nodes in each zone - an infected node drains, spreads trouble and makes the final boss stronger; secure a zone to restore its node, and spyware that steals your bits gives them back when it is beaten",
