@@ -18,6 +18,7 @@
       }
     return c;
   };
+  Cols.prototype.rebuild = function () { var g = this.grid; Object.keys(g).forEach(function (k) { g[k] = g[k].filter(function (c) { return !c.dead; }); }); };
   Cols.prototype.near = function (x, z) { return this.grid[Math.floor(x / this.S) + ',' + Math.floor(z / this.S)] || []; };
   // the box's local coordinates of a world point (box frame: x along hw, z along hd)
   Cols.prototype.local = function (c, x, z) { var dx = x - c.cx, dz = z - c.cz; return [dx * c.ca - dz * c.sa, dx * c.sa + dz * c.ca]; };
@@ -304,6 +305,10 @@
     if (BC.PH_LABELS && !S.phLabelled) { S.labels = (S.labels || []).concat(BC.PH_LABELS); S.phLabelled = true; }
     var RG_SHRUBS = [];   // (the rock garden's shrubs, planted with the beds')
     var PAR = [], B = new BC.Builder().splitDetail(), G = new BC.Builder(), FB = new BC.Builder().splitDetail(0.1), cols = new Cols(), info = { parts: {}, labels: S.labels };
+    // (the building's boxes remember their geometry until the collider that goes with them is made: a sliver found at the end - a
+    //  scrap of wall or glass left standing on its own - can then be taken out whole, mesh and collider)
+    var GEOP = [], colsAdd0 = cols.add;
+    cols.add = function () { var c = colsAdd0.apply(this, arguments); if (GEOP.length) { if (c) c.geo = GEOP; GEOP = []; } return c; };
     var COL = {
       brick: hex('#4d3f37'), buff: hex('#b9ab92'), stone: hex('#e8e5dd'), phRender: hex('#938c7f'), shRender: hex('#8b8479'),   // (as the buildings are: Portora House and Steele Hall in grey sandstone ashlar - photographs of the front and the east wing, sampled - Steele Hall a shade deeper)
       render: hex('#ece8df'), plaster: hex('#f0efea'),
@@ -405,7 +410,9 @@
           if (solid && fs.length > 1) cols.add(c[0], c[1], (x1 - x0) / 2, (z1 - z0) / 2, ang, y0, y1, kind);
           return; }
         if (prim === PRIMS.topSides && b === B && y1 - y0 > 0.3 && slabOver(c[0], c[1], y1)) prim = PRIMS.sides;
+        var g0 = b.count, f0 = b.fine ? b.fine.count : 0;
         b.add(prim || P.box(), M4.trs(c[0], (y0 + y1) / 2, c[1], ang, x1 - x0, y1 - y0, z1 - z0), col, mat);
+        GEOP.push([b, g0, b.count]); if (b.fine && b.fine.count > f0) GEOP.push([b.fine, f0, b.fine.count]);
         if (solid) cols.add(c[0], c[1], (x1 - x0) / 2, (z1 - z0) / 2, ang, y0, y1, kind);
       }
       info.parts[part.id] = { ang: ang, W: W };
@@ -415,13 +422,23 @@
       var angOf0 = {}; S.parts.forEach(function (q) { angOf0[q.id] = q.ang || 0; });
       function overUStair(r) { var c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
         return (S.stairs || []).some(function (st) { if (st.type !== 'ucurve') return false; var a2 = angOf0[st.part] || 0, q = [c[0] * Math.cos(a2) - c[1] * Math.sin(a2), c[0] * Math.sin(a2) + c[1] * Math.cos(a2)];
-          return q[0] > st.x0 - 0.5 && q[0] < st.c[0] + st.ro + 0.5 && Math.abs(q[1] - st.c[1]) < st.ro + 0.5; }); }
+          q = ucInv(st, q[0], q[1]); return q[0] > st.x0 - 0.5 && q[0] < st.c[0] + st.ro + 0.5 && Math.abs(q[1] - st.c[1]) < st.ro + 0.5; }); }
+      // a curved stair may be turned in its part's frame by quarter turns about its centre (st.q, each a quarter turn from +x towards +z):
+      //  it is laid out as if its legs ran along x from x0 with the half turn at the +x end, then turned
+      //  (st.m: mirrored across its length first - the leg on the -z side climbs first)
+      function ucF(st, x, z) { var k = (((st.q || 0) % 4) + 4) % 4, c = st.c, dx = x - c[0], dz = (z - c[1]) * (st.m ? -1 : 1), t;
+        for (var i = 0; i < k; i++) { t = dx; dx = -dz; dz = t; } return [c[0] + dx, c[1] + dz]; }
+      function ucInv(st, x, z) { var k = (((st.q || 0) % 4) + 4) % 4, c = st.c, dx = x - c[0], dz = z - c[1], t;
+        for (var i = 0; i < k; i++) { t = dx; dx = dz; dz = -t; } return [c[0] + dx, c[1] + dz * (st.m ? -1 : 1)]; }
+      function ucRect(st, r) { if (!st.q && !st.m) return r; var a2 = ucF(st, r[0], r[1]), b2 = ucF(st, r[2], r[3]); return [Math.min(a2[0], b2[0]), Math.min(a2[1], b2[1]), Math.max(a2[0], b2[0]), Math.max(a2[1], b2[1])]; }
+      BC.ucF = ucF; BC.ucInv = ucInv;
       // a curved stair's treads as rectangles: its two legs, and its half turn in slices
-      function ucHoles(st) { var c = st.c, ri = st.ri, ro = st.ro, out = [[st.x0, c[1] + ri - 0.02, c[0], c[1] + ro + 0.02], [st.x0, c[1] - ro - 0.02, c[0], c[1] - ri + 0.02]], n = 10;
+      function ucHoles(st) { var c = st.c, ri = st.ri, ro = st.ro, xb = st.xb != null ? st.xb : st.x0, out = [[st.x0, c[1] + ri - 0.02, c[0], c[1] + ro + 0.02], [xb, c[1] - ro - 0.02, c[0], c[1] - ri + 0.02]], n = 10;
         for (var i = 0; i < n; i++) { var xa = c[0] + ro * i / n, xb = c[0] + ro * (i + 1) / n, dxa = xa - c[0], dxb = xb - c[0];
           var zo = Math.sqrt(Math.max(0, ro * ro - dxa * dxa)) + 0.02, zi = dxb < ri ? Math.sqrt(Math.max(0, ri * ri - dxb * dxb)) - 0.02 : 0;
           out.push([xa, c[1] + zi, xb, c[1] + zo]); out.push([xa, c[1] - zo, xb, c[1] - zi]); }
-        return out; }
+        if (st.xb != null) out.shift();   // (legs of different lengths: the first, long leg is still low under the floor above - only the turn and the second leg open it)
+        return out.map(function (r) { return ucRect(st, r); }); }
       // a room that must not be seen into (toilets, changing rooms, showers, hygiene and medical rooms), by the room schedule
       var PRIV = /\bWC\b|Toilet|Changing|Shower|Hygiene|Hyg\.|Medical|Medic/i;
       function privAt(lx, lz, y) { var w = W(lx, lz), best = null, bd = 1e9;
@@ -472,9 +489,10 @@
       }
       // anything drawn inside a stair (treads, balustrades) is the stair itself, built below
       function inStair(st, x, z) {
-        if (st.type === 'ucurve') { var c = st.c, d = Math.hypot(x - c[0], z - c[1]);
+        if (st.type === 'ucurve') { var c = st.c, qq = ucInv(st, x, z); x = qq[0]; z = qq[1]; var d = Math.hypot(x - c[0], z - c[1]);
           if (x >= c[0] && d > st.ri - 0.2 && d < st.ro + 0.25) return true;
-          return x > st.x0 - 0.2 && x < c[0] + 0.05 && ((z > c[1] + st.ri - 0.2 && z < c[1] + st.ro + 0.25) || (z < c[1] - st.ri + 0.2 && z > c[1] - st.ro - 0.25)); }
+          var xb0 = st.xb != null ? st.xb : st.x0;
+          return x < c[0] + 0.05 && ((x > st.x0 - 0.2 && z > c[1] + st.ri - 0.2 && z < c[1] + st.ro + 0.25) || (x > xb0 - 0.2 && z < c[1] - st.ri + 0.2 && z > c[1] - st.ro - 0.25)); }
         var r = st.r; return x > r[0] + 0.12 && x < r[2] - 0.12 && z > r[1] + 0.12 && z < r[3] - 0.12;
       }
       var allStairs = (S.stairs || []).filter(function (st) { return !st.ext; }), angOf = {}; S.parts.forEach(function (q) { angOf[q.id] = q.ang || 0; });
@@ -492,7 +510,7 @@
           var lx = x, lz = z, same = st.part === part.id;
           if (!same) { var c = Math.cos(angOf[st.part]), s = Math.sin(angOf[st.part]); lx = wv[0] * c - wv[1] * s; lz = wv[0] * s + wv[1] * c; if (Math.abs(angOf[st.part] - ang) > 0.01) return false; }
           if (!inStair(st, lx, lz)) return false;
-          if (st.type === 'ucurve') { var cc = st.c, d = Math.hypot(lx - cc[0], lz - cc[1]);
+          if (st.type === 'ucurve') { var cc = st.c, q3 = ucInv(st, lx, lz); lx = q3[0]; lz = q3[1]; var d = Math.hypot(lx - cc[0], lz - cc[1]);
             if (lx >= cc[0]) return d >= st.ro - 0.12 || d <= st.ri + 0.12;
             var dz = Math.abs(lz - cc[1]); return dz >= st.ro - 0.12 || dz <= st.ri + 0.12; }
           var q = st.r, m = 0.4;
@@ -682,6 +700,43 @@
           });
           WL = WL.filter(function (w, i) { return !drop[i]; });
         })();
+        // slivers: after all the cutting, a scrap of wall or glazing left standing on its own - a crumb (under 0.04 m2; a column
+        //  excepted), a wall no thicker than 7 cm and under a metre long, a bit of glazing under 0.4 m - with nothing else (wall,
+        //  glazing or doorway) within 0.25 m of it, is not built: the drawings' stray marks, and the ends of lines cut by openings
+        (function () {
+          var GLS = L.glass || [], DRS = L.doors || [], items = WL.map(function (w) { return [w, 0]; }).concat(GLS.map(function (g) { return [g, 1]; })), n = items.length, par = [];
+          for (var i = 0; i < n; i++) par.push(i);
+          function find(i) { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; }
+          function gap(a, b) { return Math.max(0, Math.max(a[0], b[0]) - Math.min(a[2], b[2]), Math.max(a[1], b[1]) - Math.min(a[3], b[3])); }
+          var GR = {}, CS = 1.0; function key(i, j) { return i + ',' + j; }
+          items.forEach(function (it, i) { var r = it[0]; for (var gx = Math.floor((r[0] - 0.3) / CS); gx <= Math.floor((r[2] + 0.3) / CS); gx++) for (var gz = Math.floor((r[1] - 0.3) / CS); gz <= Math.floor((r[3] + 0.3) / CS); gz++) (GR[key(gx, gz)] = GR[key(gx, gz)] || []).push(i); });
+          Object.keys(GR).forEach(function (k) { var L2 = GR[k]; for (var a2 = 0; a2 < L2.length; a2++) for (var b2 = a2 + 1; b2 < L2.length; b2++) if (gap(items[L2[a2]][0], items[L2[b2]][0]) <= 0.03) { var ra = find(L2[a2]), rb = find(L2[b2]); if (ra !== rb) par[ra] = rb; } });
+          var comp = {}; items.forEach(function (it, i) { var r = find(i); (comp[r] = comp[r] || []).push(i); });
+          var dropW = {}, dropG = {}, nS = 0;
+          Object.keys(comp).forEach(function (k) { var ids = comp[k], A = 0, bb = [1e9, 1e9, -1e9, -1e9], th = 0, allW = true, allG = true;
+            ids.forEach(function (i) { var r = items[i][0], w = r[2] - r[0], d = r[3] - r[1]; A += w * d; bb = [Math.min(bb[0], r[0]), Math.min(bb[1], r[1]), Math.max(bb[2], r[2]), Math.max(bb[3], r[3])]; th = Math.max(th, Math.min(w, d)); if (items[i][1]) allW = false; else allG = false; });
+            var bw = bb[2] - bb[0], bd = bb[3] - bb[1], post = ids.length === 1 && Math.min(bw, bd) >= 0.11 && Math.max(bw, bd) < 0.6 && Math.abs(bw - bd) < 0.15;
+            var bad = (A < 0.04 && !post) || (allW && th < 0.07 && Math.max(bw, bd) < 1.0) || (allG && Math.hypot(bw, bd) < 0.4);
+            if (!bad) return;
+            // (kept only where it closes a gap - another piece within 0.25 m beyond each of its two ends - or stands at a doorway, a
+            //  jamb; a scrap lying along a wall's face, or on its own, goes)
+            var al = bw >= bd, endA = al ? [bb[0] - 0.25, bb[1] - 0.02, bb[0], bb[3] + 0.02] : [bb[0] - 0.02, bb[1] - 0.25, bb[2] + 0.02, bb[1]],
+                endB = al ? [bb[2], bb[1] - 0.02, bb[2] + 0.25, bb[3] + 0.02] : [bb[0] - 0.02, bb[3], bb[2] + 0.02, bb[3] + 0.25], hitA = false, hitB = false;
+            for (var gx = Math.floor((bb[0] - 0.3) / CS); gx <= Math.floor((bb[2] + 0.3) / CS); gx++) for (var gz = Math.floor((bb[1] - 0.3) / CS); gz <= Math.floor((bb[3] + 0.3) / CS); gz++)
+              (GR[key(gx, gz)] || []).forEach(function (j) { if (find(j) === find(ids[0])) return; if (gap(items[j][0], endA) <= 0) hitA = true; if (gap(items[j][0], endB) <= 0) hitB = true; });
+            if ((hitA && hitB) || DRS.some(function (d) { return gap(d, bb) < 0.25; })) return;
+            if (!allW) {   // (glazing: only where it stands on its own - a bit of glass by anything else may be the edge of a window the builder fills out)
+              var nearG = false, near6 = false; for (var gx2 = Math.floor((bb[0] - 0.7) / CS); gx2 <= Math.floor((bb[2] + 0.7) / CS); gx2++) for (var gz2 = Math.floor((bb[1] - 0.7) / CS); gz2 <= Math.floor((bb[3] + 0.7) / CS); gz2++)
+                (GR[key(gx2, gz2)] || []).forEach(function (j) { if (find(j) === find(ids[0])) return; var gg = gap(items[j][0], bb); if (gg < 0.25) nearG = true; if (gg < 0.6) near6 = true; });
+              if (nearG) return;
+              if (!near6) { ids.forEach(function (i) { dropG[i - WL.length] = 1; }); nS++; return; }   // (nothing within 0.6 m: it seals nothing)
+              var gcx = (bb[0] + bb[2]) / 2, gcz = (bb[1] + bb[3]) / 2, fl = function (x, z) { return L.floor.some(function (f) { return x > f[0] && x < f[2] && z > f[1] && z < f[3]; }); };
+              if ([0.25, 0.5, 0.8].some(function (o) { return fl(gcx + o, gcz) !== fl(gcx - o, gcz) || fl(gcx, gcz + o) !== fl(gcx, gcz - o); })) return; }   // (on the floor's edge: the outside line - kept)
+            ids.forEach(function (i) { if (items[i][1]) dropG[i - WL.length] = 1; else dropW[i] = 1; }); nS++;
+            var wcS = W((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2); (BC.__slv = BC.__slv || []).push([part.id, y, +wcS[0].toFixed(2), +wcS[1].toFixed(2), +bw.toFixed(2), +bd.toFixed(2), allW ? 'w' : allG ? 'g' : 'wg']); });
+          if (nS) { WL = WL.filter(function (w, i) { return !dropW[i]; }); L.__glassBuilt = GLS.filter(function (g, i) { return !dropG[i]; }); BC.__slivers = (BC.__slivers || 0) + nS; }
+          else L.__glassBuilt = GLS;
+        })();
         WL.forEach(function (w0) {
           if ((stairAt(L, w0) && !(Math.max(w0[2] - w0[0], w0[3] - w0[1]) > 0.6 && (w0[4] || Math.min(w0[2] - w0[0], w0[3] - w0[1]) > 0.12) && stairEdge(L, w0))) || inShaft(L, w0)) return;
           if (!w0[4] && Math.min(w0[2] - w0[0], w0[3] - w0[1]) <= 0.1) { var wx0 = (w0[0] + w0[2]) / 2, wz0 = (w0[1] + w0[3]) / 2;   // (a drawn line standing out past the floor's edge - a fin, a reveal - is no wall)
@@ -752,7 +807,7 @@
           else if (f === 3) box(B, d[0], d[3], d[2], d[3] + t, yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.pz);
           else box(B, d[0], d[1] - t, d[2], d[1], yb, t2, COL.plaster, MT.plaster, false, 0, PRIMS.nz); }); });
         // glazing: a frame at the floor and head, the pane between; spandrel panel to the floor above
-        L.glass.forEach(function (g0) {
+        (L.__glassBuilt || L.glass).forEach(function (g0) {
           if (stairAt(L, g0) || inShaft(L, g0) || inPassage(g0, 0.4)) return;
           if (y < 0.1) { var gq = W((g0[0] + g0[2]) / 2, (g0[1] + g0[3]) / 2); if (onCySteps(gq[0], gq[1])) return; }
           if (Math.min(g0[2] - g0[0], g0[3] - g0[1]) <= 0.2 && Math.max(g0[2] - g0[0], g0[3] - g0[1]) < 2.5) { var gc = W((g0[0] + g0[2]) / 2, (g0[1] + g0[3]) / 2); if (inGP(gc[0], gc[1], y)) return; }
@@ -996,36 +1051,41 @@
         } else if (st.type === 'ucurve') {
           // a U-shaped stair round a lift: a straight leg, a half turn, a straight leg back (as drawn)
           var c = st.c, ri = st.ri, ro = st.ro, rm = (ri + ro) / 2, leg = c[0] - st.x0, nArc = 16, nLeg = 4, N = nLeg * 2 + nArc, rh2 = rise / N, q = 0;
+          // (legs of different lengths - st.xb, where the second leg ends: treads of about 0.28 m on each, risers of about 0.19 m, the
+          //  rest as winders round the turn)
+          var xb = st.xb != null ? st.xb : st.x0, legB = c[0] - xb, nA = nLeg, nB = nLeg;
+          if (st.xb != null) { N = Math.max(12, Math.round(rise / 0.19)); nA = Math.max(2, Math.round(leg / 0.28)); nB = Math.max(2, Math.round(legB / 0.28)); nArc = Math.max(6, N - nA - nB); N = nA + nB + nArc; rh2 = rise / N; }
           var step = function (pts, yt) { var xs = pts.map(function (p) { return p[0]; }), zs = pts.map(function (p) { return p[1]; });
             var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), z0 = Math.min.apply(null, zs), z1 = Math.max.apply(null, zs);
-            box(B, x0, z0, x1, z1, Math.max(y0, yt - 0.35), yt, COL.stair, MT.concrete, true, 5); };
-          for (var a = 0; a < nLeg; a++, q++) step([[st.x0 + a * leg / nLeg, c[1] + ri], [st.x0 + (a + 1) * leg / nLeg, c[1] + ro]], y0 + (q + 1) * rh2);
+            var rr = ucRect(st, [x0, z0, x1, z1]); box(B, rr[0], rr[1], rr[2], rr[3], Math.max(y0, yt - 0.35), yt, COL.stair, MT.concrete, true, 5); };
+          var TH = (st.q || 0) * Math.PI / 2;
+          for (var a = 0; a < nA; a++, q++) step([[st.x0 + a * leg / nA, c[1] + ri], [st.x0 + (a + 1) * leg / nA, c[1] + ro]], y0 + (q + 1) * rh2);
           for (var b2 = 0; b2 < nArc; b2++, q++) {
             var t0 = Math.PI / 2 - b2 * Math.PI / nArc, t1 = Math.PI / 2 - (b2 + 1) * Math.PI / nArc, yt = y0 + (q + 1) * rh2;
             // each winder as an oriented block along its mid-arc chord
             var tm = (t0 + t1) / 2, len = ro - ri, wid = rm * Math.PI / nArc + 0.06, mx = c[0] + Math.cos(tm) * rm, mz = c[1] + Math.sin(tm) * rm;
-            var wc = W(mx, mz), aa = ang + Math.PI / 2 - tm;
+            var wq = ucF(st, mx, mz), wc = W(wq[0], wq[1]), aa = ang + (st.m ? -1 : 1) * (Math.PI / 2 - tm) - TH;
             B.add(P.box(), M4.trs(wc[0], (Math.max(y0, yt - 0.35) + yt) / 2, wc[1], aa, wid, yt - Math.max(y0, yt - 0.35), len), COL.stair, MT.concrete);
             cols.add(wc[0], wc[1], wid / 2, len / 2, aa, Math.max(y0, yt - 0.35), yt, 5);
           }
-          for (var e = 0; e < nLeg; e++, q++) step([[c[0] - e * leg / nLeg, c[1] - ri], [c[0] - (e + 1) * leg / nLeg, c[1] - ro]], y0 + (q + 1) * rh2);
+          for (var e = 0; e < nB; e++, q++) step([[c[0] - e * legB / nB, c[1] - ri], [c[0] - (e + 1) * legB / nB, c[1] - ro]], y0 + (q + 1) * rh2);
           // its enclosure: the core it turns round (a wall at the inner edge of both legs and of the half turn) and the curved wall
           // round the outside of the turn, a storey high - carried up to a rail's height on the top floor, where no stair goes on up;
           // balustrades up the open outer edges of the legs, and round the head of the stairwell on the floor above
           var topmost = !(S.stairs || []).some(function (o) { return o !== st && o.type === 'ucurve' && o.part === st.part && Math.abs(o.c[0] - c[0]) < 0.1 && Math.abs(o.c[1] - c[1]) < 0.1 && Math.abs(o.y0 - y1) < 0.05; });
           var wTop = y1 + (topmost ? 1.1 : 0), WC = COL.plaster;
           function seg(xa, za, xb, zb, ya, yb, th, col, mat, kind) {   // a wall (or rail) piece from (xa,za) to (xb,zb) in the part's frame
-            var pa = W(xa, za), pb = W(xb, zb), L = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]); if (L < 0.02) return;
+            var qa = ucF(st, xa, za), qb = ucF(st, xb, zb), pa = W(qa[0], qa[1]), pb = W(qb[0], qb[1]), L = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]); if (L < 0.02) return;
             var a2 = Math.atan2(pb[0] - pa[0], pb[1] - pa[1]) + Math.PI / 2, mx = (pa[0] + pb[0]) / 2, mz = (pa[1] + pb[1]) / 2;
             B.add(P.box(), M4.trs(mx, (ya + yb) / 2, mz, a2, L + 0.02, yb - ya, th), col, mat); cols.add(mx, mz, L / 2 + 0.01, th / 2, a2, ya, yb, kind); }
           var nW = 24;
           for (var k2 = 0; k2 < nW; k2++) { var ta = Math.PI / 2 - k2 * Math.PI / nW, tb = Math.PI / 2 - (k2 + 1) * Math.PI / nW;
             seg(c[0] + Math.cos(ta) * (ro + 0.08), c[1] + Math.sin(ta) * (ro + 0.08), c[0] + Math.cos(tb) * (ro + 0.08), c[1] + Math.sin(tb) * (ro + 0.08), y0, wTop, 0.16, WC, MT.plaster, 1);
             seg(c[0] + Math.cos(ta) * (ri - 0.08), c[1] + Math.sin(ta) * (ri - 0.08), c[0] + Math.cos(tb) * (ri - 0.08), c[1] + Math.sin(tb) * (ri - 0.08), y0, wTop, 0.16, WC, MT.plaster, 1); }
-          [1, -1].forEach(function (sg) { seg(st.x0 + 0.02, c[1] + sg * (ri - 0.08), c[0] + 0.02, c[1] + sg * (ri - 0.08), y0, wTop, 0.16, WC, MT.plaster, 1); });
-          seg(st.x0 + 0.1, c[1] - ri + 0.1, st.x0 + 0.1, c[1] + ri - 0.1, y0, wTop, 0.2, WC, MT.plaster, 1);   // (the core's end wall)
+          [1, -1].forEach(function (sg) { seg((sg > 0 ? st.x0 : xb) + 0.02, c[1] + sg * (ri - 0.08), c[0] + 0.02, c[1] + sg * (ri - 0.08), y0, wTop, 0.16, WC, MT.plaster, 1); });
+          seg(Math.max(st.x0, xb) + 0.1, c[1] - ri + 0.1, Math.max(st.x0, xb) + 0.1, c[1] + ri - 0.1, y0, wTop, 0.2, WC, MT.plaster, 1);   // (the core's end wall)
           // the legs' outer edges: a glass balustrade with a steel handrail, stepping up with the treads (each leg's quarter)
-          for (var g = 0; g < nLeg; g++) {
+          for (var g = 0; g < nLeg && !st.walled; g++) {   // (st.walled: both legs run against walls - nothing to guard)
             var ya1 = y0 + (g + 1) * rh2, yb1 = y1 - g * rh2;   // (the +z leg climbs from x0; the -z leg comes back down to x0)
             var xg0 = st.x0 + g * leg / nLeg, xg1 = st.x0 + (g + 1) * leg / nLeg;
             if (g > 0) seg(xg0, c[1] + ro + 0.03, xg1, c[1] + ro + 0.03, ya1, ya1 + 1.0, 0.04, COL.glass, MT.glass, 1);
@@ -1034,7 +1094,10 @@
             seg(xg0, c[1] - ro - 0.03, xg1, c[1] - ro - 0.03, yq, yq + 1.0, 0.04, COL.glass, MT.glass, 1);
             seg(xg0, c[1] - ro - 0.03, xg1, c[1] - ro - 0.03, yq + 0.96, yq + 1.02, 0.06, COL.rail, MT.metal, 8);
           }
-          if (topmost) {   // round the head of the stairwell, on the floor the stair climbs to: across the foot of the +z leg and along its side
+          if (topmost && st.xb != null) {   // (the floor above runs on over the long first leg: a balustrade where it meets the open turn)
+            seg(c[0] - 0.03, c[1] + ri - 0.08, c[0] - 0.03, c[1] + ro + 0.03, y1, y1 + 1.0, 0.04, COL.glass, MT.glass, 1);
+            seg(c[0] - 0.03, c[1] + ri - 0.08, c[0] - 0.03, c[1] + ro + 0.03, y1 + 0.96, y1 + 1.02, 0.06, COL.rail, MT.metal, 8);
+          } else if (topmost) {   // round the head of the stairwell, on the floor the stair climbs to: across the foot of the +z leg and along its side
             seg(st.x0 - 0.03, c[1] + ri - 0.08, st.x0 - 0.03, c[1] + ro + 0.03, y1, y1 + 1.0, 0.04, COL.glass, MT.glass, 1);
             seg(st.x0, c[1] + ro + 0.03, c[0], c[1] + ro + 0.03, y1, y1 + 1.0, 0.04, COL.glass, MT.glass, 1);
             seg(st.x0 - 0.03, c[1] + ri - 0.08, st.x0 - 0.03, c[1] + ro + 0.03, y1 + 0.96, y1 + 1.02, 0.06, COL.rail, MT.metal, 8);
@@ -1618,6 +1681,60 @@
         B.add(P.box(), M4.trs(cx, y + 1.0, cz + 0.4, 0, 0.5, 0.04, 0.04), hex('#1f2123'), MT.paint);   // the handle
         [-0.24, 0.24].forEach(function (o) { B.add(P.cyl(10), M4.trs(cx + o, y + 0.11, cz + 0.32, 0, 0.22, 0.06, 0.22, 0, Math.PI / 2), hex('#1c1d1f'), MT.paint); });
         cols.add(cx, cz, 0.3, 0.38, 0, y, y + 1.08, 7); });
+    })();
+    // ---- slivers: the last word on scraps. Every wall and glass collider (with the boxes it was built from) is joined to what it
+    //      touches (within 3 cm, overlapping in height); a piece of under 0.04 m2 (a column excepted), a wall no thicker than 7 cm and
+    //      under a metre long, or a bit of glass under 0.4 m, is taken out - mesh and collider - unless it closes a gap (something
+    //      within 0.25 m beyond both its ends), is a doorway's jamb, or is glazing on the building's edge with something within 0.6 m ----
+    (function () {
+      var L0 = cols.list.filter(function (c) { return (c.kind === 1 || c.kind === 2) && !c.game; }), n = L0.length, par = new Int32Array(n);
+      for (var i = 0; i < n; i++) par[i] = i;
+      function find(i) { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; }
+      function bbOf(c) { var ex = Math.abs(c.ca) * c.hw + Math.abs(c.sa) * c.hd, ez = Math.abs(c.sa) * c.hw + Math.abs(c.ca) * c.hd; return [c.cx - ex, c.cz - ez, c.cx + ex, c.cz + ez]; }
+      var BBs = L0.map(bbOf), GRD = {}, CS = 1.0;
+      function gapB(a, b) { return Math.max(0, Math.max(a[0], b[0]) - Math.min(a[2], b[2]), Math.max(a[1], b[1]) - Math.min(a[3], b[3])); }
+      BBs.forEach(function (bb, i) { for (var gx = Math.floor((bb[0] - 0.3) / CS); gx <= Math.floor((bb[2] + 0.3) / CS); gx++) for (var gz = Math.floor((bb[1] - 0.3) / CS); gz <= Math.floor((bb[3] + 0.3) / CS); gz++) { var k = gx + ',' + gz; (GRD[k] = GRD[k] || []).push(i); } });
+      function vov(a, b) { return Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.05; }
+      Object.keys(GRD).forEach(function (k) { var Lk = GRD[k]; for (var a = 0; a < Lk.length; a++) for (var b = a + 1; b < Lk.length; b++) { var i = Lk[a], j = Lk[b];
+        if (gapB(BBs[i], BBs[j]) <= 0.03 && vov(L0[i], L0[j])) { var ri = find(i), rj = find(j); if (ri !== rj) par[ri] = rj; } } });
+      var comp = {}; for (i = 0; i < n; i++) { var r = find(i); (comp[r] = comp[r] || []).push(i); }
+      var DOORS0 = []; S.parts.forEach(function (p) { var a = p.ang || 0, ca = Math.cos(a), sa = Math.sin(a);
+        p.levels.forEach(function (Lv) { (Lv.doors || []).forEach(function (d) { var cx = (d[0] + d[2]) / 2, cz = (d[1] + d[3]) / 2, al = (d[2] - d[0]) >= (d[3] - d[1]);
+          DOORS0.push({ x: cx * ca + cz * sa, z: -cx * sa + cz * ca, y: Lv.y, ux: al ? ca : sa, uz: al ? -sa : ca, len: Math.max(d[2] - d[0], d[3] - d[1]) }); }); }); });
+      function floored(x, z, y) { var Lf = cols.near(x, z); for (var q = 0; q < Lf.length; q++) { var c = Lf[q]; if ((c.kind !== 3 && c.kind !== 4) || Math.abs(c.y1 - y) > 0.35) continue; var l = cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) return true; } return false; }
+      // (scraps that seal the building after all - found by the containment test (tools/test/contain.js): their removal let a body out)
+      var KEEPSL = [[37.1, -101.37, 0], [36.91, -100.69, 0], [42.09, -92.64, 0], [41.53, -92.24, 0], [42.04, -92.07, 0], [41.47, -93.94, 0], [40.92, -93.54, 0], [45.88, -91.63, 0], [46.25, -90.71, 0], [46.73, -90.55, 0]];
+      var gone = 0, kill = [], SMALL = {};
+      // (first, which pieces are scraps by their size alone: a scrap seals a gap only between pieces that are not scraps themselves)
+      Object.keys(comp).forEach(function (k) { var ids = comp[k], A = 0, bb = [1e9, 1e9, -1e9, -1e9], th = 0, allW = true, allG = true;
+        ids.forEach(function (i) { var c = L0[i], b2 = BBs[i]; A += 4 * c.hw * c.hd; bb = [Math.min(bb[0], b2[0]), Math.min(bb[1], b2[1]), Math.max(bb[2], b2[2]), Math.max(bb[3], b2[3])]; th = Math.max(th, 2 * Math.min(c.hw, c.hd)); if (c.kind === 2) allW = false; else allG = false; });
+        var bw = bb[2] - bb[0], bd = bb[3] - bb[1], post = ids.length <= 2 && th >= 0.11 && Math.max(bw, bd) < 0.6 && Math.abs(bw - bd) < 0.15;
+        if ((A < 0.04 && !post) || (allW && th < 0.07 && Math.max(bw, bd) < 1.0) || (allG && Math.hypot(bw, bd) < 0.4)) SMALL[k] = 1; });
+      Object.keys(comp).forEach(function (k) { var ids = comp[k];
+        var WHY = function (w) { (BC.__slvwhy = BC.__slvwhy || []).push([w, +L0[ids[0]].cx.toFixed(2), +L0[ids[0]].cz.toFixed(2), +L0[ids[0]].y0.toFixed(2)]); };   // (what was kept, and why: for the checks)
+        if (ids.some(function (i) { return !L0[i].geo; })) { var A9 = 0; ids.forEach(function (i) { A9 += 4 * L0[i].hw * L0[i].hd; }); if (A9 < 0.06) WHY('nogeo'); return; }   // (only what was built from boxes: columns and posts made otherwise stay)
+        var A = 0, bb = [1e9, 1e9, -1e9, -1e9], th = 0, allW = true, allG = true, y0 = 1e9, y1 = -1e9;
+        ids.forEach(function (i) { var c = L0[i], b2 = BBs[i]; A += 4 * c.hw * c.hd; bb = [Math.min(bb[0], b2[0]), Math.min(bb[1], b2[1]), Math.max(bb[2], b2[2]), Math.max(bb[3], b2[3])]; th = Math.max(th, 2 * Math.min(c.hw, c.hd)); y0 = Math.min(y0, c.y0); y1 = Math.max(y1, c.y1); if (c.kind === 2) allW = false; else allG = false; });
+        if (y1 - y0 < 1.2) { if (A < 0.04) WHY('low'); return; }   // (only what stands a storey high: sills, heads and rails are not slivers)
+        var bw = bb[2] - bb[0], bd = bb[3] - bb[1], post = ids.length <= 2 && th >= 0.11 && Math.max(bw, bd) < 0.6 && Math.abs(bw - bd) < 0.15;
+        if (!((A < 0.04 && !post) || (allW && th < 0.07 && Math.max(bw, bd) < 1.0) || (allG && Math.hypot(bw, bd) < 0.4))) return;
+        // (it closes a gap - with a piece that is no scrap within 0.6 m, a body's width, beyond both its ends - and so stays)
+        //  (both ways - along x and along z - with a quarter-metre to either side, for the turned wing's lines)
+        var eXA = [bb[0] - 0.6, bb[1] - 0.25, bb[0], bb[3] + 0.25], eXB = [bb[2], bb[1] - 0.25, bb[2] + 0.6, bb[3] + 0.25], eZA = [bb[0] - 0.25, bb[1] - 0.6, bb[2] + 0.25, bb[1]], eZB = [bb[0] - 0.25, bb[3], bb[2] + 0.25, bb[3] + 0.6];
+        var hXA = false, hXB = false, hZA = false, hZB = false, near6 = false, me0 = L0[ids[0]];
+        for (var gx = Math.floor((bb[0] - 0.7) / CS); gx <= Math.floor((bb[2] + 0.7) / CS); gx++) for (var gz = Math.floor((bb[1] - 0.7) / CS); gz <= Math.floor((bb[3] + 0.7) / CS); gz++)
+          (GRD[gx + ',' + gz] || []).forEach(function (j) { if (find(j) === find(ids[0]) || !vov(L0[j], me0) || SMALL[find(j)]) return; var bj = BBs[j];
+            if (gapB(bj, eXA) <= 0) hXA = true; if (gapB(bj, eXB) <= 0) hXB = true; if (gapB(bj, eZA) <= 0) hZA = true; if (gapB(bj, eZB) <= 0) hZB = true; if (gapB(bj, bb) < 0.6) near6 = true; });
+        if ((hXA && hXB) || (hZA && hZB)) { WHY('bridge'); return; }
+        var cx = (bb[0] + bb[2]) / 2, cz = (bb[1] + bb[3]) / 2;
+        if (DOORS0.some(function (d) { if (d.y < y0 - 0.5 || d.y > y1) return false; var dx = cx - d.x, dz = cz - d.z, t = dx * d.ux + dz * d.uz, o = -dx * d.uz + dz * d.ux; return Math.abs(o) < 0.25 && Math.abs(t) < d.len / 2 + 0.35; })) { WHY('jamb'); return; }
+        if (KEEPSL.some(function (q) { return Math.hypot(q[0] - cx, q[1] - cz) < 0.3 && q[2] > y0 - 0.5 && q[2] < y1; })) { WHY('keep'); return; }
+        kill.push(ids); });
+      kill.forEach(function (ids) { ids.forEach(function (i) { var c = L0[i];
+          c.geo.forEach(function (g) { var bld = g[0], P2 = bld.p; for (var v = g[1]; v < g[2]; v++) { P2[v * 3] = P2[g[1] * 3]; P2[v * 3 + 1] = P2[g[1] * 3 + 1]; P2[v * 3 + 2] = P2[g[1] * 3 + 2]; } });
+          c.dead = true; }); gone++; (BC.__slv2 = BC.__slv2 || []).push([+L0[ids[0]].cx.toFixed(2), +L0[ids[0]].cz.toFixed(2), +L0[ids[0]].y0.toFixed(2)]); });
+      if (gone) { var keep = cols.list.filter(function (c) { return !c.dead; }); cols.list.length = 0; keep.forEach(function (c) { cols.list.push(c); }); if (cols.rebuild) cols.rebuild(); }
+      info.slivers = gone;
     })();
     var DB = new BC.Builder().splitDetail();   // (the grounds' dressing - cars, buses, benches, bins, lamps, markings: a mesh of its own, drawn within 260 m)
     if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: DB, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS });   // (js/dressing.js: the renders' cars, letters, benches, rooflights)

@@ -116,6 +116,7 @@
     var RMlog = null, seen = [];
     LAB.forEach(function (lab) {
       var name = lab[4] || '', kind = kindOf(name); if (!kind) return;
+      if (BC.PH_FURN && lab[2] > 2 && lab[0] > -38.5 && lab[0] < 20 && lab[1] > -37 && lab[1] < -3) return;   // (Portora House's two upper storeys: furnished from its own sheets, below)
       var x = lab[0], z = lab[1], y = lab[2]; if (y > 3 && y < 5) y = 4.15; else if (y < -3) y = -4.15; else y = Math.abs(y) < 0.5 ? 0 : y;
       if (done.some(function (d) { return Math.hypot(d[0] - x, d[1] - z) < 2.5 && Math.abs(d[2] - y) < 0.5; })) return; done.push([x, z, y]);
       // the room's frame: the wing its walls follow (the nearest wall's angle), its extent by rays from the label
@@ -598,6 +599,64 @@
       [[-26.5, -125.2], [-17.95, -121.9]].forEach(function (q) { piece(q[0], q[1], y + 0.74, y + 1.05, 0.45, 0.5, hex('#e6e6e2'), MT.paint); piece(q[0], q[1], y + 1.05, y + 1.08, 0.4, 0.3, DK, MT.paint); });   // (printers)
       piece(-22.55, -123.8, y + 0.71, y + 0.74, 4.5, 1.0, WT, MT.wood, true); [-24.6, -22.55, -20.5].forEach(function (x) { piece(x, -123.8, y, y + 0.71, 0.05, 0.8, AL, MT.metal); });
       for (var x = -24.4; x <= -20.55; x += 0.77) { seat(x, -124.6, 0, 1, k++); seat(x, -123.0, 0, -1, k++); }
+    })();
+    // Portora House's Ground and First Floors furnished exactly as their sheets draw them (data/ph_furn.js, tools/eis/ph_furn_extract.py):
+    //  hexagonal tables with six chairs, round tables, desks and tables at their drawn size and turn, the chairs drawn at them, worktops
+    //  in the kitchens, shelves in the library; computers only on the teacher's desk and, in the ICT rooms, on the desks round the walls
+    (function () { var PF = BC.PH_FURN; if (!PF) return;
+      function floorY(x, z, y) { var best = null, L = cols.near(x, z);
+        for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.kind !== 3 && c.kind !== 4) continue; if (c.y1 > y + 0.3 || c.y1 < y - 0.6) continue;
+          var l = cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd && (best === null || c.y1 > best)) best = c.y1; }
+        return best; }
+      function blocked(x, z, y, r) { var L = cols.near(x, z);
+        for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.y1 <= y + 0.1 || c.y0 >= y + 1.2) continue; if (c.kind !== 1 && c.kind !== 2 && c.kind !== 5 && c.kind !== 7) continue;
+          var l = cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + r && Math.abs(l[1]) <= c.hd + r) return true; } return false; }
+      function roomOf(x, z, y) { var best = '', bd = 1e9; (S.rooms || []).forEach(function (r) { if (Math.abs(r[2] - y) > 0.6) return; var b = r[4];
+          if (b && (x < b[0] - 0.3 || x > b[2] + 0.3 || z < b[1] - 0.3 || z > b[3] + 0.3)) return; var d = Math.hypot(r[0] - x, r[1] - z); if (d < bd) { bd = d; best = r[3]; } });
+        return bd < 9 ? best : ''; }
+      var TOP = hex('#d8cfbd'), DESK = hex('#cdbb98'), SHELF = hex('#8a6d4b'), BOOKS = [hex('#7a3b33'), hex('#2f4f6f'), hex('#4c6b3c'), hex('#8c7a3f')], n0 = stats.items, ci = 0;
+      function legs(x, z, y, h, a, w, d) { [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var u = e[0] * (w / 2 - 0.06), v = e[1] * (d / 2 - 0.06);
+        FB.add(PRIMS.sides, M4.trs(x + u * Math.cos(a) + v * Math.sin(a), y + (h - 0.04) / 2, z - u * Math.sin(a) + v * Math.cos(a), a, 0.04, h - 0.04, 0.04), LEG, MT.metal); }); }
+      function seat(x, z, y, face) {   // a chair at (x,z) facing the direction 'face' (radians, as M4.trs turns)
+        var col = CHAIRS[ci++ % 4], bxk = x - Math.cos(face) * 0.2, bzk = z + Math.sin(face) * 0.2;
+        bx(x, z, y + 0.43, y + 0.47, face, 0.42, 0.42, col, MT.paint); bx(bxk, bzk, y + 0.47, y + 0.86, face, 0.03, 0.42, col, MT.paint);
+        FB.add(PRIMS.sides, M4.trs(x, y + 0.215, z, face, 0.3, 0.43, 0.3), LEG, MT.metal); }
+      var placed = [];
+      Object.keys(PF).forEach(function (yk) { var Y = +yk;
+        var items = PF[yk].slice().sort(function (p, q) { return (p[0] === 'c') - (q[0] === 'c'); });
+        items.forEach(function (it) { var k = it[0], x = it[1], z = it[2];
+          var y = floorY(x, z, Y); if (y === null) return; var rm = roomOf(x, z, Y);
+          if (/\bWC\b|toilet|lift|stair|store|plant|clean/i.test(rm)) return;
+          if (k === 'h' || k === 'r') { var R2 = it[3], hgt = 0.72; if (k === 'r' && R2 < 0.33) { if (blocked(x, z, y, 0.05)) return;   // (a stool or a pouffe)
+              FB.add(P.cyl(14, 1, 1, true), M4.trs(x, y + 0.22, z, 0, R2 * 2, 0.44, R2 * 2), SOFA[ci++ % 3], MT.fabric || MT.paint); cols.add(x, z, R2 * 0.7, R2 * 0.7, 0, y, y + 0.44, 7); stats.items++; return; }
+            if (blocked(x, z, y, 0.1)) return;
+            FB.add(P.cyl(k === 'h' ? 6 : 20, 1, 1, true), M4.trs(x, y + hgt - 0.02, z, k === 'h' ? -it[5] : 0, R2 * 2, 0.04, R2 * 2), TOP, MT.wood);
+            FB.add(P.cyl(8, 1, 1, false), M4.trs(x, y + (hgt - 0.04) / 2, z, 0, 0.08, hgt - 0.04, 0.08), LEG, MT.metal);
+            FB.add(P.cyl(12, 1, 1, true), M4.trs(x, y + 0.01, z, 0, 0.5, 0.02, 0.5), LEG, MT.metal);
+            cols.add(x, z, R2 * 0.72, R2 * 0.72, 0, y, y + hgt, 7); stats.items += 3; placed.push([x, z, Y, R2]);
+            var nC = k === 'h' ? 6 : (R2 > 0.5 ? 4 : 3);
+            for (var q = 0; q < nC; q++) { var t = (k === 'h' ? -it[5] + Math.PI / 6 : 0.4) + q * 2 * Math.PI / nC, d = R2 * (k === 'h' ? 0.866 : 1) + 0.28, sx = x + Math.cos(t) * d, sz = z - Math.sin(t) * d;
+              if (!blocked(sx, sz, y, 0.05)) seat(sx, sz, y, t + Math.PI); }
+            return; }
+          var L = it[3], D = it[4], a = -it[5];   // (the sheet's turn: image angle, clockwise; the world's: anticlockwise from +x)
+          if (k === 'c') { if (blocked(x, z, y, 0.02)) return; var nb = null, nd = 1.3;
+              placed.forEach(function (p) { if (p[2] !== Y) return; var dd = Math.hypot(p[0] - x, p[1] - z) - (p[3] || 0); if (dd < nd) { nd = dd; nb = p; } });
+              seat(x, z, y, nb ? Math.atan2(-(nb[1] - z), nb[0] - x) : a); return; }
+          if (L < 0.3 || D < 0.12) return;
+          var lib = /library/i.test(rm), kit = /kitchen|tea point|servery|cafe|dining/i.test(rm), ict = /\bict\b|careers|av\/ict|computer/i.test(rm);
+          if (blocked(x, z, y, -0.05)) return;
+          if (lib && D < 0.6 && L > 0.8) {   // a bookcase
+            bx(x, z, y, y + 1.9, a, L, D, SHELF, MT.wood); for (var sh = 0; sh < 5; sh++) bx(x, z, y + 0.12 + sh * 0.37, y + 0.36 + sh * 0.37, a, L - 0.08, D + 0.02, BOOKS[(sh + ci++) % 4], MT.paint);
+            cols.add(x, z, L / 2, D / 2, a, y, y + 1.9, 7); placed.push([x, z, Y, 0]); return; }
+          if (kit) { bx(x, z, y, y + 0.87, a, L, D, WHITE, MT.paint); bx(x, z, y + 0.87, y + 0.9, a, L + 0.02, D + 0.02, GREYT, MT.tile); cols.add(x, z, L / 2, D / 2, a, y, y + 0.9, 7); placed.push([x, z, Y, 0]); return; }
+          // a desk or a table
+          var hgt2 = 0.72; bx(x, z, y + hgt2 - 0.04, y + hgt2, a, L, D, D < 0.9 && L < 2 ? DESK : TOP, MT.wood); legs(x, z, y, hgt2, a, L, D);
+          cols.add(x, z, Math.max(0.12, L / 2 - 0.05), Math.max(0.12, D / 2 - 0.05), a, y, y + hgt2, 7); placed.push([x, z, Y, Math.min(L, D) / 2]);
+          if (ict && L >= 1.4 && D <= 0.9) for (var m = -L / 2 + 0.45; m <= L / 2 - 0.35; m += 0.85) {   // (computers along a run of desks in an ICT room)
+            var mx = x + Math.cos(a) * m, mz = z - Math.sin(a) * m; bx(mx, mz, y + 0.8, y + 1.15, a, 0.52, 0.03, BLACK, MT.glass); bx(mx, mz, y + 0.72, y + 0.8, a, 0.06, 0.06, DARK, MT.metal); stats.items += 2; }
+        });
+      });
+      stats.phFurn = stats.items - n0;
     })();
     // single pieces where the owner asked for them: [x, z, y, what]
     [[-45.04, -33.86, 4.15, 'copier']].forEach(function (q) {
