@@ -5,10 +5,12 @@
   var M4 = BC.M4, P = BC.P, MT = BC.MAT, hex = BC.hex;
 
   // ---------- colliders: oriented boxes in a spatial hash ----------
+  var COLSRC = /colsrc/.test(location.search);   /*COLSRC*/
   function Cols() { this.list = []; this.grid = {}; this.S = 4; }
   Cols.prototype.add = function (cx, cz, hw, hd, ang, y0, y1, kind) {
     var ca = Math.cos(ang), sa = Math.sin(ang), ex = Math.abs(hw * ca) + Math.abs(hd * sa), ez = Math.abs(hw * sa) + Math.abs(hd * ca);
     var c = { cx: cx, cz: cz, hw: hw, hd: hd, ca: ca, sa: sa, y0: y0, y1: y1, kind: kind || 0 };
+    if (COLSRC) { var st = (new Error().stack || '').split('\n'); c.src = (st[2] || '').replace(/^.*\/js\//, '').replace(/\)$/, '') + ' < ' + (st[3] || '').replace(/^.*\/js\//, '').replace(/\)$/, ''); }   /*COLSRC*/
     this.list.push(c);
     for (var gx = Math.floor((cx - ex) / this.S); gx <= Math.floor((cx + ex) / this.S); gx++)
       for (var gz = Math.floor((cz - ez) / this.S); gz <= Math.floor((cz + ez) / this.S); gz++) {
@@ -560,7 +562,7 @@
           // (over an open undercroft the upper storey's outside walls stop at its floor: the Level 00 sheet leaves the ground under
           //  the Computer Graphics room open - the covered way north of the link, where its doors 0004-0006 come out)
           var wc = W((w[0] + w[2]) / 2, (w[1] + w[3]) / 2), uc = [wc[0] * Math.cos(-0.3141592653589793) - wc[1] * Math.sin(-0.3141592653589793), wc[0] * Math.sin(-0.3141592653589793) + wc[1] * Math.cos(-0.3141592653589793)];
-          if (y > 2 && uc[0] > -33.3 && uc[0] < -18.8 && uc[1] > -128.6 && uc[1] < -121.2) return true;
+          if (y > 2 && uc[0] > -33.3 && uc[0] < -18.8 && uc[1] > -130.0 && uc[1] < -121.2) return true;   // (its north side too: the sheet draws only the slab edge over it, on columns - open to the north)
           // (and Level 00 over the lower courtyard: the undercroft walkway, the overhang along the wing's B1 rooms, the deck)
           if (Math.abs(y) < 0.5 && polyDist(wc[0], wc[1], CY_LOW) < 0.35) return true;   // (on its edge too: the Chemistry Classroom's south wall over the foot of the steps)
           for (var s = 0; s <= 4; s++) { var u = s / 4, c = W(al ? w[0] + (w[2] - w[0]) * u : (w[0] + w[2]) / 2, al ? (w[1] + w[3]) / 2 : w[1] + (w[3] - w[1]) * u);

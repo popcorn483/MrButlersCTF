@@ -1,7 +1,11 @@
 {
- "version": "mbctf-v152",
+ "version": "mbctf-v153",
  "date": "2026-12-04",
  "notes": [
+  "🪜 The science wing's north stair rebuilt as the Level 00 and 01 drawings show it - three flights round a well beside the lobby, the same from B1 - walkable all the way from the basement to Level 01 and back, with no gaps to fall through",
+  "🧱 Wall and window audit against the plans: a stray pane across the Level 01 corridor, second walls inside classrooms and stray glass outside the technology wing removed; the prep room by the labs closed off with its own doors; the wall between two labs closed; the basement door to the east yard reopened",
+  "🏛️ The covered way under the Computer Graphics room is open to the north on its three columns, as drawn - no more random wall stubs",
+  "🖥️ The Computer Graphics room's entrance is clear, and the computer cabinets now stand against solid wall, never in a doorway or opening",
   "🗡️ Your weapon is in your hand: the arm is posed to hold it, and the blade, hammer or blaster is drawn in the fist so it follows every swing, aim and step - no more floating",
   "🏉 The 1st XV and the Medallion XV train on the pitches by Castle Lane, every player named (first name and initial) from their latest team sheet on ERGS Live; their coaches are Coach-Bots, the Boat Club's crew Bow-Bot to Stroke-Bot and Cox-Bot",
   "🪟 Systems and Design enclosed as the plan draws it: its curved shape kept, a framed glass screen all round with three open doorways and its name over the west one; its PC benches follow the curve, with a teacher's desk and an interactive screen inside",

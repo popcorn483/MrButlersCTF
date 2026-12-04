@@ -179,6 +179,43 @@
     return null;
   }
   function take(p) { TAKEN.push(p); return p; }
+  // a cabinet's place: back to a solid stretch of wall (never in a doorway or an opening - there is no wall behind those - nor
+  //  narrowing one: a metre of wall each side), 1.6 m clear of every door, of the front wall's board, and of the other cabinets;
+  //  the back wall first, then the side walls
+  function solidAt(x, z, y) { var L2 = RP.nearAll(x, z, 0.05); for (var k = 0; k < L2.length; k++) { var c = L2[k]; if ((c.kind !== 1 && c.kind !== 2) || y < c.y0 || y > c.y1) continue; var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + 0.02 && Math.abs(l[1]) <= c.hd + 0.02) return true; } return false; }
+  // an opening in this wall (a way in with no door leaf - an open doorway, the end of a screen) within 2.4 m along it: walking along the
+  //  wall from the spot (stopping at a corner), any place where nothing stands between the room and the far side of the wall line
+  function openingNear(px, pz, y, n, tg) {
+    for (var e = -1; e <= 1; e += 2) for (var o = 0.3; o <= 2.4; o += 0.3) {
+      var ax = px + tg[0] * o * e, az = pz + tg[1] * o * e; if (wallBetween(px, pz, ax, az, y + 1.0)) break;
+      var qx = ax + n[0] * 0.95, qz = az + n[1] * 0.95;
+      if (!wallBetween(ax, az, qx, qz, y + 1.0) && Math.abs(floorAt(qx, qz, y + 0.3) - y) < 0.4) return true; }
+    return false;
+  }
+  function cabinetSpot(r, room) {
+    var DL = (W.doors && W.doors.list) || [], y = r.y, sides = [];
+    [[r.ex, r.ez, r.wX, r.wZ], [[-r.ex[0], -r.ex[1]], r.ez, r.wX, r.wZ], [r.ez, r.ex, r.wZ, r.wX], [[-r.ez[0], -r.ez[1]], r.ex, r.wZ, r.wX]].forEach(function (sd) {
+      var n = sd[0], tg = sd[1], half = sd[2] / 2, len = sd[3], dot = n[0] * r.inn[0] + n[1] * r.inn[1];
+      if (dot < -0.7) return;   // (not the front wall: the board is there)
+      sides.push({ n: n, tg: tg, half: half, len: len, pri: dot > 0.7 ? 0 : 1 }); });
+    sides.sort(function (a, b) { return a.pri - b.pri; });
+    for (var si = 0; si < sides.length; si++) { var sd = sides[si], n = sd.n, tg = sd.tg;
+      for (var t = 0; t <= sd.len / 2 - 0.9; t += 0.5) for (var e = -1; e <= 1; e += 2) { if (t === 0 && e > 0) continue; var tt = t * e;
+        // the wall's face along this side, found by a ray outwards
+        var fx = r.x + tg[0] * tt, fz = r.z + tg[1] * tt, f = -1;
+        for (var q = sd.half - 1.0; q < sd.half + 0.8; q += 0.05) if (solidAt(fx + n[0] * q, fz + n[1] * q, y + 1.0)) { f = q; break; }
+        if (f < 0) continue;
+        var px = fx + n[0] * (f - 0.36), pz = fz + n[1] * (f - 0.36);
+        if ([-1.0, -0.5, 0, 0.5, 1.0].some(function (o) { return !solidAt(px + n[0] * 0.55 + tg[0] * o, pz + n[1] * 0.55 + tg[1] * o, y + 1.0); })) continue;
+        if (DL.some(function (d) { return Math.abs(d.y - y) < 1 && Math.hypot(d.x - px, d.z - pz) < 1.6 + d.len / 2; })) continue;
+        if (openingNear(px, pz, y, n, tg)) continue;
+        if (STATIONS.some(function (o) { return Math.abs(o.y - y) < 1 && Math.hypot(o.x - px, o.z - pz) < 1.4; }) || TAKEN.some(function (o) { return Math.abs(o[1] - y) < 1 && Math.hypot(o[0] - px, o[2] - pz) < 0.9; })) continue;
+        // (its own floor, in this room, and nothing else where it stands - desks, units, benches - nor a robot's place)
+        var g = floorAt(px, pz, y + 0.3); if (Math.abs(g - y) > 0.3 || (room && BC.roomAt && BC.roomAt(px, g, pz) !== room)) continue;
+        if (RP.nearAll(px, pz, 0.8).some(function (c) { if (c.kind === 1 || c.kind === 2 || c.kind === 3 || c.kind === 4 || c.game || c.y1 <= g + 0.1 || c.y0 >= g + 1.8) return false; var l = W.cols.local(c, px, pz); return Math.abs(l[0]) <= c.hw + 0.4 && Math.abs(l[1]) <= c.hd + 0.4; })) continue;
+        return [px, floorAt(px, pz, y + 0.3), pz, Math.atan2(-n[0], -n[1])]; } }
+    return null;
+  }
   function labelFor(name, x, z, y) {   // the name tag of a fitted room (several rooms share a name: the one nearest its centre)
     var best = null, bd = 1e9; W.labels.forEach(function (l) { if (l[4] !== name || Math.abs(l[2] - y) > 1.3) return; var d = Math.hypot(l[0] - x, l[1] - z); if (d < bd) { bd = d; best = l; } });
     return best;
@@ -753,11 +790,13 @@
         (W.rooms || []).forEach(function (r) { if (!r.front || Math.abs(r.y - q[2]) > 0.5) return; var inb = b && r.x > b[0] && r.x < b[2] && r.z > b[1] && r.z < b[3], d = Math.hypot(r.x - q[0], r.z - q[1]); if ((inb || d < 6) && d < bd) { bd = d; f = r; } });
         if (f && c.indexOf(f) < 0) c.push(f); }); return c; }
     (S.STATIONS || []).forEach(function (st, i) {
-      var cand = st[6] ? roomByName(st[6]) : [], r = cand.length ? cand[(inRoom[st[6]] || 0) % cand.length] : rooms[(i * 7 + 3) % Math.max(1, rooms.length)]; if (!r) return;
-      var k = r.__st = (r.__st || 0) + 1; if (st[6]) inRoom[st[6]] = (inRoom[st[6]] || 0) + 1;
-      var room = BC.roomAt ? BC.roomAt(r.x, r.y, r.z) : null, sideOff = [-2.0, 2.0, -0.6, 0.6, -3.2, 3.2][(k - 1) % 6];
-      var bx = r.x - r.inn[0] * 0.5 + r.side[0] * sideOff, bz = r.z - r.inn[1] * 0.5 + r.side[1] * sideOff, p = spotNear(bx, bz, r.y, r.x, r.z, room, 4, 0.5); if (!p) return; take(p);
-      STATIONS.push({ id: st[0], name: st[1], topic: st[2], pass: st[4], lv: (st[5] || 'ks3 y11 y12 as').split(' '), x: p[0], y: p[1], z: p[2], ry: Math.atan2(r.x - p[0], r.z - p[2]), room: srName(p[0], p[1], p[2]) || tidyRoom(r.name) });
+      // (its named room first - each of that name in turn - then the classrooms round the school, until one has a free stretch of wall)
+      var cand = st[6] ? roomByName(st[6]) : [], order = [], r = null, p = null;
+      if (cand.length) { var c0 = (inRoom[st[6]] || 0); for (var q = 0; q < cand.length; q++) order.push(cand[(c0 + q) % cand.length]); inRoom[st[6]] = c0 + 1; }
+      for (q = 0; q < rooms.length; q++) order.push(rooms[(i * 7 + 3 + q) % rooms.length]);
+      for (q = 0; q < order.length && !p; q++) { r = order[q]; if ((r.__st || 0) >= 2) continue; var room = BC.roomAt ? BC.roomAt(r.x, r.y, r.z) : null; p = cabinetSpot(r, room); }
+      if (!p) return; r.__st = (r.__st || 0) + 1; take(p);
+      STATIONS.push({ id: st[0], name: st[1], topic: st[2], pass: st[4], lv: (st[5] || 'ks3 y11 y12 as').split(' '), x: p[0], y: p[1], z: p[2], ry: p[3] != null ? p[3] : Math.atan2(r.x - p[0], r.z - p[2]), room: srName(p[0], p[1], p[2]) || tidyRoom(r.name) });
     });
     // Mr Butler's Easter eggs: his other apps, hidden round the school
     var EG = [

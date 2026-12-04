@@ -589,7 +589,9 @@
       var k = 0;
       [[-26.0, -23.4, [-25.4, -24.5, -23.6]], [-21.3, -18.6, [-20.6, -19.7, -18.8]]].forEach(function (r) {
         desk(r[0], -125.95, r[1], -125.25); r[2].forEach(function (x) { imac(x, -125.65, 0, 1); seat(x, -124.85, 0, -1, k++); }); });
-      [[-26.0, -23.7, [-25.5, -24.6, -23.7]], [-21.1, -18.3, [-20.4, -19.5, -18.6]]].forEach(function (r) {
+      // (the south-west run stops short of the room's way in from the lobby - the opening in its south wall at x -24.9..-23.9 - so
+      //  that the entrance is clear: one iMac there instead of three)
+      [[-26.0, -25.1, [-25.55]], [-21.1, -18.3, [-20.4, -19.5, -18.6]]].forEach(function (r) {
         desk(r[0], -121.85, r[1], -121.15); r[2].forEach(function (x) { imac(x, -121.45, 0, -1); seat(x, -122.25, 0, 1, k++); }); });
       desk(-26.85, -125.95, -26.2, -121.85); [-124.0, -123.1].forEach(function (z) { imac(-26.6, z, 1, 0); seat(-25.8, z, -1, 0, k++); });
       desk(-18.3, -125.25, -17.65, -121.15); [-124.0, -123.1].forEach(function (z) { imac(-17.9, z, -1, 0); seat(-18.7, z, 1, 0, k++); });
