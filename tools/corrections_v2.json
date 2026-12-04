@@ -1567,6 +1567,78 @@
     -106.75
    ],
    "why": "Level 01, the WC block: its south wall carried across where the double doors were taken out"
+  },
+  {
+   "part": "sh",
+   "y": 0.0,
+   "op": "clear",
+   "r": [
+    -60.58,
+    -34.7,
+    -59.7,
+    -32.76
+   ],
+   "why": "Steele Hall, Level 00: its west door (drawn 0.3 m outside the wall line) opened onto the solid wall and glazing behind it - the wall cleared where the door is"
+  },
+  {
+   "part": "sh",
+   "y": 0.0,
+   "op": "ddrop",
+   "r": [
+    -60.9,
+    -34.8,
+    -60.6,
+    -32.7
+   ],
+   "why": "Steele Hall, Level 00: the west door re-set into the wall line"
+  },
+  {
+   "part": "sh",
+   "y": 0.0,
+   "op": "door",
+   "r": [
+    -60.55,
+    -34.73,
+    -60.35,
+    -32.73
+   ],
+   "why": "Steele Hall, Level 00: the west door, in the wall line, out to its steps (PD25)"
+  },
+  {
+   "part": "sh",
+   "y": 0.0,
+   "op": "glass",
+   "r": [
+    -60.55,
+    -22.42,
+    -59.94,
+    -21.3
+   ],
+   "why": "Steele Hall, Level 00: a window of the west wall left open by the reading (between its piers)"
+  },
+  {
+   "part": "sh",
+   "y": 0.0,
+   "op": "wall",
+   "r": [
+    -60.5,
+    -17.14,
+    -59.79,
+    -16.78
+   ],
+   "why": "Steele Hall, Level 00: the west wall's pier between the window and the doors"
+  },
+  {
+   "part": "sh",
+   "y": 4.15,
+   "op": "wall",
+   "r": [
+    -60.5,
+    -17.19,
+    -59.58,
+    -16.83
+   ],
+   "why": "Steele Hall, upper floor: the west wall's pier, missing from the reading"
   }
  ],
  "partitions": [

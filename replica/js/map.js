@@ -33,8 +33,8 @@
   // the grounds and the estate (the map's last tab): [label, x, z, y (null: the ground there), icon]
   var ESTATE = [
     ['Lower courtyard', -6, -104, -4.15, '🌳'], ['Upper courtyard', -14, -62, null, '🌿'], ['Art terrace', 54.4, -116.2, 4.5, '🖌'],
-    ['Main sports field', 66, -205, null, '🏟'], ['Rugby pitches', -120, -460, null, '🏉'], ['Rugby pavilion', -68, -466, null, '🏠'],
-    ['Boat Club', 126, 64, null, '🚣'], ['Portora Castle', 4, -590, null, '🏰'], ['Portora Gates', -36, 204, null, '⛩']];
+    ['Main sports field', 66, -205, null, '🏟'], ['Rugby pitches', -107.5, -478.9, null, '🏉'], ['Rugby pavilion', -55.3, -484.1, null, '🏠'],
+    ['Boat Club', 131.17, 49.59, null, '🚣'], ['Portora Castle', 18.6, -607.24, null, '🏰'], ['Portora Gates', -33.15, 187.43, null, '⛩']];
   var S, Rp, places = [], cur = 0, ui = null;
 
   function W(part, x, z) { var a = part.ang || 0, ca = Math.cos(a), sa = Math.sin(a); return [x * ca + z * sa, -x * sa + z * ca]; }

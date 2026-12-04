@@ -6,7 +6,7 @@ from scipy import ndimage as ndi
 from geo import *
 FRAMES = ['bing18n', 'bing18', 'bing18s']
 # the region re-traced (world): Castle Lane north of its houses, the pitches' field to its tree belts, the east field to the river path
-REGION = [[-205, -612], [-20, -625], [38, -560], [62, -488], [92, -420], [-40, -332], [-205, -332]]
+REGION = [[-190.4, -632.4], [-4.9, -642.6], [52.2, -576.7], [75.2, -504.2], [104.2, -435.7], [-29.3, -349.5], [-194.5, -351.9]]   # (re-aligned with the plan frame, Dec 2026)
 def inpoly(x, z, P):
     ins = False; j = len(P) - 1
     for i in range(len(P)):

@@ -29,6 +29,16 @@ for poly in lakes:
     dd=np.full(X.shape,1e9)
     for A,Bp in zip(poly,poly[1:]+poly[:1]): dd=np.minimum(dd,segdist((X,Z),A,Bp))
     D=np.minimum(D,np.where(inside,-dd,dd))
+# the river's banks from the aerial photographs where they cover (tools/eis/river_build.py): their signed distance replaces the
+#  channel model there, blended over 20 m into it at the edge of the photographs' cover
+import os
+if os.path.exists('/home/claude/sat/mosaic/water_sdf.npy'):   # (the whole map's aerial mosaic, 0.5 m: tools/eis/land_classes.py)
+    SD=np.load('/home/claude/sat/mosaic/water_sdf.npy'); M={'x0':-420,'z0':-720,'w':SD.shape[1],'h':SD.shape[0]}
+    ii=np.floor((X-M['x0'])*2).astype(int); jj=np.floor((Z-M['z0'])*2).astype(int); ok=(ii>=0)&(jj>=0)&(ii<M['w'])&(jj<M['h'])
+    A=np.full(X.shape,np.nan); A[ok]=SD[jj[ok],ii[ok]]
+    from scipy import ndimage as ndi
+    cov=~np.isnan(A); edge=ndi.distance_transform_edt(cov)*cell; wgt=np.clip(edge/20.0,0,1)
+    D=np.where(cov,np.where(np.isnan(A),D,wgt*np.nan_to_num(A)+(1-wgt)*D),D)
 q=np.clip(np.round(D/2)+128,0,255).astype(np.uint8)
 water=base64.b64encode(q.tobytes()).decode()
 feat=dict(old['feat'])

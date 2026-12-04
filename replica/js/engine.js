@@ -395,7 +395,7 @@
     '  float hemi = n.y*0.5+0.5;',
     '  vec3 amb = mix(uGround, uSky, hemi) * ao;',
     '  amb = mix(amb, vec3(dot(amb, vec3(0.333))) * vec3(1.06, 1.0, 0.9), 0.55 * uToon * (1.0 - uCool));',
-    '  amb = mix(amb, amb * vec3(0.78, 0.9, 1.22), uCool);',   // (painted adventure look: shade is cool blue-violet, sunlight warm)   // (cartoon: warm, neutral shade - no cold blue cast indoors)
+    '  amb = mix(amb, amb * vec3(0.78, 0.9, 1.22), uCool * (m == 2.0 ? 0.35 : 1.0));',   // (tarmac in shade stays grey, not blue)   // (painted adventure look: shade is cool blue-violet, sunlight warm)   // (cartoon: warm, neutral shade - no cold blue cast indoors)
     '  if (m == 22.0 || m == 23.0) amb = mix(uSky, vec3(dot(uSky, vec3(0.33))), 0.6) * 1.25 * ao;',   // (a ceiling indoors is lit by the room: the light off the floor and walls, not the grass outside)
     '  vec3 hv = normalize(uSun + v);',
     '  float sp = pow(max(dot(n,hv),0.0), shin) * spec * sh;',
@@ -410,7 +410,7 @@
     '    rc = mix(mix(uGround*0.35, vec3(0.05,0.07,0.05), smoothstep(-0.05, 0.05, r.y)), rc, sky);',
     '    col = mix(col, rc, refl*(0.08 + 0.92*fres) + refl*0.25*(1.0-fres)*(m == 10.0 ? 1.0 : 0.0)); }',
     '  col += fres * uSky * (0.12 + wrap*0.5*(1.0 - tl)) * ao * (1.0 - 0.6*tl) + emis;',
-    '  col = mix(col, col * vec3(0.86, 0.93, 1.14), uCool * (1.0 - lit) * 0.55);',
+    '  col = mix(col, col * vec3(0.86, 0.93, 1.14), uCool * (1.0 - lit) * (m == 2.0 ? 0.2 : 0.55));',
     '  col += uRim * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16 * ao * (1.0 - abs(n.y)) * (vec3(0.9) + uSky);',   // (a soft rim light on the edges of things)
     '  float e = max(m == 13.0 ? 0.0 : vC.a, uGlow);',
     '  col = mix(col, base*2.2 + base*0.3, clamp(e,0.0,1.0));',

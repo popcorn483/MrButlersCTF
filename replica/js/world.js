@@ -40,7 +40,7 @@
   // the school grounds at 0.5 m from the landscape proposals (data/fine.js), the site plan's 1 m classes beyond
   var FN = BC.FINE, FC = null, F2O = [0, 1, 2, 3, 6, 8, 7, 9, 10];
   if (FN) { var rb = atob(FN.rle); FC = new Uint8Array(FN.w * FN.h); for (var ri = 0, rp = 0; ri < rb.length; ri += 2) { var rv = rb.charCodeAt(ri), rn = rb.charCodeAt(ri + 1); FC.fill(rv, rp, rp + rn); rp += rn; } }
-  function fineAt(x, z) { if (!FC) return -1; var i = Math.floor((x - FN.x0) / FN.res), j = Math.floor((z - FN.z0) / FN.res); if (i < 0 || j < 0 || i >= FN.w || j >= FN.h) return -1; return FC[j * FN.w + i]; }
+  function fineAt(x, z) { if (!FC) return -1; var i = Math.floor((x - FN.x0) / FN.res), j = Math.floor((z - FN.z0) / FN.res); if (i < 0 || j < 0 || i >= FN.w || j >= FN.h) return -1; var v = FC[j * FN.w + i]; return v === 255 ? -1 : v; }   // (255: beyond the works)
   // (the estate's pitches and the castle's ground are grass whatever the plan's raster says: its line-work read as hard surface)
   var EG = (BC.ESTATE_GRASS || []).map(function (P) { var b = [1e9, 1e9, -1e9, -1e9]; P.forEach(function (p) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); }); return { P: P, b: b }; });
   function inEG(x, z) { for (var k = 0; k < EG.length; k++) { var g = EG[k], b = g.b, P = g.P, ins = false; if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue;
@@ -83,6 +83,8 @@
   var SP_COURTS = [[73.7, 102.7], [73.7, 130.3]];   // (the two tennis courts' centres beside the MUGA, in the pitch's frame [s across, t down])
   var SP_PAD = [spP(-3, -3), spP(SP_W + 26, -3), spP(SP_W + 26, SP_L + SP_ML + 3), spP(-3, SP_L + SP_ML + 3)];
   var FLAT = [[SP_PAD, 0, 10],[[[-41.44, -6.3], [-30.5, -6.3], [-30.5, 0.5], [-41.44, 0.5]], 2.0, 4],
+              // the turning circle and drop-off at the street's south end, level with the street and the B1 plaza beside it
+              [[[-70, -172], [-38, -172], [-38, -138], [-70, -138]], -4.2, 14],
               // the ground along the sports block's west and north sides at Level B1 (+68.00): its lower storey opens onto it (B1 sheet)
               [[[-98, -45.6], [-77.5, -45.6], [-77.5, -113.5], [-84.2, -113.5], [-84.2, -128.5], [-76.3, -128.5], [-76.3, -125.5], [-73.3, -125.5], [-73.3, -128.5], [-59.8, -128.5], [-59.8, -125.5], [-56.8, -125.5], [-56.8, -128.5], [-40, -128.5], [-40, -142], [-98, -142]], -4.2, 8]   // (right up to the sports hall's west wall - its doors and the bin store open onto it - the changing rooms' north wall, and into the two open entrance recesses in it)   // the street in front of the entrance pavilion (+74.15)
 ].concat(BC.ESTATE_PADS || []);   // (and the estate's level pads, js/estate.js; Portora House's basement area has its own floor)
@@ -145,16 +147,20 @@
   // ---- the public roads (OpenStreetMap, registered to the site plan: game/js/site.js): the Lough Shore Road (A46) along the hill's
   //      foot and Castle Lane down to Portora Castle - their ground graded to a smooth running level across their width ----
   var ROADS = null, RIDX = null, RG = 20;
+  // (Castle Lane 4.6 m wide, as the aerial photograph shows it; the towpath from the boathouse to the castle: data/grounds2.js)
   function roadsInit() { if (ROADS) return; ROADS = []; RIDX = {}; var SI = BC.SITE; if (!SI) return;
-    [[SI.a46, 3.7, 'a46'], [SI.castleLane, 2.75, 'lane']].forEach(function (r) { var P = r[0]; if (!P) return; var pts = [];
+    [[SI.a46, 3.7, 'a46'], [SI.castleLane, 2.3, 'lane'], [BC.GROUNDS2 && BC.GROUNDS2.towpath, 1.15, 'path']].forEach(function (r) { var P = r[0]; if (!P) return; var pts = [];
       for (var i = 0; i < P.length - 1; i++) { var a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 3));
         for (var k = 0; k < n; k++) pts.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
       pts.push(P[P.length - 1]);
       pts = pts.filter(function (q) { return q[0] > -520 && q[0] < 620 && q[1] > -740 && q[1] < 520; });
-      var h0 = pts.map(function (q) { return Math.max(LOUGH + 1.2, terrain0(q[0], q[1])); }), h = h0.map(function (v, i) { var t = 0, c = 0; for (var j = Math.max(0, i - 6); j <= Math.min(h0.length - 1, i + 6); j++) { t += h0[j]; c++; } return t / c; });
-      var R = { p: pts, h: h, hw: r[1], kind: r[2] }, ri = ROADS.length; ROADS.push(R);
-      pts.forEach(function (q, i) { var gx = Math.floor(q[0] / RG), gz = Math.floor(q[1] / RG);
-        for (var a2 = -1; a2 <= 1; a2++) for (var b2 = -1; b2 <= 1; b2++) { var k = (gx + a2) + ',' + (gz + b2); (RIDX[k] = RIDX[k] || []).push([ri, i]); } }); }); }
+      var h0 = pts.map(function (q) { return Math.max(LOUGH + 1.2, terrain0(q[0], q[1])); }), h = h0.map(function (v, i) { var t = 0, c = 0; for (var j = Math.max(0, i - 12); j <= Math.min(h0.length - 1, i + 12); j++) { t += h0[j]; c++; } return t / c; });
+      for (var it = 0; it < 30; it++) { for (var gi = 1; gi < h.length; gi++) h[gi] = Math.max(h[gi - 1] - 0.2, Math.min(h[gi - 1] + 0.2, h[gi])); for (gi = h.length - 2; gi >= 0; gi--) h[gi] = Math.max(h[gi + 1] - 0.2, Math.min(h[gi + 1] + 0.2, h[gi])); }   // (no grade steeper than 1 in 15)
+      var runs = [[]], onPlan = function (q) { if (r[2] !== 'lane') return false; for (var a = -2; a <= 2; a += 2) for (var b = -2; b <= 2; b += 2) if (fineAt(q[0] + a, q[1] + b) === 3) return true; return false; };
+      pts.forEach(function (q, i) { if (onPlan(q)) { if (runs[runs.length - 1].length) runs.push([]); } else runs[runs.length - 1].push(i); });
+      runs.filter(function (ix) { return ix.length >= 2; }).forEach(function (ix) { var R = { p: ix.map(function (i) { return pts[i]; }), h: ix.map(function (i) { return h[i]; }), hw: r[1], kind: r[2] }, ri = ROADS.length; ROADS.push(R);
+      R.p.forEach(function (q, i) { var gx = Math.floor(q[0] / RG), gz = Math.floor(q[1] / RG);
+        for (var a2 = -1; a2 <= 1; a2++) for (var b2 = -1; b2 <= 1; b2++) { var k = (gx + a2) + ',' + (gz + b2); (RIDX[k] = RIDX[k] || []).push([ri, i]); } }); }); }); }
   function roadNear(x, z) {   // [distance, profile height, road] to the nearest road centreline within reach, or null
     roadsInit(); var L = RIDX && RIDX[Math.floor(x / RG) + ',' + Math.floor(z / RG)]; if (!L) return null; var best = null;
     for (var q = 0; q < L.length; q++) { var R = ROADS[L[q][0]], i = L[q][1]; if (i >= R.p.length - 1) continue; var a = R.p[i], b = R.p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1;
@@ -162,20 +168,63 @@
       if (!best || d < best[0]) best = [d, R.h[i] + (R.h[i + 1] - R.h[i]) * t, R]; }
     return best; }
   function terrain(x, z) {
-    var h = terrain0(x, z); if (courtyard(x, z) !== null) return h;
-    var rn = roadNear(x, z); if (!rn) return h; var sv = survey(x, z); if (sv && sv[1] > 0.5) return h;   // (the survey stands where it reaches)
-    var w = 1 - smooth(rn[2].hw + 0.6, rn[2].hw + 9, rn[0]); return h + (rn[1] - h) * w;
+    var h = terrainOwn(x, z); if (courtyard(x, z) !== null) return h;   // (the survey stands where it reaches; the OS roads graded in)
+    return roadGraded(x, z, h);
   }
+  // the plan's own roads, drives and car parks (data/fine.js class 3) graded smooth: on a 2 m grid of the road cells the heights are
+  //  relaxed along the roads themselves (each cell towards its road neighbours, held lightly to the ground - parallel legs of a hairpin
+  //  never mix), no step steeper than 1 in 12 between neighbours; the ground beside them eased into the nearest road over ~10 m
+  var RGD = null;
+  function terrainOwn(x, z) {   // (the ground before the plan's roads are graded: the drawn hill, the pads, the OS roads)
+    var h = terrain0(x, z); if (courtyard(x, z) !== null) return h;
+    var rn = roadNear(x, z), sv = survey(x, z);
+    if (rn) { var sw = sv && sv[1] > 0.5, w = rn[2].kind === 'path' ? 1 - smooth(rn[2].hw + 0.3, rn[2].hw + 3.5, rn[0]) : sw ? 1 - smooth(rn[2].hw + 0.4, rn[2].hw + 4, rn[0]) : 1 - smooth(rn[2].hw + 0.8, rn[2].hw + 14, rn[0]); h += (rn[1] - h) * w; }   // (where the site survey reaches, only the carriageway itself is held to the road's profile)
+    return h;
+  }
+  function roadGrade() {
+    if (RGD !== null) return RGD; RGD = false; if (!FC) return RGD;
+    var C = 2, x0 = FN.x0, z0 = FN.z0, W = Math.floor(FN.w * FN.res / C), H = Math.floor(FN.h * FN.res / C), N = W * H, i, j, k;
+    var M = new Uint8Array(N), A = new Float32Array(N), L = new Float32Array(N), Hh = new Float32Array(N), T2 = new Float32Array(N);
+    for (j = 0; j < H; j++) for (i = 0; i < W; i++) { var x = x0 + (i + 0.5) * C, z = z0 + (j + 0.5) * C; k = j * W + i;
+      var cnt = 0; for (var a = -0.5; a <= 0.5; a += 1) for (var b = -0.5; b <= 0.5; b += 1) if (fineAt(x + a, z + b) === 3) cnt++;
+      if (cnt >= 2 && courtyard(x, z) === null && !inFoot(x, z)) { M[k] = 1; A[k] = Hh[k] = terrainOwn(x, z);
+        var rn = roadNear(x, z), fl = false; for (var q = 0; q < FLAT.length && !fl; q++) { var f = FLAT[q]; if (f.box && x >= f.box[0] && x <= f.box[2] && z >= f.box[1] && z <= f.box[3] && polyDist(x, z, f[0]) < 0) fl = true; }
+        var svk = survey(x, z); L[k] = (fl || (svk && svk[1] > 0.5)) ? 1.0 :   // (the site survey, where it reaches, and the level pads are kept as they are)
+           (rn && rn[0] < rn[2].hw + 6 && rn[2].kind === 'a46') ? 1.0 : (rn && rn[0] < rn[2].hw + 5 && rn[2].kind === 'lane') ? 0.5 : 0.012; } }   // (and to Castle Lane where they meet it)   // (held hard on the level pads and where they join Lough Shore Road)
+    var G2 = 0.16;   // (the most a 2 m step may rise: 1 in 12.5)
+    var IX = [], NB = []; for (k = 0; k < N; k++) if (M[k]) { IX.push(k); i = k % W; NB.push(i > 0 && M[k - 1] ? k - 1 : -1, i < W - 1 && M[k + 1] ? k + 1 : -1, k >= W && M[k - W] ? k - W : -1, k < N - W && M[k + W] ? k + W : -1); }
+    for (var it = 0; it < 1500; it++) {   // (Gauss-Seidel, over-relaxed: the grade reaches the length of the drive)
+      for (var q2 = 0; q2 < IX.length; q2++) { k = IX[q2]; var s2 = 0, n2 = 0, mx = -1e9, mn = 1e9;
+        for (var e = 0; e < 4; e++) { var nk = NB[q2 * 4 + e]; if (nk < 0) continue; var hv = Hh[nk]; s2 += hv; n2++; if (hv > mx) mx = hv; if (hv < mn) mn = hv; }
+        var v = (s2 + L[k] * A[k]) / (n2 + L[k]); v = Hh[k] + (v - Hh[k]) * (L[k] < 0.9 ? 1.85 : 1.0);
+        if (n2 && L[k] < 0.9) v = mx - G2 > mn + G2 ? (mx + mn) / 2 : Math.max(mx - G2, Math.min(mn + G2, v));
+        Hh[k] = v; } }
+    // beyond the roads: the height of the nearest road cell (a breadth-first sweep out to 7 cells), and how far it is
+    var D = new Float32Array(N).fill(1e9), E = new Float32Array(N), Q = [];
+    for (k = 0; k < N; k++) if (M[k]) { D[k] = 0; E[k] = Hh[k]; Q.push(k); }
+    for (var qi = 0; qi < Q.length; qi++) { k = Q[qi]; if (D[k] >= 7) continue; i = k % W;
+      [[i > 0, k - 1], [i < W - 1, k + 1], [k >= W, k - W], [k < N - W, k + W]].forEach(function (nb) { if (nb[0] && D[nb[1]] > D[k] + 1) { D[nb[1]] = D[k] + 1; E[nb[1]] = E[k]; Q.push(nb[1]); } }); }
+    RGD = { x0: x0, z0: z0, W: W, H: H, C: C, D: D, E: E }; return RGD;
+  }
+  function roadGraded(x, z, h) {
+    var g = roadGrade(); if (!g) return h;
+    var fx = (x - g.x0) / g.C - 0.5, fz = (z - g.z0) / g.C - 0.5, i = Math.floor(fx), j = Math.floor(fz); if (i < 0 || j < 0 || i >= g.W - 1 || j >= g.H - 1) return h;
+    var tx = fx - i, tz = fz - j, k = j * g.W + i, W = g.W, ws = 0, vs = 0;
+    [[k, (1 - tx) * (1 - tz)], [k + 1, tx * (1 - tz)], [k + W, (1 - tx) * tz], [k + W + 1, tx * tz]].forEach(function (c) { var d = g.D[c[0]]; if (d > 6.5) return; var w = c[1] * (1 - smooth(0.6, 5.5, d)); ws += w; vs += w * g.E[c[0]]; });
+    if (ws <= 0.0001) return h;
+    return h + (vs / ws - h) * Math.min(1, ws);
+  }
+
   // ---- the hill's real heights beyond the survey: spot heights from the EU-DEM 25 m model (Copernicus, via OpenTopoData), metres
   //      above sea level at points round the hill and along the roads; the drawn drumlin is corrected to them (inverse-distance
   //      weighting, through each spot height), the survey round the school left as it is ----
   var CAL = [[-8.3, 277, 50.73], [-46, 226.6, 54.66], [-98, 186, 55.10], [-143, 131.8, 53.04], [-163, 64, 52.90], [-175.6, -24, 49.83], [-151, -123, 50.94], [-135, -185, 50.62],
-    [-144, -269, 48.24], [-184, -350, 46.80], [-257, -517, 47.23], [-294, -592, 46.68], [-115, -218.5, 50.93], [-105.8, -263.3, 49.51], [-83.4, -356.2, 48.03], [-48.6, -521.1, 47.46],
-    [-24.5, -600.7, 48.45], [100, -100, 68.98], [150, 0, 44.19], [100, 100, 59.01], [0, 150, 61.82], [-100, 0, 63.13], [-100, -150, 55.88], [0, -250, 60.24], [100, -300, 59.57],
-    [-50, -400, 49.23], [-300, 100, 44.12], [-300, -300, 60.90], [-250, 300, 44.61], [40.3, -599.2, 45.68], [-27.2, 219, 54.95]], CALD = null;
-  function calDelta(x, z) {
+    [-134.36, -287.91, 48.24], [-173.23, -369.63, 46.80], [-243.89, -537.97, 47.23], [-279.84, -613.63, 46.68], [-106.06, -236.9, 50.93], [-96.18, -281.64, 49.51], [-72.38, -374.36, 48.03], [-35.1, -539.01, 47.46],
+    [-9.79, -618.38, 48.45], [100, -100, 68.98], [150, 0, 44.19], [100, 100, 59.01], [0, 150, 61.82], [-100, 0, 63.13], [-100, -150, 55.88], [0, -250, 60.24], [100, -300, 59.57],
+    [-50, -400, 49.23], [-300, 100, 44.12], [-300, -300, 60.90], [-250, 300, 44.61], [55.09, -615.92, 45.68], [-24.56, 202.58, 54.95]], CALD = null;
+  function calDelta(x, z) {   // (each spot's pull spread over ~40 m: no dimples round a spot height)
     if (!CALD) { CALD = []; CAL.forEach(function (c) { CALD.push(c[2] - 72.15 - terrainBase(c[0], c[1])); }); }
-    var tw = 0, td = 0, dm = 1e9; for (var i = 0; i < CAL.length; i++) { var dx = x - CAL[i][0], dz = z - CAL[i][1], r2 = dx * dx + dz * dz, w = 1 / ((r2 + 25) * (r2 + 25)); dm = Math.min(dm, r2); tw += w; td += w * CALD[i]; }
+    var tw = 0, td = 0, dm = 1e9; for (var i = 0; i < CAL.length; i++) { var dx = x - CAL[i][0], dz = z - CAL[i][1], r2 = dx * dx + dz * dz, w = 1 / ((r2 + 1600) * (r2 + 1600)); dm = Math.min(dm, r2); tw += w; td += w * CALD[i]; }
     return (td / tw) * Math.exp(-dm / (2 * 260 * 260));   // (through every spot height; fading to the drawn ground far from them all)
   }
   function terrain0(x, z) {
@@ -234,7 +283,7 @@
     if (BC.PH_LABELS && !S.phLabelled) { S.labels = (S.labels || []).concat(BC.PH_LABELS); S.phLabelled = true; }
     var PAR = [], B = new BC.Builder(), G = new BC.Builder(), FB = new BC.Builder(), cols = new Cols(), info = { parts: {}, labels: S.labels };
     var COL = {
-      brick: hex('#4d3f37'), buff: hex('#b9ab92'), stone: hex('#e8e5dd'), phRender: hex('#d8c1b3'), shRender: hex('#c8ad9d'),   // (the walkthrough: Portora House and Steele Hall in a warm pinkish-buff render, Steele Hall a shade deeper)
+      brick: hex('#4d3f37'), buff: hex('#b9ab92'), stone: hex('#e8e5dd'), phRender: hex('#938c7f'), shRender: hex('#8b8479'),   // (as the buildings are: Portora House and Steele Hall in grey sandstone ashlar - photographs of the front and the east wing, sampled - Steele Hall a shade deeper)
       render: hex('#ece8df'), plaster: hex('#f0efea'),
       vinyl: hex('#c8cbcc'), timber: hex('#a07b55'), ceiling: hex('#f4f4f2'), roof: hex('#45464a'), frame: hex('#30343a'),
       glass: hex('#9fb8c8'), stair: hex('#bdb7ab'), rail: hex('#6f7a80'), slab: hex('#8c8a86')
@@ -252,7 +301,7 @@
       if (wx > 5.5 && wx < 29 && wz > -57.5 && wz < -34) return [[y0, y1, FAC.dark, MT.brick]];   // the classroom block by Portora House
       return [[y0, y1, FAC.light, MT.brick]];
     }
-    var EXT = { nb: [MT.brick, COL.brick, MT.brick, COL.buff], ph: [MT.render, COL.phRender], sh: [MT.render, COL.shRender] };
+    var EXT = { nb: [MT.brick, COL.brick, MT.brick, COL.buff], ph: [MT.ashlar, COL.phRender], sh: [MT.ashlar, COL.shRender] };
     var FLOORM = { nb: [MT.tile, COL.vinyl], ph: [MT.wood, COL.timber], sh: [MT.wood, COL.timber] };
 
     // ---- the lifts: each shaft (world x0,z0,x1,z1, axis-aligned) runs between its stops; its car is a moving platform (js/lifts.js).
@@ -1089,7 +1138,7 @@
       cols.add((e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2, Math.hypot(e1[0] - e0[0], e1[1] - e0[1]) / 2, 0.05, ang, y - 0.17 * k, y + 1.0, 1); }
     // Steele Hall's west door (its sill 2.6 m over the ground outside): a landing at the door and a straight flight of steps down to the
     //  west, as wide as the doors, steel railings both sides (owner's call, Dec 2026)
-    (function () { var X0 = -60.9, Z0 = -34.73, Z1 = -32.73, LD = 1.25, STONE2 = hex('#b9b2a5'), RL = hex('#2e3338'), zc = (Z0 + Z1) / 2, w = Z1 - Z0;
+    (function () { var X0 = -60.55, Z0 = -34.73, Z1 = -32.73, LD = 1.6, STONE2 = hex('#b9b2a5'), RL = hex('#2e3338'), zc = (Z0 + Z1) / 2, w = Z1 - Z0;
       var gEnd = groundAt(X0 - LD - 5, zc), n = Math.max(1, Math.round((0 - gEnd) / 0.17)), rise = (0 - gEnd) / n;
       B.add(PRIMS.topSides, M4.trs(X0 - LD / 2, (gEnd - 0.3) / 2, zc, 0, LD, -gEnd + 0.3, w), STONE2, MT.concrete); cols.add(X0 - LD / 2, zc, LD / 2, w / 2, 0, gEnd - 0.3, 0, 5);
       for (var k = 1; k < n; k++) { var x = X0 - LD - (k - 0.5) * 0.3, top = -k * rise, g = groundAt(x, zc);
@@ -1194,7 +1243,7 @@
     //      round-headed windows over the porticoes, the basement area and its railings, hipped slate roofs and chimneys ----
     (function () {
       // (photographs: smooth grey render, sandstone quoins and columns, paler architraves, white sashes, green railings and doors)
-      var FZ = -5.85, F0 = FZ + 0.05, STONE = COL.phRender, DRESS = hex('#cdb6a7'), ARCH = hex('#dcc8bb'), COLS = hex('#e2d2c6'), SASHC = hex('#f4f1ea'), GLC = hex('#2b3a48'), LEAD = hex('#7d8790'), RAILC = hex('#1f5f3a');
+      var FZ = -5.85, F0 = FZ + 0.05, STONE = COL.phRender, DRESS = hex('#a29b8e'), ARCH = hex('#aaa396'), COLS = hex('#b0a99c'), SASHC = hex('#f4f1ea'), GLC = hex('#2b3a48'), LEAD = hex('#7d8790'), RAILC = hex('#1f5f3a');
       var GND = 2.0, G0 = 2.81, F1 = 7.58, T1 = 12.18, TOPC = 15.1, TOPP = 13.6, RZ = -9.31, BACKC = -20.15;
       var PAVW = [-36.48, -27.69], PORW = [-27.69, -20.83], CEN = [-20.83, 4.27], PORE = [4.27, 10.51], PAVE = [10.51, 19.71];
       var HALF = (function () {
@@ -1423,16 +1472,38 @@
       cols.add(c[0], c[1], L2 / 2, 0.05, a2, y, y + 2.2, 2);
       return true; });
     info.inGP = inGP; info.dropDoor = function (x, z, y) { return DROPS.concat(DEAD).some(function (d) { return Math.abs(d.y - y) < 0.3 && Math.hypot(d.c[0] - x, d.c[1] - z) < 1.2; }); };
-    // the Bin Store west of the sports hall (B1 sheet, LB1_049): an open-topped enclosure on the apron - a 2.4 m slatted timber
-    //  screen on three sides, against the hall's wall on the fourth, a pair of gates in its west side (kept shut), its name on them
-    (function () { var x0 = -86.4, x1 = -78.25, z0 = -107.1, z1 = -97.6, y = -4.15, h = 2.4, TB = hex('#7a6248'), SL = hex('#5e4a36');
-      function run(ax, az, bx2, bz, gate) { var L = Math.hypot(bx2 - ax, bz - az), n = Math.round(L / 0.12), along = Math.abs(bx2 - ax) > Math.abs(bz - az);
-        B.add(P.box(), M4.trs((ax + bx2) / 2, y + h / 2, (az + bz) / 2, 0, along ? L : 0.06, h, along ? 0.06 : L), gate ? SL : TB, MT.wood);
-        for (var i = 0; i < n; i += 2) { var t = (i + 0.5) / n, px = ax + (bx2 - ax) * t, pz = az + (bz - az) * t; B.add(P.box(), M4.trs(px + (along ? 0 : 0.04), y + h / 2, pz + (along ? 0.04 : 0), 0, along ? 0.05 : 0.03, h - 0.1, along ? 0.03 : 0.05), SL, MT.wood); }
+    // the Bin Store west of the sports hall (B1 sheet, LB1_049): an open-topped enclosure on the apron, fenced in galvanised weld mesh
+    //  panels (2.4 m, posts and rails) on three sides against the hall's wall on the fourth, a pair of mesh gates in its west side
+    //  (kept shut), its name on them; inside, the school's bins - four 1100-litre Eurobins and a row of wheelie bins
+    (function () { var x0 = -86.4, x1 = -78.25, z0 = -107.1, z1 = -97.6, y = -4.15, h = 2.4, MESH = hex('#9aa3a8'), POST = hex('#7d878d');
+      function run(ax, az, bx2, bz, gate) { var L = Math.hypot(bx2 - ax, bz - az), along = Math.abs(bx2 - ax) > Math.abs(bz - az), ry = 0;
+        function at(t, o) { return [ax + (bx2 - ax) * t + (along ? 0 : o), az + (bz - az) * t + (along ? o : 0)]; }
+        var np = Math.max(1, Math.round(L / 2.5));
+        for (var k = 0; k <= np; k++) { var q = at(k / np, 0); B.add(P.box(), M4.trs(q[0], y + h / 2, q[1], 0, 0.07, h, 0.07), POST, MT.metal); }   // posts
+        [0.08, h - 0.04, h / 2].forEach(function (yy) { var q = at(0.5, 0); B.add(P.box(), M4.trs(q[0], y + yy, q[1], ry, along ? L : 0.04, 0.04, along ? 0.04 : L), POST, MT.metal); });   // rails
+        var nv = Math.round(L / 0.2); for (var i = 1; i < nv; i++) { var q2 = at(i / nv, 0); B.add(P.box(), M4.trs(q2[0], y + h / 2, q2[1], 0, 0.012, h - 0.1, 0.012), MESH, MT.metal); }   // vertical wires
+        for (var yy = 0.2; yy < h - 0.05; yy += 0.2) { var q3 = at(0.5, 0); B.add(P.box(), M4.trs(q3[0], y + yy, q3[1], 0, along ? L : 0.012, 0.012, along ? 0.012 : L), MESH, MT.metal); }   // horizontal wires
         cols.add((ax + bx2) / 2, (az + bz) / 2, along ? L / 2 : 0.05, along ? 0.05 : L / 2, 0, y, y + h, 1); }
       run(x0, z0, x1, z0); run(x0, z1, x1, z1); run(x0, z0, x0, -103.6); run(x0, -101.1, x0, z1); run(x0, -103.6, x0, -101.1, true);
-      [-102.95, -101.75].forEach(function (gz) { B.add(P.box(), M4.trs(x0 - 0.06, y + 1.1, gz, 0, 0.04, 0.05, 0.3), hex('#2a2d31'), MT.metal); });
-      if (BC.blockText) BC.blockText(B, 'BIN STORE', [x0 - 0.07, -102.35], 0, 1, -1, 0, y + 1.7, 0.05, hex('#f4f1e6'), MT);
+      [-102.95, -101.75].forEach(function (gz) { B.add(P.box(), M4.trs(x0 - 0.06, y + 1.1, gz, 0, 0.04, 0.05, 0.3), hex('#2a2d31'), MT.metal); });   // the gate handles
+      B.add(P.box(), M4.trs(x0 - 0.08, y + 1.75, -102.35, 0, 0.03, 0.5, 2.2), hex('#2e5b3c'), MT.paint);   // the sign plate
+      if (BC.blockText) BC.blockText(B, 'BIN STORE', [x0 - 0.1, -102.35], 0, 1, -1, 0, y + 1.7, 0.05, hex('#f4f1e6'), MT);
+      // the bins: Eurobins along the hall's wall (body, a lid of the waste stream's colour, castors), wheelie bins along the north side
+      function wheels(cx, cz, hx, hz, r) { [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (w) { B.add(P.cyl(10), M4.trs(cx + w[0] * hx, y + r, cz + w[1] * hz, 0, r * 2, 0.06, r * 2, 0, Math.PI / 2), hex('#1c1d1f'), MT.paint); }); }
+      [['#4b5055', '#2c2f33'], ['#4b5055', '#2f6db3'], ['#4b5055', '#2e8b3e'], ['#4b5055', '#2c2f33']].forEach(function (c, k) {
+        var cx = x1 - 0.75, cz = z0 + 1.2 + k * 1.75;
+        B.add(P.box(), M4.trs(cx, y + 0.78, cz, 0, 1.0, 1.15, 1.32), hex(c[0]), MT.paint);
+        B.add(P.box(), M4.trs(cx - 0.04, y + 1.4, cz, 0, 1.12, 0.1, 1.38), hex(c[1]), MT.paint);
+        B.add(P.box(), M4.trs(cx - 0.58, y + 1.0, cz, 0, 0.05, 0.05, 1.1), hex('#2a2c2e'), MT.metal);   // the push bar
+        wheels(cx, cz, 0.4, 0.55, 0.1); cols.add(cx, cz, 0.55, 0.69, 0, y, y + 1.45, 7); });
+      ['#2c2f33', '#2c2f33', '#2f6db3', '#2f6db3', '#2e8b3e', '#7a5b3e'].forEach(function (c, k) {
+        var cx = x0 + 0.9 + k * 0.8, cz = z1 - 0.6;
+        if (cx > x1 - 1.6) return;
+        B.add(P.box(), M4.trs(cx, y + 0.55, cz, 0, 0.58, 0.95, 0.72), hex(c), MT.paint);
+        B.add(P.box(), M4.trs(cx, y + 1.05, cz - 0.02, 0, 0.62, 0.06, 0.78), hex(c), MT.paint);
+        B.add(P.box(), M4.trs(cx, y + 1.0, cz + 0.4, 0, 0.5, 0.04, 0.04), hex('#1f2123'), MT.paint);   // the handle
+        [-0.24, 0.24].forEach(function (o) { B.add(P.cyl(10), M4.trs(cx + o, y + 0.11, cz + 0.32, 0, 0.22, 0.06, 0.22, 0, Math.PI / 2), hex('#1c1d1f'), MT.paint); });
+        cols.add(cx, cz, 0.3, 0.38, 0, y, y + 1.08, 7); });
     })();
     if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: B, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS });   // (js/dressing.js: the renders' cars, letters, benches, rooflights)
     info.lifts = LIFTS;
@@ -1477,12 +1548,13 @@
     HG = { x0: gx0, z0: gz0, w: gw, h: gh, a: A };
     var SURF = [[hex('#6f9a4c'), MT.grass], [hex('#5d8044'), MT.grass], [hex('#4f6c3b'), MT.grass], [hex('#4a4b4f'), MT.asphalt], [hex('#56585b'), MT.asphalt],
       [hex('#86888b'), MT.asphalt], [hex('#bdb2a0'), MT.paving], [hex('#3f8e3c'), MT.paint], [hex('#3a6e8e'), MT.paint], [hex('#6c6f72'), MT.asphalt], [hex('#bdb2a0'), MT.paving]];
-    // per-vertex surface colours blended over the neighbouring 1 m cells of the site plan (soft edges, no stair-stepping)
+    // per-vertex surface colours blended over the neighbouring 1 m cells of the site plan (soft edges, no stair-stepping); hard surfaces
+    //  are drawn crisply over the grass, or as the roads' ribbons - never as blocky colour in the ground
     var VC = {};
     function vcol(x, z) {
       var k = x + ',' + z; if (VC[k]) return VC[k];
       var r = 0, g = 0, b = 0, n = 0;
-      for (var dz = -1.5; dz <= 1.5; dz += 1) for (var dx = -1.5; dx <= 1.5; dx += 1) { var cq = clsAt(x + dx, z + dz), c = (SURF[cq > 2 && x > -160 && x < 130 && z > -320 && z < 120 ? 0 : cq] || SURF[0])[0]; r += c[0]; g += c[1]; b += c[2]; n++; }
+      for (var dz = -1.5; dz <= 1.5; dz += 1) for (var dx = -1.5; dx <= 1.5; dx += 1) { var cq = clsAt(x + dx, z + dz), c = (SURF[cq > 2 && cq !== 7 ? 0 : cq] || SURF[0])[0]; r += c[0]; g += c[1]; b += c[2]; n++; }
       var v = 0.95 + hash(x * 0.37, z * 0.37) * 0.08;
       return (VC[k] = [r / n * v, g / n * v, b / n * v]);
     }
@@ -1514,13 +1586,15 @@
       }
     }
     var T = new BC.Builder();
-    tile(T, -160, -320, 130, 120, 2);                                          // the school grounds, finely
+    tile(T, -176, -464, 168, 248, 2);                                          // the grounds, finely (the landscape drawing's whole extent)
     // ---- crisp hard surfaces over the grass, from the landscape proposals at 0.5 m: roads and car parks with kerbs, footpaths,
     //      paving, courts and the pitch, planting beds; their edges traced smoothly (marching squares) ----
     // the ground's own height as drawn (its 2 m triangles, or the 0.25 m pieces by a building), so a surface laid on it never dips under
     var NEARC = {};
     function nearTile(tx, tz) { var k = tx + ',' + tz; if (NEARC[k] !== undefined) return NEARC[k]; var nr = false;
-      for (var a = 0; a <= 4 && !nr; a++) for (var b = 0; b <= 4 && !nr; b++) if (inFoot(tx + a * 0.5, tz + b * 0.5)) nr = true; return (NEARC[k] = nr); }
+      for (var a = 0; a <= 4 && !nr; a++) for (var b = 0; b <= 4 && !nr; b++) if (inFoot(tx + a * 0.5, tz + b * 0.5)) nr = true;
+      if (!nr && tx > -63 && tx < 18 && tz > -163 && tz < -82 && Math.abs(polyDist(tx + 1, tz + 1, CY_LOW)) < 2.5) nr = true;   // (as tile() draws them)
+      return (NEARC[k] = nr); }
     function meshH(x, z) {
       if (x > -61 && x < 16.5 && z > -161 && z < -84 && polyDist(x, z, CY_LOW) <= 0.36) return CY_LO;   // (the lower courtyard's paving dead level to its edge, under its retaining walls)
       var tx = -160 + Math.floor((x + 160) / 2) * 2, tz = -320 + Math.floor((z + 320) / 2) * 2;
@@ -1577,9 +1651,9 @@
       FOREST.shrubs(pts);
     })();
     var Tf = new BC.Builder();                                                   // the hillside and fields round about, coarsely
-    for (var z2 = -640; z2 < 420; z2 += 8) for (var x2 = -420; x2 < 520; x2 += 8) {
-      if (x2 >= -160 && x2 + 8 <= 130 && z2 >= -320 && z2 + 8 <= 120) continue;
-      var c2 = clsAt(x2 + 4, z2 + 4), sf2 = SURF[c2] || SURF[0], a00 = terrain(x2, z2), a10 = terrain(x2 + 8, z2), a01 = terrain(x2, z2 + 8), a11 = terrain(x2 + 8, z2 + 8);
+    for (var z2 = -720; z2 < 420; z2 += 8) for (var x2 = -420; x2 < 520; x2 += 8) {
+      if (x2 >= -176 && x2 + 8 <= 168 && z2 >= -464 && z2 + 8 <= 248) continue;
+      var c2 = clsAt(x2 + 4, z2 + 4), sf2 = (c2 > 2 && c2 !== 7 ? SURF[0] : SURF[c2]) || SURF[0], a00 = terrain(x2, z2), a10 = terrain(x2 + 8, z2), a01 = terrain(x2, z2 + 8), a11 = terrain(x2 + 8, z2 + 8);
       if (Math.max(a00, a10, a01, a11) < LOUGH - 1.5) continue;
       var rq = roadNear(x2 + 4, z2 + 4);
       if (rq && rq[0] < rq[2].hw + 16) {   // (by a road: in 2 m pieces, so the graded verges and cuttings lie true to the road)
@@ -1593,7 +1667,7 @@
     // the roads themselves: asphalt on the graded ground, the Lough Shore Road with white edge lines and a dashed centre line and a
     //  footway on its school side behind a kerb; Castle Lane plain, narrower (OpenStreetMap traces)
     roadsInit();
-    (ROADS || []).forEach(function (R) { var P = R.p, hw = R.hw, ASPH = hex('#4b4c50'), LINE = hex('#e9e7e1'), FOOT = hex('#9d9a93'), KERB = hex('#b9b5ad');
+    (ROADS || []).forEach(function (R) { var P = R.p, hw = R.hw, ASPH = hex(R.kind === 'path' ? '#a79e88' : '#4b4c50'), LINE = hex('#e9e7e1'), FOOT = hex('#9d9a93'), KERB = hex('#b9b5ad');
       function nrm(i) { var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; }
       function strip(o0, o1, lift, col, mat, every) {   // a band from offset o0 to o1 across the road (metres from its centreline), all along it
         for (var i = 0; i < P.length - 1; i++) { if (every && !every(i)) continue; var na = nrm(i), nb = nrm(i + 1), a = P[i], b = P[i + 1];
@@ -1603,7 +1677,9 @@
           if (Math.max(hA0, hA1, hB0, hB1) < LOUGH) continue; var up = [0, 1, 0];
           Tf.add({ p: [[A0[0], hA0, A0[1]], [B0[0], hB0, B0[1]], [B1[0], hB1, B1[1]], [A0[0], hA0, A0[1]], [B1[0], hB1, B1[1]], [A1[0], hA1, A1[1]]], n: [up, up, up, up, up, up] }, M4.ident(), col, mat);
           Tf.add({ p: [[A0[0], hA0, A0[1]], [B1[0], hB1, B1[1]], [B0[0], hB0, B0[1]], [A0[0], hA0, A0[1]], [A1[0], hA1, A1[1]], [B1[0], hB1, B1[1]]], n: [up, up, up, up, up, up] }, M4.ident(), col, mat); } }
-      strip(-hw, hw, 0.1, ASPH, MT.asphalt);
+      strip(-hw, hw, R.kind === 'path' ? 0.07 : 0.1, ASPH, R.kind === 'path' ? MT.sand : MT.asphalt);
+      if (R.kind === 'path') { strip(-hw - 0.08, -hw, 0.11, hex('#6b5440'), MT.wood); strip(hw, hw + 0.08, 0.11, hex('#6b5440'), MT.wood); }   // (timber edging boards)
+      if (R.kind === 'lane') { strip(-hw - 0.5, -hw, 0.085, hex('#8c8a7c'), MT.sand); strip(hw, hw + 0.5, 0.085, hex('#8c8a7c'), MT.sand); }   // (worn gravel verges)
       if (R.kind === 'a46') {
         strip(-hw + 0.2, -hw + 0.32, 0.13, LINE, MT.paint); strip(hw - 0.32, hw - 0.2, 0.13, LINE, MT.paint);
         strip(-0.06, 0.06, 0.13, LINE, MT.paint, function (i) { return i % 3 === 0; });   // (3 m dashes, 6 m gaps)
@@ -1611,10 +1687,10 @@
     });
     // (Castle Lane's houses: js/estate.js, where the aerial photograph puts them)
     // the edge of the map: invisible walls round the estate (the hillside and fields drawn in detail) - no walking off into the far country
-    [[51, -641, 472, 1.5], [51, 421, 472, 1.5], [-421, -110, 1.5, 532], [521, -110, 1.5, 532]].forEach(function (e) { cols.add(e[0], e[1], e[2], e[3], 0, -80, 400, 1); });
+    [[51, -721, 472, 1.5], [51, 421, 472, 1.5], [-421, -150, 1.5, 572], [521, -150, 1.5, 572]].forEach(function (e) { cols.add(e[0], e[1], e[2], e[3], 0, -80, 400, 1); });
     // the far country out to the horizon, coarsely (hills, fields, the lough where the map has it)
     for (var z3 = -3200; z3 < 3200; z3 += 40) for (var x3 = -3200; x3 < 3200; x3 += 40) {
-      if (x3 >= -420 && x3 + 40 <= 520 && z3 >= -640 && z3 + 40 <= 420) continue;
+      if (x3 >= -420 && x3 + 40 <= 520 && z3 >= -720 && z3 + 40 <= 420) continue;
       var b00 = terrain(x3, z3), b10 = terrain(x3 + 40, z3), b01 = terrain(x3, z3 + 40), b11 = terrain(x3 + 40, z3 + 40);
       if (Math.max(b00, b10, b01, b11) < LOUGH - 1.5) continue;
       var n3 = BC.norm([b00 - b10 + b01 - b11, 80, b00 - b01 + b10 - b11]), fc = (Math.floor(x3 / 160) + Math.floor(z3 / 120)) % 3;
@@ -1628,6 +1704,9 @@
       var x = t[0], z = t[1], s = t[2] || 2, h = groundAt(x, z); if (h < LOUGH + 0.2) return;
       if (UNDER[Math.floor(x) + ',' + Math.floor(z)]) return;
       if (polyDist(x, z, SP_PAD) < 2) return;   // (not on the pitches and courts)
+      var rd = roadNear(x, z); if (rd && rd[0] < rd[2].hw + 0.9) return;   // (never in a road, a lane or the towpath)
+      var fc = fineAt(x, z); if (fc === 3 || fc === 4 || fc === 7 || fc === 8) return;   // (nor on a car park, a drive or paving)
+      if (inFoot(x, z)) return;
       FOREST.add(x, h, z, 'mature', s / 2.5 * (0.9 + 0.2 * ((k * 0.618) % 1)), k);
       cols.add(x, z, 0.12 * s, 0.12 * s, 0, h - 1, h + 3, 6);
     });

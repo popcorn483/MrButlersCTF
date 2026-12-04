@@ -44,12 +44,15 @@
       return n;
     }
     var nb = 0;
-    // the west (staff) car park: a double row back to back between two aisles (x -97..-87.4), z -62..+14
-    nb += bays([-94.6, -64], [0, 1], 0, 0, 80, [3, 4, 5, 9]);
-    nb += bays([-89.8, -64], [0, 1], 0, 0, 80, [3, 4, 5, 9]);
-    // the east car park: rows at 16 degrees to north, a double row and a single row either side of the aisle
-    (function () { var a = 16 * Math.PI / 180, u = [Math.sin(a), -Math.cos(a)], v = [Math.cos(a), Math.sin(a)], O = [46, -8];
-      [-4.6, 0.2, 10.4].forEach(function (d) { nb += bays([O[0] + v[0] * d, O[1] + v[1] * d], u, 0, -6, 72, [3, 4, 5, 9]); }); })();
+    // the bays and the road markings exactly as the landscape architects' plan draws them (data/grounds2.js: every enclosed bay,
+    //  the angled bays by the pitches, the lines, arrows and hatching on the roads), a car in most bays
+    var GD = BC.GROUNDS2 || {};
+    (GD.marks || []).forEach(function (m) { var dx = m[2] - m[0], dz = m[3] - m[1], L = Math.hypot(dx, dz), cx = (m[0] + m[2]) / 2, cz = (m[1] + m[3]) / 2;
+      if (c.inFoot(cx, cz)) return; bx(cx, gA(cx, cz) + 0.085, cz, 0.1, 0.02, L, Math.atan2(dx, dz), LINE, MT.paint); });
+    (GD.bays || []).forEach(function (b) {
+      var x = b[0], z = b[1], ry = b[2]; if (c.inFoot(x, z)) return; nb++;
+      if (rnd() < 0.74 && !hitAny(x, z, 0.9, gA(x, z) - 1, gA(x, z) + 2, [1, 2, 6, 7, 8])) car(x + (rnd() - 0.5) * 0.2, z + (rnd() - 0.5) * 0.2, ry + (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.05);
+    });
 
     // ---------------- block letters (a 5 x 7 font, merged into runs) ----------------
     var FONT = { A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'], C: ['01111', '10000', '10000', '10000', '10000', '10000', '01111'],
@@ -108,7 +111,8 @@
       letters('ERGS', x, y, z, Math.PI + 0.3, 1.9, 0.35, hex('#3b3836'), MT.metal, true); })();
 
     // ---------------- school buses at the drop-off (Staff Entrance and Site Overview renders) ----------------
-    [[-56, -205], [-56, -192], [-56, -179]].forEach(function (b, i) { var x = b[0], z = b[1], y = gA(x, z), ry = 0, col = hex(i === 1 ? '#f0f0ec' : '#e8b818');
+    [[-42.4, -197.5], [-42.4, -184.5]].forEach(function (b, i) {   // (in the bus lay-by on the drive's north side, as the plan draws it)
+       var x = b[0], z = b[1], y = gA(x, z), ry = 0, col = hex(i === 1 ? '#f0f0ec' : '#e8b818');
       if (c.inFoot(x, z)) return;
       bx(x, y + 1.75, z, 2.5, 2.6, 11.5, ry, col, MT.paint, 7);
       [-1, 1].forEach(function (e) { bx(x + e * 1.255, y + 2.15, z, 0.02, 0.85, 10.2, ry, GLS, MT.glass); });

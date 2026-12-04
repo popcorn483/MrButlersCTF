@@ -8,33 +8,36 @@
   // sites in world metres (x north, z east), placed from the satellite trace geo-referenced to Google's place markers (the
   // game's BC.SITE.feat, the same frame) and, for the pitches and their pavilions, from the landscape architects' plan
   function rect(cx, cz, hw, hd, a) { var c = Math.cos(a), s = Math.sin(a); return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(function (p) { return [cx + p[0] * c + p[1] * s, cz - p[0] * s + p[1] * c]; }); }
+  // Portora Castle's outline in world metres, read off the aerial photograph (Dec 2026): the bawn's corners, the house's courtyard wall
+  var CASTLE_PTS = { W: [41.91, -625.76], N: [67.67, -629.15], Hn: [66.70, -620.96], Hw: [44.79, -617.43], E: [65.02, -606.7], S: [49.79, -602.94],
+    fW: [41.2, -626.6], fS: [49.2, -602.0], fN: [68.6, -630.3], path: [[-2.53, -615.31], [12.19, -616.54], [40.97, -612.61], [46.0, -612.0]], board: [38.5, -610.0] };
   var SITES = {
-    castle: { x: 26.5, z: -599, a: 0 },                      // on the south bank by Portora Lock (marker 40.3, -599.2), its river wall along the water
-    boat: [{ x: 137.0, z: 92.25, a: -0.126, w: 14.7, l: 21.5, kind: 'shed' },     // the club's three buildings (traced footprints)
-           { x: 139.3, z: 53.6, a: -0.15, w: 12.5, l: 13.4, kind: 'club' },
-           { x: 145.8, z: 38.6, a: -0.107, w: 12.1, l: 10.3, kind: 'shed2' }],
+    castle: { x: 58.0, z: -614.4, a: 0 },                     // (in the courtyard: the scaffolding to the boss arena stands in it, the arena's deck over the house)                      // on the south bank by Portora Lock (marker 40.3, -599.2), its river wall along the water
+    boat: [{ x: 141.77, z: 78.05, a: -0.1407, w: 14.7, l: 21.5, kind: 'shed' },     // the club's three buildings (traced footprints)
+           { x: 144.64, z: 39.37, a: -0.1647, w: 12.5, l: 13.4, kind: 'club' },
+           { x: 151.37, z: 24.44, a: -0.1217, w: 12.1, l: 10.3, kind: 'shed2' }],
     // three pitches on one levelled field: their fields of play from OpenStreetMap's pitch outlines (try line to try line, touchline
     //  to touchline), which the aerial photograph confirms to a metre (the H posts stand on their ends: Bing/Maxar imagery, Dec 2026);
     //  levelled at the playing fields' height by the lough (EU-DEM spot heights round them 44-49 m AOD)
-    pitches: [{ x: -74.06, z: -588.37, y: -25.1, a: -0.236, X: 32.78, Z: 51.16, G: 5 },
-              { x: -122.86, z: -504.73, y: -25.1, a: 1.3814, X: 31.78, Z: 48.79, G: 6 },
-              { x: -126.11, z: -414.23, y: -25.1, a: -0.2013, X: 35.16, Z: 42.65, G: 8 }],
+    pitches: [{ x: -59.61, z: -606.76, y: -25.1, a: -0.2507, X: 32.78, Z: 51.16, G: 5 },
+              { x: -109.71, z: -523.7, y: -25.1, a: 1.3667, X: 31.78, Z: 48.79, G: 6 },
+              { x: -114.3, z: -433.11, y: -25.1, a: -0.216, X: 35.16, Z: 42.65, G: 8 }],
     // the pavilion: on the pitches' side of Castle Lane, against the lane at the east touchline of the pitch nearest the school, a gravel
     //  lay-by for cars along the lane north of it (traced from the aerial: a brown-roofed block along the lane, a white flat-roofed L
     //  on its pitch side, a grey-blue cabin at its south end). Local frame: z along the lane (towards the school), x towards the lane.
-    pavilion: { x: -70.69, z: -454.32, y: -25.1, a: -0.3448 },
+    pavilion: { x: -58.2, z: -472.44, y: -25.1, a: -0.3595 },
     // Castle Lane's houses: three two-storey red-brick pairs in a row on the lane's east side, their brown roofs' ridges along it,
     //  a flat-roofed outhouse at the back of each by its south gable, back gardens to the field hedge (traced from the aerial)
-    laneHouses: [{ x: -63.75, z: -385.0, y: -23.6 }, { x: -69.63, z: -362.85, y: -23.4 }, { x: -75.5, z: -340.54, y: -22.0 }],
-    gates: { x: -27.2, z: 219.0, a: 0.357 }                  // across the drive where it leaves the road (gates marker)
+    laneHouses: [{ x: -52.27, z: -402.91, y: -23.6 }, { x: -58.49, z: -380.81, y: -23.4 }, { x: -64.7, z: -358.55, y: -22.0 }],
+    gates: { x: -19.3, z: 209.4, a: -1.088 }                 // (across the drive's mouth, where the landscape plan draws the Reay Memorial Gates)                  // across the drive where it leaves the road (gates marker)
   };
   SITES.pitches.forEach(function (p) { p.s = [p.X + 3, p.Z + p.G + 3]; });   // (the levelled slab: 3 m round the in-goals and touchlines)
   function prect(P, lx0, lz0, lx1, lz1) { var c = Math.cos(P.a), s = Math.sin(P.a); return [[lx0, lz0], [lx1, lz0], [lx1, lz1], [lx0, lz1]].map(function (q) { return [P.x + q[0] * c + q[1] * s, P.z - q[0] * s + q[1] * c]; }); }
-  BC.ESTATE_PADS = [[rect(26.5, -599, 15, 18, 0), -25.6, 16], [rect(139, 69, 10, 40, -0.12), -25.3, 6]]
+  BC.ESTATE_PADS = [[[[34, -632], [75, -637], [72, -598], [44, -594]], -25.6, 14], [rect(144.11, 54.79, 10, 40, -0.1347), -25.3, 6]]
     .concat(SITES.pitches.map(function (p) { return [rect(p.x, p.z, p.s[0] + 2, p.s[1] + 2, p.a), p.y, 16]; }))
     .concat([[prect(SITES.pavilion, -8, -30, 4.5, 16), SITES.pavilion.y, 6]])
-    .concat(SITES.laneHouses.map(function (h) { h.a = -0.27; return [prect(h, -9.5, -11, 11, 15), h.y, 5]; }));
-  BC.ESTATE_GRASS = SITES.pitches.map(function (p) { return rect(p.x, p.z, p.s[0] + 4, p.s[1] + 4, p.a); }).concat([rect(26.5, -599, 14, 17, 0)]);
+    .concat(SITES.laneHouses.map(function (h) { h.a = -0.2847; return [prect(h, -9.5, -11, 11, 15), h.y, 5]; }));
+  BC.ESTATE_GRASS = SITES.pitches.map(function (p) { return rect(p.x, p.z, p.s[0] + 4, p.s[1] + 4, p.a); }).concat([[[36, -630], [73, -635], [70, -600], [45, -597]]]);
   BC.ESTATE_SITES = SITES;
 
   BC.estate = function (ctx) {
@@ -45,44 +48,55 @@
     function wav(u, sd) { return 0.5 + 0.5 * (Math.sin(u * 0.55 + sd) * 0.6 + Math.sin(u * 1.7 + sd * 1.7) * 0.3 + (rnd(Math.floor(u * 3) + sd) - 0.5) * 0.2); }   // a broken wall top: slow, with a little rubble
 
     // ---------- Portora Castle ----------
+    //  traced from the aerial photograph (Bing / Maxar, 0.1 m) and drawn from photographs of it: the 1613 bawn - an irregular
+    //  four-sided courtyard (gravelled) - with the ruined three-storey house across its north-west end, two round flankers whole to
+    //  about 5 m on its west and south corners, the stump of a third by the river at the house's north end, the courtyard's low
+    //  rubble walls on its other sides with a gap to the river, a gravel path round its outside and the path in from the field
     (function () {
-      var S = SITES.castle, F = frame(S), a = S.a, y = ground(S.x, S.z), ST = [hex('#a39d90'), hex('#979184'), hex('#aaa396'), hex('#9c9588')];
-      var W = 20, D = 25, T = 1.0;                                       // the bawn: 22 m across the river, 26 m along it
-      function ragged(lx0, lz0, lx1, lz1, h0, h1, seed) {               // a rubble wall, its top broken
-        var L = Math.hypot(lx1 - lx0, lz1 - lz0), n = Math.max(1, Math.round(L / 0.5)), ang = a - Math.atan2(lz1 - lz0, lx1 - lx0);
-        for (var i = 0; i < n; i++) { var t = (i + 0.5) / n, h = h0 + (h1 - h0) * wav(t * L, seed);
-          box(F, ang, lx0 + (lx1 - lx0) * t, lz0 + (lz1 - lz0) * t, L / n + 0.02, T, y - 1, y + Math.max(0.6, h), ST[(seed + (i >> 3)) % 4], MT.rock, 1); }
-      }
-      ragged(-W / 2, -D / 2, -W / 2, D / 2, 2.4, 3.8, 3);   // land side
-      ragged(W / 2, -D / 2, W / 2, -2, 2.6, 3.6, 17); ragged(W / 2, 2, W / 2, D / 2, 2.6, 3.6, 29);   // river side, its gate
-      ragged(-W / 2, D / 2, W / 2, D / 2, 1.8, 3.4, 41);     // the east end
-      // the four flankers: round towers at the corners, hollow, their tops ruined to different heights
-      [[-W / 2, -D / 2, 7.2], [W / 2, -D / 2, 5.0], [W / 2, D / 2, 3.4], [-W / 2, D / 2, 6.1]].forEach(function (t, k) {
-        var r = 2.9, n = 18;
-        for (var i = 0; i < n; i++) { var th = i / n * 6.283, c = [t[0] + Math.cos(th) * r, t[1] + Math.sin(th) * r];
-          var h = t[2] * (0.7 + 0.3 * wav(i * 0.9, k * 5)); if (k === 2 && i > 11) h *= 0.35;
-          box(F, a - th, c[0], c[1], 1.06, 0.95, y - 1, y + h, ST[(k + (i >> 2)) % 4], MT.rock, 1); }
-        if (k % 2 === 0) [1.2, 3.6].forEach(function (yy) { var c = F(t[0] + (t[0] > 0 ? 1 : -1) * 3.35, t[1]); B.add(PR.topSides, M4.trs(c[0], y + yy + 0.4, c[1], a, 0.2, 0.7, 0.35), hex('#1b1a18'), MT.paint); });   // gun loops
-      });
-      // the house across the west end: three storeys, gables, its front largely fallen, window openings
-      var HZ0 = -D / 2, HD = 7.5, HW = W, H = 10.8;
-      function wallWithOpenings(lx0, lz0, lx1, lz1, hTop, opens, seed, gable) {
-        var L = Math.hypot(lx1 - lx0, lz1 - lz0), n = Math.round(L / 0.6), ang = a - Math.atan2(lz1 - lz0, lx1 - lx0);
-        for (var i = 0; i < n; i++) { var t = (i + 0.5) / n, u = t * L, top = hTop(u, L, i);
-          if (gable) top += Math.max(0, (L / 2 - Math.abs(u - L / 2))) * 0.75;
-          var segs = [[-1, top]];
-          opens.forEach(function (o) { if (u > o[0] && u < o[0] + o[1]) { var nx = []; segs.forEach(function (s) { if (o[2] > s[0] && o[3] < s[1]) { nx.push([s[0], o[2]], [o[3], s[1]]); } else nx.push(s); }); segs = nx; } });
-          segs.forEach(function (s) { if (s[1] - s[0] > 0.05) box(F, ang, lx0 + (lx1 - lx0) * t, lz0 + (lz1 - lz0) * t, L / n + 0.02, 1.1, y + s[0], y + s[1], ST[(seed + (i >> 3)) % 4], MT.rock, 1); });
+      var ST = [hex('#8f8a7e'), hex('#857f72'), hex('#99938a'), hex('#8a8579')], GRAV = hex('#c4b89f'), C = CASTLE_PTS;
+      function seg(p0, p1, hTop, opens, seed, th) {   // a rubble wall from p0 to p1 (world), its top given along it, openings cut through it
+        th = th || 1.1; var dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 0.55)), ry = Math.atan2(-dz, dx);
+        for (var i = 0; i < n; i++) { var t = (i + 0.5) / n, u = t * L, cx = p0[0] + dx * t, cz = p0[1] + dz * t, g = ground(cx, cz), top = hTop(u, L);
+          var segs = [[-1.2, top]];
+          (opens || []).forEach(function (o) { if (u > o[0] && u < o[0] + o[1]) { var nx = []; segs.forEach(function (s2) { if (o[2] > s2[0] && o[3] < s2[1]) nx.push([s2[0], o[2]], [o[3], s2[1]]); else nx.push(s2); }); segs = nx; } });
+          segs.forEach(function (s2) { if (s2[1] - s2[0] < 0.05) return; B.add(PR.topSides, M4.trs(cx, g + (s2[0] + s2[1]) / 2, cz, ry, L / n + 0.03, s2[1] - s2[0], th), ST[(seed + (i >> 3)) % 4], MT.rock);
+            cols.add(cx, cz, L / n / 2 + 0.01, th / 2, ry, g + s2[0], g + s2[1], 1); });
         }
       }
-      var win = []; [1.4, 5.2, 8.8].forEach(function (yy, r) { for (var u = 2.5; u < HW - 2; u += 4.2) win.push([u, 1.1, yy, yy + (r === 0 ? 1.6 : 1.9)]); });
-      wallWithOpenings(-HW / 2, HZ0 + HD, HW / 2, HZ0 + HD, function (u, L, i) { var b = 2.6 + (H - 2.6) * (1 - Math.min(1, Math.max(0, (u - 4) / 3)) + Math.min(1, Math.max(0, (u - 13) / 4)) * 0.75); return b - wav(u, 3) * 1.4; }, win, 5, false);   // courtyard front, broken
-      wallWithOpenings(-HW / 2, HZ0, HW / 2, HZ0, function (u, L, i) { return H - wav(u, 9) * 1.2; }, win.concat([[9.5, 2.2, -1, 2.6]]), 7, false);   // the outer wall, its door
-      wallWithOpenings(-HW / 2, HZ0, -HW / 2, HZ0 + HD, function () { return H; }, [[3, 1.2, 5.4, 7.2]], 11, true);   // gable ends
-      wallWithOpenings(HW / 2, HZ0, HW / 2, HZ0 + HD, function (u, L, i) { return H - 2 - wav(u, 21) * 3; }, [[3.2, 1.1, 5.2, 7.0]], 13, false);
-      box(F, a, -HW / 2 + 0.6, HZ0 + HD / 2, 1.2, 1.6, y + H + 2.4, y + H + 4.6, ST[0], MT.rock, 1);   // a chimney stack on the gable
-      // inside the bawn: grass; round it a gravel path; the heritage board
-      box(F, a + 0.3, -W / 2 - 6, 0, 1.4, 0.08, y + 0.6, y + 1.5, hex('#2b4a3a'), MT.paint, 1); box(F, a + 0.3, -W / 2 - 6, 0, 0.08, 0.08, y, y + 0.9, hex('#3b3b3b'), MT.metal);
+      function flanker(c, r, h0, h1, seed, gapFrom, gapTo) {   // a round flanker: hollow, its top ruined, gun loops; an open arc if asked
+        var n = 22;
+        for (var i = 0; i < n; i++) { var th = i / n * 6.2832; if (gapFrom !== undefined && th > gapFrom && th < gapTo) continue;
+          var px = c[0] + Math.cos(th) * r, pz = c[1] + Math.sin(th) * r, g = ground(px, pz), h = h0 + (h1 - h0) * wav(i * 0.8, seed);
+          B.add(PR.topSides, M4.trs(px, g - 0.6 + (h + 0.6) / 2, pz, -th + Math.PI / 2, 1.0, h + 0.6, 0.95), ST[(seed + (i >> 2)) % 4], MT.rock);
+          cols.add(px, pz, 0.5, 0.48, -th + Math.PI / 2, g - 0.6, g + h, 1);
+          if (i % 4 === 1 && h > 2.2) B.add(PR.topSides, M4.trs(c[0] + Math.cos(th) * (r + 0.49), g + 1.4, c[1] + Math.sin(th) * (r + 0.49), -th + Math.PI / 2, 0.16, 0.55, 0.06), hex('#1b1a18'), MT.paint); }
+        B.add(P.cyl(16, 1, 1, false), M4.trs(c[0], ground(c[0], c[1]) + 0.02, c[1], 0, r * 2 - 0.9, 0.06, r * 2 - 0.9), GRAV, MT.sand);   // (its floor)
+      }
+      // the house: its outer wall to the north-west, the courtyard wall, the two gables; three storeys of windows, the tops broken
+      var W = C.W, N = C.N, Hn = C.Hn, Hw = C.Hw, E = C.E, S = C.S;
+      var win = []; [[1.2, 2.6], [4.6, 6.2], [7.8, 9.2]].forEach(function (r, k) { for (var u = 3.0 + (k % 2) * 0.8; u < 23; u += 4.6) win.push([u, 1.0, r[0], r[1]]); });
+      seg(W, N, function (u, L) { return 9.6 - wav(u, 3) * 2.2 - (u > L - 5 ? (u - (L - 5)) * 0.9 : 0); }, win, 3);   // outer wall, falling away towards the river
+      seg(Hw, Hn, function (u, L) { var b = u < 6 ? 9.0 : u < 9 ? 9.0 - (u - 6) * 2.0 : 3.0 + wav(u, 7) * 1.6; return b - wav(u, 9) * 0.8; }, win.concat([[9.6, 1.6, -1.2, 2.4]]), 7);   // courtyard front: its door; most of it fallen
+      seg(W, Hw, function (u, L) { return 9.2 + Math.max(0, L / 2 - Math.abs(u - L / 2)) * 0.6 - wav(u, 13) * 0.6; }, [[3.4, 1.1, 5.2, 6.8]], 11);   // the south-west gable, a window in it
+      seg(N, Hn, function (u, L) { return 4.6 - wav(u, 21) * 2.0; }, [], 13);                                               // the north-east gable, largely fallen
+      // a chimney stack on the south-west gable, the fireplaces inside the house
+      (function () { var m = [W[0] + (Hw[0] - W[0]) * 0.5, W[1] + (Hw[1] - W[1]) * 0.5], g = ground(m[0], m[1]); B.add(PR.topSides, M4.trs(m[0], g + 11.4, m[1], Math.atan2(-(Hw[1] - W[1]), Hw[0] - W[0]), 1.3, 1.8, 1.4), ST[0], MT.rock); cols.add(m[0], m[1], 0.65, 0.7, Math.atan2(-(Hw[1] - W[1]), Hw[0] - W[0]), g + 10.5, g + 12.3, 1); })();
+      // the courtyard's own walls: low, broken; a gap through the river side
+      seg(Hn, E, function (u, L) { return 2.4 + wav(u, 31) * 1.4; }, [[6.0, 2.6, -1.2, 9]], 17);
+      seg(E, S, function (u, L) { return 2.0 + wav(u, 37) * 1.4; }, [], 19);
+      seg(S, Hw, function (u, L) { return 3.4 + wav(u, 41) * 1.6; }, [[4.4, 1.0, 1.4, 2.6], [8.6, 2.4, -1.2, 9], [12.6, 0.9, 1.4, 2.6]], 23);   // (the way in: the gateway where the path from the field arrives)
+      // the flankers
+      flanker(C.fW, 2.7, 4.6, 5.8, 5); flanker(C.fS, 2.8, 4.2, 5.4, 9); flanker(C.fN, 2.5, 0.8, 2.2, 15, 3.6, 5.6);
+      // the courtyard gravelled; a gravel path round the outside of the south-west and south-east walls and the path in from the field
+      (function () { var P4 = [Hw, Hn, E, S], cx = (Hw[0] + Hn[0] + E[0] + S[0]) / 4, cz = (Hw[1] + Hn[1] + E[1] + S[1]) / 4;
+        for (var k = 0; k < 4; k++) { var p = P4[k], q = P4[(k + 1) % 4], g = ground(cx, cz);
+          B.add({ p: [[cx, g + 0.05, cz], [q[0], g + 0.05, q[1]], [p[0], g + 0.05, p[1]]], n: [[0, 1, 0], [0, 1, 0], [0, 1, 0]] }, M4.ident(), GRAV, MT.sand); } })();
+      function strip(pts, wdt, col) { for (var i = 0; i < pts.length - 1; i++) { var p = pts[i], q = pts[i + 1], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz), n = Math.ceil(L / 1.5);
+        for (var k = 0; k < n; k++) { var t = (k + 0.5) / n, x = p[0] + dx * t, z = p[1] + dz * t; B.add(P.box(), M4.trs(x, ground(x, z) + 0.04, z, Math.atan2(-dz, dx), L / n + 0.05, 0.1, wdt), col, MT.sand); } } }
+      function off(p, q, d) { var dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz); return [[p[0] + dz / L * d, p[1] - dx / L * d], [q[0] + dz / L * d, q[1] - dx / L * d]]; }
+      strip(off(S, W, 2.2), 2.0, GRAV); strip(off(E, S, 2.2), 2.0, GRAV); strip(C.path, 2.2, GRAV);
+      // the heritage board by the path
+      var hb = C.board, hg = ground(hb[0], hb[1]); B.add(P.box(), M4.trs(hb[0], hg + 0.9, hb[1], 0.9, 1.4, 0.8, 0.08, -0.5), hex('#2b4a3a'), MT.paint); B.add(P.box(), M4.trs(hb[0], hg + 0.45, hb[1], 0, 0.08, 0.9, 0.08), hex('#3b3b3b'), MT.metal); cols.add(hb[0], hb[1], 0.7, 0.2, 0.9, hg, hg + 1.3, 1);
     })();
 
     function nrm(p, q, r) { var u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [r[0] - p[0], r[1] - p[1], r[2] - p[2]]; return BC.norm([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]); }
@@ -103,7 +117,7 @@
     //  water, and a smaller pale shed with green doors
     (function () {
       var GRN = hex('#2f463a'), RIB = hex('#273c31'), PL = hex('#c2b9a4'), ROOF = hex('#4a4e53'), PALE = hex('#d9cdaa'), PALE2 = hex('#cbbd97'), GOLD = hex('#dcb85e', 0.15),
-        DOOR = hex('#5b6368'), LW = -26.65, y0 = ground(139, 69);
+        DOOR = hex('#5b6368'), LW = -26.65, y0 = ground(144.11, 54.79);
       SITES.boat.forEach(function (S) {
         var F = frame(S), a = S.a, y = ground(S.x, S.z), hw = S.w / 2, hl = S.l / 2;   // local +x faces the river
         box(F, a, 0, 0, S.w + 0.6, S.l + 0.6, y - 1.2, y + 0.1, hex('#9d9a92'), MT.concrete, 3);
@@ -143,7 +157,7 @@
         }
       });
       // the hard standing between the sheds and the water, the pontoon on the river and the gangway down to it
-      var Fy = frame({ x: 139, z: 69, a: -0.12 }), A = -0.12;
+      var Fy = frame({ x: 144.11, z: 54.79, a: -0.1347 }), A = -0.1347;   // (the yard: re-aligned with the plan, Dec 2026)
       box(Fy, A, 12.5, 0, 9, 72, y0 - 1.2, y0 + 0.05, hex('#a9a69e'), MT.concrete, 3);
       box(Fy, A, 21.5, 2, 3, 40, LW - 0.4, LW + 0.32, hex('#8a6a4a'), MT.wood, 3);
       for (var p = 0; p < 9; p++) B.add(P.cyl(8, 1, 1, true), M4.trs(Fy(23.1, -17 + p * 4.75)[0], LW, Fy(23.1, -17 + p * 4.75)[1], 0, 0.22, 2.4, 0.22), hex('#5c4a38'), MT.wood);
@@ -152,6 +166,22 @@
       for (var r = 0; r < 6; r++) { var by = y0 + 0.8 + Math.floor(r / 3) * 0.55; box(Fy, A, 10.5 + (r % 3) * 1.4, 12, 0.45, 12.5, by, by + 0.28, [hex('#f0efe9'), hex('#e3c542'), hex('#2d5f9a')][r % 3], MT.paint); }
       [6, 18].forEach(function (o) { box(Fy, A, 12, o, 4.6, 0.08, y0 + 0.75, y0 + 0.8, hex('#5a5f66'), MT.metal); box(Fy, A, 12, o, 0.08, 0.08, y0, y0 + 1.6, hex('#5a5f66'), MT.metal, 1); });
     })();
+
+    // distance from Castle Lane's centreline (nothing solid within its 2.3 m half-width plus a margin)
+    function laneDist(x, z) { var L = (BC.SITE && BC.SITE.castleLane) || [], best = 1e9;
+      for (var i = 0; i < L.length - 1; i++) { var p = L[i], q = L[i + 1], dx = q[0] - p[0], dz = q[1] - p[1], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / l2));
+        best = Math.min(best, Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t)); } return best; }
+    // a strip along Castle Lane on its field (west) side, from o0 to o1 metres beyond the lane's edge, between two z's
+    function laneSide(zA, zB, o0, o1, lift, col, mat) {
+      var L = (BC.SITE && BC.SITE.castleLane) || [], HW = 2.3;
+      for (var i = 0; i < L.length - 1; i++) { var p = L[i], q = L[i + 1], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz);
+        if (l < 0.01 || Math.max(p[1], q[1]) < Math.min(zA, zB) || Math.min(p[1], q[1]) > Math.max(zA, zB)) continue;
+        var nx = -dz / l, nz = dx / l; if (nx > 0) { nx = -nx; nz = -nz; }
+        var n = Math.ceil(l / 1.5);
+        for (var k = 0; k < n; k++) { var t = (k + 0.5) / n, cx = p[0] + dx * t, cz = p[1] + dz * t; if (cz < Math.min(zA, zB) || cz > Math.max(zA, zB)) continue;
+          var o = HW + (o0 + o1) / 2, X = cx + nx * o, Z = cz + nz * o, g = ground(X, Z);
+          B.add(BC.P.box(), M4.trs(X, g + lift / 2, Z, Math.atan2(-dz, dx), l / n + 0.05, lift + 0.1, o1 - o0), col, mat); } }
+    }
 
     // ---------- the rugby pitches (three on one levelled field, from OpenStreetMap and the aerial) and their pavilion ----------
     (function () {
@@ -179,35 +209,82 @@
       (function () {
         var S = SITES.pavilion, F = frame(S), a = S.a, y0 = S.y, REN = hex('#ddd6c6'), PLN = hex('#8f8a80'), BRN = hex('#6c4f40'), WHT = hex('#e8e4da'),
           CAB = hex('#93a6b0'), CABR = hex('#a9bbc4'), DOOR = hex('#2f4a5e'), GLZ = hex('#26323c'), GRAV = hex('#a59d8b'), TIM = hex('#7a5b3e');
-        function wallsOf(lx0, lz0, lx1, lz1, h, col, mat) {   // four walls round a rectangle (colliding), a dark plinth at their foot
-          [[lx0, (lz0 + lz1) / 2, 0.25, lz1 - lz0], [lx1, (lz0 + lz1) / 2, 0.25, lz1 - lz0], [(lx0 + lx1) / 2, lz0, lx1 - lx0, 0.25], [(lx0 + lx1) / 2, lz1, lx1 - lx0, 0.25]].forEach(function (w) {
-            box(F, a, w[0], w[1], w[2], w[3], y0 + 0.45, y0 + h, col, mat, 1); box(F, a, w[0], w[1], w[2] + 0.04, w[3] + 0.04, y0 - 0.2, y0 + 0.45, PLN, MT.concrete, 1); });
-          box(F, a, (lx0 + lx1) / 2, (lz0 + lz1) / 2, lx1 - lx0, lz1 - lz0, y0 - 0.3, y0 + 0.12, hex('#b4ae9f'), MT.concrete, 3);   // the floor slab
+        // a wall along one side of a block with doorways in it: [from, to] along the wall; a lintel over each doorway, a door frame,
+        //  the leaf standing open against the inside face; the dark plinth at its foot
+        function wallRun(ax, fixed, t0, t1, gaps, h, col, mat, th) {
+          th = th || 0.25; var cuts = [t0].concat([].concat.apply([], (gaps || []).map(function (g) { return [g[0], g[1]]; }))).concat([t1]);
+          function piece(u0, u1, yb, yt, c, m, kind, extra) { var mid = (u0 + u1) / 2, len = u1 - u0, e = extra || 0; if (len < 0.01) return;
+            if (ax === 'z') box(F, a, fixed, mid, th + e, len, yb, yt, c, m, kind); else box(F, a, mid, fixed, len, th + e, yb, yt, c, m, kind); }
+          for (var i = 0; i < cuts.length; i += 2) { piece(cuts[i], cuts[i + 1], y0 + 0.45, y0 + h, col, mat, 1); piece(cuts[i], cuts[i + 1], y0 - 0.2, y0 + 0.45, PLN, MT.concrete, 1, 0.04); }
+          (gaps || []).forEach(function (g) { piece(g[0], g[1], y0 + 2.15, y0 + h, col, mat, 1);   // the lintel
+            [g[0], g[1]].forEach(function (u) { piece(u - 0.04, u + 0.04, y0 + 0.12, y0 + 2.18, FRM, MT.paint, 0, 0.06); });
+            piece(g[0] - 0.04, g[1] + 0.04, y0 + 2.12, y0 + 2.2, FRM, MT.paint, 0, 0.06); });
         }
-        function opening(face, lx, lz, w, yb, yt, col, mat) {   // a door or window on a face (x: facing +/-x, z: facing +/-z)
+        function floorOf(lx0, lz0, lx1, lz1, col) { box(F, a, (lx0 + lx1) / 2, (lz0 + lz1) / 2, lx1 - lx0, lz1 - lz0, y0 - 0.3, y0 + 0.12, hex('#b4ae9f'), MT.concrete, 3);
+          box(F, a, (lx0 + lx1) / 2, (lz0 + lz1) / 2, lx1 - lx0 - 0.3, lz1 - lz0 - 0.3, y0 + 0.12, y0 + 0.135, col, MT.paint); }
+        function opening(face, lx, lz, w, yb, yt, col, mat) {   // a window (or a closed door) on a face (x: facing +/-x, z: facing +/-z)
           if (face === 'x') box(F, a, lx, lz, 0.08, w, y0 + yb, y0 + yt, col, mat); else box(F, a, lx, lz, w, 0.08, y0 + yb, y0 + yt, col, mat);
         }
+        var FRM = hex('#2f4a5e'), BENCH = hex('#9a7550'), PEG = hex('#c9ccd0'), TILE = hex('#cfe0e6'), VINYL = hex('#8a948c'), WOODF = hex('#a67c52');
         // the gravel lay-by along the lane, north of the building (cars pull in off the lane; the way onto the pitches)
-        box(F, a, 0.9, -14.2, 8.2, 25.6, y0 - 0.2, y0 + 0.09, GRAV, MT.sand, 3);
-        box(F, a, -3.05, -14.2, 0.3, 25.6, y0 - 0.2, y0 + 0.16, hex('#9a958a'), MT.concrete);   // its edging to the grass
-        // the brown-roofed block along the lane: rendered walls, a pitched brown roof, its door to the lay-by and lane
-        wallsOf(0, -1.07, 4.05, 9.7, 2.7, REN, MT.render);
+        laneSide(S.z - 27 * Math.cos(a) - 2, S.z - 1.5 * Math.cos(a), 0.05, 5.0, 0.075, GRAV, MT.sand);   // (from the lane's edge, never over it)
+        // ---- the brown-roofed block along the lane: the clubroom and its kitchen; doors to the lay-by and the lane, one through to the changing rooms
+        floorOf(0, -1.07, 4.05, 9.7, WOODF);
+        wallRun('x', -1.07, 0, 4.05, [[1.5, 2.5]], 2.7, REN, MT.render);           // north: the door to the lay-by
+        wallRun('x', 9.7, 0, 4.05, [], 2.7, REN, MT.render);
+        wallRun('z', 4.05, -1.07, 9.7, [[1.7, 2.7]], 2.7, REN, MT.render);         // east: the door to the lane
+        wallRun('z', 0, -1.07, 9.7, [[5.9, 6.9]], 2.7, REN, MT.render);            // west: through to the changing rooms
         pitched(function (lx, lz) { return F(lx + 2.025, lz + 4.315); }, a, y0 + 2.7, 2.025, 5.385, 1.15, BRN, REN, 0.3);   // (centred on the block)
-        opening('z', 2.0, -1.24, 1.0, 0.12, 2.15, DOOR, MT.paint); opening('x', 4.22, 2.2, 1.0, 0.12, 2.15, DOOR, MT.paint);
-        [5.2, 7.8].forEach(function (z) { opening('x', 4.22, z, 1.3, 1.6, 2.3, GLZ, MT.glass); });
-        // the white flat-roofed L on its pitch side (the changing rooms): doors out to the pitch, high windows
-        wallsOf(-3.3, 0, 0, 3.8, 3.0, REN, MT.render); wallsOf(-6.5, 3.8, 0, 9.95, 3.0, REN, MT.render);
+        box(F, a, 2.025, 4.315, 4.05, 10.77, y0 + 2.68, y0 + 2.72, hex('#eeeae2'), MT.ceiling);   // its ceiling
+        [5.2, 7.8].forEach(function (z) { opening('x', 4.22, z, 1.3, 1.1, 2.0, GLZ, MT.glass); });
+        // inside: the kitchen counter by the north door, a long table with benches, the honours boards and a trophy shelf
+        box(F, a, 3.6, 1.9, 0.7, 3.4, y0 + 0.12, y0 + 0.95, hex('#e7e3da'), MT.paint, 7); box(F, a, 3.6, 1.9, 0.76, 3.46, y0 + 0.95, y0 + 1.0, hex('#4d4f52'), MT.concrete);
+        box(F, a, 3.7, 1.0, 0.5, 0.5, y0 + 1.0, y0 + 1.35, hex('#c8ccd0'), MT.metal);   // (the urn)
+        box(F, a, 2.0, 6.3, 1.0, 4.0, y0 + 0.72, y0 + 0.78, WOODF, MT.wood, 7); [[1.6, 4.5], [2.4, 4.5], [1.6, 8.1], [2.4, 8.1]].forEach(function (l) { box(F, a, l[0], l[1], 0.08, 0.08, y0 + 0.12, y0 + 0.72, hex('#5a4634'), MT.wood); });
+        [1.2, 2.8].forEach(function (x) { box(F, a, x, 6.3, 0.35, 3.8, y0 + 0.42, y0 + 0.48, WOODF, MT.wood, 7); });
+        box(F, a, 0.15, 3.0, 0.04, 1.6, y0 + 1.2, y0 + 2.2, hex('#3b2a1c'), MT.wood); box(F, a, 0.15, 8.6, 0.04, 1.6, y0 + 1.2, y0 + 2.2, hex('#3b2a1c'), MT.wood);   // honours boards
+        if (ctx.letters) { var ux0 = -Math.sin(a), uz0 = -Math.cos(a), nx0 = Math.cos(a), nz0 = -Math.sin(a); ctx.letters('1ST XV', F(0.18, 3.0), -ux0, -uz0, nx0, nz0, y0 + 2.0, 0.012, hex('#d9b84a')); ctx.letters('MEDALLION XV', F(0.18, 8.6), -ux0, -uz0, nx0, nz0, y0 + 2.0, 0.009, hex('#d9b84a')); }
+        box(F, a, 2.0, 9.45, 2.6, 0.3, y0 + 1.5, y0 + 1.55, WOODF, MT.wood);
+        [1.1, 1.7, 2.3, 2.9].forEach(function (x, k) { box(F, a, x, 9.45, 0.18, 0.18, y0 + 1.55, y0 + 1.85 + (k % 2) * 0.12, hex('#d6b24a'), MT.metal); });   // trophies
+        // ---- the white flat-roofed L on its pitch side: two changing rooms, doors out to the pitch, high windows, benches and pegs, showers
+        floorOf(-3.3, 0, 0, 3.8, VINYL); floorOf(-6.5, 3.8, 0, 9.95, VINYL);
+        wallRun('x', 0, -3.3, 0, [], 3.0, REN, MT.render);                         // north of the small room
+        wallRun('z', -3.3, 0, 3.8, [[1.4, 2.4]], 3.0, REN, MT.render);             // its door to the pitch
+        wallRun('x', 3.8, -6.5, 0, [[-2.1, -1.1]], 3.0, REN, MT.render);          // between the two rooms: a door through
+        wallRun('z', -6.5, 3.8, 9.95, [[4.9, 5.9], [7.8, 8.8]], 3.0, REN, MT.render);   // the big room's doors to the pitch
+        wallRun('x', 9.95, -6.5, 0, [], 3.0, REN, MT.render);
         box(F, a, -1.65, 1.9, 3.7, 4.2, y0 + 3.0, y0 + 3.22, WHT, MT.concrete, 4); box(F, a, -3.25, 6.875, 6.9, 6.55, y0 + 3.0, y0 + 3.22, WHT, MT.concrete, 4);
         box(F, a, -1.65, 1.9, 3.8, 4.3, y0 + 3.22, y0 + 3.32, hex('#cfcabe'), MT.paint); box(F, a, -3.25, 6.875, 7.0, 6.65, y0 + 3.22, y0 + 3.32, hex('#cfcabe'), MT.paint);   // fascias
-        opening('x', -3.46, 1.9, 1.0, 0.12, 2.15, DOOR, MT.paint); opening('x', -6.66, 5.4, 1.0, 0.12, 2.15, DOOR, MT.paint); opening('x', -6.66, 8.3, 1.0, 0.12, 2.15, DOOR, MT.paint);
+        box(F, a, -1.65, 1.9, 3.3, 3.8, y0 + 2.97, y0 + 3.0, hex('#f2f0ea'), MT.ceiling); box(F, a, -3.25, 6.875, 6.5, 6.15, y0 + 2.97, y0 + 3.0, hex('#f2f0ea'), MT.ceiling);
         opening('z', -1.65, -0.18, 1.6, 2.0, 2.6, GLZ, MT.glass); opening('z', -4.9, 3.62, 2.4, 2.0, 2.6, GLZ, MT.glass);
-        [4.3, 6.85, 9.4].forEach(function (z) { opening('x', -6.66, z, 0.8, 2.0, 2.6, GLZ, MT.glass); });
-        // the grey-blue cabin at its south end (a steel store): ribbed sides, a shallow roof, its door to the pitch
+        [4.3, 6.85, 9.4].forEach(function (z) { opening('x', -6.66, z, 0.8, 2.25, 2.75, GLZ, MT.glass); });
+        // benches round the walls, a rail of coat pegs over them; the showers (tiled) in the big room's south-east corner
+        function benchRun(ax, fixed, t0, t1, inward) { var mid = (t0 + t1) / 2, len = t1 - t0, o = fixed + inward * 0.3, po = fixed + inward * 0.16;
+          if (ax === 'z') { box(F, a, o, mid, 0.4, len, y0 + 0.42, y0 + 0.47, BENCH, MT.wood, 7); box(F, a, po, mid, 0.04, len, y0 + 1.6, y0 + 1.68, BENCH, MT.wood);
+            for (var u = t0 + 0.3; u < t1; u += 0.45) box(F, a, po + inward * 0.06, u, 0.1, 0.03, y0 + 1.55, y0 + 1.6, PEG, MT.metal); }
+          else { box(F, a, mid, o, len, 0.4, y0 + 0.42, y0 + 0.47, BENCH, MT.wood, 7); box(F, a, mid, po, len, 0.04, y0 + 1.6, y0 + 1.68, BENCH, MT.wood);
+            for (u = t0 + 0.3; u < t1; u += 0.45) box(F, a, u, po + inward * 0.06, 0.03, 0.1, y0 + 1.55, y0 + 1.6, PEG, MT.metal); } }
+        benchRun('x', 0, -3.1, -0.2, 1); benchRun('z', -0.13, 0.3, 3.5, -1);
+        benchRun('x', 9.82, -6.3, -2.6, -1); benchRun('z', -6.37, 6.2, 7.6, 1); benchRun('x', 3.93, -6.3, -2.4, 1);
+        box(F, a, -1.1, 8.6, 2.0, 2.6, y0 + 0.135, y0 + 0.15, TILE, MT.tile);   // the shower floor
+        box(F, a, -0.16, 8.6, 0.05, 2.6, y0 + 0.15, y0 + 2.2, TILE, MT.tile); box(F, a, -1.1, 9.82, 2.0, 0.05, y0 + 0.15, y0 + 2.2, TILE, MT.tile);
+        [7.8, 8.6, 9.4].forEach(function (z) { box(F, a, -0.25, z, 0.12, 0.1, y0 + 1.9, y0 + 2.0, hex('#b8bcc0'), MT.metal); });   // shower heads
+        // ---- the grey-blue cabin at its south end (a steel store): ribbed sides, a shallow roof, its doors standing open to the pitch
         box(F, a, -2.45, 12.68, 5.3, 4.04, y0 - 0.1, y0 + 0.25, hex('#7c7f80'), MT.concrete, 3);
-        box(F, a, -2.45, 12.68, 5.3, 4.04, y0 + 0.25, y0 + 2.75, CAB, MT.metal, 1);
+        [[-5.1, 10.66, -5.1, 14.7, 'z', [[11.1, 12.9]]], [0.2, 10.66, 0.2, 14.7, 'z', []], [-5.1, 10.66, 0.2, 10.66, 'x', []], [-5.1, 14.7, 0.2, 14.7, 'x', []]].forEach(function (w) {
+          var ax = w[4], fixed = ax === 'z' ? w[0] : w[1], t0 = ax === 'z' ? w[1] : w[0], t1 = ax === 'z' ? w[3] : w[2], cuts = [t0].concat([].concat.apply([], w[5])).concat([t1]);
+          for (var i = 0; i < cuts.length; i += 2) { var mid = (cuts[i] + cuts[i + 1]) / 2, len = cuts[i + 1] - cuts[i];
+            if (ax === 'z') box(F, a, fixed, mid, 0.08, len, y0 + 0.25, y0 + 2.75, CAB, MT.metal, 1); else box(F, a, mid, fixed, len, 0.08, y0 + 0.25, y0 + 2.75, CAB, MT.metal, 1); }
+          w[5].forEach(function (g) { box(F, a, fixed, (g[0] + g[1]) / 2, 0.08, g[1] - g[0], y0 + 2.4, y0 + 2.75, CAB, MT.metal, 1); }); });
         box(F, a, -2.45, 12.68, 5.46, 4.2, y0 + 2.75, y0 + 2.92, CABR, MT.metal, 4);
-        for (var r = 0; r < 12; r++) { var zz = 10.8 + r * 0.34; box(F, a, -5.13, zz, 0.06, 0.08, y0 + 0.3, y0 + 2.7, hex('#7f939d'), MT.metal); box(F, a, 0.23, zz, 0.06, 0.08, y0 + 0.3, y0 + 2.7, hex('#7f939d'), MT.metal); }
-        opening('x', -5.17, 12.0, 1.8, 0.3, 2.4, hex('#6c818b'), MT.metal);
+        for (var r = 0; r < 12; r++) { var zz = 10.8 + r * 0.34; if (zz > 11.0 && zz < 13.0) continue; box(F, a, -5.16, zz, 0.06, 0.08, y0 + 0.3, y0 + 2.7, hex('#7f939d'), MT.metal); }
+        for (r = 0; r < 12; r++) box(F, a, 0.26, 10.8 + r * 0.34, 0.06, 0.08, y0 + 0.3, y0 + 2.7, hex('#7f939d'), MT.metal);
+        box(F, a, -5.9, 11.0, 1.4, 0.05, y0 + 0.3, y0 + 2.4, hex('#6c818b'), MT.metal); box(F, a, -5.9, 13.0, 1.4, 0.05, y0 + 0.3, y0 + 2.4, hex('#6c818b'), MT.metal);   // the leaves, swung open
+        // the kit inside: tackle bags, a stack of cones, a net of balls, a tackle shield rack, corner flags
+        [[-4.3, 14.1], [-3.4, 14.1], [-2.5, 14.1]].forEach(function (b, k) { B.add(P.cyl(10, 1, 1, false), M4.trs(F(b[0], b[1])[0], y0 + 0.65, F(b[0], b[1])[1], 0, 0.36, 1.1, 0.36), hex(['#1d3f8f', '#c8202f', '#1d3f8f'][k]), MT.paint); cols.add(F(b[0], b[1])[0], F(b[0], b[1])[1], 0.2, 0.2, 0, y0, y0 + 1.2, 7); });
+        for (var cq = 0; cq < 8; cq++) B.add(P.cyl(10, 0.2, 1, false), M4.trs(F(-0.6, 11.4)[0], y0 + 0.3 + cq * 0.05, F(-0.6, 11.4)[1], 0, 0.22, 0.25, 0.22), hex('#f08a1c'), MT.paint);
+        B.add(P.cyl(10, 1, 1, false), M4.trs(F(-0.8, 13.9)[0], y0 + 0.55, F(-0.8, 13.9)[1], 0, 0.5, 0.8, 0.5), hex('#e8e4d8'), MT.paint); cols.add(F(-0.8, 13.9)[0], F(-0.8, 13.9)[1], 0.25, 0.25, 0, y0, y0 + 1.0, 7);
+        [-1.4, -1.9].forEach(function (x) { box(F, a, x, 11.2, 0.1, 0.6, y0 + 0.25, y0 + 1.2, hex('#2d2d30'), MT.paint, 7); });
         // the Eisenhower Playing Fields board at the lay-by (the commemorative panel: posts, a dark board under a gold title band)
         var bx0 = -3.6, bz0 = -4.5;
         [-0.95, 0.95].forEach(function (o) { box(F, a, bx0, bz0 + o, 0.12, 0.12, y0, y0 + 2.2, hex('#3a3a3a'), MT.metal, 1); });
@@ -226,11 +303,13 @@
         [-1, 1].forEach(function (side) { [-7.6, -2.6, 2.6, 7.6].forEach(function (z) { [1.5, 4.1].forEach(function (wy) {
           box(F, a, side * 4.03, z, 0.06, 1.3, y + wy - 0.6, y + wy + 0.6, FR, MT.paint); box(F, a, side * 4.06, z, 0.04, 1.1, y + wy - 0.5, y + wy + 0.5, WINC, MT.glass); }); }); });
         [-5, 5].forEach(function (z) { box(F, a, -4.05, z, 0.08, 1.0, y, y + 2.1, hex(['#2e4a6b', '#6b2e2e', '#2e5b3c'][k]), MT.paint);
-          box(F, a, -6.3, z, 4.4, 1.2, y - 0.2, y + 0.06, hex('#a9a499'), MT.paving); });   // front doors (one to each house of the pair), their paths
+          var pc = F(-6.3, z); if (laneDist(pc[0], pc[1]) > 4.5) box(F, a, -6.3, z, 4.4, 1.2, y - 0.2, y + 0.06, hex('#a9a499'), MT.paving); });   // front doors (one to each house of the pair), their paths
         // the outhouse at the back by the south gable: rendered, a flat dark roof
         box(F, a, 7.5, 12, 5, 5, y - 0.4, y + 2.6, hex('#b9ad9c'), MT.render, 1); box(F, a, 7.5, 12, 5.3, 5.3, y + 2.6, y + 2.8, hex('#3b3d40'), MT.roof, 4);
         // front hedge along the lane (gaps for the paths), the back gardens: post-and-rail between them, the field hedge at their end
-        [[-11, -6.1], [-3.9, 3.9], [6.1, 11]].forEach(function (r) { box(F, a, -8.6, (r[0] + r[1]) / 2, 0.8, r[1] - r[0], y - 0.2, y + 1.1, HEDGE, MT.leaf, 1); });
+        [[-11, -6.1], [-3.9, 3.9], [6.1, 11]].forEach(function (r) { for (var hz = r[0]; hz < r[1] - 0.01; hz += 0.7) { var e = Math.min(hz + 0.7, r[1]), c0 = F(-8.6, (hz + e) / 2);
+          if (laneDist(c0[0], c0[1]) < 3.0) continue;   // (never out over the lane)
+          box(F, a, -8.6, (hz + e) / 2, 0.8, e - hz, y - 0.2, y + 1.1, HEDGE, MT.leaf, 1); } });
         function fence(lx0, lz0, lx1, lz1) { var L = Math.hypot(lx1 - lx0, lz1 - lz0), ang = a - Math.atan2(lz1 - lz0, lx1 - lx0), n = Math.ceil(L / 2.4);
           function gy(t) { var c = F(lx0 + (lx1 - lx0) * t, lz0 + (lz1 - lz0) * t); return ground(c[0], c[1]); }
           for (var i = 0; i <= n; i++) { var t = i / n, g = gy(t); box(F, a, lx0 + (lx1 - lx0) * t, lz0 + (lz1 - lz0) * t, 0.11, 0.11, g - 0.3, g + 1.2, FEN, MT.wood);
@@ -248,14 +327,14 @@
           for (var i = 0; i < L.length - 1; i++) { var p = L[i], q = L[i + 1]; if (Math.max(p[1], q[1]) < zA || Math.min(p[1], q[1]) > zB || q[1] < p[1]) continue;
             var dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, nx = -uz, nz = ux;
             if (nx > 0) { nx = -nx; nz = -nz; }   // (the field side: west)
-            var t0 = Math.max(0, (zA - p[1]) / dz), t1 = Math.min(1, (zB - p[1]) / dz), n = Math.ceil((t1 - t0) * l / 2.4), ry = Math.atan2(-uz, ux);
-            for (var k = 0; k <= n; k++) { var t = t0 + (t1 - t0) * k / n, x = p[0] + dx * t + nx * 4.4, z = p[1] + dz * t + nz * 4.4, g = ground(x, z);
+            var t0 = Math.max(0, (zA - p[1]) / dz), t1 = Math.min(1, (zB - p[1]) / dz), n = Math.ceil((t1 - t0) * l / 2.4), ry = Math.atan2(-uz, ux), OF = 3.3;
+            for (var k = 0; k <= n; k++) { var t = t0 + (t1 - t0) * k / n, x = p[0] + dx * t + nx * OF, z = p[1] + dz * t + nz * OF, g = ground(x, z);
               B.add(BC.P.box(), M4.trs(x, g + 0.55, z, 0, 0.12, 1.3, 0.12), POST, MT.wood);
-              if (k < n) { var t2 = t0 + (t1 - t0) * (k + 0.5) / n, xm = p[0] + dx * t2 + nx * 4.4, zm = p[1] + dz * t2 + nz * 4.4, gm = ground(xm, zm), seg = (t1 - t0) * l / n;
+              if (k < n) { var t2 = t0 + (t1 - t0) * (k + 0.5) / n, xm = p[0] + dx * t2 + nx * OF, zm = p[1] + dz * t2 + nz * OF, gm = ground(xm, zm), seg = (t1 - t0) * l / n;
                 [0.42, 0.74, 1.06].forEach(function (h) { B.add(BC.P.box(), M4.trs(xm, gm + h, zm, ry, seg, 0.1, 0.04), TIM, MT.wood); });
                 cols.add(xm, zm, seg / 2, 0.08, ry, gm, gm + 1.15, 1); } } }
         }
-        runs(-579, -481.5); runs(-437, -336);
+        runs(-597, -500.5); runs(-455, -372);   // (open at the lay-by and the pavilion; stopping short of the houses)
       })();
     })();
 
