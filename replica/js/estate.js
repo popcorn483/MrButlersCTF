@@ -8,24 +8,32 @@
   // sites in world metres (x north, z east), placed from the satellite trace geo-referenced to Google's place markers (the
   // game's BC.SITE.feat, the same frame) and, for the pitches and their pavilions, from the landscape architects' plan
   function rect(cx, cz, hw, hd, a) { var c = Math.cos(a), s = Math.sin(a); return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(function (p) { return [cx + p[0] * c + p[1] * s, cz - p[0] * s + p[1] * c]; }); }
-  var PA = -0.195;   // the pitches' grid (the Proposed Site Plan's slabs run 11 degrees off the world's axes)
   var SITES = {
     castle: { x: 26.5, z: -599, a: 0 },                      // on the south bank by Portora Lock (marker 40.3, -599.2), its river wall along the water
     boat: [{ x: 137.0, z: 92.25, a: -0.126, w: 14.7, l: 21.5, kind: 'shed' },     // the club's three buildings (traced footprints)
            { x: 139.3, z: 53.6, a: -0.15, w: 12.5, l: 13.4, kind: 'club' },
            { x: 145.8, z: 38.6, a: -0.107, w: 12.1, l: 10.3, kind: 'shed2' }],
-    // three pitches on one levelled field, their slabs fitted to the plan: [half width, half length] of each slab, the pitch inside it
-    // (refitted to the Proposed Site Plan's three slabs, Dec 2026: no overlaps; levelled at the playing fields' height by the lough -
-    //  EU-DEM spot heights round them 44-49 m AOD - the nearest pitch to the school a little shorter, as on site)
-    pitches: [{ x: -72.6, z: -611.0, y: -25.1, a: PA, s: [38.7, 56.6], X: 35, Z: 50, G: 8 },
-              { x: -114.5, z: -522.3, y: -25.1, a: PA + Math.PI / 2, s: [33.8, 58.4], X: 30, Z: 45, G: 8 },
-              { x: -116.7, z: -427.8, y: -25.1, a: PA, s: [39.4, 58.7], X: 35, Z: 46, G: 8 }],
-    pavilions: [{ x: -52.6, z: -403.6, y: -24.2 }, { x: -58.4, z: -381.2, y: -23.6 }, { x: -64.6, z: -357.5, y: -23.4 }],
+    // three pitches on one levelled field: their fields of play from OpenStreetMap's pitch outlines (try line to try line, touchline
+    //  to touchline), which the aerial photograph confirms to a metre (the H posts stand on their ends: Bing/Maxar imagery, Dec 2026);
+    //  levelled at the playing fields' height by the lough (EU-DEM spot heights round them 44-49 m AOD)
+    pitches: [{ x: -74.06, z: -588.37, y: -25.1, a: -0.236, X: 32.78, Z: 51.16, G: 5 },
+              { x: -122.86, z: -504.73, y: -25.1, a: 1.3814, X: 31.78, Z: 48.79, G: 6 },
+              { x: -126.11, z: -414.23, y: -25.1, a: -0.2013, X: 35.16, Z: 42.65, G: 8 }],
+    // the pavilion: on the pitches' side of Castle Lane, against the lane at the east touchline of the pitch nearest the school, a gravel
+    //  lay-by for cars along the lane north of it (traced from the aerial: a brown-roofed block along the lane, a white flat-roofed L
+    //  on its pitch side, a grey-blue cabin at its south end). Local frame: z along the lane (towards the school), x towards the lane.
+    pavilion: { x: -70.69, z: -454.32, y: -25.1, a: -0.3448 },
+    // Castle Lane's houses: three two-storey red-brick pairs in a row on the lane's east side, their brown roofs' ridges along it,
+    //  a flat-roofed outhouse at the back of each by its south gable, back gardens to the field hedge (traced from the aerial)
+    laneHouses: [{ x: -63.75, z: -385.0, y: -23.6 }, { x: -69.63, z: -362.85, y: -23.4 }, { x: -75.5, z: -340.54, y: -22.0 }],
     gates: { x: -27.2, z: 219.0, a: 0.357 }                  // across the drive where it leaves the road (gates marker)
   };
+  SITES.pitches.forEach(function (p) { p.s = [p.X + 3, p.Z + p.G + 3]; });   // (the levelled slab: 3 m round the in-goals and touchlines)
+  function prect(P, lx0, lz0, lx1, lz1) { var c = Math.cos(P.a), s = Math.sin(P.a); return [[lx0, lz0], [lx1, lz0], [lx1, lz1], [lx0, lz1]].map(function (q) { return [P.x + q[0] * c + q[1] * s, P.z - q[0] * s + q[1] * c]; }); }
   BC.ESTATE_PADS = [[rect(26.5, -599, 15, 18, 0), -25.6, 16], [rect(139, 69, 10, 40, -0.12), -25.3, 6]]
     .concat(SITES.pitches.map(function (p) { return [rect(p.x, p.z, p.s[0] + 2, p.s[1] + 2, p.a), p.y, 16]; }))
-    .concat(SITES.pavilions.map(function (p) { return [rect(p.x, p.z, 8, 13, PA), p.y, 6]; }));
+    .concat([[prect(SITES.pavilion, -8, -30, 4.5, 16), SITES.pavilion.y, 6]])
+    .concat(SITES.laneHouses.map(function (h) { h.a = -0.27; return [prect(h, -9.5, -11, 11, 15), h.y, 5]; }));
   BC.ESTATE_GRASS = SITES.pitches.map(function (p) { return rect(p.x, p.z, p.s[0] + 4, p.s[1] + 4, p.a); }).concat([rect(26.5, -599, 14, 17, 0)]);
   BC.ESTATE_SITES = SITES;
 
@@ -145,7 +153,7 @@
       [6, 18].forEach(function (o) { box(Fy, A, 12, o, 4.6, 0.08, y0 + 0.75, y0 + 0.8, hex('#5a5f66'), MT.metal); box(Fy, A, 12, o, 0.08, 0.08, y0, y0 + 1.6, hex('#5a5f66'), MT.metal, 1); });
     })();
 
-    // ---------- the rugby pitches (three on levelled terraces, from the landscape plan) and their pavilions ----------
+    // ---------- the rugby pitches (three on one levelled field, from OpenStreetMap and the aerial) and their pavilion ----------
     (function () {
       var WH = hex('#f4f4f0');
       SITES.pitches.forEach(function (S, k) {
@@ -167,15 +175,88 @@
           box(F, a, 0, zg, 5.6, 0.12, y + 2.94, y + 3.06, WH, MT.paint);
         });
       });
-      // the pavilions on the path along the pitches' north side: single storey, brick, pitched roofs; the middle one the clubhouse
-      SITES.pavilions.forEach(function (S, k) {
-        var F = frame({ x: S.x, z: S.z, a: PA }), a = PA, py = S.y, BR = hex('#7a5646'), CR = hex('#e4e0d6'), hw = 5, hl = 9.8;
-        box(F, a, 0, 0, 10.6, 20.2, py - 1.2, py + 0.15, hex('#a7a296'), MT.concrete, 3);
-        [[hw, 0, 0.3, 2 * hl], [-hw, 0, 0.3, 2 * hl], [0, -hl, 2 * hw, 0.3], [0, hl, 2 * hw, 0.3]].forEach(function (w) { box(F, a, w[0], w[1], w[2], w[3], py + 0.15, py + 3.1, BR, MT.brick, 1); });
-        for (var i = 0; i < 4; i++) { var zc = -7.2 + i * 4.8; box(F, a, -hw - 0.04, zc, 0.1, 1.8, py + 1.7, py + 2.6, hex('#22303c'), MT.glass); if (i % 2 === 0) box(F, a, -hw - 0.05, zc + 2.4, 0.1, 1.0, py + 0.15, py + 2.2, hex(k === 1 ? '#1d3f8f' : '#7a1f2b'), MT.paint); }
-        pitched(F, a, py + 3.1, hw, hl, 1.6, hex('#3f4348'), BR, 0.4);
-        if (k === 1 && ctx.letters) ctx.letters('RUGBY', F(-hw - 0.1, 0), Math.sin(a), Math.cos(a), -Math.cos(a), Math.sin(a), py + 2.75, 0.06, CR);
+      // the pavilion and its lay-by on Castle Lane (traced from the aerial photograph; see SITES.pavilion)
+      (function () {
+        var S = SITES.pavilion, F = frame(S), a = S.a, y0 = S.y, REN = hex('#ddd6c6'), PLN = hex('#8f8a80'), BRN = hex('#6c4f40'), WHT = hex('#e8e4da'),
+          CAB = hex('#93a6b0'), CABR = hex('#a9bbc4'), DOOR = hex('#2f4a5e'), GLZ = hex('#26323c'), GRAV = hex('#a59d8b'), TIM = hex('#7a5b3e');
+        function wallsOf(lx0, lz0, lx1, lz1, h, col, mat) {   // four walls round a rectangle (colliding), a dark plinth at their foot
+          [[lx0, (lz0 + lz1) / 2, 0.25, lz1 - lz0], [lx1, (lz0 + lz1) / 2, 0.25, lz1 - lz0], [(lx0 + lx1) / 2, lz0, lx1 - lx0, 0.25], [(lx0 + lx1) / 2, lz1, lx1 - lx0, 0.25]].forEach(function (w) {
+            box(F, a, w[0], w[1], w[2], w[3], y0 + 0.45, y0 + h, col, mat, 1); box(F, a, w[0], w[1], w[2] + 0.04, w[3] + 0.04, y0 - 0.2, y0 + 0.45, PLN, MT.concrete, 1); });
+          box(F, a, (lx0 + lx1) / 2, (lz0 + lz1) / 2, lx1 - lx0, lz1 - lz0, y0 - 0.3, y0 + 0.12, hex('#b4ae9f'), MT.concrete, 3);   // the floor slab
+        }
+        function opening(face, lx, lz, w, yb, yt, col, mat) {   // a door or window on a face (x: facing +/-x, z: facing +/-z)
+          if (face === 'x') box(F, a, lx, lz, 0.08, w, y0 + yb, y0 + yt, col, mat); else box(F, a, lx, lz, w, 0.08, y0 + yb, y0 + yt, col, mat);
+        }
+        // the gravel lay-by along the lane, north of the building (cars pull in off the lane; the way onto the pitches)
+        box(F, a, 0.9, -14.2, 8.2, 25.6, y0 - 0.2, y0 + 0.09, GRAV, MT.sand, 3);
+        box(F, a, -3.05, -14.2, 0.3, 25.6, y0 - 0.2, y0 + 0.16, hex('#9a958a'), MT.concrete);   // its edging to the grass
+        // the brown-roofed block along the lane: rendered walls, a pitched brown roof, its door to the lay-by and lane
+        wallsOf(0, -1.07, 4.05, 9.7, 2.7, REN, MT.render);
+        pitched(function (lx, lz) { return F(lx + 2.025, lz + 4.315); }, a, y0 + 2.7, 2.025, 5.385, 1.15, BRN, REN, 0.3);   // (centred on the block)
+        opening('z', 2.0, -1.24, 1.0, 0.12, 2.15, DOOR, MT.paint); opening('x', 4.22, 2.2, 1.0, 0.12, 2.15, DOOR, MT.paint);
+        [5.2, 7.8].forEach(function (z) { opening('x', 4.22, z, 1.3, 1.6, 2.3, GLZ, MT.glass); });
+        // the white flat-roofed L on its pitch side (the changing rooms): doors out to the pitch, high windows
+        wallsOf(-3.3, 0, 0, 3.8, 3.0, REN, MT.render); wallsOf(-6.5, 3.8, 0, 9.95, 3.0, REN, MT.render);
+        box(F, a, -1.65, 1.9, 3.7, 4.2, y0 + 3.0, y0 + 3.22, WHT, MT.concrete, 4); box(F, a, -3.25, 6.875, 6.9, 6.55, y0 + 3.0, y0 + 3.22, WHT, MT.concrete, 4);
+        box(F, a, -1.65, 1.9, 3.8, 4.3, y0 + 3.22, y0 + 3.32, hex('#cfcabe'), MT.paint); box(F, a, -3.25, 6.875, 7.0, 6.65, y0 + 3.22, y0 + 3.32, hex('#cfcabe'), MT.paint);   // fascias
+        opening('x', -3.46, 1.9, 1.0, 0.12, 2.15, DOOR, MT.paint); opening('x', -6.66, 5.4, 1.0, 0.12, 2.15, DOOR, MT.paint); opening('x', -6.66, 8.3, 1.0, 0.12, 2.15, DOOR, MT.paint);
+        opening('z', -1.65, -0.18, 1.6, 2.0, 2.6, GLZ, MT.glass); opening('z', -4.9, 3.62, 2.4, 2.0, 2.6, GLZ, MT.glass);
+        [4.3, 6.85, 9.4].forEach(function (z) { opening('x', -6.66, z, 0.8, 2.0, 2.6, GLZ, MT.glass); });
+        // the grey-blue cabin at its south end (a steel store): ribbed sides, a shallow roof, its door to the pitch
+        box(F, a, -2.45, 12.68, 5.3, 4.04, y0 - 0.1, y0 + 0.25, hex('#7c7f80'), MT.concrete, 3);
+        box(F, a, -2.45, 12.68, 5.3, 4.04, y0 + 0.25, y0 + 2.75, CAB, MT.metal, 1);
+        box(F, a, -2.45, 12.68, 5.46, 4.2, y0 + 2.75, y0 + 2.92, CABR, MT.metal, 4);
+        for (var r = 0; r < 12; r++) { var zz = 10.8 + r * 0.34; box(F, a, -5.13, zz, 0.06, 0.08, y0 + 0.3, y0 + 2.7, hex('#7f939d'), MT.metal); box(F, a, 0.23, zz, 0.06, 0.08, y0 + 0.3, y0 + 2.7, hex('#7f939d'), MT.metal); }
+        opening('x', -5.17, 12.0, 1.8, 0.3, 2.4, hex('#6c818b'), MT.metal);
+        // the Eisenhower Playing Fields board at the lay-by (the commemorative panel: posts, a dark board under a gold title band)
+        var bx0 = -3.6, bz0 = -4.5;
+        [-0.95, 0.95].forEach(function (o) { box(F, a, bx0, bz0 + o, 0.12, 0.12, y0, y0 + 2.2, hex('#3a3a3a'), MT.metal, 1); });
+        box(F, a, bx0 + 0.04, bz0, 0.06, 2.0, y0 + 0.75, y0 + 2.05, hex('#25292c'), MT.paint, 1);
+        box(F, a, bx0 + 0.08, bz0, 0.03, 1.9, y0 + 1.82, y0 + 1.98, hex('#c9a940'), MT.paint);
+        if (ctx.letters) { var ux = -Math.sin(a), uz = -Math.cos(a), nx = Math.cos(a), nz = -Math.sin(a), pb = F(bx0 + 0.11, bz0);
+          ctx.letters('THE EISENHOWER PLAYING FIELDS', pb, ux, uz, nx, nz, y0 + 1.86, 0.012, hex('#26292c')); }
+      })();
+      // Castle Lane's houses (SITES.laneHouses; local x to the back gardens, east; local z along the lane, south)
+      SITES.laneHouses.forEach(function (S, k) {
+        var F = frame(S), a = S.a, y = S.y, BRK = hex(['#8d4b38', '#93513c', '#874635'][k]), RFC = hex('#6f5a47'), FR = hex('#f1efe8'), WINC = hex('#24303a'),
+          FEN = hex('#7b5a3c'), HEDGE = hex('#2f5a2c');
+        box(F, a, 0, 0, 8, 20, y - 0.8, y + 5.5, BRK, MT.brick, 1);
+        pitched(F, a, y + 5.5, 4, 10, 2.8, RFC, BRK, 0.35);
+        [-5, 5].forEach(function (z) { box(F, a, 0, z, 0.7, 1.1, y + 7.3, y + 9.1, BRK, MT.brick, 1); box(F, a, 0, z, 0.8, 1.2, y + 9.1, y + 9.25, hex('#9a8f84'), MT.concrete); });
+        [-1, 1].forEach(function (side) { [-7.6, -2.6, 2.6, 7.6].forEach(function (z) { [1.5, 4.1].forEach(function (wy) {
+          box(F, a, side * 4.03, z, 0.06, 1.3, y + wy - 0.6, y + wy + 0.6, FR, MT.paint); box(F, a, side * 4.06, z, 0.04, 1.1, y + wy - 0.5, y + wy + 0.5, WINC, MT.glass); }); }); });
+        [-5, 5].forEach(function (z) { box(F, a, -4.05, z, 0.08, 1.0, y, y + 2.1, hex(['#2e4a6b', '#6b2e2e', '#2e5b3c'][k]), MT.paint);
+          box(F, a, -6.3, z, 4.4, 1.2, y - 0.2, y + 0.06, hex('#a9a499'), MT.paving); });   // front doors (one to each house of the pair), their paths
+        // the outhouse at the back by the south gable: rendered, a flat dark roof
+        box(F, a, 7.5, 12, 5, 5, y - 0.4, y + 2.6, hex('#b9ad9c'), MT.render, 1); box(F, a, 7.5, 12, 5.3, 5.3, y + 2.6, y + 2.8, hex('#3b3d40'), MT.roof, 4);
+        // front hedge along the lane (gaps for the paths), the back gardens: post-and-rail between them, the field hedge at their end
+        [[-11, -6.1], [-3.9, 3.9], [6.1, 11]].forEach(function (r) { box(F, a, -8.6, (r[0] + r[1]) / 2, 0.8, r[1] - r[0], y - 0.2, y + 1.1, HEDGE, MT.leaf, 1); });
+        function fence(lx0, lz0, lx1, lz1) { var L = Math.hypot(lx1 - lx0, lz1 - lz0), ang = a - Math.atan2(lz1 - lz0, lx1 - lx0), n = Math.ceil(L / 2.4);
+          function gy(t) { var c = F(lx0 + (lx1 - lx0) * t, lz0 + (lz1 - lz0) * t); return ground(c[0], c[1]); }
+          for (var i = 0; i <= n; i++) { var t = i / n, g = gy(t); box(F, a, lx0 + (lx1 - lx0) * t, lz0 + (lz1 - lz0) * t, 0.11, 0.11, g - 0.3, g + 1.2, FEN, MT.wood);
+            if (i < n) { var tm = (i + 0.5) / n, gm = (g + gy((i + 1) / n)) / 2, seg = L / n, rise = gy((i + 1) / n) - g, sl = Math.atan2(rise, seg);
+              [0.45, 0.95].forEach(function (h) { var c = F(lx0 + (lx1 - lx0) * tm, lz0 + (lz1 - lz0) * tm); B.add(BC.P.box(), M4.trs(c[0], gm + h + 0.05, c[1], ang, Math.hypot(seg, rise), 0.1, 0.06, 0, sl), FEN, MT.wood);
+                if (h > 0.5) cols.add(c[0], c[1], seg / 2, 0.08, ang, gm, gm + 1.1, 1); }); } } }
+        fence(4.2, 0, 19, 0); fence(4.5, 14.6, 19, 14.6); if (k === 0) fence(4.2, -10.5, 19, -10.5);
+        for (var hz = -10; hz < 14.9; hz += 2.5) { var hc = F(19.4, hz + 1.25), hg = ground(hc[0], hc[1]); box(F, a, 19.4, hz + 1.25, 1.2, 2.55, hg - 0.4, hg + 1.8, HEDGE, MT.leaf, 1); }   // (following the rising field)
       });
+      // timber post-and-rail fencing between Castle Lane and the playing fields (as along the lane's end at Portora Castle), from the
+      //  castle car park down the pitches' side to the field's south end - open at the lay-by and the pavilion
+      (function () {
+        var L = (BC.SITE && BC.SITE.castleLane) || [], TIM = hex('#7d6046'), POST = hex('#6a4f39');
+        function runs(zA, zB) {   // along the lane between two z's, 4.4 m off its centre on the field side
+          for (var i = 0; i < L.length - 1; i++) { var p = L[i], q = L[i + 1]; if (Math.max(p[1], q[1]) < zA || Math.min(p[1], q[1]) > zB || q[1] < p[1]) continue;
+            var dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, nx = -uz, nz = ux;
+            if (nx > 0) { nx = -nx; nz = -nz; }   // (the field side: west)
+            var t0 = Math.max(0, (zA - p[1]) / dz), t1 = Math.min(1, (zB - p[1]) / dz), n = Math.ceil((t1 - t0) * l / 2.4), ry = Math.atan2(-uz, ux);
+            for (var k = 0; k <= n; k++) { var t = t0 + (t1 - t0) * k / n, x = p[0] + dx * t + nx * 4.4, z = p[1] + dz * t + nz * 4.4, g = ground(x, z);
+              B.add(BC.P.box(), M4.trs(x, g + 0.55, z, 0, 0.12, 1.3, 0.12), POST, MT.wood);
+              if (k < n) { var t2 = t0 + (t1 - t0) * (k + 0.5) / n, xm = p[0] + dx * t2 + nx * 4.4, zm = p[1] + dz * t2 + nz * 4.4, gm = ground(xm, zm), seg = (t1 - t0) * l / n;
+                [0.42, 0.74, 1.06].forEach(function (h) { B.add(BC.P.box(), M4.trs(xm, gm + h, zm, ry, seg, 0.1, 0.04), TIM, MT.wood); });
+                cols.add(xm, zm, seg / 2, 0.08, ry, gm, gm + 1.15, 1); } } }
+        }
+        runs(-579, -481.5); runs(-437, -336);
+      })();
     })();
 
     // ---------- the Portora gate screen ----------

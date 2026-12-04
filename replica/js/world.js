@@ -46,7 +46,10 @@
   function inEG(x, z) { for (var k = 0; k < EG.length; k++) { var g = EG[k], b = g.b, P = g.P, ins = false; if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue;
       for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins;
       if (ins) return true; } return false; }
-  function clsAt(x, z) { if (EG.length && inEG(x, z)) return 0; var f = fineAt(x, z); if (f >= 0) return F2O[f]; var i = Math.floor(x - GR.x0), j = Math.floor(z - GR.z0); if (i < 0 || j < 0 || i >= GR.w || j >= GR.h) return 0; return CLS[j * GR.w + i]; }
+  // (Castle Lane and the playing fields, re-traced from the aerial photograph: grass but for the roads and what the estate builds)
+  var LTR0 = BC.LANE_TREES && BC.LANE_TREES.region;
+  function inLane(x, z) { if (!LTR0) return false; var P = LTR0, ins = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; return ins; }
+  function clsAt(x, z) { if (EG.length && inEG(x, z)) return 0; if (z < -330 && inLane(x, z)) return 0; var f = fineAt(x, z); if (f >= 0) return F2O[f]; var i = Math.floor(x - GR.x0), j = Math.floor(z - GR.z0); if (i < 0 || j < 0 || i >= GR.w || j >= GR.h) return 0; return CLS[j * GR.w + i]; }
   function waterDist(x, z) {
     var w = GR.water, fx = (x + w.ext) / w.cell - 0.5, fz = (z + w.ext) / w.cell - 0.5, n = w.n, i = Math.floor(fx), j = Math.floor(fz);
     if (fx < -40 || fz < -40 || fx > n + 40 || fz > n + 40) return 200;
@@ -1084,7 +1087,21 @@
       var e0 = [lc[0] + out[0] * 0.75, lc[1] + out[1] * 0.75], e1 = [e0[0] + along[0] * (0.95 + k * 0.3), e0[1] + along[1] * (0.95 + k * 0.3)];
       for (var q = 0; q <= k; q += 3) { var px = e0[0] + along[0] * (0.95 + q * 0.3), pz = e0[1] + along[1] * (0.95 + q * 0.3), py = y - 0.17 * q; B.add(P.box(), M4.trs(px, py + 0.5, pz, 0, 0.05, 1.0, 0.05), RL, MT.metal); }
       cols.add((e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2, Math.hypot(e1[0] - e0[0], e1[1] - e0[1]) / 2, 0.05, ang, y - 0.17 * k, y + 1.0, 1); }
-    // (Steele Hall's west door: left as drawn until its outside is confirmed)
+    // Steele Hall's west door (its sill 2.6 m over the ground outside): a landing at the door and a straight flight of steps down to the
+    //  west, as wide as the doors, steel railings both sides (owner's call, Dec 2026)
+    (function () { var X0 = -60.9, Z0 = -34.73, Z1 = -32.73, LD = 1.25, STONE2 = hex('#b9b2a5'), RL = hex('#2e3338'), zc = (Z0 + Z1) / 2, w = Z1 - Z0;
+      var gEnd = groundAt(X0 - LD - 5, zc), n = Math.max(1, Math.round((0 - gEnd) / 0.17)), rise = (0 - gEnd) / n;
+      B.add(PRIMS.topSides, M4.trs(X0 - LD / 2, (gEnd - 0.3) / 2, zc, 0, LD, -gEnd + 0.3, w), STONE2, MT.concrete); cols.add(X0 - LD / 2, zc, LD / 2, w / 2, 0, gEnd - 0.3, 0, 5);
+      for (var k = 1; k < n; k++) { var x = X0 - LD - (k - 0.5) * 0.3, top = -k * rise, g = groundAt(x, zc);
+        B.add(PRIMS.topSides, M4.trs(x, (g - 0.3 + top) / 2, zc, 0, 0.3, top - g + 0.3, w), STONE2, MT.concrete); cols.add(x, zc, 0.15, w / 2, 0, g - 0.3, top, 5); }
+      var xEnd = X0 - LD - (n - 1) * 0.3, run = X0 - LD - xEnd, slope = Math.atan2(-gEnd - rise, run);
+      [Z0 - 0.05, Z1 + 0.05].forEach(function (z) {
+        B.add(P.box(), M4.trs(X0 - LD / 2, 1.0, z, 0, LD, 0.05, 0.05), RL, MT.metal);   // (the landing's rail)
+        B.add(P.box(), M4.trs((X0 - LD + xEnd) / 2, (0 + gEnd + rise) / 2 + 1.0, z, 0, Math.hypot(run, -gEnd - rise), 0.05, 0.05, 0, slope), RL, MT.metal);
+        for (var q = 0; q <= n; q += 3) { var px = X0 - LD - Math.min(q, n - 1) * 0.3, py = -Math.min(q, n - 1) * rise; B.add(P.box(), M4.trs(px, py + 0.5, z, 0, 0.05, 1.0, 0.05), RL, MT.metal); }
+        B.add(P.box(), M4.trs(X0 - LD, 0.5, z, 0, 0.05, 1.0, 0.05), RL, MT.metal);
+        cols.add((X0 + xEnd) / 2, z, (X0 - xEnd) / 2, 0.04, 0, gEnd, 1.05, 1); });
+    })();
     // ---- the sports area: 3G hockey pitch (markings, goals, fence, floodlights), multi-use games area, two tennis courts ----
     (function () {
       var ANG = Math.atan2(-SP_U[1], SP_U[0]), WH = hex('#f4f6f2'), TURF = hex('#46a84c'), MUGA = hex('#6c9c86'), TEN = hex('#3f72b5'), TENS = hex('#4f9a5f'), FEN = hex('#2d4a38'), STEEL = hex('#7d858c');
@@ -1592,34 +1609,7 @@
         strip(-0.06, 0.06, 0.13, LINE, MT.paint, function (i) { return i % 3 === 0; });   // (3 m dashes, 6 m gaps)
         strip(hw, hw + 0.15, 0.22, KERB, MT.concrete); strip(hw + 0.15, hw + 2.0, 0.2, FOOT, MT.paving); }
     });
-    // Castle Lane's houses (the walkthrough): a row of red-brick two-storey houses with brown pitched roofs and chimneys at their
-    //  gables, facing the lane, their long back gardens fenced, a shed at the end of each
-    (function () { var SI = BC.SITE; if (!SI || !SI.castleLane) return;
-      var A = [-115.1, -218.5], Bq = [-105.8, -263.3], L = Math.hypot(Bq[0] - A[0], Bq[1] - A[1]), u = [(Bq[0] - A[0]) / L, (Bq[1] - A[1]) / L], n = [-u[1], u[0]];
-      if (n[0] < 0) n = [-n[0], -n[1]];   // (the side towards the playing fields)
-      var ry = Math.atan2(-u[1], u[0]), BRK = hex('#8d4b38'), RFC = hex('#7a634c'), WINC = hex('#24303a'), FR = hex('#f1efe8'), FENCE = hex('#7b5a3c'), SHED = hex('#5a4634');
-      function at(c, a, b) { return [c[0] + u[0] * a + n[0] * b, c[1] + u[1] * a + n[1] * b]; }
-      function bxL(c, a, b, y, sa, sy, sb, col, mat, kind) { var q = at(c, a, b); Tf.add(P.box(), M4.trs(q[0], y, q[1], ry, sa, sy, sb), col, mat); if (kind) cols.add(q[0], q[1], sa / 2, sb / 2, ry, y - sy / 2, y + sy / 2, kind); }
-      for (var i = 0; i < 4; i++) { var c = at(A, 9 + i * 12.5, 11), g = terrain(c[0], c[1]), W2 = 8.4, D2 = 8.2, H2 = 5.5, pitch = 0.62;
-        bxL(c, 0, 0, g + H2 / 2 - 0.3, W2, H2 + 0.6, D2, BRK, MT.brick, 1);
-        // the roof: two planes on the long sides, gables at the ends
-        var rh = (D2 / 2) * Math.tan(pitch), rl = (D2 / 2 + 0.35) / Math.cos(pitch);
-        [-1, 1].forEach(function (sd) { var q = at(c, 0, sd * D2 / 4); Tf.add(P.box(), M4.trs(q[0], g + H2 + rh / 2, q[1], ry, W2 + 0.5, 0.14, rl, -sd * pitch), RFC, MT.roof); });
-        [-1, 1].forEach(function (e) { var p0 = at(c, e * W2 / 2, -D2 / 2), p1 = at(c, e * W2 / 2, D2 / 2), p2 = at(c, e * W2 / 2, 0), nv = [u[0] * e, 0, u[1] * e];
-          Tf.add({ p: [[p0[0], g + H2, p0[1]], [p1[0], g + H2, p1[1]], [p2[0], g + H2 + rh, p2[1]]], n: [nv, nv, nv] }, M4.ident(), BRK, MT.brick);
-          Tf.add({ p: [[p0[0], g + H2, p0[1]], [p2[0], g + H2 + rh, p2[1]], [p1[0], g + H2, p1[1]]], n: [nv, nv, nv] }, M4.ident(), BRK, MT.brick);
-          bxL(c, e * (W2 / 2 - 0.35), 0, g + H2 + rh + 0.3, 0.6, 1.4, 0.9, BRK, MT.brick); });   // chimney stacks
-        // windows and the front door (to the lane), windows at the back
-        [-1, 1].forEach(function (side) { [-2.4, 2.4].forEach(function (wa) { [1.6, 4.1].forEach(function (wy) {
-          bxL(c, wa, side * (D2 / 2 + 0.03), g + wy, 1.3, 1.2, 0.06, FR, MT.paint); bxL(c, wa, side * (D2 / 2 + 0.06), g + wy, 1.1, 1.0, 0.04, WINC, MT.glass); }); }); });
-        bxL(c, 0, -(D2 / 2 + 0.05), g + 1.05, 1.0, 2.1, 0.08, hex('#2e4a6b'), MT.paint);
-        // the back garden: post-and-rail fence round it, a shed at its end
-        var G0 = D2 / 2, G1 = D2 / 2 + 24, gw = 6.2;
-        [[-gw, G0, -gw, G1], [gw, G0, gw, G1], [-gw, G1, gw, G1]].forEach(function (f) { var a0 = (f[0] + f[2]) / 2, b0 = (f[1] + f[3]) / 2, la = Math.abs(f[2] - f[0]), lb = Math.abs(f[3] - f[1]), q = at(c, a0, b0), gy = terrain(q[0], q[1]);
-          bxL(c, a0, b0, gy + 0.55, Math.max(0.08, la), 0.08, Math.max(0.08, lb), FENCE, MT.wood); bxL(c, a0, b0, gy + 0.95, Math.max(0.08, la), 0.08, Math.max(0.08, lb), FENCE, MT.wood, 1);
-          for (var t = 0; t <= 1.001; t += 0.125) { var pa = f[0] + (f[2] - f[0]) * t, pb = f[1] + (f[3] - f[1]) * t, pq = at(c, pa, pb); bxL(c, pa, pb, terrain(pq[0], pq[1]) + 0.55, 0.1, 1.1, 0.1, FENCE, MT.wood); } });
-        var sq = at(c, 2.5, G1 - 2.2), sy = terrain(sq[0], sq[1]); bxL(c, 2.5, G1 - 2.2, sy + 1.1, 3.0, 2.2, 2.4, SHED, MT.wood, 1); bxL(c, 2.5, G1 - 2.2, sy + 2.28, 3.3, 0.12, 2.7, hex('#3c3c3e'), MT.roof); }
-    })();
+    // (Castle Lane's houses: js/estate.js, where the aerial photograph puts them)
     // the edge of the map: invisible walls round the estate (the hillside and fields drawn in detail) - no walking off into the far country
     [[51, -641, 472, 1.5], [51, 421, 472, 1.5], [-421, -110, 1.5, 532], [521, -110, 1.5, 532]].forEach(function (e) { cols.add(e[0], e[1], e[2], e[3], 0, -80, 400, 1); });
     // the far country out to the horizon, coarsely (hills, fields, the lough where the map has it)
@@ -1633,7 +1623,8 @@
     // the lough
     Tf.add(P.box(), M4.trs(50, LOUGH - 0.05, -110, 0, 6400, 0.1, 6400), hex('#3d5f74'), MT.water);
     // trees from the site plan: broadleaf trees as the walkthrough shows them (js/trees.js)
-    GR.trees.forEach(function (t, k) {
+    var LT = BC.LANE_TREES;   // (Castle Lane and the playing fields: the trees traced from the aerial photograph instead)
+    GR.trees.filter(function (t) { return !inLane(t[0], t[1]); }).concat(LT ? LT.trees : []).forEach(function (t, k) {
       var x = t[0], z = t[1], s = t[2] || 2, h = groundAt(x, z); if (h < LOUGH + 0.2) return;
       if (UNDER[Math.floor(x) + ',' + Math.floor(z)]) return;
       if (polyDist(x, z, SP_PAD) < 2) return;   // (not on the pitches and courts)

@@ -366,11 +366,11 @@
     (W.rooms || []).forEach(function (r, i) { if (/class|ict|art|office|other/.test(r.cls) && !offLimits(r.x, r.y, r.z) && !/Store|Darkroom/.test(r.name || '')) pts.push([r.x, r.y, r.z]); });   // (a data packet in every fitted room)
     W.labels.forEach(function (l) { if (/Dining Room|Sports Hall|Stage|Fitness|Library|Staff Room|Foyer/.test(l[4] || '') && !offLimits(l[0], l[2], l[1])) pts.push([l[0], l[2], l[1]]); });
     var S = BC.ESTATE_SITES || {};
-    [[-34, null, -1], [-20, null, 30], [128, null, 62], [124, null, 92], [-27, null, 211], [-60, null, -610], [-111, null, -523], [-113, null, -443], [-60, null, -396], [12, null, -598], [60, null, -240], [-10, null, 80]].forEach(function (p) { pts.push([p[0], W.groundAt(p[0], p[2]), p[2]]); });
+    [[-34, null, -1], [-20, null, 30], [128, null, 62], [124, null, 92], [-27, null, 211], [-60, null, -610], [-111, null, -523], [-113, null, -443], [-68.66, null, -459.97], [12, null, -598], [60, null, -240], [-10, null, 80]].forEach(function (p) { pts.push([p[0], W.groundAt(p[0], p[2]), p[2]]); });
     pts.forEach(function (p, i) { var y = floorAt(p[0], p[2], p[1]); SHARDS.push({ i: i, x: p[0], y: y + 1.1, z: p[2], t: 0 }); });
   }
   function placeRelays() {   // data relays: once found, fast travel between them from the journal
-    [['court', 'Visitor entrance', -33.5, -1.5], ['boat', 'Boat Club', 136, 66], ['gates', 'Portora Gates', -36, 204], ['field', 'Main sports field', 66, -205], ['rugby', 'Rugby pavilions', -70, -372], ['castle', 'Portora Castle', 0, 0]].forEach(function (r) {
+    [['court', 'Visitor entrance', -33.5, -1.5], ['boat', 'Boat Club', 136, 66], ['gates', 'Portora Gates', -36, 204], ['field', 'Main sports field', 66, -205], ['rugby', 'Rugby pavilion', -68.05, -466.12], ['castle', 'Portora Castle', 0, 0]].forEach(function (r) {
       var x = r[2], z = r[3]; if (r[0] === 'castle') { var S = BC.ESTATE_SITES && BC.ESTATE_SITES.castle; if (!S) return; x = S.x - 4; z = S.z + 17; }
       RELAYS.push({ id: r[0], name: r[1], x: x, z: z, y: floorAt(x, z, W.groundAt(x, z) + 2) });
     });
@@ -383,7 +383,7 @@
     TRIALS.push(
       { id: 'boat', name: 'The Boat Club', x: 131, z: 72, hint: 'Go down to the Enniskillen Royal Boat Club on the river bank below the school.' },
       { id: 'gates', name: 'The Portora Gates', x: -31.5, z: 211, hint: 'Walk down the drive to the Portora Gates.' },
-      { id: 'rugby', name: 'The Rugby Pavilion', x: -66, z: -386, hint: 'Head west to the rugby pitches and their pavilions.' }
+      { id: 'rugby', name: 'The Rugby Pavilion', x: -64.87, z: -473.48, hint: 'Head up Castle Lane to the rugby pavilion by the pitches.' }
     );
     TRIALS.forEach(function (t) { t.y = W.groundAt(t.x, t.z); });
   }
@@ -620,7 +620,7 @@
       bank: rp('General Office', 0, 'in the General Office (reception)'), sports: (function () { var d = roomsNamed('Dining Room', 0)[0], room = d && BC.roomAt ? BC.roomAt(d[0], 0, d[1]) : null, p = d ? spotNear(-51.5, -91.7, 0, -51.5, -91.7, room, 3, 0.4) : null; return p ? { p: take(p), label: 'by the Dining Room’s glass wall over the Sports Hall' } : null; })(),
       servers: (function () { var k = RACKS.filter(function (q) { return Math.abs(q.y) < 1; })[1] || RACKS[0]; if (!k) return null; return { p: [k.front[0], k.front[1], k.front[2]], label: 'at the server cabinets in the ICT Hub (' + storey(k.y) + ')' }; })(),
       lab: rp('ICT Classroom', 4.15, 'in the ICT Classroom on Level 01'), library: rp('Sixth Form Annex', 4.15, 'in the Sixth Form Annex (the study library)'),
-      solarfarm: { p: [-12, W.groundAt(-12, 38) + 0.1, 38], label: 'on the lawn in front of the school' }, pitches: { p: [-62, W.groundAt(-62, -360) + 0.1, -360], label: 'by the rugby pitches, west of the school' },
+      solarfarm: { p: [-12, W.groundAt(-12, 38) + 0.1, 38], label: 'on the lawn in front of the school' }, pitches: { p: [-83.3, W.groundAt(-83.3, -454.6) + 0.1, -454.6], label: 'by the rugby pitches, beside the pavilion on Castle Lane' },
       gate: { p: [-33, W.groundAt(-33, 198) + 0.1, 198], label: 'at the Portora Gates, at the end of the drive' },
       towerTop: CS && BOSS ? { p: [BOSS.x - 3, BOSS.y, BOSS.z], label: 'the top of Portora Castle' } : null };
     Object.keys(sp).forEach(function (k) { if (sp[k]) { SPOT[k] = sp[k].p; SPOTNAME[k] = sp[k].label; } });
@@ -649,11 +649,11 @@
       ['newsletter', '📰 Staff noticeboard', 'Staff Room', 4.15, null, null, ['“ERGS Digital Skills & AI - the latest issue is out! This week: 5 ways to save time with AI (that aren’t cheating).”', 'Underneath, in pen: “Who keeps taking the good stapler?”']],
       ['mug', '☕ Mr Butler’s mug', 'General Office', 0, null, null, ['“WORLD’S OKAYEST CODER”. It’s still warm.', 'There’s a sticky note on it: “Do not use the staffroom kettle - it’s on the IoT network and NullSec turned it into a crypto miner.”']],
       ['wilde', '📜 Old Portora plaque', '@castle', 0, null, null, ['“Oscar Wilde (1854–1900) and Samuel Beckett (1906–1989) were both pupils at Portora Royal School.”', 'Wilde once wrote: “I can resist everything except temptation.” The Glitch says the same about unpatched software.']],
-      ['goldball', '🏆 Golden rugby ball', '@rugby', 0, null, null, ['A golden rugby ball, left by the rugby pavilions. Nobody knows how it got here.', 'Engraved on it: “ERGS 1st XV - still undefeated (against robots)”.']]];
+      ['goldball', '🏆 Golden rugby ball', '@rugby', 0, null, null, ['A golden rugby ball, left by the rugby pavilion. Nobody knows how it got here.', 'Engraved on it: “ERGS 1st XV - still undefeated (against robots)”.']]];
     EG.forEach(function (e) {
       var at = null;
       if (e[2] === '@castle' && CASTLE) at = outside(CASTLE.x + 4, CASTLE.z + 14);
-      else if (e[2] === '@rugby') { var rg = RELAYS.filter(function (r) { return r.id === 'rugby'; })[0]; if (rg) at = outside(rg.x + 6, rg.z + 4); }
+      else if (e[2] === '@rugby') { var rg = RELAYS.filter(function (r) { return r.id === 'rugby'; })[0]; if (rg) at = outside(rg.x - 4, rg.z + 3); }
       else { USED_ROOM = {}; at = roomSpot(e[2], e[3], null, 1.3 + EGGS.length); }
       if (at) EGGS.push({ id: e[0], name: e[1], url: e[4], btn: e[5], lines: e[6], x: at.p[0], y: at.p[1], z: at.p[2] });
     });

@@ -1543,6 +1543,30 @@
     -24.3
    ],
    "why": "Portora House east wing: the door from the outside landing on its west wall into the stair (PD26) - the landing had no way in"
+  },
+  {
+   "part": "nb0",
+   "y": 4.15,
+   "op": "ddrop",
+   "r": [
+    13.7,
+    -107.0,
+    15.95,
+    -106.7
+   ],
+   "why": "Level 01, the WC block: the double doors in its south wall opened onto open air over the yard (no terrace or balcony drawn below) - taken out on the owner's instruction, Dec 2026"
+  },
+  {
+   "part": "nb0",
+   "y": 4.15,
+   "op": "wall",
+   "r": [
+    13.77,
+    -106.95,
+    15.85,
+    -106.75
+   ],
+   "why": "Level 01, the WC block: its south wall carried across where the double doors were taken out"
   }
  ],
  "partitions": [

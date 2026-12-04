@@ -33,7 +33,7 @@
   // the grounds and the estate (the map's last tab): [label, x, z, y (null: the ground there), icon]
   var ESTATE = [
     ['Lower courtyard', -6, -104, -4.15, '🌳'], ['Upper courtyard', -14, -62, null, '🌿'], ['Art terrace', 54.4, -116.2, 4.5, '🖌'],
-    ['Main sports field', 66, -205, null, '🏟'], ['Rugby pitches', -100, -470, null, '🏉'], ['Rugby pavilions', -72, -386, null, '🏠'],
+    ['Main sports field', 66, -205, null, '🏟'], ['Rugby pitches', -120, -460, null, '🏉'], ['Rugby pavilion', -68, -466, null, '🏠'],
     ['Boat Club', 126, 64, null, '🚣'], ['Portora Castle', 4, -590, null, '🏰'], ['Portora Gates', -36, 204, null, '⛩']];
   var S, Rp, places = [], cur = 0, ui = null;
 
