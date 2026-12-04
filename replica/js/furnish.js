@@ -8,7 +8,7 @@
   BC.furnish = function (ctx) {
     var S = ctx.S, info = ctx.info, FB = ctx.FB, cols = ctx.cols, PRIMS = ctx.PRIMS, hex = ctx.hex, MT = ctx.MT, P = ctx.P, M4 = BC.M4;
     var WOOD = hex('#c9b48e'), WOOD2 = hex('#b9a27c'), LEG = hex('#555a60'), GREYT = hex('#3d4248'), WHITE = hex('#eceae4'), BLACK = hex('#121416'),
-      DARK = hex('#2a2d31'), STEEL = hex('#b7bcc1'), CHAIRS = ['#2f5d8a', '#3a3f46', '#b4413a', '#2f7a55'].map(hex), SOFA = [hex('#3b6e8f'), hex('#8f4a3b'), hex('#4f7a3a')];
+      DARK = hex('#2a2d31'), STEEL = hex('#b7bcc1'), CHAIRS = ['#2b4766', '#33373d', '#2b4766', '#3c4147'].map(hex), SOFA = [hex('#3b6e8f'), hex('#8f4a3b'), hex('#4f7a3a')];
     var stats = { rooms: 0, items: 0 };
     function solid(x, z, y, k) {   // a wall or pane (k: also furniture already placed) at this point, at desk height
       var L = cols.near(x, z);

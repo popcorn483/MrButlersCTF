@@ -205,7 +205,7 @@
     'uniform sampler2D uShadow; uniform sampler2D uLand; uniform vec4 uLandR; uniform float uLandOn; uniform float uShadowOn; uniform float uPCF; uniform float uShadowTexel; uniform float uNight; uniform float uSK; uniform float uToon; uniform float uFlat; uniform float uRim; uniform float uWall; uniform float uCool; uniform float uPaint;',
     NOISE, LEAFFN,
     'float hgt(float m, vec2 u){',
-    '  if (m == 4.0) { vec2 b = u / vec2(0.5, 0.22); b.x += 0.5*mod(floor(b.y),2.0); vec2 f = fract(b); return smoothstep(0.0,0.08,f.x)*smoothstep(1.0,0.92,f.x)*smoothstep(0.0,0.16,f.y)*smoothstep(1.0,0.84,f.y)*0.85 + 0.15*n2(u*11.0); }',
+    '  if (m == 4.0) { vec2 b = u / vec2(0.225, 0.075); b.x += 0.5*mod(floor(b.y),2.0); vec2 f = fract(b); return smoothstep(0.0,0.08,f.x)*smoothstep(1.0,0.92,f.x)*smoothstep(0.0,0.16,f.y)*smoothstep(1.0,0.84,f.y)*0.85 + 0.15*n2(u*11.0); }',
     '  if (m == 18.0) { vec2 b = u / vec2(1.15, 0.46); b.x += 0.37*mod(floor(b.y),3.0); vec2 f = fract(b); return smoothstep(0.0,0.03,f.x)*smoothstep(1.0,0.97,f.x)*smoothstep(0.0,0.07,f.y)*smoothstep(1.0,0.93,f.y)*0.8 + 0.2*n2(u*6.0+n2(u*2.0)); }',
     '  if (m == 3.0 || m == 15.0) { float ts = m == 3.0 ? 1.1 : 1.6; vec2 b = u/ts; if (m == 3.0) b.x += 0.5*mod(floor(b.y),2.0); vec2 f = fract(b); return smoothstep(0.0,0.04,f.x)*smoothstep(1.0,0.96,f.x)*smoothstep(0.0,0.04,f.y)*smoothstep(1.0,0.96,f.y)*0.9 + 0.1*n2(u*8.0); }',
     '  if (m == 20.0) { vec2 r = u / vec2(0.32, 0.24); r.x += 0.5*mod(floor(r.y),2.0); vec2 f = fract(r); return f.y*0.7 + 0.3*smoothstep(0.0,0.06,f.x)*smoothstep(1.0,0.94,f.x); }',
@@ -282,15 +282,15 @@
     '    base *= mix(0.7 + 0.22*h21(id), 0.81, lodF) * (0.88 + 0.18*mix(n2(uv*4.0), 0.5, lodF)) * (0.9 + 0.2*fbm(uv*0.15)); base *= mix(0.5, 1.0, mix(gr, 0.9, lodF));',
     '    spec = m == 15.0 ? 0.55 : 0.12; shin = m == 15.0 ? 60.0 : 16.0; refl = m == 15.0 ? 0.25 : 0.0;',
     '  } else if (m == 4.0) {', // brick
-    '    vec2 b = uvW / vec2(0.5, 0.22); float row = floor(b.y); b.x += 0.5*mod(row,2.0);',
-    '    vec2 f = fract(b); vec2 id = floor(b);',
-    '    float chip = (n2(uvW*24.0) - 0.5) * 0.05;',   // worn, uneven arrises
-    '    float mort = smoothstep(0.0,0.07+chip,f.x)*smoothstep(1.0,0.93-chip,f.x)*smoothstep(0.0,0.12+chip,f.y)*smoothstep(1.0,0.88-chip,f.y);',
+    '    vec2 b = uvW / vec2(0.225, 0.075); float row = floor(b.y); b.x += 0.5*mod(row,2.0);',   // (a real brick: 225 x 75 mm, stretcher bond)
+    '    vec2 f = fract(b); vec2 id = floor(b); float lb = smoothstep(0.008, 0.03, fwv); lodF = max(lodF, lb);',
+    '    float chip = (n2(uvW*60.0) - 0.5) * 0.04;',   // worn, uneven arrises
+    '    float mort = smoothstep(0.0,0.045+chip,f.x)*smoothstep(1.0,0.955-chip,f.x)*smoothstep(0.0,0.13+chip,f.y)*smoothstep(1.0,0.87-chip,f.y);',
     '    float r1 = h21(id), r2 = h21(id + 17.3);',
     '    vec3 bc = base * (0.78 + 0.34*r1);',   // brick-to-brick firing variation
     '    bc = mix(bc, bc*vec3(1.08, 0.9, 0.8), step(0.82, r2)*0.8);',   // the odd warmer brick
     '    bc = mix(bc, bc*vec3(0.78, 0.8, 0.84), step(0.9, fract(r2*7.0))*0.7);',   // and a few dark-fired ones
-    '    bc *= 0.9 + 0.18*mix(n2(uvW*vec2(9.0, 22.0)), 0.5, lodF);',   // surface texture of each brick
+    '    bc *= 0.9 + 0.18*mix(n2(uvW*vec2(20.0, 50.0)), 0.5, lodF);',   // surface texture of each brick
     '    vec3 mc = vec3(0.62, 0.6, 0.56) * (0.85 + 0.2*n2(uvW*30.0));',   // lime mortar
     '    base = mix(mix(mc*mc, bc, mort), base*0.92, lodF*0.7);',
     '    base *= 1.0 - 0.18*smoothstep(0.45, 0.85, fbm(vec2(uvW.x*0.5, uvW.y*0.05))) * smoothstep(3.0, 0.0, fract(p.y/5.4)*5.4 - 0.2);',   // rain run-off below the sills
@@ -403,7 +403,7 @@
     // contact darkening near the ground on vertical walls
     // HD relief: mortar joints, stone courses, slate edges, paving and tarmac grain catch the light (fades out before it can shimmer)
     '  float bk = (m == 4.0 || m == 18.0) ? 0.035 : (m == 12.0 && abs(n.y) <= 0.6) ? 0.05 : (m == 3.0 || m == 15.0) ? 0.03 : (m == 20.0 || m == 11.0) ? 0.05 : m == 6.0 ? 0.02 : m == 2.0 ? 0.004 : (m == 5.0 || m == 16.0 || m == 19.0) ? 0.003 : 0.0;',
-    '  bk *= (1.0 - lodM) * (1.0 - 0.65*uFlat);',
+    '  bk *= (1.0 - lodM) * (1.0 - 0.65*uFlat) * (m == 4.0 ? 1.0 - smoothstep(0.006, 0.02, fwv) : 1.0);',
     '  if (bk > 0.0) {',
     '    bool vert = abs(n.y) <= 0.6; vec2 ub = vert ? uvW : uvH; float ee = 0.015;',
     '    float h0 = hgt(m, ub), hu = hgt(m, ub + vec2(ee, 0.0)), hv = hgt(m, ub + vec2(0.0, ee));',
@@ -454,7 +454,8 @@
     '  col = mix(col, fogc, f*f*(3.0-2.0*f));',
     '  vec3 rh = col * (1.0 + col / 4.0) / (1.0 + col); rh = mix(rh, vec3(dot(rh, vec3(0.333))), smoothstep(0.75, 1.0, dot(rh, vec3(0.333))) * 0.35);',   // (the toon curve, its brightest highlights eased towards white rather than clipping)
     '  col = mix(aces(col * 0.92), rh * 1.02, uToon * 0.8);',
-    '  gl_FragColor = vec4(sqrt(col), uTint.a);',
+    '  float oa = m == 10.0 && uTint.a < 0.99 ? clamp(uTint.a + 0.22 + 0.5*fres, 0.0, 0.92) : uTint.a;',   // (glazing: the sky more and more opaque in it towards a glancing angle)
+    '  gl_FragColor = vec4(sqrt(col), oa);',
     '}'
   ].join('\n');
   // grass field: a patch of blades tiled round the camera; terrain height and a grass mask come from textures
@@ -477,7 +478,7 @@
     '  float H = (0.16 + 0.42*aR.y) * mix(0.42, 1.0, mk.a) * fade * on;',
     '  float a = aR.x * 6.2832; vec2 sd = vec2(cos(a), sin(a)); vec2 lean = vec2(-sd.y, sd.x) * (0.2 + 0.35*fract(aR.x*13.7));',
     '  float t = aG.z;',
-    '  float w = 0.046 * (1.0 - t*0.88) * (0.7 + aR.y*0.6) * step(0.001, H);',
+    '  float w = 0.034 * (1.0 - t*0.9) * (0.7 + aR.y*0.6) * step(0.001, H);',
     // wind: gusts roll across the field as waves (bigger, slower ones and small fast ripples), every blade flutters a little in them
     '  vec2 WD = normalize(vec2(0.82, 0.46)), WP = vec2(-WD.y, WD.x);',
     '  float along = dot(root, WD), across = dot(root, WP);',
@@ -493,7 +494,7 @@
     '  vN = normalize(vec3(-sd.y, 0.0, sd.x));',
     '  float patchN = sin(root.x*0.061 + 1.3) * sin(root.y*0.047 + 0.4) * 0.5 + 0.5;',
     '  vec3 g = mix(vec3(0.27,0.4,0.16), vec3(0.37,0.5,0.22), clamp(aR.y*0.55 + patchN*0.45, 0.0, 1.0));',   // (the lawn's own greens: blades and ground one surface)
-    '  g = mix(g, vec3(0.55,0.5,0.25), step(0.94, fract(aR.x*7.13)) * 0.7);',   // the odd dry blade
+    '  g = mix(g, vec3(0.5,0.49,0.32), step(0.96, fract(aR.x*7.13)) * 0.55);',   // the odd dry blade
     '  g *= 1.0 + 0.22 * gust * t;',   // bent blades show their paler undersides: the travelling bright bands of a windy field
     '  vCol = g*g;',
     '  vLP = uLPV * vec4(p + vec3(0.0, 0.1, 0.0), 1.0);',
@@ -540,11 +541,13 @@
     '  if (uNight > 0.0 && d.y > 0.0) { vec2 sp = d.xz / (d.y + 0.35) * 160.0; float st = step(0.9965, h21(floor(sp))) * smoothstep(0.0, 0.25, d.y); float tw = 0.6 + 0.4*sin(uTime*3.0 + h21(floor(sp))*40.0); col += vec3(0.9,0.95,1.0) * st * tw * uNight * 1.4; }',
     '  if (d.y > 0.0) {',
     '    vec2 cp = d.xz / (d.y + 0.08) * 1.6 + vec2(uTime*0.012, uTime*0.004);',
-    '    float c = fbm(cp) * 1.1 + fbm(cp*2.3 + 4.0)*0.35;',
-    '    c = smoothstep(0.55 - uCloud*0.25, 0.95, c) * smoothstep(0.0, 0.18, d.y);',
-    '    vec3 cc = mix(mix(vec3(0.95,0.96,1.0), uFog*0.85, 0.35), uFog*1.6 + 0.02, uNight) + uSunCol*0.12*pow(s,4.0);',
+    '    float cr = fbm(cp) * 1.1 + fbm(cp*2.3 + 4.0)*0.35 + fbm(cp*6.1 + 9.0)*0.12;',
+    '    float c = smoothstep(0.55 - uCloud*0.25, 0.95, cr) * smoothstep(0.0, 0.18, d.y);',
+    '    float th = smoothstep(0.85, 1.35, cr);',   // (thick cloud: a grey, shaded underside; thin edges bright, silvered towards the sun)
+    '    vec3 cc = mix(mix(vec3(0.97,0.97,1.0), uFog*0.85, 0.3) * (1.0 - 0.32*th), uFog*1.6 + 0.02, uNight) + uSunCol*(0.12*pow(s,4.0) + 0.25*pow(s,24.0)*(1.0 - th));',
     '    col = mix(col, cc, c*0.85);',
     '  }',
+    '  col = mix(col, uFog * 1.04 + uSunCol * 0.03 * pow(s, 2.0), exp(-max(d.y, 0.0) * 14.0) * 0.35);',   // (a pale band of haze along the horizon, warmer towards the sun)
     '  col = aces(col*1.05); gl_FragColor = vec4(sqrt(col), 1.0);',
     '}'].join('\n');
 
@@ -947,5 +950,18 @@
     P.quad(p, q, c, d, [0, 0.7, 0.7]); P.quad(q, p, a, b, [0, 0.7, -0.7]); P.tri(p, d, a, [-0.7, 0.7, 0]); P.tri(q, b, c, [0.7, 0.7, 0]);   // both windings
     return (cache[k] = P);
   }
-  BC.P = { hip: hip, box: box, sphere: sphere, cyl: cyl, cone: cone, torus: torus, octa: octa };
+  // a unit box with rounded edges and corners (radius rad, a fraction of its size): for anything moulded or pressed - car bodies
+  function rbox(rad) {
+    var k = 'rbox' + rad; if (cache[k]) return cache[k];
+    var P = new Prim(), N = 3, inner = 0.5 - rad;   // (three steps round each edge: smooth enough at a car's size, light enough for a car park full)
+    var faces = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 1, 0], [0, 0, -1]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [0, 0, -1], [1, 0, 0]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]]];
+    function vert(f, s2, t2) { var F = faces[f], q = [0, 1, 2].map(function (i) { return F[0][i] * 0.5 + F[1][i] * (s2 - 0.5) + F[2][i] * (t2 - 0.5); });
+      var cl = q.map(function (v) { return Math.max(-inner, Math.min(inner, v)); }), d = [q[0] - cl[0], q[1] - cl[1], q[2] - cl[2]], L = Math.hypot(d[0], d[1], d[2]);
+      var nn = L > 1e-6 ? [d[0] / L, d[1] / L, d[2] / L] : F[0]; return [[cl[0] + nn[0] * rad, cl[1] + nn[1] * rad, cl[2] + nn[2] * rad], nn]; }
+    for (var f = 0; f < 6; f++) for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
+      var a = vert(f, i / N, j / N), b = vert(f, (i + 1) / N, j / N), c = vert(f, (i + 1) / N, (j + 1) / N), d = vert(f, i / N, (j + 1) / N);
+      P.tri(a[0], b[0], c[0], a[1], b[1], c[1]); P.tri(a[0], c[0], d[0], a[1], c[1], d[1]); }
+    return (cache[k] = P);
+  }
+  BC.P = { hip: hip, box: box, sphere: sphere, cyl: cyl, cone: cone, torus: torus, octa: octa, rbox: rbox };
 })();

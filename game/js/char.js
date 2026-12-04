@@ -393,7 +393,8 @@
     for (var i = 0; i < L.length; i++) {
       var p = L[i], mesh = R.meshCache[p[0]];
       if (!mesh) continue;
-      var c = p[2]; TMP[0] = c[0]; TMP[1] = c[1]; TMP[2] = c[2];
+      var c = p[2], lu = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11), dq = (p[3] > 0 || (c[3] || 0) > 0) ? 0 : 0.14;   // (painted shells a touch less saturated and lighter-handed than toy plastic; lights untouched)
+      TMP[0] = (c[0] + (lu - c[0]) * dq) * (1 - dq * 0.3); TMP[1] = (c[1] + (lu - c[1]) * dq) * (1 - dq * 0.3); TMP[2] = (c[2] + (lu - c[2]) * dq) * (1 - dq * 0.3);
       R.draw(mesh, M4.mul(W, p[1]), TMP, Math.max(p[3], c[3] || 0), GLOSS ? (p[4] === 9 ? 25 : p[4] === 0 ? 26 : p[4]) : p[4]);   // (polished metal and a gloss shell where the renderer has them)
     }
     // the cartoon ink line round the robot: each body part drawn again a little larger, inside out, in a dark ink

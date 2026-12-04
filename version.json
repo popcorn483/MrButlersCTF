@@ -1,7 +1,14 @@
 {
- "version": "mbctf-v147",
+ "version": "mbctf-v148",
  "date": "2026-12-04",
  "notes": [
+  "🧱 Real brickwork: bricks at their real size (225 × 75 mm) in stretcher bond, so a wall reads as brick, not as big tiles",
+  "🪟 Glazing that behaves like glass: more and more of the sky shows in each window towards a glancing angle, and rooms look properly darker behind it by day",
+  "☁️ A more natural sky: thick clouds have grey, shaded undersides, thin edges are silvered towards the sun, and there is a pale band of haze along the horizon",
+  "🚗 Cars with rounded, pressed body panels under a clear-coat gloss, rounded bumpers and dark tinted glass",
+  "🌱 Finer grass blades, with straw-coloured dry ones in place of orange; paving, tarmac and the heritage railings in more natural tones",
+  "🪑 Classroom chairs in school navy and charcoal",
+  "🤖 The robots' paintwork is a little less toy-bright; their lights are unchanged",
   "⚡ Much faster: the map is now drawn in tiles and only what is in view is drawn. Small fittings and fine detail are only drawn close by, and every tree beyond 135 m is a light stand-in. Each frame now draws about a quarter of what it did",
   "🎞️ Smoother movement: shadows are redrawn every frame, so a heavier frame no longer lands four times a second, and moving things' shadows keep up with them. Tree crowns sway together gently instead of wobbling. On a slower device, the shadows' softening is simplified first, before the picture gets less sharp",
   "🌿 More natural look (the new default art style, 'Natural daylight'): real textures in the grass, stone, bark and brick, deeper shade, and a natural colour range in place of flat toy colours",

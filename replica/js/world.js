@@ -1355,7 +1355,7 @@
     //      round-headed windows over the porticoes, the basement area and its railings, hipped slate roofs and chimneys ----
     (function () {
       // (photographs: smooth grey render, sandstone quoins and columns, paler architraves, white sashes, green railings and doors)
-      var FZ = -5.85, F0 = FZ + 0.05, STONE = COL.phRender, DRESS = hex('#a29b8e'), ARCH = hex('#aaa396'), COLS = hex('#b0a99c'), SASHC = hex('#f4f1ea'), GLC = hex('#2b3a48'), LEAD = hex('#7d8790'), RAILC = hex('#1f5f3a');
+      var FZ = -5.85, F0 = FZ + 0.05, STONE = COL.phRender, DRESS = hex('#a29b8e'), ARCH = hex('#aaa396'), COLS = hex('#b0a99c'), SASHC = hex('#f4f1ea'), GLC = hex('#2b3a48'), LEAD = hex('#7d8790'), RAILC = hex('#1a3a2a');
       var GND = 2.0, G0 = 2.81, F1 = 7.58, T1 = 12.18, TOPC = 15.1, TOPP = 13.6, RZ = -9.31, BACKC = -20.15;
       var PAVW = [-36.48, -27.69], PORW = [-27.69, -20.83], CEN = [-20.83, 4.27], PORE = [4.27, 10.51], PAVE = [10.51, 19.71];
       var HALF = (function () {
@@ -1725,7 +1725,7 @@
     }
     if (FC) (function () {
       var R0 = FN.res, NW = FN.w, NH = FN.h;
-      var GROUPS = [{ c: 3, col: hex('#4a4c50'), mat: MT.asphalt, kerb: true, dy: 0.07 }, { c: 4, col: hex('#b9b5ac'), mat: MT.paving, dy: 0.06 },
+      var GROUPS = [{ c: 3, col: hex('#45474b'), mat: MT.asphalt, kerb: true, dy: 0.07 }, { c: 4, col: hex('#a3a097'), mat: MT.paving, dy: 0.06 },
         { c: 7, col: hex('#8f8d88'), mat: MT.paving, dy: 0.065 }, { c: 8, col: hex('#cdb999'), mat: MT.paving, dy: 0.06 },
         { c: 5, col: hex('#3c4743'), mat: MT.paint, dy: 0.06 }, { c: 6, col: hex('#557d48'), mat: MT.paint, dy: 0.06 },
         { c: 2, col: hex('#4a3a2c'), mat: MT.sand, dy: 0.05 }];   // (planting beds: bark mulch, the shrubs on it below)
