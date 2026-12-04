@@ -170,9 +170,43 @@
         var nC = Math.max(1, Math.floor((Wd - 0.8 + gapV) / (dw + gapV))), tot = nC * dw + (nC - 1) * gapV;
         for (var u = u0; u <= uEnd; u += pitchU) for (var c = 0; c < nC; c++) { var v = -tot / 2 + dw / 2 + c * (dw + gapV); if (fits(u, v, dw, dd2 + 0.9, 0.05)) put(u, v); }
       }
+      // ---- the plans' own furniture: where the Level 00 / 01 drawing shows tables in this room (data/furn_plan.js), they are put
+      //      down exactly there - banks of tables with aisles between, as the architects laid them out - chairs on the free sides,
+      //      a monitor on each place in the ICT rooms; the rows below are only for rooms the drawing leaves empty ----
+      var PLv = BC.FURN_PLAN && BC.FURN_PLAN[Math.abs(y) < 0.6 ? 'L00' : Math.abs(y - 4.15) < 0.6 ? 'L01' : '-'];   // (the new build's Level 00 stands at 0 here, its Level 01 at 4.15)
+      var mine = !PLv ? [] : PLv.filter(function (t) { var dx = t[1] - o.x, dz = t[2] - o.z, u = dx * f[0] + dz * f[1], v = dx * s[0] + dz * s[1]; return u > 0.3 && u < Lr - 0.3 && Math.abs(v) < Wd / 2 - 0.2; });
+      var ptab = mine.filter(function (t) { return t[0] === 't' || t[0] === 'b'; });
+      RMlog.cand = ptab.length;
+      if (ptab.length >= 2 && /^(class|ict|music|group|lab|art|food|library|ensemble)$/.test(kind)) {
+        var TF = ptab.map(function (t) { var sd = [Math.cos(t[5]), Math.sin(t[5])], fd = [-sd[1], sd[0]]; return { t: t, x: t[1], z: t[2], L: t[3], S: t[4], s: sd, f: fd, a: Math.atan2(-sd[1], sd[0]) }; });
+        function inTab(px, pz, q, m) { var dx = px - q.x, dz = pz - q.z; return Math.abs(dx * q.s[0] + dz * q.s[1]) < q.L / 2 + m && Math.abs(dx * q.f[0] + dz * q.f[1]) < q.S / 2 + m; }
+        function clearAt(px, pz) { return !solid(px, pz, y, true) && !doorZone(px, pz, y) && !(info.inGP && info.inGP(px, pz, y)); }
+        var placed = [];
+        TF.forEach(function (q) {   // (each table: only where its whole footprint is clear of walls, doorways and what is already there)
+          for (var i = 0; i <= 2; i++) for (var j = 0; j <= 2; j++) { var px = q.x + q.s[0] * (i - 1) * (q.L / 2 - 0.08) + q.f[0] * (j - 1) * (q.S / 2 - 0.08), pz = q.z + q.s[1] * (i - 1) * (q.L / 2 - 0.08) + q.f[1] * (j - 1) * (q.S / 2 - 0.08); if (!clearAt(px, pz)) return; }   // (just inside its edges: a bank's tables touch)
+          var oq = { x: q.x, z: q.z, f: q.f, s: q.s, a: q.a };
+          table(oq, 0, 0, q.L, q.S, y, q.t[0] === 'b' ? 0.76 : 0.72, kind === 'art' || kind === 'lab' || kind === 'food' ? hex('#e6e1d6') : null); placed.push(q); });
+        var dotF = function (q) { return q.f[0] * f[0] + q.f[1] * f[1]; };
+        placed.forEach(function (q) {   // chairs on each long side no other table closes, facing it (a lone table: from behind, facing the front)
+          var sides = [1, -1].filter(function (e) { var px = q.x + q.f[0] * e * (q.S / 2 + 0.42), pz = q.z + q.f[1] * e * (q.S / 2 + 0.42);
+            return !placed.some(function (q2) { return q2 !== q && inTab(px, pz, q2, 0.12); }) && clearAt(px, pz); });
+          if (sides.length === 2 && Math.abs(dotF(q)) > 0.5) sides = [dotF(q) > 0 ? 1 : -1];
+          var nC = q.L >= 1.05 ? 2 : 1, oq = { x: q.x, z: q.z, f: q.f, s: q.s, a: q.a };
+          if (kind === 'lab' || kind === 'art') { nC = Math.max(1, Math.round(q.L / 0.8)); }
+          sides.forEach(function (e) { for (var c = 0; c < nC; c++) { var vv = (c - (nC - 1) / 2) * (q.L / nC);
+            if (kind === 'lab' || kind === 'art') stool(oq, e * (q.S / 2 + 0.32), vv, y, 0.65);
+            else { chair(oq, e * (q.S / 2 + 0.26), vv, y, e, ci++); if (kind === 'ict') monitor(oq, e * (q.S / 2 - 0.22), vv, y, e); } } });
+        });
+        mine.filter(function (t) { return t[0] === 'u'; }).forEach(function (t) {   // the wall units and benches: worktop height
+          var sd = [Math.cos(t[5]), Math.sin(t[5])], fd = [-sd[1], sd[0]], ok = true;
+          for (var i = 0; i <= 2; i++) { var px = t[1] + sd[0] * (i - 1) * t[3] / 2, pz = t[2] + sd[1] * (i - 1) * t[3] / 2; if (solid(px, pz, y, true) || doorZone(px, pz, y)) ok = false; }
+          if (!ok) return; var oq = { x: t[1], z: t[2], f: fd, s: sd, a: Math.atan2(-sd[1], sd[0]) };
+          cabinet(oq, 0, 0, t[3], Math.min(0.7, t[4]), y, 0.9, kind === 'lab' ? hex('#dcdad3') : WHITE, kind === 'lab' ? hex('#2f3337') : hex('#9aa0a6')); });
+        RMlog.plan = placed.length; RMlog.cand = ptab.length;
+      } else
       if (kind === 'class' || kind === 'ict') {
         var ict = kind === 'ict';
-        rows(ict ? 1.3 : 1.1, 0.55, ict ? 1.4 : 1.2, ict ? 2.2 : 2.0, 3.0, Lr - 1.3, function (u, v) {   // (fewer, slightly smaller desks than a real classroom: room to walk about)
+        rows(ict ? 1.3 : 1.1, 0.55, ict ? 1.7 : 1.6, ict ? 2.6 : 2.5, 3.0, Lr - 1.5, function (u, v) {   // (fewer desks than a real classroom, wide aisles: room to walk about)
           table(o, u, v, ict ? 1.3 : 1.1, ict ? 0.65 : 0.55, y, 0.7);
           [-1, 1].forEach(function (e) { var vv = v + e * (ict ? 0.33 : 0.28); chair(o, u + 0.52, vv, y, 1, ci++); if (ict) monitor(o, u + 0.1, vv, y, 1); });
         });
@@ -241,7 +275,7 @@
           if (L1 < 1.0 || L2 < 1.05) return false;
           var u1 = uK + du * L1 / 2, v1 = vK - ev * 0.375, u2 = uK + du * 0.3, v2 = vK - ev * (0.75 + (L2 - 0.75) / 2);
           function clearR(u, v, w, d) { for (var i = 0; i <= 3; i++) for (var j = 0; j <= 3; j++) { var q = at(o, u + (i / 3 - 0.5) * (d - 0.16), v + (j / 3 - 0.5) * (w - 0.16));
-              if (solid(q[0], q[1], y, false) || (info.inGP && info.inGP(q[0], q[1], y))) return false; } return true; }
+              if (solid(q[0], q[1], y, false) || doorZone(q[0], q[1], y) || (info.inGP && info.inGP(q[0], q[1], y))) return false; } return true; }   // (nor in any door's swing)
           if (!clearR(u1, v1, 0.75, L1) || !clearR(u2, v2, L2 - 0.75, 0.6) || !clearR(uK + du * 0.8, vK - ev * 1.2, 0.5, 0.5)) return false;
           var p1 = at(o, u1, v1), p2 = at(o, u2, v2);
           bx(p1[0], p1[1], y + 0.7, y + 0.74, o.a, 0.75, L1, TOP, MT.wood); bx(p2[0], p2[1], y + 0.7, y + 0.74, o.a, L2 - 0.75, 0.6, TOP, MT.wood);

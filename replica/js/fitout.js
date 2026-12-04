@@ -31,6 +31,7 @@
 
   BC.blockText = function (B, s, p, ux, uz, nx, nz, y, px, col, MT) { text(B, s, p, ux, uz, nx, nz, y, px, col, MT); };
   BC.fitout = function (ctx) {
+    BC.BOARDS = [];
     var S = ctx.S, info = ctx.info, FB = ctx.FB, cols = ctx.cols, PRIMS = ctx.PRIMS, hex = ctx.hex, MT = ctx.MT, P = ctx.P, R = ctx.R;
     var walls = function (x, z, y) { return cols.near(x, z).filter(function (c) { return (c.kind === 1 || c.kind === 2) && c.y0 <= y + 1.2 && c.y1 >= y + 1.2; }); };
     function hitWall(x, z, y) { var L = walls(x, z, y); for (var i = 0; i < L.length; i++) { var c = L[i], l = cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) return c; } return null; }
@@ -84,7 +85,7 @@
       var wX = r1[0] + r2[0], wZ = r3[0] + r4[0]; if (wX > 15 || wZ > 15 || wX * wZ < 7) return;
       var cxl = (r1[0] - r2[0]) / 2, czl = (r3[0] - r4[0]) / 2, cx = x + ex[0] * cxl + ez[0] * czl, cz = z + ex[1] * cxl + ez[1] * czl;
       var RM = { name: name, x: cx, z: cz, y: y, ang: ang, wX: wX, wZ: wZ, ex: ex, ez: ez }; ROOMS.push(RM);
-      var isClass = /class|ict|english|science|lab|art|music|business|math|tech|drama|geog|hist|i d|s c|studi|computing|digital|room|teach|seminar|language|french|spanish|irish|re |religi|home|food|textile|design|library/.test(nm) && !/staff|office|hod|rec\. rm|resource|meeting|interview|medic|chill|sen|office/.test(nm);
+      var isClass = /class|ict|english|science|lab|art|music|business|math|tech|drama|geog|hist|i d|s c|studi|computing|digital|room|teach|seminar|language|french|spanish|irish|re |religi|home|food|textile|design|library/.test(nm) && !/staff|office|hod|rec\. rm|resource|meeting|interview|medic|chill|sen|office|bedroom|sick|fitness|common room|prefects|boardroom|seale|recording|practice|ref\. room|int\. room|^room$/.test(nm);   // (the plans' teaching rooms only: no board or teacher's desk in a bedroom, a common room or the boardroom)
       var isOffice = /office|hod|staff|meeting|interview|resource|reprograph|medic|head|deputy|bursar|reception|sen/.test(nm);
       var isArt = /art/.test(nm), isICT = /ict|computing|digital|i d|business|it suite|hub/.test(nm);
       // the front wall: one end of the long axis, the one with less glazing
@@ -93,25 +94,65 @@
       var g1 = glassAlong(e1[0] - Bv[0] * wid * 0.4, e1[1] - Bv[1] * wid * 0.4, e1[0] + Bv[0] * wid * 0.4, e1[1] + Bv[1] * wid * 0.4, y);
       var g2 = glassAlong(e2[0] - Bv[0] * wid * 0.4, e2[1] - Bv[1] * wid * 0.4, e2[0] + Bv[0] * wid * 0.4, e2[1] + Bv[1] * wid * 0.4, y);
       var fr = g1 <= g2 ? e1 : e2, inn = g1 <= g2 ? [-A[0], -A[1]] : [A[0], A[1]];   // front wall point, and the way into the room
-      var sx = Bv[0], sz = Bv[1];
+      var sx = Bv[0], sz = Bv[1], blat = 0, TW = null;
+      // (where the plans draw the teacher's wall - the long, shallow unit along one wall, js/data/teach_walls.js - that is the
+      //  front, whatever the glazing says: the board hangs over that unit, centred on it)
+      var TWv = isClass && BC.TEACH_WALLS && BC.TEACH_WALLS[Math.abs(y) < 0.6 ? 'L00' : Math.abs(y - 4.15) < 0.6 ? 'L01' : '-'];
+      (TWv || []).forEach(function (t) {
+        var dx = t[0] - cx, dz = t[1] - cz, u = dx * ex[0] + dz * ex[1], v = dx * ez[0] + dz * ez[1];
+        if (Math.abs(u) > wX / 2 + 0.6 || Math.abs(v) > wZ / 2 + 0.6) return;
+        var ax = t[2] * ex[0] + t[3] * ex[1], az = t[2] * ez[0] + t[3] * ez[1]; if (Math.max(Math.abs(ax), Math.abs(az)) < 0.94) return;
+        var n = Math.abs(ax) > Math.abs(az) ? (ax > 0 ? ex : [-ex[0], -ex[1]]) : (az > 0 ? ez : [-ez[0], -ez[1]]), alongX = Math.abs(ax) > Math.abs(az);
+        var hn = alongX ? wX / 2 : wZ / 2, dn = -(dx * n[0] + dz * n[1]); if (Math.abs(dn - hn) > 0.7) return;   // (against this room's own wall, facing in)
+        if (!TW || t[4] > TW.t[4]) TW = { t: t, n: n, hn: hn, alongX: alongX }; });
+      if (TW) {
+        inn = [TW.n[0], TW.n[1]]; Bv = TW.alongX ? ez : ex; sx = Bv[0]; sz = Bv[1]; wid = TW.alongX ? wZ : wX; half = TW.hn;
+        fr = [cx - inn[0] * (half - 0.02), cz - inn[1] * (half - 0.02)];
+        blat = Math.max(-(wid / 2 - 1.15), Math.min(wid / 2 - 1.15, (TW.t[0] - cx) * sx + (TW.t[1] - cz) * sz));
+        stats.planFront = (stats.planFront || 0) + 1;
+      }
       RM.front = fr; RM.inn = inn; RM.side = [sx, sz]; RM.cls = isClass ? (isArt ? 'art' : isICT ? 'ict' : 'class') : isOffice ? 'office' : 'other';
       if (isClass) {
         stats.rooms++;
-        var fw = [fr[0] + inn[0] * 0.03, fr[1] + inn[1] * 0.03];
+        var fw = [fr[0] + inn[0] * 0.03 + sx * blat, fr[1] + inn[1] * 0.03 + sz * blat];
+        if (TW) {   // the teacher's wall unit itself, as long and deep as drawn (kept out of any doorway's way)
+          var tL = Math.min(TW.t[4], wid - 0.3), tS = Math.max(0.3, Math.min(0.6, TW.t[5])), tl = Math.max(-(wid / 2 - tL / 2 - 0.1), Math.min(wid / 2 - tL / 2 - 0.1, (TW.t[0] - cx) * sx + (TW.t[1] - cz) * sz));
+          var tc = [fr[0] + inn[0] * (tS / 2 + 0.02) + sx * tl, fr[1] + inn[1] * (tS / 2 + 0.02) + sz * tl], tda = Math.atan2(-sz, sx);
+          while (tL > 1.2 && [-1, -0.5, 0, 0.5, 1].some(function (k) { return nearDoorway(tc[0] + sx * k * tL / 2 + inn[0] * tS / 2, tc[1] + sz * k * tL / 2 + inn[1] * tS / 2, y, 0.35); })) {
+            var lo = [tc[0] - sx * tL / 2, tc[1] - sz * tL / 2], hi = [tc[0] + sx * tL / 2, tc[1] + sz * tL / 2], cut = nearDoorway(lo[0] + inn[0] * tS / 2, lo[1] + inn[1] * tS / 2, y, 0.35) ? 1 : -1;
+            tL -= 0.3; tc = [tc[0] + sx * cut * 0.15, tc[1] + sz * cut * 0.15]; }
+          if (tL > 1.2) {
+            FB.add(PRIMS.topSides, M4.trs(tc[0], y + 0.37, tc[1], tda, tL, 0.74, tS), hex('#dcd8cf'), MT.paint);
+            FB.add(PRIMS.topSides, M4.trs(tc[0], y + 0.755, tc[1], tda, tL + 0.02, 0.03, tS + 0.02), hex('#7c7f84'), MT.tile);
+            for (var dk = -tL / 2 + 0.3; dk < tL / 2 - 0.2; dk += 0.6) quad(FB, [tc[0] + sx * dk + inn[0] * (tS / 2 + 0.003), tc[1] + sz * dk + inn[1] * (tS / 2 + 0.003)], sx, sz, 0.56, 0.66, y + 0.05, hex('#cfcac0'), MT.paint, inn[0], inn[1]);
+            ctx.cols.add(tc[0], tc[1], tL / 2, tS / 2, tda, y, y + 0.77, 7); stats.twall = (stats.twall || 0) + 1;
+          }
+        }
         quad(FB, fw, sx, sz, 1.95, 1.12, y + 0.98, BLACK, MT.glass, inn[0], inn[1]);                                   // interactive display
+        // (switched on: a lit lesson slide with its title bar, and a pen tray under it - walk up to it to use it: js/play.js)
+        var fs = [fw[0] + inn[0] * 0.004, fw[1] + inn[1] * 0.004];
+        quad(FB, fs, sx, sz, 1.83, 0.98, y + 1.05, hex('#e9f0f7', 0.55), MT.paint, inn[0], inn[1]);
+        quad(FB, [fs[0] + inn[0] * 0.002, fs[1] + inn[1] * 0.002], sx, sz, 1.83, 0.16, y + 1.87, hex('#1f5fa8', 0.6), MT.paint, inn[0], inn[1]);
+        [-0.5, 0.1].forEach(function (k) { quad(FB, [fs[0] + inn[0] * 0.002 + sx * k, fs[1] + inn[1] * 0.002 + sz * k], sx, sz, 0.7, 0.05, y + 1.55, hex('#5b6b7c', 0.4), MT.paint, inn[0], inn[1]); quad(FB, [fs[0] + inn[0] * 0.002 + sx * k, fs[1] + inn[1] * 0.002 + sz * k], sx, sz, 0.55, 0.04, y + 1.4, hex('#8a98a6', 0.4), MT.paint, inn[0], inn[1]); });
+        FB.add(PRIMS.topSides, M4.trs(fw[0] + inn[0] * 0.05, y + 0.95, fw[1] + inn[1] * 0.05, Math.atan2(-sz, sx), 1.6, 0.04, 0.09), DARK, MT.metal);
+        (BC.BOARDS = BC.BOARDS || []).push({ x: fw[0] + inn[0] * 1.0, z: fw[1] + inn[1] * 1.0, y: y, fx: fw[0], fz: fw[1], room: name });
         quad(FB, [fw[0] + inn[0] * 0.003, fw[1] + inn[1] * 0.003], sx, sz, 2.03, 1.2, y + 0.94, DARK, MT.paint, inn[0], inn[1]);
-        if (wid > 5.5) [-1, 1].forEach(function (s) { var p = [fw[0] + sx * s * 1.75, fw[1] + sz * s * 1.75];
+        if (wid > 5.5) [-1, 1].forEach(function (s) { var p = [fw[0] + sx * s * 1.75, fw[1] + sz * s * 1.75]; if (Math.abs(blat + s * 1.75) + 0.75 > wid / 2 || nearDoorway(p[0], p[1], y, 0.2)) return;
           quad(FB, p, sx, sz, 1.3, 1.15, y + 0.95, WHITE, MT.paint, inn[0], inn[1]); quad(FB, [p[0] - inn[0] * 0.002, p[1] - inn[1] * 0.002], sx, sz, 1.38, 1.23, y + 0.91, FRAME, MT.metal, inn[0], inn[1]); });
         // the teacher's desk at the front, to one side, its monitor and chair
         // (to one side of the front - whichever side, and how far over, keeps it and its chair out of every doorway's way)
         var dp = null, da = Math.atan2(sx, sz);
-        [0.26, -0.26, 0.12, -0.12, 0.34, -0.34, 0].some(function (k) {
-          var q = [fr[0] + inn[0] * 1.35 + sx * wid * k, fr[1] + inn[1] * 1.35 + sz * wid * k], pts = [q, [q[0] - inn[0] * 0.75, q[1] - inn[1] * 0.75]];
+        // (every classroom has one: the first try keeps a metre from any doorway; if nowhere at the front allows that, 0.6 m, then a
+        //  little further into the room)
+        [[1.0, 1.35, 3.4], [0.6, 1.35, 3.0], [0.6, 2.2, 3.0]].some(function (P2) { return [0.26, -0.26, 0.12, -0.12, 0.34, -0.34, 0].some(function (k) {
+          var q = [fr[0] + inn[0] * P2[1] + sx * wid * k, fr[1] + inn[1] * P2[1] + sz * wid * k], pts = [q, [q[0] - inn[0] * 0.75, q[1] - inn[1] * 0.75]];
           [-1, 1].forEach(function (e) { [-1, 1].forEach(function (f) { pts.push([q[0] + sx * e * 0.85 + inn[0] * f * 0.45, q[1] + sz * e * 0.85 + inn[1] * f * 0.45]); }); });
           if (info.inGP && pts.some(function (p) { return info.inGP(p[0], p[1], y); })) return false;
-          if (pts.some(function (p) { return nearDoorway(p[0], p[1], y, 1.0); })) return false;   // (nor beside any doorway the plans draw, tagged or not)
-          if (ray(q[0], q[1], y, sx, sz)[0] + ray(q[0], q[1], y, -sx, -sz)[0] < 3.4 || ray(q[0], q[1], y, inn[0], inn[1])[0] + ray(q[0], q[1], y, -inn[0], -inn[1])[0] < 3.4) return false;   // (nor in a corridor: a room the rays ran out of into the corridor puts its "front" there - a teacher's desk is never in a 2 m passage)
-          dp = q; return true; });
+          if (pts.some(function (p) { return nearDoorway(p[0], p[1], y, P2[0]); })) return false;   // (nor beside any doorway the plans draw, tagged or not)
+          if (pts.some(function (p) { return !!hitWall(p[0], p[1], y); })) return false;
+          if (ray(q[0], q[1], y, sx, sz)[0] + ray(q[0], q[1], y, -sx, -sz)[0] < P2[2] || ray(q[0], q[1], y, inn[0], inn[1])[0] + ray(q[0], q[1], y, -inn[0], -inn[1])[0] < P2[2]) return false;   // (nor in a corridor - a teacher's desk is never in a 2 m passage)
+          dp = q; return true; }); });
+        stats.tdesk = (stats.tdesk || 0) + (dp ? 1 : 0); if (!dp) (stats.tmiss = stats.tmiss || []).push(name);
         if (dp) {
         FB.add(PRIMS.topSides, M4.trs(dp[0], y + 0.72, dp[1], da, 1.5, 0.04, 0.75), DESK, MT.wood);
         FB.add(PRIMS.topSides, M4.trs(dp[0] + sx * 0.5, y + 0.36, dp[1] + sz * 0.5, da, 0.42, 0.68, 0.7), hex('#d9d6cf'), MT.paint);      // pedestal drawers
@@ -445,7 +486,7 @@
             nP++; } }); });
       if (window.console) console.log('painted wall pieces', nP);
     })();
-    if (window.console) console.log('fit-out: classrooms', stats.rooms, 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length, 'store doors', stats.stores || 0, 'dropped (no doorway)', stats.dropped || 0, 'unseated', stats.unseated || 0, 'sliding', DOORS.filter(function (d) { return d.slide; }).length);
+    if (window.console) console.log('fit-out: classrooms', stats.rooms, 'fronts from the plans', stats.planFront, 'teaching walls', stats.twall, 'teachers desks', stats.tdesk, 'missing', JSON.stringify(stats.tmiss || []), 'ICT rooms', stats.ict, 'signs', stats.signs, 'doors', DOORS.length, 'store doors', stats.stores || 0, 'dropped (no doorway)', stats.dropped || 0, 'unseated', stats.unseated || 0, 'sliding', DOORS.filter(function (d) { return d.slide; }).length);
   };
   var SCREEN = null;
   // each frame: the hall's LED screen - the slide showing (6 s each, fading through dark between them), the clock, the ticker

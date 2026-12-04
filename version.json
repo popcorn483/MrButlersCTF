@@ -1,7 +1,12 @@
 {
- "version": "mbctf-v148",
+ "version": "mbctf-v149",
  "date": "2026-12-04",
  "notes": [
+  "🪑 Classrooms laid out as the plans draw them: the pupils' tables in the same banks and rows, with chairs only where the plans put them - far fewer desks, wide gangways, easy to walk round",
+  "🖥️ Interactive boards on the teacher's wall the plans show in each classroom, over the long teaching-wall unit - and they work: walk up and press E for a three-question lesson at your year's level (+25 XP the first time for each board)",
+  "🧑‍🏫 A teacher's desk in every classroom, kept clear of the doors",
+  "🚪 Doors kept clear: no desk, cabinet or unit stands in any door's swing; the ICT Hub's server racks now stand square against the cupboard's back wall",
+  "🛏️ No boards or teacher's desks in bedrooms, common rooms, the boardroom or practice rooms",
   "🧱 Real brickwork: bricks at their real size (225 × 75 mm) in stretcher bond, so a wall reads as brick, not as big tiles",
   "🪟 Glazing that behaves like glass: more and more of the sky shows in each window towards a glancing angle, and rooms look properly darker behind it by day",
   "☁️ A more natural sky: thick clouds have grey, shaded undersides, thin edges are silvered towards the sun, and there is a pale band of haze along the horizon",

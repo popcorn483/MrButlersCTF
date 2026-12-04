@@ -301,7 +301,11 @@
       var x = r[0], z = r[1], y = floorAt(x, z, r[2] + 0.3); if (Math.abs(y - r[2]) > 0.5) return;
       var door = null, dd = 1e9; DL.forEach(function (d) { if (Math.abs(d.y - y) > 1) return; var e = Math.hypot(d.x - x, d.z - z); if (e < dd) { dd = e; door = d; } });
       var best = null;
-      for (var k = 0; k < 24; k++) { var a = k / 24 * 6.2832, dx = Math.sin(a), dz = Math.cos(a), hit = null;
+      // (square to the cupboard's own walls - the door's wall gives their line - and against the wall facing the door where it can)
+      var A0 = door && dd < 4 ? door.a : 0, DIRS = [];
+      for (var k = 0; k < 4; k++) DIRS.push(A0 + k * Math.PI / 2);
+      if (!door || dd >= 4) for (k = 0; k < 24; k++) DIRS.push(k / 24 * 6.2832);
+      for (k = 0; k < DIRS.length; k++) { var a = DIRS[k], dx = Math.sin(a), dz = Math.cos(a), hit = null;
         for (var t = 0.2; t < 2.4; t += 0.04) if (solidAt(x + dx * t, z + dz * t, y)) { hit = t; break; }
         if (hit == null || hit < 0.75) continue;
         var away = door && dd < 4 ? -((door.x - x) * dx + (door.z - z) * dz) / Math.max(0.2, dd) : 0, sc = away * 2 - Math.abs(hit - 1.0);
@@ -733,6 +737,16 @@
     busy++; var ok = false; try { ok = await BC.Games.kiosk(); } finally { busy--; }
     if (ok) { G.kiosk = today; reward(40, 30); toast('📊 Daily quiz done · +30 bits +40 XP'); save(); }
   }
+  // ---- the classrooms' interactive boards: a three-question lesson at your own level (its topic chosen by the room), +XP the first
+  //      time each board is passed ----
+  function boardKey(o) { return Math.round(o.fx * 10) + ',' + Math.round(o.fz * 10) + ',' + Math.round(o.y); }
+  async function useBoard(o) {
+    var B = bank(), k = boardKey(o), topic = Math.abs(Math.round(o.fx * 3 + o.fz * 7)) % B.topics.length; G.boards = G.boards || {};
+    var r = await quiz('🖥️ ' + (srName(o.x, o.y, o.z) || 'Classroom') + ' · ' + B.topics[topic], 3, topic, 2);
+    if (r.pass && !G.boards[k]) { G.boards[k] = 1; reward(25, 10); toast('🖥️ Lesson passed: <b>' + esc(B.topics[topic]) + '</b> · ' + r.right + '/3 · +25 XP +10 bits · ' + Object.keys(G.boards).length + ' boards used'); }
+    else if (r.pass) toast('🖥️ ' + r.right + '/3 - good revision.'); else toast('🖥️ ' + r.right + '/3 - try this board again when you’re ready.');
+    checkPassive(); save();
+  }
   async function station(o) {
     if (!BC.Arcade || !BC.Arcade[o.id]) { toast('This station is out of order.'); return; }
     busy++; var sc = 0; try { sc = await BC.Arcade[o.id](); } finally { busy--; }
@@ -838,6 +852,8 @@
     var best = null, bd = 1e9, HY = me.fly ? 3.5 : 0;   // (in the drone, a little more reach up and down)
     NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 3.4 && Math.abs(n.y - me.y) < 1.5 + HY && d < bd) { bd = d; var q = pendingFor(n.id);
       best = { k: 'npc', o: n, label: (n.object ? 'Use the ' : 'Talk to ') + n.name + (q ? ' · ' + (stepOf(q).kind === 'game' ? '🎮 ' : '💬 ') + q.title : n.kind === 'pupil' && !G.citizens[n.id] ? ' · ❓ a question' : '') }; } });
+    (BC.BOARDS || []).forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); if (d < 2.3 && Math.abs(o.y - me.y) < 1.5 + HY && d < bd) { bd = d; var k = boardKey(o);
+      best = { k: 'board', o: o, label: '🖥️ Use the interactive board' + (G.boards && G.boards[k] ? ' ✅' : ' · a ' + bank().name + ' lesson') }; } });
     STATIONS.forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); if (d < 2.6 && Math.abs(o.y - me.y) < 1.5 + HY && d < bd) { bd = d; best = { k: 'station', o: o, label: 'Play the ICT station: ' + o.name + (G.arcade[o.id] && G.arcade[o.id].done ? ' ✅' : '') }; } });
     EGGS.forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); if (d < 2.6 && Math.abs(o.y - me.y) < 1.5 + HY && d < bd) { bd = d; best = { k: 'egg', o: o, label: 'Look at the ' + o.name.replace(/^\S+\s/, '') }; } });
     BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - me.x, b.z - me.z); if (d < 3.6 && Math.abs(b.y - me.y) < 1.8 + HY && d < bd) { bd = d; best = { k: 'bot', o: b, label: 'Debug the glitch bot' }; } });
@@ -849,7 +865,7 @@
   function interact() {
     if (!gameOn || BC.uiBusy()) return; var n = nearest(); if (!n) return;
     if (me.fly && n.k === 'bot') { BC.replica.setFly(false); }   // (a glitch bot is debugged on foot: you land beside it)
-    if (n.k === 'npc') talkTo(n.o); else if (n.k === 'station') station(n.o); else if (n.k === 'egg') openEgg(n.o); else if (n.k === 'bot') duel(n.o); else if (n.k === 'trial') trial(n.o); else if (n.k === 'boss') bossFight(); else if (n.k === 'store') searchStore(n.o); else if (n.k === 'partition') BC.togglePartition(n.o);
+    if (n.k === 'board') useBoard(n.o); else if (n.k === 'npc') talkTo(n.o); else if (n.k === 'station') station(n.o); else if (n.k === 'egg') openEgg(n.o); else if (n.k === 'bot') duel(n.o); else if (n.k === 'trial') trial(n.o); else if (n.k === 'boss') bossFight(); else if (n.k === 'store') searchStore(n.o); else if (n.k === 'partition') BC.togglePartition(n.o);
   }
   // a store's shut door: knock and look through the gap once for a find (+5 XP, +2 bits); after that it is just a store
   var FINDS = ['a box of whiteboard markers', 'a spare USB stick', 'a coil of network cable', 'a roll of gaffer tape', 'a crate of old keyboards', 'a stack of exam paper', 'a lost PE bag', 'a box of batteries', 'a spare mouse', 'a bundle of HDMI leads'];
