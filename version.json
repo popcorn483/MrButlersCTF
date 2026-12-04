@@ -1,7 +1,12 @@
 {
- "version": "mbctf-v145",
+ "version": "mbctf-v146",
  "date": "2026-12-04",
  "notes": [
+  "⛰️ Portora hill's landscape re-checked end to end: no more cliffs. Where a level platform (the pitches, the turning circle, the B1 yard) or a road meets the natural ground it now does so as a grassed bank no steeper than about 1 in 2, instead of a sheer step",
+  "🛣️ The hill now falls away naturally from the school street down to Castle Lane and the Lough Shore Road, as the area's spot heights show. The old level shelf that ended in a 15 m drop over the lane is gone",
+  "🔄 The turning circle and drop-off sit on one level all the way round to the bays and the footway behind them, with smooth kerb edges and no ground cutting into them",
+  "🌳 The long straight ridge across the south lawns, where the site survey's data stopped, has been smoothed away",
+  "🚌 The school buses have more detail: windows with pillars, a lit destination board, a door, mirrors, lamps, bumpers, a roof pod and wheel hubs",
   "🗺️ The whole map is filled in: every building OpenStreetMap has around Portora (and the houses the aerial photograph shows that it lacks), with walls, windows, front doors, chimneys and roofs in their real colours; 5 km of streets with kerbs and footways; over 5,000 trees placed crown by crown from the aerial photograph; the ground coloured from the photograph itself",
   "🎨 Graphics: soft, even shadows (no more stair-stepped edges), the Erne as dark peaty water with long swells and the sky in it, Portora Castle in rubble stone, gentler lighting and less glare, shapely parked cars, fields fading into each other on the horizon",
   "🤖 The robots rebuilt in detail: armour plates, hydraulic rams, jointed fingers, panel seams and bolts, visor bezels, status lights, polished metal and gloss paint",

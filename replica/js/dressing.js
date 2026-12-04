@@ -136,10 +136,19 @@
     [[-42.4, -197.5], [-42.4, -184.5]].forEach(function (b, i) {   // (in the bus lay-by on the drive's north side, as the plan draws it)
        var x = b[0], z = b[1], y = gA(x, z), ry = 0, col = hex(i === 1 ? '#f0f0ec' : '#e8b818');
       if (c.inFoot(x, z)) return;
-      bx(x, y + 1.75, z, 2.5, 2.6, 11.5, ry, col, MT.paint, 7);
-      [-1, 1].forEach(function (e) { bx(x + e * 1.255, y + 2.15, z, 0.02, 0.85, 10.2, ry, GLS, MT.glass); });
-      bx(x, y + 2.15, z - 5.76, 2.2, 1.1, 0.02, ry, GLS, MT.glass);
-      [[-1, -3.6], [1, -3.6], [-1, 3.4], [1, 3.4]].forEach(function (w) { B.add(WHEELM, M4.trs(x + w[0] * 1.05, y + 0.5, z + w[1], 0, 1.0, 0.3, 1.0, 0, Math.PI / 2), TYRE, MT.paint); }); });
+      bx(x, y + 1.85, z, 2.5, 2.4, 11.5, ry, col, MT.paint, 7);
+      bx(x, y + 0.55, z, 2.46, 0.5, 11.3, ry, hex('#2b2f35'), MT.paint);                                   // (the skirt and bumpers)
+      bx(x, y + 3.1, z + 0.5, 2.3, 0.12, 10.6, ry, hex(i === 1 ? '#dcdcd8' : '#d4a515'), MT.paint);        // (a rounded roof line)
+      bx(x, y + 3.25, z + 1.2, 1.6, 0.3, 2.6, ry, hex('#c8ccd0'), MT.metal);                               // (the roof air-conditioning pod)
+      [-1, 1].forEach(function (e) { bx(x + e * 1.255, y + 2.25, z + 0.3, 0.02, 0.95, 10.0, ry, GLS, MT.glass);   // windows down each side, pillars between
+        for (var k = 0; k < 6; k++) bx(x + e * 1.262, y + 2.25, z - 4.3 + k * 1.75, 0.02, 0.95, 0.12, ry, hex('#1d2126'), MT.paint); });
+      bx(x, y + 2.05, z - 5.76, 2.3, 1.45, 0.02, ry, GLS, MT.glass);                                     // the windscreen
+      var DSP = hex('#ff9f1c'); bx(x, y + 2.95, z - 5.77, 1.9, 0.26, 0.02, ry, [DSP[0], DSP[1], DSP[2], 0.8], MT.paint); bx(x, y + 2.25, z + 5.76, 2.1, 0.9, 0.02, ry, GLS, MT.glass);   // destination display (lit); rear window
+      bx(x - 1.258, y + 1.55, z - 4.55, 0.02, 2.1, 1.1, ry, hex('#2f3d48'), MT.glass);                    // the door, by the driver
+      [-1, 1].forEach(function (e) { bx(x + e * 0.85, y + 0.95, z - 5.77, 0.34, 0.16, 0.02, ry, hex('#f4f4ee'), MT.glass); bx(x + e * 0.95, y + 0.95, z + 5.77, 0.22, 0.3, 0.02, ry, hex('#b31217'), MT.paint);
+        bx(x + e * 1.42, y + 2.35, z - 5.5, 0.08, 0.45, 0.14, ry, hex('#1d2126'), MT.paint); });           // lamps, mirrors
+      [[-1, -3.6], [1, -3.6], [-1, 3.4], [1, 3.4]].forEach(function (w) { B.add(WHEELM, M4.trs(x + w[0] * 1.05, y + 0.5, z + w[1], 0, 1.0, 0.3, 1.0, 0, Math.PI / 2), TYRE, MT.paint);
+        B.add(WHEELM, M4.trs(x + w[0] * 1.21, y + 0.5, z + w[1], 0, 0.6, 0.02, 0.6, 0, Math.PI / 2), hex('#b8bec4'), MT.metal); }); });
     if (c.FOREST) [[-53, -158], [-48.5, -153], [-55, -151.5], [-50, -160.5]].forEach(function (t, i) { var y = gA(t[0], t[1]); if (clsAt(t[0], t[1]) > 2) return;
       c.FOREST.add(t[0], y, t[1], 'young', 1.0 + 0.1 * (i % 2), 900 + i); cols.add(t[0], t[1], 0.25, 0.25, 0, y - 1, y + 3, 6); });
 
