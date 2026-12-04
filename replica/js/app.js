@@ -206,6 +206,7 @@
 
   // ---------- loop ----------
   function frame(now) {
+    if (BC.__noRender) { requestAnimationFrame(frame); return; }   // (the checks switch the world's drawing off while they test the panels)
     var dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
     var frozen = BC.uiBusy && BC.uiBusy(); if (frozen) { keys = {}; stick.x = stick.y = 0; }
     var fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
@@ -283,7 +284,7 @@
     // (nearest-covering things first - the buildings and their fittings - so the ground and the trees behind them are mostly
     //  turned away by the depth test before any of their shading is worked out)
     R.draw(W.mesh, IDM); R.draw(W.meshFine, IDM); R.draw(W.props, IDM); R.draw(W.propsFine, IDM);
-    if (!me.fly || me.y < 30) { R.draw(W.furn, IDM); R.draw(W.furnFine, IDM); }
+    if (!me.fly || me.y < 30 || window.__allD) { R.draw(W.furn, IDM); R.draw(W.furnFine, IDM); }
     R.draw(W.ground, IDM); R.draw(W.far, IDM);
     // blades of grass round you on the lawns and meadows (not up in the air, not indoors), the heights under them re-laid every 14 m
     if (GF !== false && W.grassMask && R.setupGrass) { var gy0 = W.groundAt(me.x, me.z);

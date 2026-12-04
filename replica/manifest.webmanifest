@@ -1,0 +1,20 @@
+{
+  "id": "./index.html",
+  "name": "Byte City · The Glitch Protocol",
+  "short_name": "Byte City",
+  "description": "The Glitch Protocol: the new ERGS school, as the architects drew it - explore it, fix THE GLITCH and learn GCSE and A-level Digital Technology on the way.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "lang": "en-GB",
+  "background_color": "#16213A",
+  "theme_color": "#16213A",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

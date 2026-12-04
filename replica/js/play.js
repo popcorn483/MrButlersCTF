@@ -777,7 +777,22 @@
     var info0 = function (id) { return (S.NPCS || []).filter(function (x) { return x.id === id; })[0]; };
     function add(id, at, kind) { var d = info0(id); if (!d || !at) return; NPCS.push({ id: id, kind: kind || 'story', name: d.name, role: d.role, look: d.look || {}, idle: d.idle || [], x: at.p[0], y: at.p[1], z: at.p[2], ry: at.ry, ry0: at.ry, seed: Math.random() * 10, room: at.room, inside: at.inside, object: !!d.object }); }
     Object.keys(EXTRA).forEach(function (id) { var e = EXTRA[id]; USED_ROOM = {}; add(id, roomSpot(e[0], e[1], null, e[2])); });
-    if (foyer) { [['board', 0.8], ['kiosk', 2.4], ['wardrobe', 4.0]].forEach(function (o) { var room = BC.roomAt ? BC.roomAt(foyer[0], 0, foyer[1]) : null, p = spotNear(foyer[0] + Math.sin(o[1]) * 3, foyer[1] + Math.cos(o[1]) * 3, 0, foyer[0], foyer[1], room, 6, 0.5); if (p) add(o[0], { p: take(p), ry: Math.atan2(foyer[0] - p[0], foyer[1] - p[2]), room: 'Foyer', inside: true }, 'object'); }); }
+    // (the foyer's notice board, kiosk and wardrobe mirror stand back to its walls - a solid stretch, clear of doorways and openings -
+    //  facing into the foyer, the nearest first)
+    function wallSpotNear(cx, cz, y, room, R) { var DL = (W.doors && W.doors.list) || [], best = null;
+      for (var k = 0; k < 48; k++) { var t = k * Math.PI / 24, n = [Math.sin(t), Math.cos(t)], tg = [n[1], -n[0]], f = -1;
+        for (var q = 0.8; q < R; q += 0.05) if (solidAt(cx + n[0] * q, cz + n[1] * q, y + 1.0)) { f = q; break; }
+        if (f < 0) continue;
+        var px = cx + n[0] * (f - 0.33), pz = cz + n[1] * (f - 0.33);
+        if ([-0.8, -0.4, 0, 0.4, 0.8].some(function (o) { return !solidAt(px + n[0] * 0.5 + tg[0] * o, pz + n[1] * 0.5 + tg[1] * o, y + 1.0); })) continue;
+        if (DL.some(function (d) { return Math.abs(d.y - y) < 1 && Math.hypot(d.x - px, d.z - pz) < 1.6 + d.len / 2; }) || openingNear(px, pz, y, n, tg)) continue;
+        if (TAKEN.some(function (o) { return Math.abs(o[1] - y) < 1 && Math.hypot(o[0] - px, o[2] - pz) < 1.8; })) continue;
+        if (!standOK(px, pz, y, room, 0.35)) continue;
+        if (!best || f < best.f) best = { f: f, p: [px, floorAt(px, pz, y + 0.3), pz], ry: Math.atan2(-n[0], -n[1]) }; }
+      return best; }
+    if (foyer) { ['board', 'kiosk', 'wardrobe'].forEach(function (id) { var room = BC.roomAt ? BC.roomAt(foyer[0], 0, foyer[1]) : null, w = wallSpotNear(foyer[0], foyer[1], 0, room, 9);
+      if (w) add(id, { p: take(w.p), ry: w.ry, room: 'Foyer', inside: true }, 'object');
+      else { var p = spotNear(foyer[0], foyer[1], 0, foyer[0], foyer[1], room, 6, 0.5); if (p) add(id, { p: take(p), ry: Math.atan2(foyer[0] - p[0], foyer[1] - p[2]), room: 'Foyer', inside: true }, 'object'); } }); }
     var court = RELAYS.filter(function (r) { return r.id === 'court'; })[0]; if (court) add('warden', outside(court.x + 3, court.z - 2.5));
     if (BOSS) { add('glitch', { p: [BOSS.x, BOSS.y, BOSS.z], ry: BOSS.ry, room: 'top of Portora Castle', inside: false }, 'boss'); add('ada', { p: [BOSS.x - 1.5, BOSS.y, BOSS.z + 1.2], ry: -Math.PI / 2, room: 'top of Portora Castle', inside: false }); }
     // the ICT stations: an arcade cabinet each, in the classrooms

@@ -643,6 +643,19 @@
     if (pw.length > 40) return { ok: false, error: 'too long' };
     return tconf(o).then(function (c) { c.papers = c.papers || {}; if (pw) c.papers[paper] = pw; else delete c.papers[paper]; return writeTestpw(o, c); }).then(function () { return testpws(o); });
   }
+  // Byte City's game password: the teacher keeps it (config/teacher, teacher-only); every copy of the game - the web page and the
+  //  installed app - checks what is typed against its hash in a public document (public/gamepass), so a change reaches them all
+  function gamePwHash(pw) { return sha('bytecity-pass|' + pw); }
+  function gamepass(o) { return Promise.all([tconf(o), get(o, 'public/gamepass')]).then(function (r) { var c = r[0], g = r[1];
+    return { ok: true, pw: c.gamePw || '', set: g.exists(), at: g.exists() ? g.data().at || 0 : 0 }; }); }
+  function setgamepass(o, q) {
+    var pw = String(q.pw || '').trim();
+    if (pw.length < 4) return { ok: false, error: 'too short' };
+    if (pw.length > 40) return { ok: false, error: 'too long' };
+    return gamePwHash(pw).then(function (h) {
+      return Promise.all([o.FS.setDoc(d(o, 'config/teacher'), { gamePw: pw }, { merge: true }), o.FS.setDoc(d(o, 'public/gamepass'), { h: h, at: now() })]);
+    }).then(function () { return gamepass(o); });
+  }
   // install the answers from the answer book (Teacher tab does this by itself when the challenges change)
   function install(o, b) {
     var ans = b.answers || {}, ids = Object.keys(ans);
@@ -799,7 +812,7 @@
   document.addEventListener('DOMContentLoaded', function () { renderTeacherBar(); setInterval(renderTeacherBar, 4000); });
 
   // ---------- the request router ----------
-  var TEACHER_ACTIONS = { testmail: 1, testpws: 1, settestpw: 1, testreset: 1, cleardown: 1, answer: 1, approve: 1, decline: 1, merge: 1, award: 1, unaward: 1, pupils: 1, setpin: 1, setlogin: 1, addpupil: 1, autologins: 1, editpupil: 1, unlockpin: 1, resetpin: 1, 'delete': 1, clear: 1 };
+  var TEACHER_ACTIONS = { testmail: 1, testpws: 1, settestpw: 1, gamepass: 1, setgamepass: 1, testreset: 1, cleardown: 1, answer: 1, approve: 1, decline: 1, merge: 1, award: 1, unaward: 1, pupils: 1, setpin: 1, setlogin: 1, addpupil: 1, autologins: 1, editpupil: 1, unlockpin: 1, resetpin: 1, 'delete': 1, clear: 1 };
   function route(q, body) {
     return ready().then(function (o) {
       if (body) {
@@ -826,6 +839,8 @@
       if (a === 'testmail') return { ok: false, error: 'Emails need server code, which the free Firebase plan doesn’t include. New sign-ups show on the Teacher tab instead.' };
       if (a === 'testpws') return testpws(o);
       if (a === 'settestpw') return settestpw(o, q);
+      if (a === 'gamepass') return gamepass(o);
+      if (a === 'setgamepass') return setgamepass(o, q);
       if (a === 'testreset') { var tid = String(q.tid || ''); if (!/^[0-9a-z]{6,24}$/.test(tid)) return { ok: false, error: 'bad id' }; return o.FS.setDoc(d(o, 'testresets/' + tid), { at: now() }).then(function () { return { ok: true, reset: tid }; }); }
       if (a === 'cleardown') return cleardown(o, q);
       if (a === 'answer') return answer(o, String(q.cid || ''));

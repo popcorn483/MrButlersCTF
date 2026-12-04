@@ -127,6 +127,10 @@
     Z.forEach(function (z) { var c = P(z.cx, z.cz), r = z.r1 * k;
       g.beginPath(); g.arc(c[0], c[1], r, 0, 6.283); g.fillStyle = z.secured ? 'rgba(57,255,158,.10)' : 'rgba(255,59,92,.12)'; g.fill(); g.setLineDash([5, 4]); g.lineWidth = 1.5; g.strokeStyle = z.secured ? '#39ff9e' : '#ff5a78'; g.stroke(); g.setLineDash([]);
       var t = z.name + (z.secured ? ' · secured' : ' · 🦠 L' + z.lvl); g.font = '600 10px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.85)'; g.strokeText(t, c[0], c[1] - r + 8); g.fillStyle = z.secured ? '#b9ffd9' : '#ffc2cc'; g.fillText(t, c[0], c[1] - r + 8); });
+    // (each zone's network node: what its malware is attacking - green safe, amber under attack with its integrity, red infected)
+    Z.forEach(function (z) { var n = z.node; if (!n) return; var c = P(n.x, n.z), att = !z.secured && !n.inf && BC.Combat.zoneAlive(z) > 0;
+      g.beginPath(); g.arc(c[0], c[1], 6, 0, 6.283); g.fillStyle = n.inf ? '#ff3b5c' : att ? '#ffb020' : '#39ff9e'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(10,14,20,.9)'; g.stroke();
+      if (att || n.inf) { var tt = n.inf ? '☣️ infected' : Math.round(n.hp) + '%'; g.font = '600 9px system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,20,.85)'; g.strokeText(tt, c[0], c[1] + 14); g.fillStyle = '#fff'; g.fillText(tt, c[0], c[1] + 14); } });
     (BC.SCAFS || []).forEach(function (q) { var c = P(q.x, q.z); g.font = '12px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(q.done ? '✅' : '🏗️', c[0], c[1]); });
     var me = Rp.me, m = P(me.x, me.z);
     g.save(); g.translate(m[0], m[1]); g.rotate(-me.yaw); g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(0, -9); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fill(); g.restore();

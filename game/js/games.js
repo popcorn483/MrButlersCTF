@@ -1023,12 +1023,13 @@
     return new Promise(function (resolve) {
       var m = Modal('The Glitch', 'Final battle — every topic', '#ff3b3b');
       m.onAbort = function () { resolve(false); };
-      var glitch = 10, hp = 3, i = 0;
+      // (every school network node the malware has infected powers THE GLITCH: one more hit of shield each, up to six)
+      var inf = Math.min(6, (window.BC && BC.Combat && BC.Combat.infected) ? BC.Combat.infected() : 0), full = 10 + inf, glitch = full, hp = 3, i = 0;
       function render() {
         m.clear();
         if (i >= bank.length) { bank = shuffle(BC.qbankNow ? BC.qbankNow() : BC.QBANK); i = 0; }
         var q = bank[i];
-        var hud = el('div', 'boss-hud', '<div>👾 THE GLITCH <div class="boss-bar"><i style="width:' + glitch * 10 + '%"></i></div></div><div>You: ' + '❤️'.repeat(hp) + '🖤'.repeat(3 - hp) + '</div>');
+        var hud = el('div', 'boss-hud', '<div>👾 THE GLITCH' + (inf ? ' <small>(+' + inf + ' from infected nodes)</small>' : '') + ' <div class="boss-bar"><i style="width:' + (glitch / full * 100) + '%"></i></div></div><div>You: ' + '❤️'.repeat(hp) + '🖤'.repeat(3 - hp) + '</div>');
         var face = el('div', 'boss-face' + (glitch < 4 ? ' weak' : ''), glitch < 4 ? 'ERR0R... ' + 'ᴬᴰᴬ'.slice(0, 3) + '?' : 'YOU CANNOT PATCH ME, CADET');
         m.body.append(hud, face, el('div', 'mg-q', q.q));
         var opts = el('div', 'mg-opts'), order = shuffle(q.a.map(function (_, k) { return k; }));

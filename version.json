@@ -1,7 +1,16 @@
 {
- "version": "mbctf-v154",
- "date": "2026-12-04",
+ "version": "mbctf-v155",
+ "date": "2026-12-05",
  "notes": [
+  "📲 Byte City is now an installable app: install it from the browser (Add to Home Screen / Install) and it runs full-screen on its own",
+  "🔐 The game needs a password, the same one on every device, changed by the teacher from the Teacher tab (⋯ › Byte City game password); devices can remember it",
+  "🦠 The glitch bots have a purpose: they are attacking the school's network nodes in each zone - an infected node drains, spreads trouble and makes the final boss stronger; secure a zone to restore its node, and spyware that steals your bits gives them back when it is beaten",
+  "🪜 Stairwells run wall to wall: seven stairs that had been drawn a little inside their stairwells now meet the walls each side, with no gap beside the treads",
+  "🪜 Proper stairs: every flight has a sloping plastered underside instead of floating stepped blocks, the curved stairs a smooth winding soffit, and a glass balustrade with a steel handrail runs up each open side at the flight's pitch",
+  "🪑 Rooms furnished exactly as the drawings show them, room by room: offices, the medical room, reprographics (copiers included), resource rooms and staff areas take the plans' own desks, worktops and chairs, and the labs' sinks are set in their benches where drawn",
+  "🍳 Home Economics rooms fitted out as kitchens: sinks, worktops and hobs along the walls, with an island in the larger rooms",
+  "🖥️ Computers only on teachers' desks, except in the ICT rooms, where they run round the edge of the room",
+  "🏛️ The foyer's board, kiosk and wardrobe stand against its walls",
   "🏛️ Portora House furnished exactly as its drawings show: hexagonal café tables with six chairs, round tables, classroom desks, ICT runs with computers, library bookcases and kitchen worktops - no more generic layouts",
   "🪜 Portora House's central stair rebuilt as drawn, with its semicircular turn and first-floor landing; the lower-ground stair in the east now built",
   "🧹 Slivers cleared across the whole school: about 840 stray scraps of wall and glass (machine outlines, sinks, door swings, hatching) removed, and any scrap left standing on its own after doorways and stairs are cut is taken out as the school is built",

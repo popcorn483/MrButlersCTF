@@ -2199,6 +2199,42 @@
       });
     }).catch(function () { var p = box.querySelector('p'); if (p) { p.className = 'bad-text small'; p.textContent = 'Couldn’t reach the Google script.'; } });
   }
+  // ---------- teacher: the Byte City game's password (every copy of the game - web or installed app - asks for it) ----------
+  function openGamePw() {
+    var box = $('#gamePwBox'); if (!box) return;
+    if (!box.hidden) { box.hidden = true; return; }
+    if (!LIVE.key && !askLiveKey()) return;
+    box.hidden = false; box.className = 'tpw-card';
+    var head = '<div class="tpw-head"><h3>🎮 Byte City game password</h3><button class="ibtn" id="gpwClose" aria-label="Close" title="Close">✕</button></div>';
+    box.innerHTML = head + '<p class="muted small">Loading…</p>';
+    $('#gpwClose').addEventListener('click', function () { box.hidden = true; });
+    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    function show(j) {
+      box.innerHTML = head + '<p class="muted small">Everyone opening The Glitch Protocol - in the browser or as the installed app - types this password. Change it here and every copy asks for the new one the next time it opens (or within the hour if it is already open). A device that chose “Remember” keeps working until the password changes.</p>' +
+        '<p class="small">Current password: ' + (j.pw ? '<code id="gpwCur">' + esc(j.pw) + '</code> <button type="button" class="linkish small" id="gpwCopy">Copy</button>' : (j.set ? '<i>set (saved before this panel existed - type a new one to see it here)</i>' : '<b>not set yet</b> - until you set one, the game’s password is <code>bytecity</code>')) + '</p>' +
+        '<form class="tpw-row" id="gpwForm"><span class="tpw-name"><b>New password</b><span class="muted small">4-40 characters</span></span>' +
+        '<input class="io" maxlength="40" autocomplete="off" spellcheck="false" placeholder="type a new password" aria-label="New game password">' +
+        '<button class="btn small primary" type="submit">Save</button><span class="tpw-msg small"></span></form>';
+      $('#gpwClose').addEventListener('click', function () { box.hidden = true; });
+      var cp = $('#gpwCopy'); if (cp) cp.addEventListener('click', function () { try { navigator.clipboard.writeText(j.pw); cp.textContent = 'Copied'; } catch (e) { } });
+      var f = $('#gpwForm');
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var inp = f.querySelector('input'), btn = f.querySelector('button'), m = f.querySelector('.tpw-msg'), pw = inp.value.trim();
+        if (pw.length < 4) { m.className = 'tpw-msg small bad-text'; m.textContent = 'At least 4 characters.'; return; }
+        btn.disabled = true; m.className = 'tpw-msg small muted'; m.textContent = 'Saving…';
+        fetch(liveUrl('&action=setgamepass&pw=' + encodeURIComponent(pw)), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
+          btn.disabled = false;
+          if (r && r.ok) { show(r); var m2 = $('#gpwForm .tpw-msg'); if (m2) { m2.className = 'tpw-msg small good-text'; m2.textContent = '✓ Saved - every copy of the game now needs it'; } }
+          else { m.className = 'tpw-msg small bad-text'; m.textContent = r && r.error === 'fbauth' ? 'Sign in with Google (class data) first.' : r && r.error === 'too long' ? 'Keep it under 40 characters.' : 'Not saved.'; }
+        }).catch(function () { btn.disabled = false; m.className = 'tpw-msg small bad-text'; m.textContent = 'Couldn’t reach the class database.'; });
+      });
+    }
+    fetch(liveUrl('&action=gamepass'), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) { box.querySelector('p').outerHTML = '<p class="bad-text small">' + (j && j.error === 'fbauth' ? 'Sign in with Google (class data) first, then open this again.' : 'Couldn’t load the game password.') + '</p>'; return; }
+      show(j);
+    }).catch(function () { var p = box.querySelector('p'); if (p) { p.className = 'bad-text small'; p.textContent = 'Couldn’t reach the class database.'; } });
+  }
   function renderInstall(ver) {
     var box = $('#installBox'); if (!box) return;
     if (ver === undefined) { box.hidden = true; return; }   // older script: nothing to show
@@ -2253,7 +2289,7 @@
     document.addEventListener('click', function (e) { if (!menu.hidden && !e.target.closest('.tmenu')) closeMenu(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) closeMenu(); });
     if (!SYNC_URL) {
-      ['#liveBtn', '#tdReq', '#tdLoginsBtn', '#tdInstall', '#tdLogins', '#tdTestPw', '#tdMail', '#liveKeyBtn', '#liveClear'].forEach(function (k) { var e = $(k); if (e) e.hidden = true; });
+      ['#liveBtn', '#tdReq', '#tdLoginsBtn', '#tdInstall', '#tdLogins', '#tdTestPw', '#tdGamePw', '#tdMail', '#liveKeyBtn', '#liveClear'].forEach(function (k) { var e = $(k); if (e) e.hidden = true; });
       liveInfo('muted', 'Not set up yet. Connect a Google Sheet once and every pupil\'s progress arrives here automatically — no files to collect. Follow <a href="https://github.com/popcorn483/MrButlersCTF/blob/main/teacher-sync/SETUP.md" target="_blank" rel="noopener">the 5-minute setup guide</a>.');
       return;
     }
@@ -2262,6 +2298,7 @@
     $('#tdReq').addEventListener('click', function () { PEND.open = !PEND.open; renderPending(PEND.list || []); var pb = $('#pendBox'); if (PEND.open && pb.firstChild) pb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
     $('#tdInstall').addEventListener('click', function () { installAnswers(true); });
     $('#tdTestPw').addEventListener('click', function () { openTestPw(); });
+    $('#tdGamePw').addEventListener('click', function () { openGamePw(); });
     $('#tdLogins').addEventListener('click', function () { openLogins(); });
     $('#tdLoginsBtn').addEventListener('click', function () { openLogins(); });
     $('#tdMigrate').addEventListener('click', function () { openMigrate(); });
