@@ -1003,10 +1003,17 @@
     }
   }
   function labels() {
-    var cam = R.camEye; if (!cam) return; var shown = 0;
-    function put(x, y, z, html, cls) { var p = R.project(x, y, z); if (!p || p[0] < -50 || p[0] > innerWidth + 50 || p[1] < 0) return; var d = labelPool[shown] || (labelPool[shown] = el('div', null, '', UI.labels)); d.style.display = ''; d.className = cls || ''; if (d._h !== html) { d.innerHTML = html; d._h = html; } d.style.left = p[0] + 'px'; d.style.top = p[1] + 'px'; shown++; }
-    NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 11 && Math.abs(n.y - me.y) < 2.5 && seen(n.x, n.y + 1, n.z)) put(n.x, n.y + 2.05, n.z, esc(n.name) + '<small>' + esc(n.role.split(' · ')[0]) + '</small>'); });
-    BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - me.x, b.z - me.z); if (d < 9 && Math.abs(b.y - me.y) < 2.5 && seen(b.x, b.y + 1, b.z)) put(b.x, b.y + 1.7, b.z, 'Glitch bot', 'bad'); });
+    var cam = R.camEye; if (!cam) return; var shown = 0, cand = [], placed = [], small = Math.min(innerWidth, innerHeight) < 540, maxN = small ? 3 : 7;
+    ['gHud', 'gBtns', 'top', 'gTouch', 'gCbt', 'gArrow', 'gPrompt'].forEach(function (id) { var e = document.getElementById(id); if (!e || e.hidden) return; var r = e.getBoundingClientRect(); if (r.width > 1) placed.push([r.left, r.top, r.right, r.bottom]); });   // (never under the HUD's own cards and buttons)
+    // (nearest first; a label that would sit on top of a nearer one is left out, so names never pile up in a heap - on a phone, three at most)
+    function put(x, y, z, html, cls, dist, len) { cand.push([dist, x, y, z, html, cls, len]); }
+    function place(c) { if (shown >= maxN) return; var p = R.project(c[1], c[2], c[3]); if (!p || p[0] < -50 || p[0] > innerWidth + 50 || p[1] < 0) return;
+      var w = Math.max(56, c[6] * (small ? 6 : 7.2)) + 18, h = small ? 18 : 24, bx = [p[0] - w / 2, p[1] - h, p[0] + w / 2, p[1]];
+      if (placed.some(function (q) { return bx[0] < q[2] + 4 && bx[2] > q[0] - 4 && bx[1] < q[3] + 3 && bx[3] > q[1] - 3; })) return; placed.push(bx);
+      var d = labelPool[shown] || (labelPool[shown] = el('div', null, '', UI.labels)); d.style.display = ''; d.className = c[5] || ''; if (d._h !== c[4]) { d.innerHTML = c[4]; d._h = c[4]; } d.style.left = p[0] + 'px'; d.style.top = p[1] + 'px'; shown++; }
+    NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 11 && Math.abs(n.y - me.y) < 2.5 && seen(n.x, n.y + 1, n.z)) put(n.x, n.y + 2.05, n.z, esc(n.name) + '<small>' + esc(n.role.split(' · ')[0]) + '</small>', '', d, Math.max(n.name.length, small ? 0 : n.role.split(' · ')[0].length)); });
+    BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - me.x, b.z - me.z); if (d < 9 && Math.abs(b.y - me.y) < 2.5 && seen(b.x, b.y + 1, b.z)) put(b.x, b.y + 1.7, b.z, 'Glitch bot', 'bad', d, 10); });
+    cand.sort(function (a, b) { return a[0] - b[0]; }); cand.forEach(place);
     for (var i = shown; i < labelPool.length; i++) labelPool[i].style.display = 'none';
   }
   function seen(x, y, z) {   // a clear line from the eye (walls block labels)

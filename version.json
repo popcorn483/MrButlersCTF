@@ -1,14 +1,14 @@
 {
- "version": "mbctf-v144",
+ "version": "mbctf-v145",
  "date": "2026-12-04",
  "notes": [
-  "🛣️ The whole estate re-aligned with the architects' plan (Lough Shore Road, Castle Lane, the river, the castle and the boat club were 17 m out) - nothing stands on a road any more, checked automatically",
-  "🅿️ Roads, drives and car parks traced from the landscape plan over the whole site, every parking bay and road marking where the plan draws it, cars in the bays, no grass through the tarmac; the drive joined to Lough Shore Road at the Reay Memorial Gates, the gates across it",
-  "⛰️ Every road graded smooth along its length (no hump steeper than about 1 in 12), the turning circle level with the street and the plaza - no more cut",
-  "🌊 The river, its banks, trees and woods placed from a stitched aerial photograph of the whole map; the towpath traced from the boathouse to Portora Castle",
-  "🏰 Portora Castle rebuilt from the aerial photograph and photos: the irregular bawn, the ruined three-storey house, round flankers, the gateway where the path arrives",
-  "🏉 The rugby pavilion is open: changing rooms with benches, pegs and showers, the clubroom with honours boards and trophies, the kit store",
-  "🥚 Two new grounds Easter eggs: the Medallion XV training on the near pitch, and a crew carrying their eight down to the pontoon",
-  "🗑️ The bin store fenced in steel mesh with Eurobins and wheelie bins; Steele Hall's west door set into its wall at the top of its steps, the gaps in its west wall closed; Portora House and Steele Hall in their real grey sandstone"
+  "🗺️ The whole map is filled in: every building OpenStreetMap has around Portora (and the houses the aerial photograph shows that it lacks), with walls, windows, front doors, chimneys and roofs in their real colours; 5 km of streets with kerbs and footways; over 5,000 trees placed crown by crown from the aerial photograph; the ground coloured from the photograph itself",
+  "🎨 Graphics: soft, even shadows (no more stair-stepped edges), the Erne as dark peaty water with long swells and the sky in it, Portora Castle in rubble stone, gentler lighting and less glare, shapely parked cars, fields fading into each other on the horizon",
+  "🤖 The robots rebuilt in detail: armour plates, hydraulic rams, jointed fingers, panel seams and bolts, visor bezels, status lights, polished metal and gloss paint",
+  "🧱 Curved walls built smooth - no more saw-toothed, jutting steps round the stair cores and curves",
+  "🏛️ Portora House: no more white plaster strips down the front and the east side, the quoins and cornice in smooth dressed stone",
+  "🚶 Every corridor checked for obstructions: a teacher's desk standing in the Languages corridor and a plant pot on a terrace passage cleared, and the rules fixed so it cannot happen again",
+  "🏗️ The undercroft round the lower courtyard has a plain outdoor soffit - no more indoor ceiling tiles and light panels",
+  "📱 A tidier HUD on phones: icon buttons, compact cards, small coordinates in a corner, one name label per person nearby, smaller combat bar and touch buttons"
  ]
 }

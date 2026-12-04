@@ -388,7 +388,7 @@
       }
       info.parts[part.id] = { ang: ang, W: W };
       var ext = EXT[part.kind], fm = FLOORM[part.kind];
-      var CEILM = part.kind === 'nb' ? MT.ceiling : MT.ceilPlain;   // (the new build's suspended ceilings; the old houses' plain plaster)
+      var CEILM = part.kind === 'nb' ? MT.ceiling : MT.ceilPlain, SOFFIT = hex('#e4e0d8');   // (the new build's suspended ceilings; the old houses' plain plaster)
       // (a parapet of another wing's roof edge standing in a curved stair's well: not built - it stood across the flights)
       var angOf0 = {}; S.parts.forEach(function (q) { angOf0[q.id] = q.ang || 0; });
       function overUStair(r) { var c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
@@ -518,6 +518,22 @@
         // (an upper storey's outside walls with no storey built under them stand on the ground, as Portora House's west wing does)
         // (any wing's lower storeys: the wings overlap where they meet)
         var LOW = []; S.parts.forEach(function (q) { var a = q.ang || 0; q.levels.forEach(function (M) { if (M.y < y - 0.1) LOW.push([M, Math.cos(a), Math.sin(a)]); }); });
+        // the underside of a slab: a room's ceiling where a storey is built under it; where nothing is (the undercroft walkway
+        //  round the lower courtyard, an overhang over the plaza) it is outdoors - a plain painted soffit, no ceiling tiles or panels
+        function roomBelow(px, pz) { var c = W(px, pz);
+          if (Math.abs(y) < 0.5 && polyDist(c[0], c[1], CY_LOW) < -0.1) return false;   // (the lower courtyard, which runs on under the wings: outdoors)
+          return LOW.some(function (e) { var M = e[0], cx = c[0] * e[1] - c[1] * e[2], cz = c[0] * e[2] + c[1] * e[1];
+            return M.floor.some(function (q) { return cx > q[0] - 0.05 && cx < q[2] + 0.05 && cz > q[1] - 0.05 && cz < q[3] + 0.05; }); }); }
+        function ceilUnder(f, fy) {
+          var allIn = true;
+          for (var sx = 0; sx <= 1.0001 && allIn; sx += Math.min(1, 2.5 / Math.max(0.1, f[2] - f[0]))) for (var sz = 0; sz <= 1.0001 && allIn; sz += Math.min(1, 2.5 / Math.max(0.1, f[3] - f[1])))
+            if (!roomBelow(f[0] + (f[2] - f[0]) * Math.min(1, Math.max(0, sx)) * 0.999 + 0.0005, f[1] + (f[3] - f[1]) * Math.min(1, Math.max(0, sz)) * 0.999 + 0.0005)) allIn = false;
+          if (allIn) { box(B, f[0], f[1], f[2], f[3], fy - 0.25, fy, COL.ceiling, CEILM, false, 0, PRIMS.bottom); return; }
+          var nx = Math.max(1, Math.round((f[2] - f[0]) / 0.5)), nz = Math.max(1, Math.round((f[3] - f[1]) / 0.5)), dx = (f[2] - f[0]) / nx, dz = (f[3] - f[1]) / nz;
+          for (var j = 0; j < nz; j++) { var run = 0, cls0 = null;
+            for (var i = 0; i <= nx; i++) { var cl = i < nx ? roomBelow(f[0] + (i + 0.5) * dx, f[1] + (j + 0.5) * dz) : null;
+              if (cl !== cls0) { if (cls0 !== null) box(B, f[0] + run * dx, f[1] + j * dz, f[0] + i * dx, f[1] + (j + 1) * dz, fy - 0.25, fy, cls0 ? COL.ceiling : SOFFIT, cls0 ? CEILM : MT.render, false, 0, PRIMS.bottom); run = i; cls0 = cl; } } }
+        }
         function builtBelow(w) {   // (anything of a lower storey under the wall - at its middle, ends or quarter points: a wall partly over a
           //  stair core or basement must not hang down into it)
           var al = (w[2] - w[0]) > (w[3] - w[1]);
@@ -547,6 +563,12 @@
           var wc = W(lx, lz);
           return S.parts.some(function (q) { if (q === part) return false; var a2 = q.ang || 0, c2 = Math.cos(a2), s2 = Math.sin(a2), qx = wc[0] * c2 - wc[1] * s2, qz = wc[0] * s2 + wc[1] * c2;
             return q.levels.some(function (M) { return Math.abs(M.y - y) < 0.1 && (M.floor || []).some(function (f) { return f && qx > f[0] - 0.15 && qx < f[2] + 0.15 && qz > f[1] - 0.15 && qz < f[3] + 0.15; }); }); }); }
+        function inBldg(lx, lz) {   // inside the building here: a floor at this storey, or any storey of this house (a void, a hall's height), and not a portico
+          if (part.id === 'ph' && (lz > -5.8 || (lz > -9.4 && ((lx > -27.69 && lx < -20.83) || (lx > 4.27 && lx < 10.51))))) return false;   // (in front of the front wall, and the porticoes)
+          if (onAnyFloor(lx, lz) || stairAt(L, [lx - 0.01, lz - 0.01, lx + 0.01, lz + 0.01])) return true;
+          return part.levels.some(function (M) { return (M.floor || []).some(function (f) { return lx > f[0] && lx < f[2] && lz > f[1] && lz < f[3]; }); }); }
+        function faces4(w) { var cx = (w[0] + w[2]) / 2, cz = (w[1] + w[3]) / 2;
+          return { px: inBldg(w[2] + 0.35, cz), nx: inBldg(w[0] - 0.35, cz), pz: inBldg(cx, w[3] + 0.35), nz: inBldg(cx, w[1] - 0.35) }; }
         function faceFix(w, f) {
           var al = (w[2] - w[0]) >= (w[3] - w[1]), th = (al ? w[3] - w[1] : w[2] - w[0]) / 2 + 0.35, cx = (w[0] + w[2]) / 2, cz = (w[1] + w[3]) / 2, np = 0, nm = 0;
           function ins(lx, lz) { return onAnyFloor(lx, lz) || stairAt(L, [lx - 0.01, lz - 0.01, lx + 0.01, lz + 0.01]); }
@@ -589,6 +611,55 @@
           rs.forEach(function (r) { var q = [Math.max(r[0], w[0]), Math.max(r[1], w[1]), Math.min(r[2], w[2]), Math.min(r[3], w[3])]; if (q[2] > q[0] && q[3] > q[1]) CUTS.push(q.concat(w.slice(4))); });
           return cutRects([w], rs).map(function (q) { return q.concat(w.slice(4)); }); }));
         CUTS.forEach(function (q) { var top = y + h; if (top - (y + 2.15) > 0.05) box(B, q[0], q[1], q[2], q[3], y + 2.15, top, q[4] ? EC : COL.plaster, q[4] ? EM : MT.plaster, true, 1, PRIMS.topSides); });
+        // ---- curved walls: the plans' curves come out of the drawings as stacks of thin raster strips, 5 cm each, every one a
+        //      little longer or shorter than the last - built as boxes, a curve's faces were saw-toothed, jutting in and out. A stack
+        //      is built instead as one smooth wall: both faces traced down the strips' ends, smoothed, and drawn as a continuous
+        //      surface with smooth normals (the strips stay as its colliders) ----
+        (function () {
+          var skipW = WL.map(function (w0) { return (stairAt(L, w0) && !(Math.max(w0[2] - w0[0], w0[3] - w0[1]) > 0.6 && (w0[4] || Math.min(w0[2] - w0[0], w0[3] - w0[1]) > 0.12) && stairEdge(L, w0))) || inShaft(L, w0) || w0[5] === 'gapfill' || w0[5] === 'seal' || (ZN.length && nearZone(w0, 0.6)); });
+          var ST = BC.wallStacks(WL, skipW); if (!ST.length) return;
+          var drop = {};
+          function V(px, pz, py, nx, nz, ny, col, mat) { var q = W(px, pz), nn = W(nx, nz); B.p.push(q[0], py, q[1]); B.n.push(nn[0], ny, nn[1]); B.c.push(col[0], col[1], col[2], 0); B.m.push(mat); B.count++; }
+          ST.forEach(function (st) {
+            var ax = st.ax, R = st.idx.map(function (i) { return WL[i]; }).sort(function (p0, q0) { return ax ? p0[0] - q0[0] : p0[1] - q0[1]; });
+            var mid = R[Math.floor(R.length / 2)], fs = R.map(function (r) { return r[4] || 0; }).sort(), f = fs[Math.floor(fs.length / 2)];
+            var yb = y; if (li === 0 || !builtBelow(mid)) yb = Math.min(yb, tmin(mid) - 0.15);
+            var zp = zsplit(mid, 0.45), top = zp.length ? Math.max.apply(null, zp.map(function (pc) { return pc[1]; })) : y + h;
+            // stations down the stack: the first strip's start, each strip's middle, the last strip's end; both faces' positions there
+            var T = [], LO = [], HI = [];
+            R.forEach(function (r) { T.push(ax ? (r[0] + r[2]) / 2 : (r[1] + r[3]) / 2); LO.push(ax ? r[1] : r[0]); HI.push(ax ? r[3] : r[2]); });
+            function sm(A) { return A.map(function (v, i) { var s2 = 0, n2 = 0; for (var k = -2; k <= 2; k++) { var j = i + k; if (j < 0 || j >= A.length) continue; s2 += A[j]; n2++; } return s2 / n2; }); }
+            function env(A, f2) { return A.map(function (v, i) { var e = v; for (var k = -2; k <= 2; k++) { var j = i + k; if (j >= 0 && j < A.length) e = f2(e, A[j]); } return e; }); }
+            LO = sm(env(LO, Math.min)); HI = sm(env(HI, Math.max));   // (each face at the strips' outer envelope, smoothed: the floor's own stepped edge stays hidden under the wall)
+            T.unshift(ax ? R[0][0] : R[0][1]); LO.unshift(LO[0]); HI.unshift(HI[0]);
+            T.push(ax ? R[R.length - 1][2] : R[R.length - 1][3]); LO.push(LO[LO.length - 1]); HI.push(HI[HI.length - 1]);
+            function P2(v, t) { return ax ? [t, v] : [v, t]; }   // (a face position v at station t, in the part's plan)
+            function nrm(A, i, sgn) {   // the face's normal at a station: the mean of its two edges' (pointing to -v for lo, +v for hi)
+              var e = [], k; for (k = Math.max(0, i - 1); k < Math.min(A.length - 1, i + 1); k++) { var dt = T[k + 1] - T[k], dv = A[k + 1] - A[k], l = Math.hypot(dt, dv) || 1; e.push([sgn * dt / l, -sgn * dv / l]); }
+              var nv = e.reduce(function (s3, q) { return s3 + q[0]; }, 0), nt = e.reduce(function (s3, q) { return s3 + q[1]; }, 0), l2 = Math.hypot(nv, nt) || 1; return P2(nv / l2, nt / l2); }
+            var colLo = COL.plaster, matLo = MT.plaster, colHi = COL.plaster, matHi = MT.plaster, capC = f ? EC : COL.plaster, capM = f ? EM : MT.plaster;
+            if (f) { var linHi = ax ? f === 3 : f === 1, linLo = ax ? f === 4 : f === 2;   // (an outside wall: its finish outside, lined on its inside face)
+              if (!linLo) { colLo = EC; matLo = EM; } if (!linHi) { colHi = EC; matHi = EM; } }
+            for (var i = 0; i + 1 < T.length; i++) {
+              [[LO, -1, colLo, matLo], [HI, 1, colHi, matHi]].forEach(function (fc) { var A = fc[0], a0 = P2(A[i], T[i]), a1 = P2(A[i + 1], T[i + 1]), n0 = nrm(A, i, fc[1]), n1 = nrm(A, i + 1, fc[1]);
+                // (wound so the face looks out along its normal)
+                var g = [a1[0] - a0[0], a1[1] - a0[1]], cr = g[0] * n0[1] - g[1] * n0[0], s0 = cr > 0;
+                var q0 = [a0, yb, n0], q1 = [a1, yb, n1], q2 = [a1, top, n1], q3 = [a0, top, n0], ord = s0 ? [q0, q1, q2, q0, q2, q3] : [q0, q2, q1, q0, q3, q2];
+                ord.forEach(function (v) { V(v[0][0], v[0][1], v[1], v[2][0], v[2][1], 0, fc[2], fc[3]); }); });
+              var l0 = P2(LO[i], T[i]), l1 = P2(LO[i + 1], T[i + 1]), h0 = P2(HI[i], T[i]), h1 = P2(HI[i + 1], T[i + 1]);   // the top
+              var tri = [[l0, l1, h1], [l0, h1, h0]];
+              tri.forEach(function (tq) { var ux = tq[1][0] - tq[0][0], uz = tq[1][1] - tq[0][1], vx = tq[2][0] - tq[0][0], vz = tq[2][1] - tq[0][1], up = (uz * vx - ux * vz) > 0;
+                var o = up ? tq : [tq[0], tq[2], tq[1]]; o.forEach(function (pt) { V(pt[0], pt[1], top, 0, 0, 1, capC, capM); }); });
+            }
+            [[0, -1], [T.length - 1, 1]].forEach(function (en) {   // the two ends
+              var i2 = en[0], l = P2(LO[i2], T[i2]), hh = P2(HI[i2], T[i2]), nn = P2(0, en[1]), Q = [[l, yb], [hh, yb], [hh, top], [l, top]];
+              var g = [hh[0] - l[0], hh[1] - l[1]], s0 = (g[0] * nn[1] - g[1] * nn[0]) > 0, ord = s0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+              ord.forEach(function (k) { V(Q[k][0][0], Q[k][0][1], Q[k][1], nn[0], nn[1], 0, capC, capM); }); });
+            R.forEach(function (r) { var c = W((r[0] + r[2]) / 2, (r[1] + r[3]) / 2); cols.add(c[0], c[1], (r[2] - r[0]) / 2, (r[3] - r[1]) / 2, ang, yb, top, 1); });
+            st.idx.forEach(function (i) { drop[i] = 1; });
+          });
+          WL = WL.filter(function (w, i) { return !drop[i]; });
+        })();
         WL.forEach(function (w0) {
           if ((stairAt(L, w0) && !(Math.max(w0[2] - w0[0], w0[3] - w0[1]) > 0.6 && (w0[4] || Math.min(w0[2] - w0[0], w0[3] - w0[1]) > 0.12) && stairEdge(L, w0))) || inShaft(L, w0)) return;
           if (!w0[4] && Math.min(w0[2] - w0[0], w0[3] - w0[1]) <= 0.1) { var wx0 = (w0[0] + w0[2]) / 2, wz0 = (w0[1] + w0[3]) / 2;   // (a drawn line standing out past the floor's edge - a fin, a reveal - is no wall)
@@ -596,6 +667,19 @@
           zsplit(w0, 0.45).forEach(function (pc) { var w = pc[0], top = pc[1]; if (pc[2]) RAISED.push([w, pc[2]]);
           var f = w[4], yb = (ZN.length && nearZone(w, 0.6)) ? ylow : y;
           if (li === 0 || !builtBelow(w)) yb = Math.min(yb, tmin(w) - 0.15);   // (every wall with nothing built under it stands on the ground)
+          // (Portora House and Steele Hall: each face of a wall judged by itself - a face with the building beyond it is plastered, a face
+          //  with the outside beyond it (or a portico) is the stone, whatever the drawings' tag says. A short piece of the thick outer walls
+          //  was taken for a wall running the other way and came out plaster both sides: white strips down the front and the east side)
+          if (part.kind !== 'nb' && w[5] !== 'gapfill' && w[5] !== 'seal') {
+            var F4 = faces4(w);
+            if (!(F4.px && F4.nx && F4.pz && F4.nz)) {
+              box(B, w[0], w[1], w[2], w[3], yb, top, EC, EM, true, 1, PRIMS.topSides);
+              var t4 = 0.015, yl = Math.max(yb, y);
+              if (F4.px) box(B, w[2], w[1], w[2] + t4, w[3], yl, top, COL.plaster, MT.plaster, false, 0, PRIMS.px);
+              if (F4.nx) box(B, w[0] - t4, w[1], w[0], w[3], yl, top, COL.plaster, MT.plaster, false, 0, PRIMS.nx);
+              if (F4.pz) box(B, w[0], w[3], w[2], w[3] + t4, yl, top, COL.plaster, MT.plaster, false, 0, PRIMS.pz);
+              if (F4.nz) box(B, w[0], w[1] - t4, w[2], w[1], yl, top, COL.plaster, MT.plaster, false, 0, PRIMS.nz);
+              return; } }
           if (!f && (w[5] === 'gapfill' || w[5] === 'seal')) {   // (an outer-wall opening closed - here or by the seal pass: the outside finish, not white plaster)
             var wl = Math.max(w[2] - w[0], w[3] - w[1]), wax = (w[2] - w[0]) >= (w[3] - w[1]), th = Math.min(w[2] - w[0], w[3] - w[1]);
             cols.add.apply(cols, (function () { var c = W((w[0] + w[2]) / 2, (w[1] + w[3]) / 2); return [c[0], c[1], (w[2] - w[0]) / 2, (w[3] - w[1]) / 2, ang, yb, top, 1]; })());
@@ -747,7 +831,7 @@
         FS.concat(FZ).forEach(function (e) {
           var f = e[0], fy = e[1], hall = !!e[2], step = ZN.length && fy > ylow + 0.01 && nearZone(f, 0.3);
           box(B, f[0], f[1], f[2], f[3], fy - 0.25, fy, hall ? COL.timber : fm[1], hall ? MT.wood : fm[0], true, 3, step ? PRIMS.topSides : PRIMS.top);
-          if (upper) box(B, f[0], f[1], f[2], f[3], fy - 0.25, fy, COL.ceiling, CEILM, false, 0, PRIMS.bottom);
+          if (upper) ceilUnder(f, fy);
         });
         // furniture where the plans draw it: tables and desks (with legs), worktops and counters, chairs, round tables
         (L.furn || []).forEach(function (f, k) {
@@ -1059,6 +1143,7 @@
         Object.keys(drow).forEach(function (kz) { var R = drow[kz], z = +kz, i = 0;
           while (i < R.length) { var j = i; while (j + 1 < R.length && Math.abs(R[j + 1] - R[j] - G0) < 1e-6) j++;
             var x0 = R[i], x1 = R[j] + G0; B.add(P.box(), M4.trs((x0 + x1) / 2, CY_UP - 0.175, z + G0 / 2, 0, x1 - x0, 0.35, G0), hex('#bdb2a0'), MT.paving);
+            B.add(P.box(), M4.trs((x0 + x1) / 2, CY_UP - 0.356, z + G0 / 2, 0, x1 - x0, 0.01, G0), hex('#e4e0d8'), MT.render);   // (its soffit: plain painted, as outside)
             cols.add((x0 + x1) / 2, z + G0 / 2, (x1 - x0) / 2, G0 / 2, 0, CY_UP - 0.35, CY_UP, 3); i = j + 1; } });
         var zA = -114.25, zB = -104, GL = hex('#a9c7d6'), RL = hex('#3a3d42');
         B.add(P.box(), M4.trs(4.12, CY_UP + 0.55, (zA + zB) / 2, 0, 0.03, 1.0, zB - zA), GL, MT.glass);
@@ -1269,8 +1354,8 @@
         q(x - w / 2 - 0.25, x + w / 2 + 0.25, y - 0.22, y - 0.02, 0, 0.35, ARCH, MT.render);
         if (round && o.ax === 'z') { B.add(HALF.disc, M4.trs(x, y + h, o.face + 0.06, 0, w, w, 1), GLC, MT.glass); B.add(HALF.ring, M4.trs(x, y + h, o.face + 0.07, 0, w + 0.36, w + 0.36, 1), ARCH, MT.render); }
       }
-      function quoins(x, y0, y1) { for (var y = y0, k = 0; y < y1 - 0.3; y += 0.5, k++) { var w = k % 2 ? 0.6 : 0.95; bx(x - w / 2, x + w / 2, y + 0.03, y + 0.47, F0 - 0.05, F0 + 0.06, DRESS, MT.ashlar); } }
-      function cornice(x0, x1, y) { bx(x0 - 0.4, x1 + 0.4, y - 0.27, y + 0.28, F0 - 0.15, F0 + 0.55, DRESS, MT.ashlar); }
+      function quoins(x, y0, y1) { for (var y = y0, k = 0; y < y1 - 0.3; y += 0.5, k++) { var w = k % 2 ? 0.6 : 0.95; bx(x - w / 2, x + w / 2, y + 0.03, y + 0.47, F0 - 0.05, F0 + 0.06, DRESS, MT.render); } }
+      function cornice(x0, x1, y) { bx(x0 - 0.4, x1 + 0.4, y - 0.27, y + 0.28, F0 - 0.15, F0 + 0.55, DRESS, MT.render); }
       function inSpan(g, sp) { var c = (g[0] + g[2]) / 2; return c > sp[0] && c < sp[1]; }
       // the windows of the front wall, where the plans put them
       var ph = BC.SCHOOL.parts.filter(function (q) { return q.id === 'ph'; })[0], centreBays = [];
@@ -1651,12 +1736,32 @@
       FOREST.shrubs(pts);
     })();
     var Tf = new BC.Builder();                                                   // the hillside and fields round about, coarsely
+    // (the country beyond the estate - its streets, houses and woods - is data/outskirts.js; its ground's colour data/land.jpg. The
+    //  far ground is drawn in 8 m squares, or 2 m ones by a road, along a street of the town round about and at the water's edge -
+    //  farH() is the height it is drawn at, for laying the streets on it)
+    var OSK = BC.OUTSKIRTS, OSUB = {};
+    if (OSK) OSK.roads.forEach(function (r) { var hw = (BC.OSK_HW || {})[r[0]] || 2.5, P = r[1], e = hw + 3;
+      for (var i = 0; i + 1 < P.length; i++) { var a = P[i], b = P[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
+        for (var t = 0; t <= n; t++) { var x = a[0] + (b[0] - a[0]) * t / n, z = a[1] + (b[1] - a[1]) * t / n;
+          for (var gx = Math.floor((x - e + 420) / 8); gx <= Math.floor((x + e + 420) / 8); gx++) for (var gz = Math.floor((z - e + 720) / 8); gz <= Math.floor((z + e + 720) / 8); gz++) OSUB[(gx * 8 - 420) + ',' + (gz * 8 - 720)] = 1; } } });
+    if (OSK) { var landIm = new Image(); landIm.onload = function () { R.setLand(landIm, OSK.land); }; landIm.src = 'data/land.jpg'; }
+    var FSUB = {};
+    function farSub(x2, z2) { var k = x2 + ',' + z2; if (FSUB[k] !== undefined) return FSUB[k];
+      var rq = roadNear(x2 + 4, z2 + 4), a00 = terrain(x2, z2), a10 = terrain(x2 + 8, z2), a01 = terrain(x2, z2 + 8), a11 = terrain(x2 + 8, z2 + 8);
+      var lo = Math.min(a00, a10, a01, a11), hi = Math.max(a00, a10, a01, a11);
+      return (FSUB[k] = !!((rq && rq[0] < rq[2].hw + 16) || OSUB[k] || (lo < LOUGH + 0.5 && hi > LOUGH - 1.5))); }
+    function farH(x, z) {
+      var x2 = -420 + Math.floor((x + 420) / 8) * 8, z2 = -720 + Math.floor((z + 720) / 8) * 8, st = 8;
+      if (farSub(x2, z2)) { x2 += Math.floor((x - x2) / 2) * 2; z2 += Math.floor((z - z2) / 2) * 2; st = 2; }
+      var fx = (x - x2) / st, fz = (z - z2) / st, h00 = terrain(x2, z2), h10 = terrain(x2 + st, z2), h01 = terrain(x2, z2 + st), h11 = terrain(x2 + st, z2 + st);
+      return fz >= fx ? h00 + fz * (h01 - h00) + fx * (h11 - h01) : h00 + fx * (h10 - h00) + fz * (h11 - h10);
+    }
     for (var z2 = -720; z2 < 420; z2 += 8) for (var x2 = -420; x2 < 520; x2 += 8) {
       if (x2 >= -176 && x2 + 8 <= 168 && z2 >= -464 && z2 + 8 <= 248) continue;
       var c2 = clsAt(x2 + 4, z2 + 4), sf2 = (c2 > 2 && c2 !== 7 ? SURF[0] : SURF[c2]) || SURF[0], a00 = terrain(x2, z2), a10 = terrain(x2 + 8, z2), a01 = terrain(x2, z2 + 8), a11 = terrain(x2 + 8, z2 + 8);
       if (Math.max(a00, a10, a01, a11) < LOUGH - 1.5) continue;
-      var rq = roadNear(x2 + 4, z2 + 4);
-      if (rq && rq[0] < rq[2].hw + 16) {   // (by a road: in 2 m pieces, so the graded verges and cuttings lie true to the road)
+      if (OSK) sf2 = [sf2[0], MT.land];
+      if (farSub(x2, z2)) {   // (by a road or a street, or at the water: in 2 m pieces, so the graded verges, the streets and the shore lie true)
         for (var sz2 = 0; sz2 < 8; sz2 += 2) for (var sx2 = 0; sx2 < 8; sx2 += 2) { var X0 = x2 + sx2, Z0 = z2 + sz2, e00 = terrain(X0, Z0), e10 = terrain(X0 + 2, Z0), e01 = terrain(X0, Z0 + 2), e11 = terrain(X0 + 2, Z0 + 2);
           var nn = BC.norm([e00 - e10 + e01 - e11, 4, e00 - e01 + e10 - e11]);
           Tf.add({ p: [[X0, e00, Z0], [X0, e01, Z0 + 2], [X0 + 2, e11, Z0 + 2], [X0, e00, Z0], [X0 + 2, e11, Z0 + 2], [X0 + 2, e10, Z0]], n: [nn, nn, nn, nn, nn, nn] }, M4.ident(), sf2[0], sf2[1]); }
@@ -1693,8 +1798,10 @@
       if (x3 >= -420 && x3 + 40 <= 520 && z3 >= -720 && z3 + 40 <= 420) continue;
       var b00 = terrain(x3, z3), b10 = terrain(x3 + 40, z3), b01 = terrain(x3, z3 + 40), b11 = terrain(x3 + 40, z3 + 40);
       if (Math.max(b00, b10, b01, b11) < LOUGH - 1.5) continue;
-      var n3 = BC.norm([b00 - b10 + b01 - b11, 80, b00 - b01 + b10 - b11]), fc = (Math.floor(x3 / 160) + Math.floor(z3 / 120)) % 3;
-      Tf.add({ p: [[x3, b00, z3], [x3, b01, z3 + 40], [x3 + 40, b11, z3 + 40], [x3, b00, z3], [x3 + 40, b11, z3 + 40], [x3 + 40, b10, z3]], n: [n3, n3, n3, n3, n3, n3] }, M4.ident(), SURF[Math.abs(fc)][0], MT.grass);
+      var n3 = BC.norm([b00 - b10 + b01 - b11, 80, b00 - b01 + b10 - b11]);
+      var fv = 0.5 + 0.3 * Math.sin(x3 * 0.0061 + Math.sin(z3 * 0.0043) * 2.1) * Math.cos(z3 * 0.0052 - x3 * 0.0017) + 0.2 * (hash(x3 * 0.05, z3 * 0.05) - 0.5);   // (fields fading gently into each other, not a chequerboard)
+      var fcol = [SURF[0][0][0] + (SURF[2][0][0] - SURF[0][0][0]) * fv, SURF[0][0][1] + (SURF[2][0][1] - SURF[0][0][1]) * fv, SURF[0][0][2] + (SURF[2][0][2] - SURF[0][0][2]) * fv];
+      Tf.add({ p: [[x3, b00, z3], [x3, b01, z3 + 40], [x3 + 40, b11, z3 + 40], [x3, b00, z3], [x3 + 40, b11, z3 + 40], [x3 + 40, b10, z3]], n: [n3, n3, n3, n3, n3, n3] }, M4.ident(), fcol, MT.grass);
     }
     // the lough
     Tf.add(P.box(), M4.trs(50, LOUGH - 0.05, -110, 0, 6400, 0.1, 6400), hex('#3d5f74'), MT.water);
@@ -1710,10 +1817,33 @@
       FOREST.add(x, h, z, 'mature', s / 2.5 * (0.9 + 0.2 * ((k * 0.618) % 1)), k);
       cols.add(x, z, 0.12 * s, 0.12 * s, 0, h - 1, h + 3, 6);
     });
+    if (BC.buildOutskirts) info.outskirts = BC.buildOutskirts({ B: Tf, cols: cols, forest: FOREST, terrain: terrain, farH: farH, lough: LOUGH });
     info.ground = R.upload(T); info.far = R.upload(Tf); info.forest = FOREST;
     info.cols = cols; info.groundAt = groundAt; info.inGP = inGP;
     info.waterDist = waterDist; info.inFoot = inFoot; info.lough = LOUGH;   // (for the game: malware keeps to dry, open ground)
     return info;
   }
+  // stacks of thin strips lying one against the next - the plans' curved walls, read off the drawings as raster rows
+  //  (ax 0: strips thin in z, their x extents changing down z; ax 1: thin in x). Indices into R; skip[i]: leave that one out
+  BC.wallStacks = function (R, skip) {
+    var out = [];
+    [0, 1].forEach(function (ax) {
+      var Tl = R.map(function (r, i) { return [r, i]; }).filter(function (e) { var r = e[0], th = ax ? r[2] - r[0] : r[3] - r[1], ln = ax ? r[3] - r[1] : r[2] - r[0]; return !(skip && skip[e[1]]) && th <= 0.11 && ln > th; });
+      Tl.sort(function (a, b) { return ax ? a[0][0] - b[0][0] : a[0][1] - b[0][1]; });
+      var used = {};
+      Tl.forEach(function (e, k) { if (used[e[1]]) return; var chain = [e], cur = e; used[e[1]] = 1;
+        for (var m = k + 1; m < Tl.length; m++) { var q = Tl[m]; if (used[q[1]]) continue; var a = cur[0], b = q[0];
+          var gap = ax ? b[0] - a[2] : b[1] - a[3]; if (gap > 0.02) { if (gap > 0.3) break; continue; } if (gap < -0.02) continue;
+          var ov = ax ? Math.min(a[3], b[3]) - Math.max(a[1], b[1]) : Math.min(a[2], b[2]) - Math.max(a[0], b[0]); if (ov < 0.02) continue;
+          if (Math.abs((a[4] || 0) - (b[4] || 0)) > 0 && (a[4] && b[4])) continue;
+          chain.push(q); used[q[1]] = 1; cur = q; }
+        var lo = chain.map(function (c) { return ax ? c[0][1] : c[0][0]; }), hi = chain.map(function (c) { return ax ? c[0][3] : c[0][2]; });
+        var span = Math.max(Math.max.apply(null, lo) - Math.min.apply(null, lo), Math.max.apply(null, hi) - Math.min.apply(null, hi));
+        var maxStep = 0; for (var i = 1; i < chain.length; i++) maxStep = Math.max(maxStep, Math.abs(lo[i] - lo[i - 1]), Math.abs(hi[i] - hi[i - 1]));
+        if (chain.length >= 5 && span > 0.25 && maxStep < 0.6) out.push({ ax: ax, idx: chain.map(function (c) { return c[1]; }) });
+        else chain.forEach(function (c) { delete used[c[1]]; }); });
+    });
+    return out;
+  };
   BC.buildSchool = build;
 })(window.BC = window.BC || {});

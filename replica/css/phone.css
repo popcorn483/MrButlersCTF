@@ -1,0 +1,40 @@
+/* Phones (touch, small screen either way up): a calm HUD. Buttons as icons, the cards compact, the coordinates small in a corner,
+   one label per thing nearby (js/play.js), the combat bar and the touch buttons smaller, nothing overlapping. */
+@media (hover: none) and (max-height: 540px), (hover: none) and (max-width: 540px) {
+  #top { top: max(6px, env(safe-area-inset-top)) !important; left: max(6px, env(safe-area-inset-left)) !important; right: calc(max(6px, env(safe-area-inset-right)) + 84px) !important; gap: 5px !important; }
+  #top #where { display: none !important; }
+  #top button, #gBtns button { width: 38px; height: 38px; padding: 0 !important; border-radius: 11px !important; font-size: 18px !important; line-height: 38px; text-align: center; overflow: hidden; }
+  #top button .tx, #gBtns button .tx { display: none !important; }
+  #gBtns { top: max(6px, env(safe-area-inset-top)) !important; right: max(6px, env(safe-area-inset-right)) !important; flex-direction: row !important; gap: 5px !important; }
+  #gHud { top: calc(max(6px, env(safe-area-inset-top)) + 44px) !important; left: max(6px, env(safe-area-inset-left)) !important; max-width: min(210px, 44vw) !important; gap: 4px !important; }
+  .gh-card { padding: 5px 8px !important; font-size: 11px !important; border-radius: 10px !important; }
+  .gh-card b { font-size: 12px !important; }
+  .gh-row { gap: 6px !important; margin-top: 2px !important; font-size: 11px !important; }
+  .gh-bar { height: 4px !important; margin-top: 3px !important; }
+  #gQuest span { display: none !important; } #gQuest br { display: none; }
+  #gQuest small { font-size: 10.5px !important; margin-top: 2px !important; line-height: 1.25 !important; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #gArrow { top: calc(max(6px, env(safe-area-inset-top)) + 3px) !important; font-size: 11.5px !important; padding: 3px 9px 3px 4px !important; gap: 5px !important; }
+  #gArrow i { width: 20px !important; height: 20px !important; font-size: 12px !important; }
+  #coords { top: auto !important; bottom: max(2px, env(safe-area-inset-bottom)) !important; left: max(4px, env(safe-area-inset-left)) !important; transform: none !important; font-size: 9px !important; padding: 1px 5px !important; opacity: .7; }
+  #gLabels > div { font-size: 10px !important; padding: 1px 6px !important; }
+  #gLabels > div small { display: none !important; }
+  #gPrompt { font-size: 12.5px !important; padding: 6px 10px !important; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px) !important; }
+  #gToasts { top: 30% !important; width: min(70vw, 420px) !important; }
+  .gtoast { font-size: 12px !important; padding: 7px 10px !important; }
+  #roomname { font-size: clamp(15px, 3.4vw, 22px) !important; top: 16% !important; }
+  #gCbt { bottom: max(4px, env(safe-area-inset-bottom)) !important; transform: translateX(-50%) scale(.72) !important; transform-origin: 50% 100%; }
+  #gCbt #hbName { display: none !important; }
+  #gTouch { right: max(10px, env(safe-area-inset-right)) !important; bottom: max(14px, env(safe-area-inset-bottom)) !important; gap: 8px !important; }
+  #gTouch button { width: 50px !important; height: 50px !important; font-size: 17px !important; }
+  #stick { width: 100px !important; height: 100px !important; left: max(16px, env(safe-area-inset-left)) !important; bottom: max(18px, env(safe-area-inset-bottom)) !important; }
+  #knob { left: 25px !important; top: 25px !important; }
+  #vert button { width: 48px !important; height: 48px !important; }
+}
+/* portrait phones: the arrow under the buttons, so the row of icons and the arrow never meet */
+@media (hover: none) and (max-width: 540px) {
+  #gArrow { top: calc(max(6px, env(safe-area-inset-top)) + 44px) !important; }
+  #gHud { top: calc(max(6px, env(safe-area-inset-top)) + 78px) !important; }
+  #gCbt { transform: translateX(-50%) scale(.6) !important; }
+  #gTouch { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px) !important; }
+  #coords { top: calc(max(6px, env(safe-area-inset-top)) + 80px) !important; bottom: auto !important; left: auto !important; right: max(6px, env(safe-area-inset-right)) !important; }
+}

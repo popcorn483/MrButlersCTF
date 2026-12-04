@@ -110,6 +110,7 @@
           [-1, 1].forEach(function (e) { [-1, 1].forEach(function (f) { pts.push([q[0] + sx * e * 0.85 + inn[0] * f * 0.45, q[1] + sz * e * 0.85 + inn[1] * f * 0.45]); }); });
           if (info.inGP && pts.some(function (p) { return info.inGP(p[0], p[1], y); })) return false;
           if (pts.some(function (p) { return nearDoorway(p[0], p[1], y, 1.0); })) return false;   // (nor beside any doorway the plans draw, tagged or not)
+          if (ray(q[0], q[1], y, sx, sz)[0] + ray(q[0], q[1], y, -sx, -sz)[0] < 3.4 || ray(q[0], q[1], y, inn[0], inn[1])[0] + ray(q[0], q[1], y, -inn[0], -inn[1])[0] < 3.4) return false;   // (nor in a corridor: a room the rays ran out of into the corridor puts its "front" there - a teacher's desk is never in a 2 m passage)
           dp = q; return true; });
         if (dp) {
         FB.add(PRIMS.topSides, M4.trs(dp[0], y + 0.72, dp[1], da, 1.5, 0.04, 0.75), DESK, MT.wood);

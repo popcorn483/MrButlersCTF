@@ -154,12 +154,48 @@
     });
     this.shrubMesh = M.count ? this.R.upload(M) : null;
   };
-  BC.Trees.prototype.add = function (x, y, z, kind, s, k) {
+  function rec(x, y, z, kind, s, k) {
     var ids = [], i; for (i = 0; i < KINDS.length; i++) if (KINDS[i][0] === kind || (kind === 'mature' && KINDS[i][0] !== 'young')) ids.push(i);
     var v = ids[(k >>> 0) % ids.length], sp = SPECIES[KINDS[v][0]], yaw = ((k * 2.399) % 6.283);
     var r = rng(k * 13 + 7), tint = [0.9 + r() * 0.16, 0.94 + r() * 0.1, 0.88 + r() * 0.16, 1];   // tree-to-tree variety
-    this.list.push({ x: x, y: y, z: z, v: v, r: sp.H * s * 0.5, cy: y + sp.H * sp.cy * s, m: M4.trs(x, y, z, yaw, s, s, s), tint: tint });
+    return { x: x, y: y, z: z, v: v, s: s, yaw: yaw, r: sp.H * s * 0.5, cy: y + sp.H * sp.cy * s, m: M4.trs(x, y, z, yaw, s, s, s), tint: tint };
+  }
+  BC.Trees.prototype.add = function (x, y, z, kind, s, k) { this.list.push(rec(x, y, z, kind, s, k)); };
+  // ---- the country round about: thousands of trees in 48 m patches. A far patch is one merged mesh of simple trees - a trunk and
+  //  a crown of four crossed cards, each card a lumpy silhouette of foliage cut out in the shader ("impostors"); as you come within
+  //  130 m of a patch its trees are drawn one by one, in full, like the estate's own ----
+  function impostor(M, t) {
+    var sp = SPECIES[KINDS[t.v][0]], H = sp.H * t.s, cy = t.cy, rx = H * sp.rx * 1.08, ry = H * sp.ry * 1.12, rT = sp.rT * H;
+    var R = rng(t.x * 7.1 + t.z * 3.3), g = GREENS[Math.floor(R() * GREENS.length)], tn = t.tint, bark = hx(sp.bark);
+    limb(M, [t.x, t.y - 0.4, t.z], [t.x, cy - ry * 0.35, t.z], rT * 1.1, rT * 0.8, bark, 4);
+    var top = mix(g, hx('#a4a65f'), 0.22), low = mul(g, 0.55);
+    function card(o, ax, ay, ux, uy, nz, horiz) {   // centre o; half-extent vectors ax (u) and ay (v); facing nz
+      var P = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+      P.forEach(function (q) {
+        var p = add(add(o, mul(ax, q[0])), mul(ay, q[1])), u = (q[0] + 1) / 2, v = (q[1] + 1) / 2;
+        var n = horiz ? nrm([q[0] * 0.35 * ux[0], 1, q[0] * 0.35 * ux[2]]) : nrm(add(add(mul(ux, q[0] * 0.7), mul(uy, (q[1] + 0.4) * 0.55)), mul(nz, 0.5)));
+        var c = horiz ? top : mix(low, top, v * 0.85 + 0.1);
+        M.v(p, n, [c[0] * tn[0], c[1] * tn[1], c[2] * tn[2]], 13.05 + 0.4 * u, 0.75 + v * 0.24);
+      });
+    }
+    var o = [t.x, cy, t.z];
+    for (var i = 0; i < 3; i++) { var a = t.yaw + i * 1.0472, ux = [Math.cos(a), 0, Math.sin(a)], nz = [-Math.sin(a), 0, Math.cos(a)];
+      card(o, mul(ux, rx), [0, ry, 0], ux, [0, 1, 0], nz, false); }
+    card(add(o, [0, ry * 0.3, 0]), [rx * 0.95, 0, 0], [0, 0, rx * 0.95], [1, 0, 0], [0, 0, 1], [0, 1, 0], true);
+  }
+  BC.Trees.prototype.addFar = function (pts) {   // [[x, y, z, s, k], ...]
+    var CS = 48, cells = {}, self = this;
+    pts.forEach(function (q, i) {
+      var t = rec(q[0], q[1], q[2], 'mature', q[3], q[4] == null ? i : q[4]), key = Math.floor(q[0] / CS) + ',' + Math.floor(q[2] / CS);
+      var c = cells[key] || (cells[key] = { t: [], M: new Mesh(), x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y0: 1e9, y1: -1e9 });
+      c.t.push(t); impostor(c.M, t);
+      c.x0 = Math.min(c.x0, t.x - t.r); c.x1 = Math.max(c.x1, t.x + t.r); c.z0 = Math.min(c.z0, t.z - t.r); c.z1 = Math.max(c.z1, t.z + t.r); c.y0 = Math.min(c.y0, t.y); c.y1 = Math.max(c.y1, t.y + t.r * 2);
+    });
+    this.far = Object.keys(cells).map(function (k) { var c = cells[k]; c.mesh = self.R.upload(c.M); c.M = null;
+      c.x = (c.x0 + c.x1) / 2; c.z = (c.z0 + c.z1) / 2; c.y = (c.y0 + c.y1) / 2; c.rad = Math.hypot(c.x1 - c.x0, c.z1 - c.z0, c.y1 - c.y0) / 2; return c; });
+    this.nFar = pts.length;
   };
+  var ID = M4.ident();
   // near: full leaves; to 160 m bigger leaf sprays; beyond, the light version
   BC.Trees.prototype.draw = function (eye, shadow, shadowR) {
     var R = this.R, gl = R.gl, M = this.meshes; gl.disable(gl.CULL_FACE);
@@ -169,6 +205,15 @@
       if (shadow) { if (d > shadowR + t.r) continue; R.draw(M[t.v][1], t.m); continue; }
       if (d > 1500 || !R.inView(t.x, t.cy, t.z, t.r * 1.2)) continue;
       R.draw(M[t.v][d < 70 ? 0 : d < 200 ? 1 : 2], t.m, t.tint);
+    }
+    if (this.far) for (var c = 0; c < this.far.length; c++) {
+      var C = this.far[c], cx = C.x - eye[0], cz = C.z - eye[2], cd = Math.sqrt(cx * cx + cz * cz);
+      if (shadow) { if (cd > shadowR + C.rad) continue;
+        for (var j = 0; j < C.t.length; j++) { var u = C.t[j]; if (Math.hypot(u.x - eye[0], u.z - eye[2]) < shadowR + u.r) R.draw(M[u.v][1], u.m); } continue; }
+      if (cd > 1700 || !R.inView(C.x, C.y, C.z, C.rad)) continue;
+      if (cd < 130) { for (j = 0; j < C.t.length; j++) { u = C.t[j]; var ux = u.x - eye[0], uz = u.z - eye[2], uy = u.cy - eye[1], ud = Math.sqrt(ux * ux + uz * uz + uy * uy);
+          if (!R.inView(u.x, u.cy, u.z, u.r * 1.2)) continue; R.draw(M[u.v][ud < 70 ? 0 : ud < 200 ? 1 : 2], u.m, u.tint); } }
+      else R.draw(C.mesh, ID);
     }
     gl.enable(gl.CULL_FACE); if (shadow) gl.cullFace(gl.FRONT);
   };

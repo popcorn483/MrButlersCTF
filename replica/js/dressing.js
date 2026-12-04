@@ -17,16 +17,38 @@
     // ---------------- cars, in marked bays ----------------
     var CARC = ['#c9ccd0', '#eceeee', '#7d8186', '#2f3338', '#c9ccd0', '#eceeee', '#a7abb0', '#56595e', '#1e3c6e', '#7fa8d6', '#b3261e', '#e8a3a0', '#f2c230', '#d9d4c7', '#8a8f95', '#e2e3e1'].map(hex);
     var TYRE = hex('#1c1d1f'), GLS = hex('#26303a'), LINE = hex('#e9e9e4'), WHEELM = P.cyl(12);
+    var CABC = {};
+    function cabin(rf, rb) {   // a unit prism: a 1 x 1 base, its top drawn in 8% each side and in from the front (rf) and back (rb) - a car's glasshouse
+      var k = rf + ',' + rb; if (CABC[k]) return CABC[k];
+      var o = { p: [], n: [] }, A = [-0.5, 0, -0.5], Bq = [0.5, 0, -0.5], C = [0.5, 0, 0.5], D = [-0.5, 0, 0.5], a = [-0.42, 1, -0.5 + rb], b = [0.42, 1, -0.5 + rb], c = [0.42, 1, 0.5 - rf], d = [-0.42, 1, 0.5 - rf];
+      function q(p0, p1, p2, p3) { var u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], v = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(n[0], n[1], n[2]) || 1, m = [-n[0] / l, -n[1] / l, -n[2] / l];
+        n = [n[0] / l, n[1] / l, n[2] / l]; o.p.push(p0, p1, p2, p0, p2, p3, p0, p2, p1, p0, p3, p2); o.n.push(n, n, n, n, n, n, m, m, m, m, m, m); }   // (both windings)
+      q(D, C, c, d); q(Bq, A, a, b); q(C, Bq, b, c); q(A, D, d, a); q(a, d, c, b);
+      return (CABC[k] = o);
+    }
     function car(x, z, ry) {
       var y = gA(x, z), col = CARC[Math.floor(rnd() * CARC.length)], L = 4.2 + rnd() * 0.5, Wd = 1.78, hb = 0.62 + rnd() * 0.12, cab = 0.5;
       function part(lx, ly, lz, sx, sy, sz, cl, mt) { var p = at(x, z, ry, lx, lz); B.add(P.box(), M4.trs(p[0], y + ly, p[1], ry, sx, sy, sz), cl, mt); }
-      part(0, 0.3 + hb / 2, 0, Wd, hb, L, col, MT.paint);                                  // body
-      part(0, 0.3 + hb + cab / 2, -0.15, Wd - 0.12, cab, L * 0.52, GLS, MT.glass);         // glasshouse
-      part(0, 0.3 + hb + cab + 0.03, -0.15, Wd - 0.18, 0.06, L * 0.48, col, MT.paint);      // roof
-      part(0, 0.5, L / 2 + 0.01, Wd - 0.3, 0.12, 0.02, hex('#f4f1e6'), MT.paint);           // lights
-      part(0, 0.62, -L / 2 - 0.01, Wd - 0.3, 0.1, 0.02, hex('#a5161a'), MT.paint);
-      [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (w) { var p = at(x, z, ry, w[0] * (Wd / 2 - 0.12), w[1] * (L / 2 - 0.75));
-        B.add(WHEELM, M4.trs(p[0], y + 0.32, p[1], ry, 0.64, 0.22, 0.64, 0, Math.PI / 2), TYRE, MT.paint); });
+      // (a modern hatchback or saloon: a body with a sloping bonnet and boot, a glasshouse raked front and back under a flat roof,
+      //  bumpers, wheel arches, a pair of headlamps and tail lamps, number plates, mirrors, door shut lines, alloy wheels)
+      var DKP = hex('#22262b'), TRIM = hex('#3a3f45'), CHR = hex('#c9ced3'), hatch = rnd() < 0.55;
+      part(0, 0.3 + hb / 2, 0, Wd, hb, L - 0.1, col, MT.paint);                                 // body
+      part(0, 0.3 + hb - 0.03, L / 2 - 0.55, Wd - 0.06, 0.08, 0.9, col, MT.paint);             // (the bonnet's rounded nose, a step down)
+      var cl0 = hatch ? -0.4 : -0.15, cL = hatch ? L * 0.62 : L * 0.52, rf = 0.3, rb = hatch ? 0.1 : 0.26, CABP = cabin(rf, rb);
+      var cq = at(x, z, ry, 0, cl0); B.add(CABP, M4.trs(cq[0], y + 0.3 + hb, cq[1], ry, Wd - 0.1, cab, cL), GLS, MT.glass);   // the glasshouse: screens raked, sides tucked in
+      var rq = at(x, z, ry, 0, cl0 + cL * (rb - rf) / 2); B.add(P.box(), M4.trs(rq[0], y + 0.3 + hb + cab + 0.02, rq[1], ry, (Wd - 0.1) * 0.84 + 0.02, 0.05, cL * (1 - rf - rb) + 0.04), col, MT.paint);   // roof
+      [-1, 1].forEach(function (e) {   // bumpers, lamps, plates
+        part(0, 0.42, e * (L / 2 - 0.02), Wd - 0.06, 0.2, 0.12, DKP, MT.paint);
+        part(0, 0.43, e * (L / 2 + 0.045), 0.52, 0.11, 0.01, e > 0 ? hex('#f4f4f0') : hex('#f2c21a'), MT.paint);
+        [-1, 1].forEach(function (k) { part(k * (Wd / 2 - 0.25), 0.66, e * (L / 2 - 0.05), 0.34, 0.1, 0.1, e > 0 ? hex('#eef2f5') : hex('#b31217'), e > 0 ? MT.glass : MT.paint); });
+        part(e * (Wd / 2 + 0.06), 0.3 + hb + 0.06, cl0 + cL * 0.36, 0.12, 0.09, 0.18, col, MT.paint);   // mirrors
+        part(e * (Wd / 2 + 0.002), 0.55, 0.0, 0.01, 0.38, L - 0.6, TRIM, MT.paint);                     // rubbing strip / sills
+        part(e * (Wd / 2 + 0.003), 0.3 + hb * 0.55, cl0 + 0.05, 0.01, hb * 0.6, 0.02, DKP, MT.paint);   // door shut line
+      });
+      [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (w) { var p = at(x, z, ry, w[0] * (Wd / 2 - 0.12), w[1] * (L / 2 - 0.78));
+        B.add(WHEELM, M4.trs(p[0], y + 0.32, p[1], ry, 0.64, 0.22, 0.64, 0, Math.PI / 2), TYRE, MT.paint);
+        var h2 = at(x, z, ry, w[0] * (Wd / 2 - 0.005), w[1] * (L / 2 - 0.78)); B.add(WHEELM, M4.trs(h2[0], y + 0.32, h2[1], ry, 0.42, 0.02, 0.42, 0, Math.PI / 2), CHR, MT.metal);   // alloy
+        var a2 = at(x, z, ry, w[0] * (Wd / 2 - 0.02), w[1] * (L / 2 - 0.78)); B.add(P.box(), M4.trs(a2[0], y + 0.68, a2[1], ry, 0.06, 0.08, 0.86), DKP, MT.paint); });   // arch lip
       cols.add(x, z, Wd / 2, L / 2, ry, y, y + 0.3 + hb + cab, 7);
     }
     // a row of bays: bay centres from (x0,z0) along u for n bays at 2.5 m; each bay 4.8 m deep across it, a car in most

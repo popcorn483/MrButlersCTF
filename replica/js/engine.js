@@ -135,7 +135,7 @@
   // Materials (procedural textures in the shader):
   // 0 painted/plastic 1 grass 2 asphalt 3 paving 4 brick 5 plaster 6 wood 7 sand 8 water 9 metal
   // 10 glass 11 roof tiles 12 rock 13 foliage 14 bark 15 dark glossy tiles 16 concrete
-  var MAT = { blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 };
+  var MAT = { chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 };
   function Builder() { this.p = []; this.n = []; this.c = []; this.m = []; this.count = 0; this.mat = 0; }
   Builder.prototype.add = function (prim, m, col, mat) {
     var nm = M4.normal3(m), p = prim.p, n = prim.n;
@@ -194,7 +194,7 @@
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
     'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip;',
-    'uniform sampler2D uShadow; uniform float uShadowOn; uniform float uShadowTexel; uniform float uNight; uniform float uSK; uniform float uToon; uniform float uFlat; uniform float uRim; uniform float uWall; uniform float uCool; uniform float uPaint;',
+    'uniform sampler2D uShadow; uniform sampler2D uLand; uniform vec4 uLandR; uniform float uLandOn; uniform float uShadowOn; uniform float uShadowTexel; uniform float uNight; uniform float uSK; uniform float uToon; uniform float uFlat; uniform float uRim; uniform float uWall; uniform float uCool; uniform float uPaint;',
     NOISE, LEAFFN,
     'float hgt(float m, vec2 u){',
     '  if (m == 4.0) { vec2 b = u / vec2(0.5, 0.22); b.x += 0.5*mod(floor(b.y),2.0); vec2 f = fract(b); return smoothstep(0.0,0.08,f.x)*smoothstep(1.0,0.92,f.x)*smoothstep(0.0,0.16,f.y)*smoothstep(1.0,0.84,f.y)*0.85 + 0.15*n2(u*11.0); }',
@@ -203,6 +203,7 @@
     '  if (m == 20.0) { vec2 r = u / vec2(0.32, 0.24); r.x += 0.5*mod(floor(r.y),2.0); vec2 f = fract(r); return f.y*0.7 + 0.3*smoothstep(0.0,0.06,f.x)*smoothstep(1.0,0.94,f.x); }',
     '  if (m == 11.0) { vec2 r = u / vec2(0.45, 0.35); r.x += 0.5*mod(floor(r.y),2.0); return fract(r.y)*0.8 + 0.2*smoothstep(0.0,0.08,fract(r.x)); }',
     '  if (m == 6.0) { float pl = fract(u.y*3.0); return smoothstep(0.0,0.08,pl)*smoothstep(1.0,0.92,pl)*0.8 + 0.2*n2(vec2(u.x*0.8, u.y*60.0)); }',
+    '  if (m == 12.0) { vec2 rb = u / vec2(0.62, 0.34); float row = floor(rb.y); rb.x += h21(vec2(row, 3.1)) * 3.0 + 0.3*sin(rb.y*1.7); vec2 f = fract(rb); return smoothstep(0.0,0.07,f.x)*smoothstep(1.0,0.93,f.x)*smoothstep(0.0,0.12,f.y)*smoothstep(1.0,0.88,f.y)*0.8 + 0.2*n2(u*7.0); }',
     '  if (m == 2.0) return n2(u*22.0)*0.6 + n2(u*60.0)*0.4;',
     '  if (m == 5.0 || m == 16.0 || m == 19.0) return n2(u*13.0)*0.6 + n2(u*41.0)*0.4;',
     '  return 1.0; }',
@@ -212,10 +213,11 @@
     '  vec3 p = vL.xyz / vL.w * 0.5 + 0.5;',
     '  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;',
     '  float ndl = max(dot(n, uSun), 0.0), bias = (0.06 + 0.28 * (1.0 - ndl) * (1.0 - ndl)) * uSK;',
-    '  float s = 0.0;',
-    '  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {',
-    '    float d = unpack(texture2D(uShadow, p.xy + vec2(float(x), float(y)) * uShadowTexel));',
-    '    s += (p.z - bias > d) ? 0.0 : 1.0;',
+    '  float s = 0.0; vec2 tc = p.xy / uShadowTexel - 0.5, fr = fract(tc), b0 = (floor(tc) + 0.5) * uShadowTexel;',   // (a smooth 3x3 tent: 4x4 taps weighted bilinearly - soft, even edges, no stair-steps)
+    '  for (int x = -1; x <= 2; x++) for (int y = -1; y <= 2; y++) {',
+    '    float d = unpack(texture2D(uShadow, b0 + vec2(float(x), float(y)) * uShadowTexel));',
+    '    float wx = x == -1 ? 1.0 - fr.x : (x == 2 ? fr.x : 1.0), wy = y == -1 ? 1.0 - fr.y : (y == 2 ? fr.y : 1.0);',
+    '    s += ((p.z - bias > d) ? 0.0 : 1.0) * wx * wy;',
     '  }',
     '  s /= 9.0;',
     '  vec2 e = smoothstep(0.0, 0.08, p.xy) * smoothstep(1.0, 0.92, p.xy);',
@@ -234,6 +236,8 @@
     '  float lodF = smoothstep(0.035, 0.12, fwv), lodM = smoothstep(0.09, 0.3, fwv);',
     '  vec3 flat0 = toLin(vC.rgb * uTint.rgb);',
     '  float spec = 0.12; float shin = 24.0; float refl = 0.0; float ao = 1.0; float wrap = 0.0; vec3 emis = vec3(0.0); float tl = 0.0;',
+    '  if (m == 24.0) { vec3 lc = uLandOn > 0.5 ? texture2D(uLand, (p.xz - uLandR.xy) * uLandR.zw).rgb : vC.rgb;',   // the country round about: its ground's colour from the aerial photograph (data/land.jpg)
+    '    float gq = smoothstep(-0.02, 0.035, lc.g - max(lc.r, lc.b)); base = toLin(lc * uTint.rgb) * vec3(1.06, 1.04, 1.06); flat0 = base; m = gq > 0.45 ? 1.0 : 2.0; }',
     '  if (m == 1.0) {', // grass: mixed sward, dry and lush patches, clover, blade grain, mowing stripes on the school lawns
     '    float big = fbm(uv*0.03), mid = fbm(uv*0.22), patchy = n2(uv*0.9);',
     '    vec3 lush = base*vec3(0.92,1.04,0.86), dry = base*vec3(1.32,1.12,0.62), dark = base*vec3(0.62,0.78,0.6);',
@@ -294,17 +298,18 @@
     '  } else if (m == 7.0) {', // sand
     '    base *= 0.85 + 0.15*n2(uv*8.0) + 0.08*sin(uv.x*1.3 + fbm(uv*0.4)*6.0);',
     '    spec = 0.04;',
-    '  } else if (m == 8.0) {', // water
-    '    vec2 q = p.xz;',
-    '    float w1 = sin(q.x*0.35 + uTime*1.2 + sin(q.y*0.2)) + sin(q.y*0.42 - uTime*0.9);',
-    '    float w2 = n2(q*0.6 + uTime*0.35) + n2(q*1.4 - uTime*0.5)*0.5;',
-    '    n = normalize(vec3(cos(q.x*0.35+uTime*1.2)*0.12 + (w2-0.75)*0.3, 1.0, -sin(q.y*0.42-uTime*0.9)*0.12 + (n2(q*0.7-uTime*0.3)-0.5)*0.3));',
-    '    base = mix(toLin(vec3(0.05,0.28,0.42)), toLin(vec3(0.1,0.5,0.6)), 0.4 + 0.15*w1);',
-    '    spec = 1.4; shin = 120.0; refl = 1.0;',
-    '    float rI = length(q), rT = length(q - vec2(0.0, 150.0));',
-    '    float shore = min(abs(rI - 131.5), abs(rT - 25.5));',
-    '    float foam = smoothstep(3.2, 0.0, shore) * smoothstep(0.35, 0.75, n2(q*1.3 + uTime*0.6) * 0.6 + 0.5*sin(shore*3.0 - uTime*2.0) * 0.5 + 0.3);',
-    '    base = mix(base, vec3(0.9), foam*0.85); refl *= 1.0 - foam; spec *= 1.0 - foam;',
+    '  } else if (m == 8.0) {', // water: dark peaty river water, long smooth swells crossing, the sky mirrored in it
+    '    vec2 q = p.xz; float t = uTime;',
+    '    vec2 d1 = vec2(0.82, 0.57), d2 = vec2(-0.45, 0.89), d3 = vec2(0.17, -0.98), d4 = vec2(-0.93, -0.36);',
+    '    float k1 = dot(q, d1)*0.42 + t*1.1, k2 = dot(q, d2)*0.63 - t*1.4, k3 = dot(q, d3)*1.3 + t*2.1, k4 = dot(q, d4)*2.2 - t*2.7;',
+    '    vec2 sl = d1*cos(k1)*0.42*0.10 + d2*cos(k2)*0.63*0.07 + d3*cos(k3)*1.3*0.025 + d4*cos(k4)*2.2*0.012;',
+    '    float ff = 1.0 - smoothstep(30.0, 160.0, length(uCam - vW));',   // (the small ripples fade into the distance: no shimmer)
+    '    n = normalize(vec3(-sl.x * (0.5 + 0.5*ff), 1.0, -sl.y * (0.5 + 0.5*ff)));',
+    '    base = toLin(vec3(0.05, 0.11, 0.12)) * (0.9 + 0.2*n2(q*0.05));',
+    '    spec = 1.6; shin = 260.0; refl = 1.0;',    '  } else if (m == 25.0) {', // polished metal (the robots' joints, rams and bolts): bright, tight highlights, a little of the room in it
+    '    base *= 0.9 + 0.1*n2(uv*40.0); spec = 1.2; shin = 80.0; refl = 0.32;',
+    '  } else if (m == 26.0) {', // gloss paint (the robots' shells): a clear-coat sheen
+    '    spec = 0.75; shin = 56.0; refl = 0.14;',
     '  } else if (m == 9.0) {', // corrugated metal
     '    float c = sin((abs(n.x) > abs(n.z) ? p.z : p.x)*14.0);',
     '    base *= 0.82 + 0.12*c + 0.08*n2(uv*2.0); base *= 1.0 - smoothstep(0.6,0.8,fbm(uv*1.5))*0.3;',
@@ -349,14 +354,22 @@
     '    float fib = mix(n2(uv * (dir > 0.5 ? vec2(60.0, 14.0) : vec2(14.0, 60.0))), 0.5, lodF);',
     '    base *= (0.92 + 0.06*h21(tid)*(1.0-lodM)) * (0.9 + 0.2*fib) * (0.95 + 0.08*n2(uv*1.5));',
     '    spec = 0.01; shin = 4.0;',
-    '  } else if (m == 12.0) {', // rock
-    '    vec2 rr = vec2(p.x+p.y, p.z-p.y); base *= 0.6 + 0.6*fbm(rr*1.3); spec = 0.1;',
+    '  } else if (m == 12.0) {', // rock: random rubble masonry (the castle) - stones of mixed size in rough courses, lime mortar between
+    '    vec2 rb = uvW / vec2(0.62, 0.34); float row = floor(rb.y); rb.x += h21(vec2(row, 3.1)) * 3.0 + 0.3*sin(rb.y*1.7);',
+    '    vec2 cell = floor(rb), fr2 = fract(rb); float sh2 = h21(cell);',
+    '    float mort = smoothstep(0.0, 0.07, fr2.x)*smoothstep(1.0, 0.93, fr2.x)*smoothstep(0.0, 0.12, fr2.y)*smoothstep(1.0, 0.88, fr2.y);',
+    '    vec3 stone = mix(vec3(0.82, 0.8, 0.76), vec3(1.08, 1.0, 0.9), sh2) * (0.8 + 0.35*n2(uvW*5.0 + sh2*9.0)) * mix(vec3(1.0), vec3(1.1, 0.95, 0.82), step(0.82, sh2)*0.6);',
+    '    if (abs(n.y) > 0.6) stone = vec3(0.9 + 0.3*n2(uvH*3.0));',
+    '    base *= mix(vec3(1.12, 1.1, 1.02), stone, abs(n.y) > 0.6 ? 1.0 : mort) * (0.92 + 0.16*fbm(p.xz*0.35 + p.y*0.2)); ao *= abs(n.y) > 0.6 ? 1.0 : 0.8 + 0.2*mort;',
+    '    base = mix(base, base*vec3(0.75, 0.85, 0.7), smoothstep(0.6, 0.9, fbm(uvW*0.6))*smoothstep(1.5, 0.0, fract(p.y*0.1)*10.0)*0.4); spec = 0.08;',   // (green weathering, darker low down)
     '  } else if (m == 13.0) {', // foliage: each leaf's colour carries the crown's light and shade; a fine speckle; the sun shines through
     '    float l = n2(p.xz*9.0 + p.y*7.0); base *= 0.9 + 0.2*l; spec = 0.12; shin = 18.0; wrap = 0.45; tl = 1.0;',
     '    float lf = vM - 13.0;',
     '    if (lf > 0.02) { float lv = vC.a * 4.0, lev = floor(lv); vec2 lu = vec2((lf - 0.05) / 0.4, fract(lv) / 0.96);',
     '      float cells = lev < 0.5 ? 5.0 : lev < 1.5 ? 9.0 : 16.0, lsh, px = FWU(lu * cells);',
-    '      if (leafCard(lu, cells, px, lsh) < 0.5) discard;',
+    '      if (lev > 2.5) { vec2 cc = lu * 2.0 - 1.0; float an = atan(cc.y, cc.x), rr = length(cc), cl = n2(lu * 6.0 + vec2(lf * 3.0, p.x * 0.37 + p.z * 0.23));',   // (a far tree's crown card: a lumpy silhouette of foliage, clumps light and dark)
+    '        if (rr > 0.8 + 0.09 * sin(an * 5.0 + p.x) + 0.06 * sin(an * 9.0 + p.z) + (cl - 0.5) * 0.3) discard; lsh = cl; px = 0.5; }',
+    '      else if (leafCard(lu, cells, px, lsh) < 0.5) discard;',
     '      float lk = 1.0 - smoothstep(0.3, 1.0, px);',
     '      base *= 1.0 + (lsh - 0.5) * 0.55 * lk * (1.0 - 0.7*uFlat); n = normalize(n + vec3(lsh - 0.5, 0.15, fract(lsh*7.31) - 0.5) * 0.8 * lk * (1.0 - 0.75*uFlat)); }',
     '  } else if (m == 14.0) {', // bark
@@ -366,7 +379,7 @@
     '  }',
     // contact darkening near the ground on vertical walls
     // HD relief: mortar joints, stone courses, slate edges, paving and tarmac grain catch the light (fades out before it can shimmer)
-    '  float bk = (m == 4.0 || m == 18.0) ? 0.035 : (m == 3.0 || m == 15.0) ? 0.03 : (m == 20.0 || m == 11.0) ? 0.05 : m == 6.0 ? 0.02 : m == 2.0 ? 0.004 : (m == 5.0 || m == 16.0 || m == 19.0) ? 0.006 : 0.0;',
+    '  float bk = (m == 4.0 || m == 18.0) ? 0.035 : (m == 12.0 && abs(n.y) <= 0.6) ? 0.05 : (m == 3.0 || m == 15.0) ? 0.03 : (m == 20.0 || m == 11.0) ? 0.05 : m == 6.0 ? 0.02 : m == 2.0 ? 0.004 : (m == 5.0 || m == 16.0 || m == 19.0) ? 0.006 : 0.0;',
     '  bk *= (1.0 - lodM) * (1.0 - 0.65*uFlat);',
     '  if (bk > 0.0) {',
     '    bool vert = abs(n.y) <= 0.6; vec2 ub = vert ? uvW : uvH; float ee = 0.015;',
@@ -377,7 +390,7 @@
     '    n = normalize(n - bk * (g.x * T + g.y * Bt));',
     '    ao *= mix(0.75 + 0.25 * h0, 1.0, 0.85 * uFlat);',   // grime in the joints
     '  }',
-    '  if (uFlat > 0.0 && m != 8.0 && m != 10.0 && m != 22.0) base = mix(base, mix(flat0, base, m == 13.0 ? 0.55 : (m == 5.0 || m == 16.0 || m == 19.0 || m == 22.0) ? 0.12 : 0.3), uFlat);',   // (cartoon: clean colours, the patterns only hinted)
+    '  if (uFlat > 0.0 && m != 8.0 && m != 10.0 && m != 22.0) base = mix(base, mix(flat0, base, m == 13.0 ? 0.55 : (m == 12.0 || m == 18.0 || m == 4.0) ? 0.75 : (m == 5.0 || m == 16.0 || m == 19.0 || m == 22.0) ? 0.12 : 0.3), uFlat);',   // (cartoon: clean colours, the patterns only hinted)
     '  if (uPaint > 0.0 && m != 8.0 && m != 10.0 && m != 22.0) { float pd = n2(vW.xz*0.06 + vW.y*0.05)*0.65 + n2(uv*0.9)*0.35; base *= 1.0 + uPaint*((pd - 0.5)*0.2); base = mix(base, base*vec3(1.04, 1.02, 0.94), uPaint*smoothstep(0.55, 0.8, pd)*0.6); }',   // (painted: soft patches of warmer and cooler colour, as if brushed)
     '  if (uWall > 0.0 && m == 5.0 && abs(n.y) < 0.5 && !(p.x > -38.0 && p.x < 21.0 && p.z > -32.6 && p.z < -4.0)) {',   // (cartoon interiors: the plastered walls colour-coded by floor - B1 green, Level 00 blue, Level 01 coral - a strong dado, a sunny stripe, a pale wall above)
     '    float hs = mod(p.y + 0.2, 4.15) - 0.2, st = floor((p.y + 0.2) / 4.15);',
@@ -395,7 +408,7 @@
     '  float hemi = n.y*0.5+0.5;',
     '  vec3 amb = mix(uGround, uSky, hemi) * ao;',
     '  amb = mix(amb, vec3(dot(amb, vec3(0.333))) * vec3(1.06, 1.0, 0.9), 0.55 * uToon * (1.0 - uCool));',
-    '  amb = mix(amb, amb * vec3(0.78, 0.9, 1.22), uCool * (m == 2.0 ? 0.35 : 1.0));',   // (tarmac in shade stays grey, not blue)   // (painted adventure look: shade is cool blue-violet, sunlight warm)   // (cartoon: warm, neutral shade - no cold blue cast indoors)
+    '  amb = mix(amb, amb * vec3(0.86, 0.93, 1.12), uCool * (m == 2.0 ? 0.35 : 1.0));',   // (tarmac in shade stays grey, not blue)   // (painted adventure look: shade is cool blue-violet, sunlight warm)   // (cartoon: warm, neutral shade - no cold blue cast indoors)
     '  if (m == 22.0 || m == 23.0) amb = mix(uSky, vec3(dot(uSky, vec3(0.33))), 0.6) * 1.25 * ao;',   // (a ceiling indoors is lit by the room: the light off the floor and walls, not the grass outside)
     '  vec3 hv = normalize(uSun + v);',
     '  float sp = pow(max(dot(n,hv),0.0), shin) * spec * sh;',
@@ -410,7 +423,7 @@
     '    rc = mix(mix(uGround*0.35, vec3(0.05,0.07,0.05), smoothstep(-0.05, 0.05, r.y)), rc, sky);',
     '    col = mix(col, rc, refl*(0.08 + 0.92*fres) + refl*0.25*(1.0-fres)*(m == 10.0 ? 1.0 : 0.0)); }',
     '  col += fres * uSky * (0.12 + wrap*0.5*(1.0 - tl)) * ao * (1.0 - 0.6*tl) + emis;',
-    '  col = mix(col, col * vec3(0.86, 0.93, 1.14), uCool * (1.0 - lit) * (m == 2.0 ? 0.2 : 0.55));',
+    '  col = mix(col, col * vec3(0.9, 0.95, 1.08), uCool * (1.0 - lit) * (m == 2.0 ? 0.2 : 0.45));',
     '  col += uRim * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16 * ao * (1.0 - abs(n.y)) * (vec3(0.9) + uSky);',   // (a soft rim light on the edges of things)
     '  float e = max(m == 13.0 ? 0.0 : vC.a, uGlow);',
     '  col = mix(col, base*2.2 + base*0.3, clamp(e,0.0,1.0));',
@@ -418,7 +431,8 @@
     '  float f = clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0);',
     '  vec3 fogc = skyCol(normalize(vec3(vW.x-uCam.x, 0.02, vW.z-uCam.z)));',
     '  col = mix(col, fogc, f*f*(3.0-2.0*f));',
-    '  col = mix(aces(col * 0.95), col * (1.0 + col / 5.0) / (1.0 + col) * 1.1, uToon);',
+    '  vec3 rh = col * (1.0 + col / 4.0) / (1.0 + col); rh = mix(rh, vec3(dot(rh, vec3(0.333))), smoothstep(0.75, 1.0, dot(rh, vec3(0.333))) * 0.35);',   // (the toon curve, its brightest highlights eased towards white rather than clipping)
+    '  col = mix(aces(col * 0.92), rh * 1.02, uToon * 0.8);',
     '  gl_FragColor = vec4(sqrt(col), uTint.a);',
     '}'
   ].join('\n');
@@ -589,7 +603,7 @@
     if (!gl) throw new Error('WebGL not available');
     this.gl = gl; this.canvas = canvas;
     var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
-    var MAINU = ['uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
+    var MAINU = ['uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
     try { this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], MAINU); } catch (e) { FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC'], ['uLPV', 'uM', 'uTime', 'uMatO']);
@@ -626,8 +640,8 @@
     // the chosen look (Dec 2026): an open-world adventure painted look - soft two-tone cel light, warm sun and cool blue-violet shade,
     //  hand-painted colour patches instead of fine texture, a bright rim on every edge, lush saturated greens, strong blue aerial haze
     //  over the distance, a bloom on the light; no ink lines
-    { id: 7, name: 'Adventure painterly', d: 'Painted open-world look: soft cel light, cool shade, bright rims, blue haze in the distance', toon: 0.55, flat: 0.6, rim: 0.3, ink: 0, sat: 1.16, bloom: 0.72, vig: 0.42, cool: 1, paint: 1,
-      sky: [0.42, 0.56, 0.82], sunCol: [1.72, 1.55, 1.28], zenith: [0.16, 0.42, 0.92], fog: [0.72, 0.84, 0.98], haze: [140, 1250] }];
+    { id: 7, name: 'Adventure painterly', d: 'Painted open-world look: soft cel light, cool shade, bright rims, blue haze in the distance', toon: 0.55, flat: 0.6, rim: 0.3, ink: 0, sat: 1.14, bloom: 0.5, vig: 0.38, cool: 1, paint: 1,
+      sky: [0.42, 0.56, 0.82], sunCol: [1.6, 1.48, 1.26], zenith: [0.16, 0.42, 0.92], fog: [0.72, 0.84, 0.98], haze: [140, 1250] }];
   BC.STYLE_DEFAULT = 7;
   Renderer.prototype.setStyle = function (n) { var st = BC.STYLES.filter(function (q) { return q.id === n; })[0] || BC.STYLES[0], e = this.env;
     ['toon', 'flat', 'rim', 'ink', 'sat', 'bloom', 'vig'].forEach(function (k) { e[k] = st[k]; }); e.cool = st.cool || 0; this.styleCool = e.cool; e.paint = st.paint || 0; e.sky = st.sky.slice(); e.sunCol = st.sunCol.slice(); this.style = st.id;
@@ -725,7 +739,19 @@
     gl.uniform3fv(M.u.uSun, e.sun); gl.uniform3fv(M.u.uSunCol, e.sunCol); gl.uniform3fv(M.u.uSky, e.sky); gl.uniform3fv(M.u.uGround, e.ground);
     gl.uniform3fv(M.u.uFog, lin(e.fog)); gl.uniform3fv(M.u.uZenith, lin(e.zenith)); gl.uniform2fv(M.u.uFogR, e.fogR); gl.uniform3fv(M.u.uCam, cam.eye); gl.uniform1f(M.u.uTime, this.t); gl.uniform1f(M.u.uClip, this.clipY || 1e5); if (this.clipY) gl.disable(gl.CULL_FACE);
     gl.uniform1f(M.u.uNight, e.night || 0); gl.uniform1f(M.u.uToon, e.toon || 0); gl.uniform1f(M.u.uFlat, e.flat || 0); gl.uniform1f(M.u.uRim, e.rim || 0); gl.uniform1f(M.u.uWall, e.wall == null ? 1 : e.wall); gl.uniform1f(M.u.uCool, e.cool || 0); gl.uniform1f(M.u.uPaint, e.paint || 0); gl.uniform1f(M.u.uNOff, this.nOff || 0.15); gl.uniform1f(M.u.uShadowOn, this.shadowsOn && this.sTex ? 1 : 0); gl.uniform1f(M.u.uShadowTexel, 1 / this.shadowSize); gl.uniform1f(M.u.uSK, this.sK || 1 / 320);
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.landTex || null); gl.uniform1i(M.u.uLand, 3); gl.uniform1f(M.u.uLandOn, this.landTex ? 1 : 0);
+    if (this.landR) gl.uniform4f(M.u.uLandR, this.landR.x0, this.landR.z0, 1 / this.landR.w, 1 / this.landR.h);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sTex || null); gl.uniform1i(M.u.uShadow, 0);
+  };
+  // the ground's colour over the whole map (an image, mipmapped, sharp at a slant where the GPU can)
+  Renderer.prototype.setLand = function (im, r) {
+    var gl = this.gl, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    var an = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+    if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    gl.activeTexture(gl.TEXTURE0); this.landTex = t; this.landR = r;
   };
   Renderer.prototype.draw = function (mesh, m, tint, glow, mat) {
     var gl = this.gl, P = this.cur, shadow = this.pass === 'shadow';

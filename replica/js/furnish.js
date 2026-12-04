@@ -134,6 +134,8 @@
       // (the rays slip out through doorways and open sides: a room found much bigger than the area the plans give it is not furnished,
       //  and a room already furnished from another label is not done twice)
       var area = +lab[5] || 0;
+      if (!area) { var sr = (S.rooms || []).filter(function (r) { return Math.abs(r[2] - y) < 0.5 && Math.hypot(r[0] - x, r[1] - z) < 3; })
+          .sort(function (a, b) { return Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z); })[0]; if (sr) area = +sr[5] || 0; }   // (the schedule's area where the sheet's tag lost it: else a small room's rays run out along the corridor and it is furnished there)
       // (where a ray slipped out through a doorway or an open side, the room comes out too long that way: the longer ray of the pair
       //  is cut back so the room has the area the plans give it - or, with no area given, a classroom's 11 m)
       function trim() { var ax = wX >= wZ, other = ax ? wZ : wX, tgt = area > 4 ? area / other : 11, cur = ax ? wX : wZ; if (cur <= tgt * 1.2) return false;
@@ -493,7 +495,8 @@
       }
       if (stats.items === n0 && kind !== 'cloaks' && kind !== 'changing' && kind !== 'kitchen') {   // (a small room the layout left empty: one desk and a chair)
         var uu = Math.max(0.7, Math.min(Lr / 2, Lr - 0.9));
-        if (fits(uu, 0, 1.2, 1.3, 0.02)) { table(o, uu, 0, 1.2, 0.6, y, 0.72); if (kind === 'office' || kind === 'reception') monitor(o, uu - 0.1, 0, y, 1); chair(o, uu + 0.5, 0, y, 1, ci++); seat(o, uu + 0.55, 0, y, name, kind); }
+        var dq0 = at(o, uu, 0), narrow = ray(dq0[0], dq0[1], y, o.s[0], o.s[1]) + ray(dq0[0], dq0[1], y, -o.s[0], -o.s[1]) < 2.4;   // (a "room" that is really a stretch of corridor gets no desk)
+        if (!narrow && fits(uu, 0, 1.2, 1.3, 0.02)) { table(o, uu, 0, 1.2, 0.6, y, 0.72); if (kind === 'office' || kind === 'reception') monitor(o, uu - 0.1, 0, y, 1); chair(o, uu + 0.5, 0, y, 1, ci++); seat(o, uu + 0.55, 0, y, name, kind); }
       }
       // ---- cosy cartoon touches (as in Pokemon Let's Go's rooms): a leafy plant in each back corner, a low bookcase of bright books
       //      on the back wall, a round rug in the offices and staff room ----
@@ -501,6 +504,9 @@
         var POTS = ['#e2725b', '#f2c14e', '#4aa3df', '#ffffff', '#ff9ff3'].map(hex), GRN = ['#4caf50', '#66bb6a', '#2e9e5b'].map(hex);
         [[Lr - 0.45, Wd / 2 - 0.45], [Lr - 0.45, -(Wd / 2 - 0.45)], [0.55, Wd / 2 - 0.45]].forEach(function (q, qi) { if (qi === 2 && Lr < 8) return; if (!fits(q[0], q[1], 0.5, 0.5, 0.02)) return;
           var c = at(o, q[0], q[1]), pc = POTS[(ci + qi) % 5];
+          if (!cols.near(c[0], c[1]).some(function (k2) { if ((k2.kind !== 3 && k2.kind !== 4) || k2.y0 < y + 2 || k2.y0 > y + 9) return false; var l = cols.local(k2, c[0], c[1]); return Math.abs(l[0]) <= k2.hw && Math.abs(l[1]) <= k2.hd; })) return;   // (indoors only - a ceiling over it: a corner the rays put out on a terrace gets no pot)
+          var lx0 = o.lx, lz0 = o.lz, dl = Math.hypot(c[0] - lx0, c[1] - lz0); for (var tt = 0.3; tt < dl - 0.3; tt += 0.15) if (solid(lx0 + (c[0] - lx0) * tt / dl, lz0 + (c[1] - lz0) * tt / dl, y, false)) return;   // (nor through a wall or a pane from the room's own label)
+          if (ray(c[0], c[1], y, o.f[0], o.f[1]) + ray(c[0], c[1], y, -o.f[0], -o.f[1]) < 2.6 || ray(c[0], c[1], y, o.s[0], o.s[1]) + ray(c[0], c[1], y, -o.s[0], -o.s[1]) < 2.6) return;   // (nor in a passage)
           FB.add(P.cyl(14, 1, 1, true), M4.trs(c[0], y + 0.22, c[1], 0, 0.42, 0.44, 0.42), pc, MT.paint);
           [[0, 0.82, 0, 0.56], [0.14, 0.7, 0.08, 0.38], [-0.12, 0.68, -0.07, 0.4], [0.04, 1.06, -0.04, 0.36]].forEach(function (b2, i2) {
             FB.add(P.sphere(10), M4.trs(c[0] + b2[0], y + b2[1], c[1] + b2[2], 0, b2[3], b2[3] * 0.92, b2[3]), GRN[(i2 + qi) % 3], MT.leaf); });
