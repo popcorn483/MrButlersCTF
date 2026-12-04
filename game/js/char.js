@@ -110,170 +110,210 @@
       });
     }
 
-    var y0 = bob, METAL = hex('#8395a7'), DARK = hex('#3b4652'), JOINT = hex('#576574'), GLASS = hex('#0b1220');
+    var y0 = bob, METAL = hex('#9aa6b2'), DARK = hex('#2a3038'), JOINT = hex('#3d4651'), GLASS = hex('#070b12'), RUBBER = hex('#1c2026');
     var hover = 0, eyeW = 0.15, faceW = 0.7, faceH = 0.42, eyeGap = 0.17, by = 1.0, bz = -0.36;
-    // a dark glass screen with glowing eyes (the face of every robot)
-    function screen(cx, cy, cz, w, hgt, round) {
-      faceZ = cz + (round ? 0.04 : 0); eyeY = cy; faceW = w; faceH = hgt;
-      add(round ? 'sph' : 'rbox', M4.trs(cx, cy, cz, 0, w, hgt, round ? 0.16 : 0.05), GLASS, 0, 10);
+    var FM = M4.ident(), VIS = null;   // the face's frame (the head's turn) and its glass (an ellipsoid's centre and half-axes, or flat)
+    var fine = detail && pose.fine !== false, SEAM = hex('#14181e'), BOLT = hex('#c3ccd5'), LED = [iris[0], iris[1], iris[2], 1], DK = shade(c1, 0.62), LT = shade(c1, 1.18);
+    function T(x, y, z, sx, sy, sz, ry, rx, rz) { return M4.trs(x, y, z, ry || 0, sx, sy, sz, rx || 0, rz || 0); }
+    // a flat glass screen (cube bots, rovers): eyes drawn on its face
+    function screen(cx, cy, cz, w, hgt) {
+      faceZ = cz + 0.03; eyeY = cy; faceW = w; faceH = hgt; VIS = null;
+      add('rbox', mul(FM, T(cx, cy, cz, w, hgt, 0.06)), GLASS, 0, 10);
     }
-    // ---- machined detail (close up): panel seams and bolts on the shells, vents, status lights, a bezel and a glint on the visor ----
-    var fine = detail && pose.fine !== false, SEAM = hex('#1b2027'), BOLT = hex('#b8c2cc'), LED = [iris[0], iris[1], iris[2], 1], DK = shade(c1, 0.62);
+    // a curved glass visor: the front of an ellipsoid standing proud of a rounded head
+    function visor(cx, cy, cz, w, h, d) {
+      add('sph', mul(FM, T(cx, cy, cz, w, h, d)), GLASS, 0, 10);
+      VIS = [cx, cy, cz, w / 2, h / 2, d / 2]; faceZ = cz + d / 2; eyeY = cy; faceW = w; faceH = h;
+      if (detail) { var gx = cx - w * 0.2, gy = cy + h * 0.3; add('rbox', mul(FM, M4.trs(gx, gy, onFace(gx, gy), 0, w * 0.3, 0.02, 0.008, 0, 0.32)), [1, 1, 1, 1], 0.3); }   // (the sky caught in the glass)
+    }
+    function onFace(x, y) { if (!VIS) return faceZ + 0.004; var u = (x - VIS[0]) / VIS[3], v = (y - VIS[1]) / VIS[4]; return VIS[2] + VIS[5] * Math.sqrt(Math.max(0.03, 1 - u * u - v * v)) + 0.004; }
+    // a strip of light set into a shell
+    function led(m) { if (detail) add('rbox', m, LED, 0.9); }
+    // ---- machined detail (close up): panel seams and bolts, vents, a bezel round a flat screen ----
     function seams(x, y, z, w, h, d, back) {
       if (!detail) return;
       (back ? [1, -1] : [1]).forEach(function (f) {
-        add('box', M4.trs(x, y + h * 0.14, z + f * (d / 2 + 0.003), 0, w * 0.52, 0.014, 0.012), SEAM, 0, 0);
-        add('box', M4.trs(x, y - h * 0.2, z + f * (d / 2 + 0.003), 0, w * 0.4, 0.014, 0.012), SEAM, 0, 0);
-        if (fine) [-1, 1].forEach(function (sx) { [-1, 1].forEach(function (sy) { add('sph', M4.trs(x + sx * w * 0.3, y + sy * h * 0.3, z + f * (d / 2 + 0.004), 0, 0.034, 0.034, 0.02), BOLT, 0, 9); }); });
+        add('box', T(x, y + h * 0.14, z + f * (d / 2 + 0.003), w * 0.5, 0.012, 0.012), SEAM, 0, 0);
+        if (fine) [-1, 1].forEach(function (sx) { [-1, 1].forEach(function (sy) { add('sph', T(x + sx * w * 0.32, y + sy * h * 0.3, z + f * (d / 2 + 0.004), 0.03, 0.03, 0.018), BOLT, 0, 9); }); });
       });
-      if (fine) [-1, 1].forEach(function (sx) { for (var i = 0; i < 4; i++) add('box', M4.trs(x + sx * (w / 2 + 0.004), y - h * 0.1 + i * 0.055, z, 0, 0.012, 0.022, d * 0.42), SEAM, 0, 0); });   // (cooling vents down the sides)
+      if (fine) [-1, 1].forEach(function (sx) { for (var i = 0; i < 4; i++) add('box', T(x + sx * (w / 2 + 0.004), y - h * 0.1 + i * 0.05, z, 0.012, 0.02, d * 0.4), SEAM, 0, 0); });
     }
-    function bezel(cx, cy, cz, w, hgt) {   // the visor's frame, and the light catching its glass
+    function bezel(cx, cy, cz, w, hgt) {
       if (!detail) return;
-      add('rbox', M4.trs(cx, cy, cz - 0.012, 0, w + 0.09, hgt + 0.08, 0.05), DK, 0, 0);
-      add('rbox', M4.trs(cx - w * 0.26, cy + hgt * 0.33, cz + 0.031, 0, w * 0.26, 0.018, 0.006), [1, 1, 1, 1], 0.35);
-      if (fine) [-1, 1].forEach(function (k) { add('box', M4.trs(cx + k * 0.06, cy - hgt / 2 - 0.07, cz - 0.005, 0, 0.035, 0.018, 0.02), SEAM, 0, 0); add('box', M4.trs(cx, cy - hgt / 2 - 0.07, cz - 0.005, 0, 0.035, 0.018, 0.02), SEAM, 0, 0); });   // (a speaker grille under it)
+      add('rbox', mul(FM, T(cx, cy, cz - 0.012, w + 0.08, hgt + 0.08, 0.05)), DK, 0, 0);
+      add('rbox', mul(FM, T(cx - w * 0.26, cy + hgt * 0.34, cz + 0.035, w * 0.26, 0.016, 0.006)), [1, 1, 1, 1], 0.3);
     }
     function hand(m, s, closed) {   // a palm, three jointed fingers and a thumb (curled round anything held)
-      add('rbox', mul(m, M4.trs(0, -0.03, 0, 0, 0.16, 0.13, 0.09)), METAL, 0, 9);
-      add('rbox', mul(m, M4.trs(0, 0.0, 0.0, 0, 0.17, 0.07, 0.1)), c3, 0, 0);
+      add('rboxP', mul(m, T(0, -0.03, 0, 0.17, 0.14, 0.1)), DARK, 0, 9);
+      add('rboxP', mul(m, T(0, 0.01, 0.0, 0.18, 0.07, 0.11)), c1, 0, 0);
       if (!fine) return;
       var curl = closed ? 1.25 : 0.35 + Math.sin(t * 1.3 + s) * 0.05;
       [-1, 0, 1].forEach(function (k) {
         var f = mul(m, M4.trs(k * 0.05, -0.09, 0.0, 0, 1, 1, 1, curl * 0.6, 0));
-        add('rbox', mul(f, M4.trs(0, -0.035, 0, 0, 0.038, 0.075, 0.045)), METAL, 0, 9);
-        add('sph', mul(f, M4.trs(0, -0.075, 0, 0, 0.042, 0.042, 0.042)), JOINT, 0, 9);   // (the knuckle)
-        var g = mul(f, M4.trs(0, -0.075, 0, 0, 1, 1, 1, curl * 0.8, 0)); add('rbox', mul(g, M4.trs(0, -0.03, 0, 0, 0.034, 0.065, 0.04)), DARK, 0, 9);
+        add('cap2', mul(f, T(0, -0.035, 0, 0.042, 0.085, 0.042)), METAL, 0, 9);
+        add('sph', mul(f, T(0, -0.075, 0, 0.044, 0.044, 0.044)), JOINT, 0, 9);
+        var g = mul(f, M4.trs(0, -0.075, 0, 0, 1, 1, 1, curl * 0.8, 0)); add('cap2', mul(g, T(0, -0.03, 0, 0.038, 0.07, 0.038)), DARK, 0, 9);
       });
-      var th = mul(m, M4.trs(s * -0.085, -0.04, 0.03, 0, 1, 1, 1, closed ? 0.9 : 0.4, s * 0.7)); add('rbox', mul(th, M4.trs(0, -0.04, 0, 0, 0.04, 0.085, 0.045)), METAL, 0, 9);
+      var th = mul(m, M4.trs(s * -0.085, -0.04, 0.03, 0, 1, 1, 1, closed ? 0.9 : 0.4, s * 0.7)); add('cap2', mul(th, T(0, -0.04, 0, 0.045, 0.09, 0.045)), METAL, 0, 9);
     }
+    // arms: a ball shoulder under a rounded pauldron; a slim chrome upper arm in a shell; a ringed elbow; a broad forearm gauntlet
     function armsBot(shX, shY, upper, lower, claw) {
       [-1, 1].forEach(function (s) {
         var waving = wave && s > 0, hold = pose.hold && s > 0;
         var rx = hold ? pose.hold[0] + 0.3 : waving ? -2.6 : (s < 0 ? -sw : sw) * 0.9 - air * 0.6, rz = hold ? pose.hold[1] : waving ? -(0.35 + Math.sin(t * 9) * 0.35) * s : (0.16 + air * 0.9) * -s;
-        add('sph', M4.trs(s * shX, shY, 0, 0, 0.26, 0.26, 0.26), JOINT, 0, 9);
-        if (detail) { add('rbox', M4.trs(s * (shX + 0.02), shY + 0.08, 0, 0, 0.3, 0.17, 0.34, 0, -s * 0.28), c1, 0, 0); add('box', M4.trs(s * (shX + 0.05), shY + 0.13, 0, 0, 0.2, 0.012, 0.3, 0, -s * 0.28), c2, 0, 0);
-          if (fine) add('sph', M4.trs(s * (shX + 0.13), shY + 0.06, 0.12, 0, 0.035, 0.035, 0.035), LED, 1); }   // (a shoulder plate with a status light)
+        add('sph', T(s * shX, shY, 0, 0.25, 0.25, 0.25), JOINT, 0, 9);
+        if (detail) { add('sph', T(s * (shX + 0.02), shY + 0.07, 0, 0.36, 0.24, 0.36, 0, 0, -s * 0.3), c1, 0, 0);   // (the pauldron, an edge of light round it)
+          led(T(s * (shX + 0.1), shY + 0.02, 0, 0.012, 0.02, 0.3, 0, 0, -s * 0.3)); }
         var piv = M4.trs(s * shX, shY, 0, 0, 1, 1, 1, rx, rz);
-        add('cyl', mul(piv, M4.trs(0, -upper / 2, 0, 0, 0.13, upper, 0.13)), METAL, 0, 9);
-        if (detail) { add('rbox', mul(piv, M4.trs(s * 0.035, -upper * 0.5, 0, 0, 0.12, upper * 0.62, 0.17)), c1, 0, 0);   // (upper-arm armour, and the actuator ram behind it)
-          if (fine) { add('cyl', mul(piv, M4.trs(0, -upper * 0.45, -0.085, 0, 0.045, upper * 0.7, 0.045)), BOLT, 0, 9); add('cyl', mul(piv, M4.trs(0, -upper * 0.3, -0.085, 0, 0.065, upper * 0.35, 0.065)), DARK, 0, 9); } }
+        add('cyl', mul(piv, T(0, -upper / 2, 0, 0.11, upper, 0.11)), METAL, 0, 9);
+        if (detail) add(capName(upper * 0.7 / 0.17), mul(piv, T(s * 0.02, -upper * 0.48, 0, 0.17, upper * 0.7, 0.17)), c2, 0, 0);
         var elbow = mul(piv, M4.trs(0, -upper, 0, 0, 1, 1, 1, -0.35 - walk * 0.2, 0));
-        add('sph', mul(elbow, M4.trs(0, 0, 0, 0, 0.17, 0.17, 0.17)), JOINT, 0, 9);
-        if (detail) add('torus', mul(elbow, M4.trs(0, 0, 0, 0, 0.21, 0.21, 0.21, 0, Math.PI / 2)), DARK, 0, 9);
-        add('rbox', mul(elbow, M4.trs(0, -lower / 2, 0, 0, 0.2, lower, 0.2)), c1, 0, 0);
-        if (detail) { add('box', mul(elbow, M4.trs(0, -lower * 0.62, 0, 0, 0.212, 0.035, 0.212)), c2, 0, 0); if (fine) add('box', mul(elbow, M4.trs(0, -lower * 0.32, 0.101, 0, 0.06, 0.02, 0.01)), LED, 1); }
-        if (claw) [-1, 1].forEach(function (k) { add('rbox', mul(elbow, M4.trs(k * 0.07, -lower - 0.08, 0.02, 0, 0.06, 0.2, 0.12, 0, k * 0.25)), c3, 0, 0); });
-        else if (detail) { add('cyl', mul(elbow, M4.trs(0, -lower - 0.02, 0, 0, 0.12, 0.05, 0.12)), JOINT, 0, 9); hand(mul(elbow, M4.trs(0, -lower - 0.05, 0)), s, hold); }
-        else add('sph', mul(elbow, M4.trs(0, -lower - 0.06, 0, 0, 0.2, 0.2, 0.2)), c3, 0, 0);
+        add('sph', mul(elbow, T(0, 0, 0, 0.16, 0.16, 0.16)), JOINT, 0, 9);
+        if (detail) add('torus', mul(elbow, T(0, 0, 0, 0.2, 0.2, 0.2, 0, 0, Math.PI / 2)), DARK, 0, 9);
+        add('tcyl', mul(elbow, T(0, -lower / 2, 0, 0.22, lower, 0.22)), c1, 0, 0);   // (the gauntlet, broadest at the wrist)
+        if (detail) { add('torus', mul(elbow, T(0, -lower * 0.86, 0, 0.24, 0.24, 0.24)), DK, 0, 0); led(mul(elbow, T(0, -lower * 0.45, 0.106, 0.05, lower * 0.4, 0.012))); }
+        if (claw) [-1, 1].forEach(function (k) { add('rboxP', mul(elbow, T(k * 0.07, -lower - 0.09, 0.02, 0.06, 0.2, 0.12, 0, 0, k * 0.25)), c3, 0, 0); });
+        else if (detail) { add('cyl', mul(elbow, T(0, -lower - 0.02, 0, 0.12, 0.05, 0.12)), JOINT, 0, 9); hand(mul(elbow, M4.trs(0, -lower - 0.05, 0)), s, hold); }
+        else add('sph', mul(elbow, T(0, -lower - 0.06, 0, 0.2, 0.2, 0.2)), c1, 0, 0);
         if (hold) pose.handM = mul(elbow, M4.trs(0, -lower - 0.06, 0));
       });
     }
+    // legs: a ball hip; a chrome thigh in a rounded shell; a knee cap; a shin guard broadening to the ankle; a rounded boot with a sole
     function legsBot(hx, hy, upper, lower, foot) {
       [-1, 1].forEach(function (s) {
         var swing = (s < 0 ? sw : -sw) * 0.7 + air * 0.5;
         var piv = M4.trs(s * hx, hy, 0, 0, 1, 1, 1, swing, 0);
-        add('sph', mul(piv, M4.trs(0, 0, 0, 0, 0.22, 0.22, 0.22)), JOINT, 0, 9);
-        add('cyl', mul(piv, M4.trs(0, -upper / 2, 0, 0, 0.15, upper, 0.15)), METAL, 0, 9);
-        if (detail) { add('rbox', mul(piv, M4.trs(0, -upper * 0.45, 0.045, 0, 0.19, upper * 0.72, 0.13)), c1, 0, 0);   // (thigh armour, its edge stripe)
-          add('box', mul(piv, M4.trs(s * 0.096, -upper * 0.45, 0.045, 0, 0.012, upper * 0.6, 0.1)), c2, 0, 0); }
+        add('sph', mul(piv, T(0, 0, 0, 0.22, 0.22, 0.22)), JOINT, 0, 9);
+        add('cyl', mul(piv, T(0, -upper / 2, 0, 0.13, upper, 0.13)), METAL, 0, 9);
+        if (detail) add(capName(upper * 0.78 / 0.2), mul(piv, T(0, -upper * 0.46, 0.01, 0.2, upper * 0.78, 0.2)), c2, 0, 0);
         var knee = mul(piv, M4.trs(0, -upper, 0, 0, 1, 1, 1, Math.max(0, -swing) * 0.6 + air * 0.4, 0));
-        add('sph', mul(knee, M4.trs(0, 0, 0, 0, 0.19, 0.19, 0.19)), JOINT, 0, 9);
-        if (detail) add('rbox', mul(knee, M4.trs(0, 0.01, 0.09, 0, 0.15, 0.14, 0.07, -0.2, 0)), c1, 0, 0);   // (kneecap)
-        add('cyl', mul(knee, M4.trs(0, -lower / 2, 0, 0, 0.17, lower, 0.17)), c2, 0, 0);
-        if (fine) { add('cyl', mul(knee, M4.trs(0, -lower * 0.5, -0.095, 0, 0.04, lower * 0.75, 0.04)), BOLT, 0, 9); add('cyl', mul(knee, M4.trs(0, -lower * 0.32, -0.095, 0, 0.06, lower * 0.32, 0.06)), DARK, 0, 9);
-          add('box', mul(knee, M4.trs(0, -lower * 0.7, 0.086, 0, 0.08, 0.02, 0.01)), LED, 1); }
-        if (detail) add('cyl', mul(knee, M4.trs(0, -lower + 0.01, 0, 0, 0.13, 0.05, 0.13)), JOINT, 0, 9);   // (ankle)
-        add('rbox', mul(knee, M4.trs(0, -lower - 0.04, 0.07, 0, foot[0], foot[1], foot[2])), c3, 0, 0);
-        if (detail) { add('rbox', mul(knee, M4.trs(0, -lower - 0.04 - foot[1] / 2, 0.07, 0, foot[0] + 0.01, 0.04, foot[2] + 0.01)), SOLE, 0, 0);
-          add('rbox', mul(knee, M4.trs(0, -lower - 0.03, 0.07 + foot[2] * 0.36, 0, foot[0] * 0.9, foot[1] * 0.8, foot[2] * 0.3)), DK, 0, 0);   // (toe cap)
-          if (fine) for (var tq = 0; tq < 3; tq++) add('box', mul(knee, M4.trs(0, -lower - 0.04 - foot[1] / 2 - 0.021, 0.07 - foot[2] * 0.3 + tq * foot[2] * 0.3, 0, foot[0] * 0.8, 0.012, 0.03)), SEAM, 0, 0); }   // (tread)
+        add('sph', mul(knee, T(0, 0, 0, 0.18, 0.18, 0.18)), JOINT, 0, 9);
+        if (detail) add('sph', mul(knee, T(0, 0.01, 0.08, 0.17, 0.15, 0.09)), c1, 0, 0);   // (kneecap)
+        add('tcyl', mul(knee, T(0, -lower / 2, 0, 0.21, lower, 0.21)), c1, 0, 0);
+        if (detail) led(mul(knee, T(s * 0.0, -lower * 0.5, 0.103, 0.04, lower * 0.45, 0.012)));
+        if (fine) add('cyl', mul(knee, T(0, -lower * 0.5, -0.095, 0.04, lower * 0.75, 0.04)), BOLT, 0, 9);
+        if (detail) add('cyl', mul(knee, T(0, -lower + 0.01, 0, 0.14, 0.05, 0.14)), JOINT, 0, 9);   // (ankle)
+        add('rboxP', mul(knee, T(0, -lower - 0.04, 0.07, foot[0], foot[1], foot[2])), c3, 0, 0);
+        if (detail) { add('rboxP', mul(knee, T(0, -lower - 0.04 - foot[1] / 2, 0.07, foot[0] + 0.01, 0.045, foot[2] + 0.01)), RUBBER, 0, 0);
+          add('sph', mul(knee, T(0, -lower - 0.02, 0.07 + foot[2] * 0.34, foot[0] * 0.92, foot[1] * 0.9, foot[2] * 0.36)), DK, 0, 0); }   // (toe cap)
       });
     }
     var bodyType = { bean: 'bot', pill: 'mech', blob: 'drone' }[b] || b;
     if (bodyType === 'rover') {
+      // a low chassis on four big tyres on swing arms; a rounded torso on a telescopic column; a wide head with a curved visor
       var spin = (pose.dist || t * walk * 8);
-      add('rbox', M4.trs(0, 0.42 + y0 * 0.3, 0, 0, 1.0, 0.32, 1.15), DARK, 0, 9);
+      add('rboxS', T(0, 0.46 + y0 * 0.3, 0, 0.92, 0.26, 1.2), DARK, 0, 9);
+      add('rboxP', T(0, 0.6 + y0 * 0.3, 0, 0.8, 0.12, 1.0), c2, 0, 0);
+      if (detail) [-1, 1].forEach(function (e) { led(T(0, 0.5 + y0 * 0.3, e * 0.605, 0.6, 0.03, 0.012)); });
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (w) {
-        add('cyl', M4.trs(w[0] * 0.56, 0.3, w[1] * 0.4, 0, 0.52, 0.2, 0.52, spin * w[0], Math.PI / 2), hex('#1e272e'), 0, 0);
-        add('cyl', M4.trs(w[0] * 0.67, 0.3, w[1] * 0.4, 0, 0.26, 0.04, 0.26, 0, Math.PI / 2), c3, 0, 9);
+        var wm = T(w[0] * 0.58, 0.32, w[1] * 0.42, 1, 1, 1, 0, spin * w[0], 0);
+        add('cyl', mul(wm, T(0, 0, 0, 0.56, 0.22, 0.56, 0, 0, Math.PI / 2)), RUBBER, 0, 0);
+        add('torus', mul(wm, T(w[0] * 0.0, 0, 0, 0.58, 0.58, 0.58, 0, 0, Math.PI / 2)), hex('#15181c'), 0, 0);
+        add('cyl', mul(wm, T(w[0] * 0.1, 0, 0, 0.3, 0.04, 0.3, 0, 0, Math.PI / 2)), c3, 0, 9);
+        if (detail) for (var sp = 0; sp < 5; sp++) add('box', mul(wm, T(w[0] * 0.112, 0, 0, 0.012, 0.26, 0.04, 0, sp * 1.2566, 0)), JOINT, 0, 9);
+        if (detail) add('rboxS', T(w[0] * 0.4, 0.4, w[1] * 0.42, 0.18, 0.06, 0.08), METAL, 0, 9);   // (the swing arm)
       });
-      add('rbox', M4.trs(0, 0.98 + y0, 0, 0, 0.84 * breathe, 0.76 * sy, 0.64), c1, 0, 0);
-      add('cyl', M4.trs(0, 1.45 + y0, 0, 0, 0.16, 0.24, 0.16), METAL, 0, 9);
-      add('rbox', M4.trs(0, 1.78 + y0, 0, 0, 0.8, 0.52, 0.62), c1, 0, 0);
-      screen(0, 1.78 + y0, 0.31, 0.66, 0.36); bezel(0, 1.78 + y0, 0.31, 0.66, 0.36); seams(0, 0.98 + y0, 0, 0.84, 0.76, 0.64, true);
-      armsBot(0.5, 1.2 + y0, 0.28, 0.26, true);
-      head = 2.04 + y0; midY = 0.98 + y0; by = 1.0 + y0; bz = -0.33; bodyR = 0.42;
+      add('rboxP', T(0, 1.0 + y0, 0, 0.8 * breathe, 0.62 * sy, 0.6), c1, 0, 0);
+      if (detail) { add('rboxP', T(0, 1.02 + y0, 0.2, 0.62, 0.42, 0.24), c2, 0, 0); seams(0, 1.0 + y0, 0, 0.8, 0.62, 0.6, true); }
+      add('cyl', T(0, 1.38 + y0, 0, 0.2, 0.22, 0.2), METAL, 0, 9); if (detail) add('cyl', T(0, 1.3 + y0, 0, 0.26, 0.08, 0.26), JOINT, 0, 9);
+      add('rboxP', T(0, 1.72 + y0, 0, 0.86, 0.5, 0.6), c1, 0, 0);
+      if (detail) { add('rboxP', T(0, 1.95 + y0, -0.02, 0.7, 0.08, 0.5), shade(c1, 0.82), 0, 0); [-1, 1].forEach(function (e) { add('cyl', T(e * 0.45, 1.72 + y0, 0, 0.18, 0.06, 0.18, 0, 0, Math.PI / 2), c3, 0, 9); led(T(e * 0.482, 1.72 + y0, 0, 0.012, 0.08, 0.08)); }); }
+      visor(0, 1.71 + y0, 0.12, 0.74, 0.38, 0.4);
+      armsBot(0.5, 1.18 + y0, 0.28, 0.26, true);
+      head = 2.0 + y0; midY = 1.0 + y0; by = 1.0 + y0; bz = -0.33; bodyR = 0.42;
     } else if (bodyType === 'drone') {
+      // a glossy orb hovering under four ducted fans, a band of light round its middle, a curved visor, two little grabber arms
       hover = 0.55 + Math.sin(t * 2.4) * 0.12; var hy = 1.15 + hover;
-      add('sph', M4.trs(0, hy, 0, 0, 1.12 * breathe, 1.02 * sy, 1.1 * breathe), c1, 0, 0);
-      add('torus', M4.trs(0, hy - 0.05, 0, 0, 1.25, 1.25, 1.25), c2, 0, 9);
-      screen(0, hy + 0.05, 0.5, 0.66, 0.4, true);
+      add('sph', T(0, hy, 0, 1.08 * breathe, 1.0 * sy, 1.06 * breathe), c1, 0, 0);
+      add('sph', T(0, hy + 0.36, 0, 0.62, 0.3, 0.62), shade(c1, 0.82), 0, 0);   // (the top hatch)
+      add('torus', T(0, hy - 0.04, 0, 1.16, 1.0, 1.16), c2, 0, 0);
+      if (detail) { add('torus', T(0, hy - 0.04, 0, 1.13, 0.4, 1.13), LED, 0.9); seams(0, hy - 0.35, 0, 0.7, 0.3, 0.9, true); }
+      visor(0, hy + 0.06, 0.2, 0.78, 0.46, 0.62);
       [0, 1, 2, 3].forEach(function (k) {
-        var a = k * Math.PI / 2 + Math.PI / 4, ax = Math.sin(a) * 0.62, az = Math.cos(a) * 0.62;
-        add('rbox', M4.trs(ax * 0.75, hy + 0.48, az * 0.75, a, 0.1, 0.08, 0.5), METAL, 0, 9);
-        add('cyl', M4.trs(ax, hy + 0.52, az, 0, 0.14, 0.12, 0.14), DARK, 0, 9);
-        add('rbox', M4.trs(ax, hy + 0.6, az, t * 30 + k, 0.6, 0.02, 0.08), hex('#dfe6e9', 0.2), 0, 9);
+        var a = k * Math.PI / 2 + Math.PI / 4, ax = Math.sin(a), az = Math.cos(a);
+        add('rboxS', T(ax * 0.5, hy + 0.36, az * 0.5, 0.08, 0.06, 0.46, a), METAL, 0, 9);
+        add('torus', T(ax * 0.78, hy + 0.42, az * 0.78, 0.46, 0.5, 0.46), DARK, 0, 9);   // (the duct)
+        add('cyl', T(ax * 0.78, hy + 0.42, az * 0.78, 0.08, 0.1, 0.08), JOINT, 0, 9);
+        add('rbox', T(ax * 0.78, hy + 0.44, az * 0.78, 0.38, 0.015, 0.06, t * 30 + k), hex('#dfe6e9', 0.2), 0, 9);
+        if (detail) add('sph', T(ax * 0.98, hy + 0.42, az * 0.98, 0.04, 0.04, 0.04), k < 2 ? [1, 0.2, 0.25, 1] : [0.3, 1, 0.5, 1], 1);   // (navigation lights)
       });
-      add('cone', M4.trs(0, hy - 0.72, 0, 0, 0.4, 0.3, 0.4, Math.PI), DARK, 0, 9);
-      add('sph', M4.trs(0, hy - 0.88, 0, 0, 0.22, 0.12, 0.22), hex('#48dbfb', 1), 1);
+      add('cyl', T(0, hy - 0.6, 0, 0.36, 0.2, 0.36, 0, Math.PI), DARK, 0, 9);
+      add('sph', T(0, hy - 0.7, 0, 0.24, 0.1, 0.24), [iris[0], iris[1], iris[2], 1], 1);
       [-1, 1].forEach(function (s) {
-        var piv = M4.trs(s * 0.52, hy - 0.2, 0.1, 0, 1, 1, 1, wave && s > 0 ? -2.4 : -0.3 + Math.sin(t * 3 + s) * 0.15, s * -0.4);
-        add('cyl', mul(piv, M4.trs(0, -0.18, 0, 0, 0.08, 0.36, 0.08)), METAL, 0, 9);
-        [-1, 1].forEach(function (k) { add('rbox', mul(piv, M4.trs(k * 0.05, -0.42, 0, 0, 0.05, 0.16, 0.08, 0, k * 0.3)), c3, 0, 0); });
+        var piv = M4.trs(s * 0.48, hy - 0.22, 0.14, 0, 1, 1, 1, wave && s > 0 ? -2.4 : -0.3 + Math.sin(t * 3 + s) * 0.15, s * -0.4);
+        add('sph', mul(piv, T(0, 0, 0, 0.13, 0.13, 0.13)), JOINT, 0, 9);
+        add('cap3', mul(piv, T(0, -0.18, 0, 0.08, 0.32, 0.08)), METAL, 0, 9);
+        [-1, 1].forEach(function (k) { add('rboxP', mul(piv, T(k * 0.05, -0.42, 0, 0.05, 0.16, 0.08, 0, 0, k * 0.3)), c3, 0, 0); });
       });
-      head = hy + 0.62; midY = hy; by = hy; bz = -0.5; bodyR = 0.55;
+      head = hy + 0.6; midY = hy; by = hy; bz = -0.5; bodyR = 0.55;
     } else if (bodyType === 'tank') {
+      // two tracked units (road wheels, sprockets, treads that run as it drives) under a sloped hull and a domed turret head
       var tr = (t * walk * 3) % 0.2;
       [-1, 1].forEach(function (s) {
-        add('rbox', M4.trs(s * 0.58, 0.32, 0, 0, 0.34, 0.6, 1.25), hex('#2d3436'), 0, 9);
-        if (detail) for (var q = 0; q < 6; q++) add('box', M4.trs(s * 0.58, 0.63, -0.5 + q * 0.2 + tr, 0, 0.36, 0.04, 0.08), hex('#1e272e'), 0, 9);
-        [-0.42, 0, 0.42].forEach(function (z) { add('cyl', M4.trs(s * 0.76, 0.3, z, 0, 0.3, 0.04, 0.3, 0, Math.PI / 2), c3, 0, 9); });
+        add('rboxP', T(s * 0.58, 0.32, 0, 0.34, 0.56, 1.3), RUBBER, 0, 0);
+        if (detail) for (var q = 0; q < 6; q++) add('box', T(s * 0.58, 0.6, -0.5 + q * 0.2 + tr, 0.35, 0.03, 0.07), hex('#0f1215'), 0, 9);   // (treads running over the top)
+        [-0.46, -0.15, 0.15, 0.46].forEach(function (z) { add('cyl', T(s * 0.77, 0.3, z, 0.26, 0.04, 0.26, 0, 0, Math.PI / 2), c3, 0, 9); if (detail) add('cyl', T(s * 0.79, 0.3, z, 0.08, 0.02, 0.08, 0, 0, Math.PI / 2), JOINT, 0, 9); });
+        add('rboxS', T(s * 0.58, 0.62, 0, 0.4, 0.06, 1.16), c2, 0, 0);   // (the track guard)
       });
-      add('rbox', M4.trs(0, 1.0 + y0, 0, 0, 1.24 * breathe, 0.82 * sy, 0.96), c1, 0, 0);
-      add('sph', M4.trs(0, 1.55 + y0, 0, 0, 0.86, 0.62, 0.8), c2, 0, 0);
-      screen(0, 1.6 + y0, 0.33, 0.6, 0.3); bezel(0, 1.6 + y0, 0.33, 0.6, 0.3); seams(0, 1.0 + y0, 0, 1.24, 0.82, 0.96, true);
-      armsBot(0.74, 1.22 + y0, 0.3, 0.32, true);
-      head = 1.86 + y0; midY = 1.0 + y0; by = 1.05 + y0; bz = -0.5; bodyR = 0.6;
+      add('rboxS', T(0, 0.86 + y0, 0, 1.0 * breathe, 0.5 * sy, 1.04), DK, 0, 0);
+      add('rboxP', T(0, 1.06 + y0, 0.02, 1.1 * breathe, 0.62 * sy, 0.9, 0, -0.12), c1, 0, 0);   // (the hull, sloped back)
+      if (detail) { led(T(0, 1.2 + y0, 0.47, 0.7, 0.02, 0.012)); seams(0, 1.0 + y0, 0, 1.1, 0.6, 0.9, true); }
+      add('sph', T(0, 1.56 + y0, 0, 0.86, 0.66, 0.8), c2, 0, 0);
+      add('torus', T(0, 1.4 + y0, 0, 0.88, 0.5, 0.82), JOINT, 0, 9);
+      visor(0, 1.6 + y0, 0.14, 0.62, 0.3, 0.56);
+      armsBot(0.72, 1.18 + y0, 0.3, 0.32, true);
+      head = 1.88 + y0; midY = 1.0 + y0; by = 1.05 + y0; bz = -0.48; bodyR = 0.6;
     } else if (bodyType === 'mech') {
-      legsBot(0.2, 0.98 + y0, 0.44, 0.44, [0.26, 0.12, 0.42]);
-      add('rbox', M4.trs(0, 1.0 + y0, 0, 0, 0.62, 0.18, 0.44), JOINT, 0, 9);
-      add('cap1.5', M4.trs(0, 1.45 + y0, 0, 0, 0.72 * breathe, 0.7 * sy, 0.6 * breathe), c1, 0, 0);
-      add('cyl', M4.trs(0, 1.88 + y0, 0, 0, 0.14, 0.16, 0.14), METAL, 0, 9);
-      add('sph', M4.trs(0, 2.18 + y0, 0, Math.sin(t * 1.1) * 0.15, 0.7, 0.58, 0.64), c1, 0, 0);
-      screen(0, 2.18 + y0, 0.28, 0.46, 0.32, true);
-      [-1, 1].forEach(function (s) { add('cyl', M4.trs(s * 0.36, 2.2 + y0, 0, 0, 0.14, 0.1, 0.14, 0, Math.PI / 2), c3, 0, 9); add('cyl', M4.trs(s * 0.38, 2.42 + y0, 0, 0, 0.03, 0.4, 0.03, 0, -s * 0.2), METAL, 0, 9); add('sph', M4.trs(s * 0.42, 2.63 + y0, 0, 0, 0.08, 0.08, 0.08), c3, 1); });
-      armsBot(0.42, 1.68 + y0, 0.32, 0.3, false);
-      head = 2.47 + y0; midY = 1.45 + y0; by = 1.5 + y0; bz = -0.3; bodyR = 0.36;
+      // tall and slender: long jointed legs, a narrow ringed waist, a broad chest under a white plate, a small round head with a
+      //  visor band
+      legsBot(0.21, 1.0 + y0, 0.46, 0.46, [0.27, 0.12, 0.44]);
+      add('rboxP', T(0, 1.02 + y0, 0, 0.56, 0.18, 0.4), JOINT, 0, 9);
+      add('cyl', T(0, 1.2 + y0, 0, 0.2, 0.28, 0.2), METAL, 0, 9);
+      if (detail) [1.15, 1.22, 1.29].forEach(function (yy) { add('torus', T(0, yy + y0, 0, 0.28, 0.24, 0.26), RUBBER, 0, 0); });
+      add('sph', T(0, 1.58 + y0, 0, 0.8 * breathe, 0.58 * sy, 0.54 * breathe), c1, 0, 0);
+      add('sph', T(0, 1.62 + y0, 0.1, 0.56, 0.38, 0.38), c2, 0, 0);
+      if (detail) { led(T(0, 1.5 + y0, 0.285, 0.3, 0.018, 0.012)); seams(0, 1.58 + y0, 0, 0.8, 0.5, 0.54, true); }
+      add('cyl', T(0, 1.9 + y0, 0, 0.13, 0.14, 0.13), METAL, 0, 9);
+      FM = M4.trs(0, 0, 0, Math.sin(t * 1.1) * 0.15);
+      add('sph', mul(FM, T(0, 2.16 + y0, 0, 0.56, 0.5, 0.54)), c1, 0, 0);
+      visor(0, 2.15 + y0, 0.08, 0.5, 0.26, 0.46);
+      [-1, 1].forEach(function (s) { add('cyl', mul(FM, T(s * 0.28, 2.16 + y0, 0, 0.13, 0.08, 0.13, 0, 0, Math.PI / 2)), c3, 0, 9);
+        add('cyl', mul(FM, T(s * 0.3, 2.36 + y0, -0.04, 0.025, 0.36, 0.025, 0, 0, -s * 0.2)), METAL, 0, 9); add('sph', mul(FM, T(s * 0.335, 2.55 + y0, -0.04, 0.07, 0.07, 0.07)), c3, 1); });
+      armsBot(0.45, 1.72 + y0, 0.34, 0.32, false);
+      head = 2.42 + y0; midY = 1.58 + y0; by = 1.58 + y0; bz = -0.3; bodyR = 0.36;
     } else if (bodyType === 'cube') {
-      legsBot(0.27, 0.5 + y0, 0.2, 0.2, [0.3, 0.14, 0.4]);
-      add('rbox', M4.trs(0, 1.08 + y0, 0, 0, 1.12 * breathe, 1.08 * sy, 1.02 * breathe), c1, 0, 0);
-      screen(0, 1.2 + y0, 0.515, 0.82, 0.5); bezel(0, 1.2 + y0, 0.515, 0.82, 0.5); seams(0, 0.9 + y0, 0, 1.12, 0.5, 1.02, true);
-      armsBot(0.64, 1.08 + y0, 0.22, 0.22, false);
+      // a bevelled cube on short legs: a big flat screen set in its face, side panels, a carry handle, lights at the corners
+      legsBot(0.26, 0.5 + y0, 0.2, 0.2, [0.3, 0.14, 0.4]);
+      add('rboxS', T(0, 1.08 + y0, 0, 1.1 * breathe, 1.06 * sy, 1.0 * breathe), c1, 0, 0);
+      if (detail) { [-1, 1].forEach(function (e) { add('rboxS', T(e * 0.555, 1.06 + y0, 0, 0.03, 0.84, 0.8), c2, 0, 0); led(T(e * 0.556, 1.06 + y0, 0.43, 0.012, 0.8, 0.02)); });
+        add('rboxS', T(0, 1.63 + y0, 0, 0.5, 0.06, 0.12), JOINT, 0, 9); [-1, 1].forEach(function (e) { add('cyl', T(e * 0.25, 1.6 + y0, 0, 0.06, 0.08, 0.06), METAL, 0, 9); });
+        seams(0, 0.82 + y0, 0, 1.1, 0.3, 1.0, true); }
+      screen(0, 1.18 + y0, 0.5, 0.84, 0.56); bezel(0, 1.18 + y0, 0.5, 0.84, 0.56);
+      armsBot(0.64, 1.06 + y0, 0.22, 0.22, false);
       head = 1.62 + y0; midY = 0.82 + y0; by = 1.05 + y0; bz = -0.55; bodyR = 0.56; eyeGap = 0.2;
-    } else {   // 'bot' — classic humanoid
-      legsBot(0.22, 0.66 + y0, 0.28, 0.28, [0.3, 0.14, 0.42]);
-      add('rbox', M4.trs(0, 1.0 + y0, 0, 0, 0.96 * breathe, 0.78 * sy, 0.66 * breathe), c1, 0, 0);
-      if (detail) {   // the chest's armour plate, the collar, the waist's flexible segments and the hip block; a power pack on the back
-        add('rbox', M4.trs(0, 1.06 + y0, 0.29, 0, 0.7, 0.5, 0.104), shade(c1, 0.86), 0, 0);
-        add('torus', M4.trs(0, 1.4 + y0, 0, 0, 0.42, 0.42, 0.42), JOINT, 0, 9);
-        [0.6, 0.555].forEach(function (yy) { add('torus', M4.trs(0, yy + y0, 0, 0, 0.62, 0.5, 0.5), DARK, 0, 9); });
-        add('rbox', M4.trs(0, 0.66 + y0, 0, 0, 0.62, 0.14, 0.42), JOINT, 0, 9);
-        seams(0, 1.0 + y0, 0, 0.96, 0.78, 0.66, true);
-        if (look.back === 'none' || !look.back) { add('rbox', M4.trs(0, 1.02 + y0, -0.38, 0, 0.5, 0.52, 0.14), DARK, 0, 9); add('box', M4.trs(0, 1.18 + y0, -0.455, 0, 0.3, 0.025, 0.01), LED, 1);
-          if (fine) for (var vq = 0; vq < 4; vq++) add('box', M4.trs(0, 0.9 + y0 + vq * 0.05, -0.453, 0, 0.34, 0.016, 0.01), SEAM, 0, 0); }
-      }
-      add('cyl', M4.trs(0, 1.45 + y0, 0, 0, 0.22, 0.16, 0.22), METAL, 0, 9);
-      if (fine) [-1, 1].forEach(function (k) { add('cyl', M4.trs(k * 0.07, 1.45 + y0, -0.06, 0, 0.035, 0.2, 0.035, 0, k * 0.15), DARK, 0, 9); });   // (cables up the neck)
-      var hd = Math.sin(t * 1.1) * 0.12;
-      add('rbox', M4.trs(0, 1.76 + y0, 0, hd, 0.86, 0.62, 0.72), c1, 0, 0);
-      if (detail) { add('rbox', M4.trs(0, 2.04 + y0, 0.02, hd, 0.7, 0.07, 0.6), shade(c1, 0.8), 0, 0); seams(0, 1.76 + y0, 0, 0.86, 0.62, 0.72, false); }   // (the crown plate)
-      screen(Math.sin(hd) * 0.36, 1.76 + y0, 0.36, 0.72, 0.44); bezel(Math.sin(hd) * 0.36, 1.76 + y0, 0.36, 0.72, 0.44);
-      [-1, 1].forEach(function (s) { add('cyl', M4.trs(s * 0.45, 1.76 + y0, 0, 0, 0.16, 0.1, 0.16, 0, Math.PI / 2), c3, 0, 9);
-        if (detail) { add('torus', M4.trs(s * 0.5, 1.76 + y0, 0, 0, 0.18, 0.18, 0.18, 0, Math.PI / 2), DARK, 0, 9); add('sph', M4.trs(s * 0.505, 1.76 + y0, 0, 0, 0.05, 0.05, 0.05), LED, 1); } });
-      if (fine && (look.hat === 'none' || !look.hat)) { add('cyl', M4.trs(0.24, 2.18 + y0, -0.12, 0, 0.025, 0.22, 0.025), METAL, 0, 9); add('sph', M4.trs(0.24, 2.3 + y0, -0.12, 0, 0.045, 0.045, 0.045), LED, 1); }
-      armsBot(0.55, 1.22 + y0, 0.28, 0.28, false);
-      head = 2.07 + y0; midY = 1.0 + y0; by = 1.0 + y0; bz = -0.34; bodyR = 0.48;
+    } else {   // 'bot' - the classic humanoid
+      // a rounded egg of a body with a white chest plate and a core light; a ringed rubber waist over a hip block; a round helmet with
+      //  a wrap-round visor, ear pods and an aerial
+      legsBot(0.21, 0.68 + y0, 0.29, 0.29, [0.28, 0.13, 0.42]);
+      add('rboxP', T(0, 0.7 + y0, 0, 0.52, 0.2, 0.38), JOINT, 0, 9);
+      if (detail) { add('rboxP', T(0, 0.76 + y0, 0.01, 0.6, 0.1, 0.42), c2, 0, 0); [0.84, 0.9].forEach(function (yy) { add('torus', T(0, yy + y0, 0, 0.5, 0.5, 0.4), RUBBER, 0, 0); }); }
+      add('sph', T(0, 1.1 + y0, -0.01, 0.92 * breathe, 0.68 * sy, 0.64 * breathe), c1, 0, 0);
+      add('sph', T(0, 1.14 + y0, 0.12, 0.7, 0.46, 0.4), c2, 0, 0);
+      if (detail) { if ((look.pattern || 'belly') !== 'belly') { add('torus', T(0, 1.16 + y0, 0.315, 0.2, 0.2, 0.2, 0, Math.PI / 2), DK, 0, 9); add('sph', T(0, 1.16 + y0, 0.31, 0.13, 0.13, 0.05), LED, 1);   // (the core light)
+          led(T(-0.24, 1.0 + y0, 0.27, 0.14, 0.014, 0.012, 0.5)); led(T(0.24, 1.0 + y0, 0.27, 0.14, 0.014, 0.012, -0.5)); }
+        add('torus', T(0, 1.42 + y0, 0, 0.44, 0.44, 0.44), JOINT, 0, 9); seams(0, 1.1 + y0, 0, 0.9, 0.6, 0.62, false);
+        if (look.back === 'none' || !look.back) { add('rboxP', T(0, 1.08 + y0, -0.34, 0.46, 0.46, 0.16), DARK, 0, 9); add('box', T(0, 1.22 + y0, -0.42, 0.26, 0.022, 0.01), LED, 1); } }
+      add('cyl', T(0, 1.48 + y0, 0, 0.2, 0.16, 0.2), METAL, 0, 9);
+      if (fine) [-1, 1].forEach(function (k) { add('cyl', T(k * 0.07, 1.48 + y0, -0.06, 0.035, 0.2, 0.035, 0, 0, k * 0.15), DARK, 0, 9); });   // (cables up the neck)
+      FM = M4.trs(0, 0, 0, Math.sin(t * 1.1) * 0.12);
+      add('sph', mul(FM, T(0, 1.8 + y0, 0, 0.84, 0.7, 0.78)), c1, 0, 0);
+      if (detail) add('sph', mul(FM, T(0, 1.9 + y0, -0.04, 0.66, 0.44, 0.62)), shade(c1, 0.86), 0, 0);   // (the crown)
+      visor(0, 1.78 + y0, 0.1, 0.74, 0.5, 0.62);
+      [-1, 1].forEach(function (s) { add('cyl', mul(FM, T(s * 0.42, 1.8 + y0, -0.02, 0.22, 0.08, 0.22, 0, 0, Math.PI / 2)), c3, 0, 9);
+        if (detail) { add('torus', mul(FM, T(s * 0.46, 1.8 + y0, -0.02, 0.2, 0.2, 0.2, 0, 0, Math.PI / 2)), DARK, 0, 9); add('sph', mul(FM, T(s * 0.465, 1.8 + y0, -0.02, 0.06, 0.06, 0.06)), LED, 1); } });
+      if (fine && (look.hat === 'none' || !look.hat)) { add('cyl', mul(FM, T(0.22, 2.2 + y0, -0.1, 0.022, 0.24, 0.022)), METAL, 0, 9); add('sph', mul(FM, T(0.22, 2.33 + y0, -0.1, 0.045, 0.045, 0.045)), LED, 1); }
+      armsBot(0.56, 1.28 + y0, 0.28, 0.28, false);
+      head = 2.1 + y0; midY = 1.08 + y0; by = 1.06 + y0; bz = -0.34; bodyR = 0.48;
     }
 
     // ---------- patterns (chest designs) ----------
@@ -294,39 +334,43 @@
       add('sph', M4.trs(0, chestY + 0.02, front + 0.03, 0, 0.12, 0.12, 0.06), c3, 0.6);
     }
 
-    // ---------- face (glowing screen eyes) ----------
+    // ---------- face: glowing eyes on the glass, each with a soft halo and a catch-light; a mouth that lights as it talks ----------
     var blink = (Math.sin(t * 0.83 + (pose.seed || 0) * 2.1) > 0.975) ? 0.1 : 1;
-    var lookX = Math.max(-1, Math.min(1, pose.lookX || 0)) * faceW * 0.1, eyes = look.eyes, ez = faceZ + 0.035, glow = [iris[0], iris[1], iris[2], 1];
-    if (eyes === 'happy') [-1, 1].forEach(function (s) { add('arc', M4.trs(s * eyeGap * faceW / 0.7 + lookX, eyeY - 0.06, ez, 0, 0.16, 0.16, 0.16, 0, Math.PI), glow, 1); });
-    else if (eyes === 'one') { add('sph', M4.trs(lookX, eyeY, ez, 0, 0.24, 0.24 * blink, 0.05), glow, 1); if (detail) add('torus', M4.trs(lookX, eyeY, ez, 0, 0.32, 0.32, 0.32, Math.PI / 2), METAL, 0, 9); }
-    else if (eyes === 'visor') add('rbox', M4.trs(0, eyeY, ez, 0, faceW * 0.8, 0.1 * blink, 0.03), glow, 1);
-    else if (eyes === 'cool') { [-1, 1].forEach(function (s) { add('rbox', M4.trs(s * eyeGap * faceW / 0.7, eyeY + 0.02, ez + 0.02, 0, 0.22, 0.12, 0.04), hex('#111418'), 0, 10); add('rbox', M4.trs(s * eyeGap * faceW / 0.7 + 0.05, eyeY + 0.05, ez + 0.045, 0, 0.05, 0.02, 0.01), [1, 1, 1, 1], 1); }); }
+    var lookX = Math.max(-1, Math.min(1, pose.lookX || 0)) * faceW * 0.1, eyes = look.eyes, glow = [iris[0], iris[1], iris[2], 1], halo = [iris[0] * 0.5, iris[1] * 0.5, iris[2] * 0.5, 1], ex = eyeGap * faceW / 0.7;
+    function F(x, y, dz, sx, sy, sz, rx, rz) { return mul(FM, M4.trs(x, y, onFace(x, y) + (dz || 0), 0, sx, sy, sz, rx || 0, rz || 0)); }
+    if (eyes === 'happy') [-1, 1].forEach(function (s) { add('arc', F(s * ex + lookX, eyeY - 0.05, 0, 0.16, 0.16, 0.16, 0, Math.PI), glow, 1); });
+    else if (eyes === 'one') { if (detail) add('sph', F(lookX, eyeY, -0.004, 0.36, 0.36 * blink, 0.03), halo, 0.75); add('sph', F(lookX, eyeY, 0.004, 0.24, 0.24 * blink, 0.05), glow, 1);
+      if (detail) { add('sph', F(lookX, eyeY, 0.01, 0.1, 0.1 * blink, 0.03), [1, 1, 1, 1], 1); add('torus', F(lookX, eyeY, -0.01, 0.34, 0.34, 0.34, Math.PI / 2), METAL, 0, 9); } }
+    else if (eyes === 'visor') { if (detail) add('rbox', F(0, eyeY, -0.004, faceW * 0.84, 0.17, 0.02), halo, 0.7); add('rbox', F(0, eyeY, 0.002, faceW * 0.76, 0.09 * blink, 0.03), glow, 1); }
+    else if (eyes === 'cool') { [-1, 1].forEach(function (s) { add('rbox', F(s * ex, eyeY + 0.02, 0.01, 0.24, 0.12, 0.04), hex('#111418'), 0, 10); add('rbox', F(s * ex + 0.05, eyeY + 0.05, 0.035, 0.05, 0.02, 0.01), [1, 1, 1, 1], 1); });
+      add('rbox', F(0, eyeY + 0.04, 0.01, 0.1, 0.025, 0.03), hex('#111418'), 0, 10); }
     else [-1, 1].forEach(function (s) {
-      var eh = (eyes === 'sleepy' ? 0.05 : 0.16) * blink;
-      add('rbox', M4.trs(s * eyeGap * faceW / 0.7 + lookX, eyeY + (eyes === 'sleepy' ? -0.03 : 0), ez, 0, 0.12, eh, 0.03), glow, 1);
-      if (detail && blink > 0.5 && eyes !== 'sleepy') add('rbox', M4.trs(s * eyeGap * faceW / 0.7 + lookX + 0.025, eyeY + 0.04, ez + 0.012, 0, 0.035, 0.035, 0.01), [1, 1, 1, 1], 1);
+      var k = Math.min(1, faceH / 0.42, faceW / 0.62), sl = eyes === 'sleepy', eh = (sl ? 0.055 : 0.17) * blink * k, xx = s * ex + lookX, yy = eyeY + (sl ? -0.03 : 0.01) * k;   // (sized to the face they are on)
+      if (detail) add('sph', F(xx, yy, -0.004, 0.2 * k, eh + 0.07 * k, 0.02), halo, 0.75);
+      add('sph', F(xx, yy, 0.002, 0.125 * k, eh, 0.035), glow, 1);
+      if (detail && blink > 0.5 && !sl) add('sph', F(xx + 0.028 * k, yy + 0.045 * k, 0.012, 0.032 * k, 0.032 * k, 0.012), [1, 1, 1, 1], 1);
     });
     if (detail && faceH > 0.3) {
-      if (pose.talk) add('rbox', M4.trs(0, eyeY - faceH * 0.32, ez, 0, 0.2, 0.03 + Math.abs(Math.sin(t * 14)) * 0.07, 0.02), glow, 1);
-      else if (eyes !== 'visor') add('arc', M4.trs(0, eyeY - faceH * 0.27, ez, 0, 0.14, 0.1, 0.14), glow, 0.8);
+      if (pose.talk) add('rbox', F(0, eyeY - faceH * 0.3, 0.002, 0.18, 0.025 + Math.abs(Math.sin(t * 14)) * 0.06, 0.02), glow, 1);
+      else if (eyes !== 'visor') add('arc', F(0, eyeY - faceH * 0.25, 0, 0.13, 0.09, 0.13), glow, 0.8);
     }
 
     // ---------- hats & hair ----------
-    var h = look.hat, hy = head;
-    if (h === 'quiff') { add('sph', M4.trs(0, hy - 0.06, -0.05, 0, 0.78, 0.36, 0.76), c3); add('sph', M4.trs(0, hy + 0.12, 0.2, 0, 0.42, 0.34, 0.5, -0.5), c3); }
-    else if (h === 'spikes') { add('sph', M4.trs(0, hy - 0.08, -0.02, 0, 0.8, 0.32, 0.78), c3); for (var k = 0; k < 6; k++) { var a = (k - 2.5) * 0.36; add('cone', M4.trs(Math.sin(a) * 0.24, hy + 0.12, Math.cos(a) * 0.1 - 0.05, 0, 0.2, 0.36, 0.2, -0.3, -a * 0.6), c3); } }
-    else if (h === 'bun') { add('sph', M4.trs(0, hy - 0.08, -0.04, 0, 0.82, 0.34, 0.8), c3); add('sph', M4.trs(0, hy + 0.16, -0.08, 0, 0.34, 0.32, 0.34), c3); add('torus', M4.trs(0, hy + 0.04, -0.08, 0, 0.3, 0.3, 0.3), hex('#ff6b81')); }
-    else if (h === 'cap') { add('sph', M4.trs(0, hy - 0.08, 0, 0, 0.7, 0.42, 0.7), c3); add('rbox', M4.trs(0, hy - 0.13, 0.36, 0, 0.52, 0.05, 0.38), c3); if (detail) add('sph', M4.trs(0, hy + 0.12, 0, 0, 0.08, 0.06, 0.08), shade(c3, 0.7)); }
-    else if (h === 'beanie') { add('sph', M4.trs(0, hy - 0.06, 0, 0, 0.74, 0.52, 0.74), c3); add('cyl', M4.trs(0, hy - 0.2, 0, 0, 0.76, 0.12, 0.76), shade(c3, 0.8)); add('sph', M4.trs(0, hy + 0.24, 0, 0, 0.22, 0.22, 0.22), WHITE); }
-    else if (h === 'tophat') { add('cyl', M4.trs(0, hy - 0.08, 0, 0, 0.92, 0.06, 0.92), BLACK); add('cyl', M4.trs(0, hy + 0.2, 0, 0, 0.56, 0.55, 0.56), BLACK); add('cyl', M4.trs(0, hy + 0.0, 0, 0, 0.57, 0.1, 0.57), c3); }
-    else if (h === 'antenna') { add('cyl', M4.trs(0, hy + 0.15, 0, 0, 0.05, 0.45, 0.05), hex('#8395a7'), 0, 9); add('sph', M4.trs(0, hy + 0.42, 0, 0, 0.16, 0.16, 0.16), c3, 1); }
-    else if (h === 'headphones') { add('torus', M4.trs(0, hy - 0.35, 0, 0, 1.0, 1.0, 1.0, 0, Math.PI / 2), BLACK); [-0.5, 0.5].forEach(function (x) { add('cyl', M4.trs(x, eyeY + 0.05, 0, 0, 0.14, 0.32, 0.32, 0, Math.PI / 2), c3); }); }
-    else if (h === 'crown') { add('cyl', M4.trs(0, hy + 0.05, 0, 0, 0.6, 0.25, 0.6), hex('#feca57', 0.3), 0, 9); for (var q = 0; q < 5; q++) { var aq = q / 5 * Math.PI * 2; add('cone', M4.trs(Math.sin(aq) * 0.26, hy + 0.28, Math.cos(aq) * 0.26, 0, 0.14, 0.24, 0.14), hex('#feca57', 0.3), 0, 9); add('sph', M4.trs(Math.sin(aq) * 0.3, hy + 0.06, Math.cos(aq) * 0.3, 0, 0.07, 0.07, 0.07), hex(['#ee5253', '#54a0ff', '#1dd1a1', '#ff9ff3', '#ee5253'][q]), 0.5); } }
-    else if (h === 'cone') { add('cone', M4.trs(0, hy + 0.25, 0, 0, 0.6, 0.8, 0.6), hex('#ff9f43')); add('cyl', M4.trs(0, hy + 0.2, 0, 0, 0.45, 0.12, 0.45), WHITE); add('rbox', M4.trs(0, hy - 0.12, 0, 0, 0.7, 0.06, 0.7), hex('#ff9f43')); }
-    else if (h === 'propeller') { add('sph', M4.trs(0, hy - 0.08, 0, 0, 0.68, 0.42, 0.68), c3); add('cyl', M4.trs(0, hy + 0.18, 0, 0, 0.05, 0.2, 0.05), BLACK); add('rbox', M4.trs(0, hy + 0.28, 0, t * 18, 0.95, 0.03, 0.14), hex('#ff6b81')); }
-    else if (h === 'halo') { add('torus', M4.trs(0, hy + 0.3 + Math.sin(t * 3) * 0.04, 0, 0, 0.6, 0.6, 0.6), hex('#feca57', 1), 1); }
-    else if (h === 'wizard') { add('cone', M4.trs(0, hy + 0.35, 0, 0, 0.72, 1.0, 0.72, -0.15), hex('#5f27cd')); add('cyl', M4.trs(0, hy - 0.12, 0, 0, 1.02, 0.05, 1.02), hex('#5f27cd')); add('octa', M4.trs(0.1, hy + 0.3, 0.3, t, 0.16, 0.16, 0.16), hex('#feca57', 1), 1); }
-    else if (h === 'grad') { add('sph', M4.trs(0, hy - 0.08, 0, 0, 0.64, 0.36, 0.64), BLACK); add('rbox', M4.trs(0, hy + 0.06, 0, Math.PI / 4, 0.86, 0.05, 0.86), BLACK); add('cyl', M4.trs(0.35, hy - 0.08, 0.1, 0, 0.03, 0.3, 0.03), hex('#feca57', 0.5)); }
+    var h = look.hat, hy = head; function addH(mesh, m, c, g, mat) { add(mesh, mul(FM, m), c, g, mat); }
+    if (h === 'quiff') { addH('sph', M4.trs(0, hy - 0.06, -0.05, 0, 0.78, 0.36, 0.76), c3); addH('sph', M4.trs(0, hy + 0.12, 0.2, 0, 0.42, 0.34, 0.5, -0.5), c3); }
+    else if (h === 'spikes') { addH('sph', M4.trs(0, hy - 0.08, -0.02, 0, 0.8, 0.32, 0.78), c3); for (var k = 0; k < 6; k++) { var a = (k - 2.5) * 0.36; addH('cone', M4.trs(Math.sin(a) * 0.24, hy + 0.12, Math.cos(a) * 0.1 - 0.05, 0, 0.2, 0.36, 0.2, -0.3, -a * 0.6), c3); } }
+    else if (h === 'bun') { addH('sph', M4.trs(0, hy - 0.08, -0.04, 0, 0.82, 0.34, 0.8), c3); addH('sph', M4.trs(0, hy + 0.16, -0.08, 0, 0.34, 0.32, 0.34), c3); addH('torus', M4.trs(0, hy + 0.04, -0.08, 0, 0.3, 0.3, 0.3), hex('#ff6b81')); }
+    else if (h === 'cap') { addH('sph', M4.trs(0, hy - 0.08, 0, 0, 0.7, 0.42, 0.7), c3); addH('rbox', M4.trs(0, hy - 0.13, 0.36, 0, 0.52, 0.05, 0.38), c3); if (detail) addH('sph', M4.trs(0, hy + 0.12, 0, 0, 0.08, 0.06, 0.08), shade(c3, 0.7)); }
+    else if (h === 'beanie') { addH('sph', M4.trs(0, hy - 0.06, 0, 0, 0.74, 0.52, 0.74), c3); addH('cyl', M4.trs(0, hy - 0.2, 0, 0, 0.76, 0.12, 0.76), shade(c3, 0.8)); addH('sph', M4.trs(0, hy + 0.24, 0, 0, 0.22, 0.22, 0.22), WHITE); }
+    else if (h === 'tophat') { addH('cyl', M4.trs(0, hy - 0.08, 0, 0, 0.92, 0.06, 0.92), BLACK); addH('cyl', M4.trs(0, hy + 0.2, 0, 0, 0.56, 0.55, 0.56), BLACK); addH('cyl', M4.trs(0, hy + 0.0, 0, 0, 0.57, 0.1, 0.57), c3); }
+    else if (h === 'antenna') { addH('cyl', M4.trs(0, hy + 0.15, 0, 0, 0.05, 0.45, 0.05), hex('#8395a7'), 0, 9); addH('sph', M4.trs(0, hy + 0.42, 0, 0, 0.16, 0.16, 0.16), c3, 1); }
+    else if (h === 'headphones') { addH('torus', M4.trs(0, hy - 0.35, 0, 0, 1.0, 1.0, 1.0, 0, Math.PI / 2), BLACK); [-0.5, 0.5].forEach(function (x) { addH('cyl', M4.trs(x, eyeY + 0.05, 0, 0, 0.14, 0.32, 0.32, 0, Math.PI / 2), c3); }); }
+    else if (h === 'crown') { addH('cyl', M4.trs(0, hy + 0.05, 0, 0, 0.6, 0.25, 0.6), hex('#feca57', 0.3), 0, 9); for (var q = 0; q < 5; q++) { var aq = q / 5 * Math.PI * 2; addH('cone', M4.trs(Math.sin(aq) * 0.26, hy + 0.28, Math.cos(aq) * 0.26, 0, 0.14, 0.24, 0.14), hex('#feca57', 0.3), 0, 9); addH('sph', M4.trs(Math.sin(aq) * 0.3, hy + 0.06, Math.cos(aq) * 0.3, 0, 0.07, 0.07, 0.07), hex(['#ee5253', '#54a0ff', '#1dd1a1', '#ff9ff3', '#ee5253'][q]), 0.5); } }
+    else if (h === 'cone') { addH('cone', M4.trs(0, hy + 0.25, 0, 0, 0.6, 0.8, 0.6), hex('#ff9f43')); addH('cyl', M4.trs(0, hy + 0.2, 0, 0, 0.45, 0.12, 0.45), WHITE); addH('rbox', M4.trs(0, hy - 0.12, 0, 0, 0.7, 0.06, 0.7), hex('#ff9f43')); }
+    else if (h === 'propeller') { addH('sph', M4.trs(0, hy - 0.08, 0, 0, 0.68, 0.42, 0.68), c3); addH('cyl', M4.trs(0, hy + 0.18, 0, 0, 0.05, 0.2, 0.05), BLACK); addH('rbox', M4.trs(0, hy + 0.28, 0, t * 18, 0.95, 0.03, 0.14), hex('#ff6b81')); }
+    else if (h === 'halo') { addH('torus', M4.trs(0, hy + 0.3 + Math.sin(t * 3) * 0.04, 0, 0, 0.6, 0.6, 0.6), hex('#feca57', 1), 1); }
+    else if (h === 'wizard') { addH('cone', M4.trs(0, hy + 0.35, 0, 0, 0.72, 1.0, 0.72, -0.15), hex('#5f27cd')); addH('cyl', M4.trs(0, hy - 0.12, 0, 0, 1.02, 0.05, 1.02), hex('#5f27cd')); addH('octa', M4.trs(0.1, hy + 0.3, 0.3, t, 0.16, 0.16, 0.16), hex('#feca57', 1), 1); }
+    else if (h === 'grad') { addH('sph', M4.trs(0, hy - 0.08, 0, 0, 0.64, 0.36, 0.64), BLACK); addH('rbox', M4.trs(0, hy + 0.06, 0, Math.PI / 4, 0.86, 0.05, 0.86), BLACK); addH('cyl', M4.trs(0.35, hy - 0.08, 0.1, 0, 0.03, 0.3, 0.03), hex('#feca57', 0.5)); }
 
     // ---------- back items ----------
     var bk = look.back;
@@ -340,7 +384,7 @@
   function draw(R, look, pose, x, y, z, ry) {
     var s = (look.scale || 1), shadowPass = R.pass === 'shadow', GLOSS = !!(BC.MAT && BC.MAT.gloss);
     var dist = R.camEye ? Math.hypot(x - R.camEye[0], z - R.camEye[2]) : 0;
-    pose.detail = !shadowPass && dist < 30; pose.fine = dist < 14;
+    pose.detail = !shadowPass && dist < 45; pose.fine = dist < 16;   // (the shells and pauldrons are part of the shape now: kept on further out, so nothing pops as you walk up)
     var lean = Math.min(0.22, (pose.walk || 0) * 0.16) - (pose.air || 0) * 0.04 + Math.max(-0.12, Math.min(0.18, (pose.slope || 0) * 0.35 * Math.min(1, (pose.walk || 0) * 2)));   // lean into hills
     var W = M4.trs(x, y, z, ry, s, s, s, lean);
     pose.handM = null;
@@ -366,7 +410,7 @@
     R.prim('box', P.box()); R.prim('sphere', P.sphere(14)); R.prim('cyl', P.cyl(18)); R.prim('cone', P.cone(14)); R.prim('torus', P.torus(22, 0.12)); R.prim('octa', P.octa());
     R.prim('disc', P.cyl(24, 1, 1, true));
     R.prim('sph', P.sphere(26));
-    R.prim('rbox', rbox(0.22));
+    R.prim('rbox', rbox(0.22)); R.prim('rboxS', rbox(0.08)); R.prim('rboxP', rbox(0.42)); R.prim('tcyl', P.cyl(22, 0.74, 1, true));
     R.prim('arc', arc(-Math.PI + 0.55, -0.55, 0.09));
     CAPS.forEach(function (c) { R.prim('cap' + c, capsule(c)); });
   }

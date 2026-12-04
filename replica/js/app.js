@@ -269,21 +269,30 @@
     hook('update', me, dt, T);
     // the shadow map is redrawn only when you have moved a few metres from where it was last drawn, or four times a second (for
     // anything moving about): the sun stands still, so the rest of the time last frame's map is as good
+    // (now drawn every frame: it costs little since only what lies inside the light's box is drawn, and every frame costing the same
+    //  is what keeps movement smooth - a heavy frame four times a second was a judder, and moving things' shadows stepped behind them)
     shAge += dt;
-    if (R.shadowsOn && (!shAt || shAge > 0.25 || Math.hypot(me.x - shAt[0], me.z - shAt[2]) > (me.fly ? 8 : 3) || Math.abs(me.y - shAt[1]) > 2 || me.fly !== shAt[3])) {
-      if (R.beginShadow(me.x, me.y, me.z, me.fly ? 90 : 45, T)) { R.draw(W.mesh, BC.M4.ident()); W.forest.draw(eye, true, me.fly ? 90 : 45); hook('shadow', R); R.endShadow(); }
+    if (R.shadowsOn) {
+      if (R.beginShadow(me.x, me.y, me.z, me.fly ? 90 : 45, T)) { R.draw(W.mesh, IDM); R.draw(W.meshFine, IDM); R.draw(W.props, IDM); R.draw(W.propsFine, IDM); W.forest.draw(eye, true, me.fly ? 90 : 45); hook('shadow', R); R.endShadow(); }
       shAt = [me.x, me.y, me.z, me.fly]; shAge = 0; }
     // (indoors - under a ceiling - the cool outdoor shade of the painted look is eased off, so rooms stay warm and their colours true)
     if (R.styleCool == null) R.styleCool = R.env.cool || 0;
     var inDoors = W.inFoot && W.inFoot(me.x, me.z) && me.y < 8.2 && R.styleCool > 0;
     R.env.cool += ((inDoors ? R.styleCool * 0.2 : R.styleCool) - R.env.cool) * Math.min(1, dt * 3);
     R.begin(cam, T);
-    R.draw(W.ground, BC.M4.ident()); R.draw(W.far, BC.M4.ident()); W.forest.draw(eye, false);
-    R.draw(W.mesh, BC.M4.ident()); if (!me.fly || me.y < 30) R.draw(W.furn, BC.M4.ident()); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null); if (BC.drawScreen) BC.drawScreen(R, T);
+    // (nearest-covering things first - the buildings and their fittings - so the ground and the trees behind them are mostly
+    //  turned away by the depth test before any of their shading is worked out)
+    R.draw(W.mesh, IDM); R.draw(W.meshFine, IDM); R.draw(W.props, IDM); R.draw(W.propsFine, IDM);
+    if (!me.fly || me.y < 30) { R.draw(W.furn, IDM); R.draw(W.furnFine, IDM); }
+    R.draw(W.ground, IDM); R.draw(W.far, IDM);
+    // blades of grass round you on the lawns and meadows (not up in the air, not indoors), the heights under them re-laid every 14 m
+    if (GF !== false && W.grassMask && R.setupGrass) { var gy0 = W.groundAt(me.x, me.z);
+      if (me.y - gy0 < 18 && !(W.inFoot && W.inFoot(me.x, me.z) && me.y < gy0 + 6)) { if (!GF || Math.hypot(me.x - GF.cx, me.z - GF.cz) > 14) grassLay(me.x, me.z);
+        if (GF) R.drawGrass([me.x, gy0, me.z], R.maxPix < 0.9e6 ? 10 : 14, 1); } } W.forest.draw(eye, false); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null); if (BC.drawScreen) BC.drawScreen(R, T);
     if (droneSeen) drawDrone(R, vw[0], vw[1], vw[2], me.yaw);
     AV.scale = 0.69; if (third && BC.Char && R.meshCache.sph) BC.Char.draw(R, AV, { t: T, walk: Math.min(1.3, (me.speed || 0) / 2.6), seed: 1, air: me.onGround ? 0 : 1 }, vw[0], vw[1], vw[2], avRy);
     hook('draw', R, cam, T);
-    R.alpha(true); R.draw(W.glass, BC.M4.ident(), [1, 1, 1, 0.32]); hook('alpha', R, cam, T);
+    R.alpha(true); R.draw(W.glass, IDM, [1, 1, 1, 0.32]); hook('alpha', R, cam, T);
     if (third && R.meshCache.disc) R.draw(R.meshCache.disc, BC.M4.trs(vw[0], floorUnder(vw[0], vw[2], me.y + 0.1, 0.1) + 0.03, vw[2], 0, 0.75, 0.01, 0.75), [0, 0, 0, 0.3]);   // (a soft shadow under you)
     R.alpha(false);
     R.finish();
@@ -295,12 +304,19 @@
     // twice it stays put - so the picture does not keep changing sharpness, which reads as a judder)
     if (perfT > 1.2) { perfT = 0;
       if (ftA > 1 / 40) { slowN++; fastN = 0; } else if (ftA < 1 / 57) { fastN++; slowN = 0; } else { slowN = fastN = 0; }
-      if (slowN >= 2 && R.maxPix > 0.32e6) { slowN = 0; downs++; R.maxPix = Math.max(0.32e6, R.maxPix * 0.75); if (R.maxPix < 0.9e6 && R.shadowSize > 1024) R.setShadowSize(1024); }
+      if (slowN >= 2 && R.pcf !== 0) { slowN = 0; R.pcf = 0; }   // (first the shadows' softening drops to four taps - unseen at a glance)
+      else if (slowN >= 2 && R.maxPix > 0.32e6) { slowN = 0; downs++; R.maxPix = Math.max(0.32e6, R.maxPix * 0.75); if (R.maxPix < 0.9e6 && R.shadowSize > 1024) R.setShadowSize(1024); }
       else if (fastN >= 5 && downs < 2 && R.maxPix < PIX0) { fastN = 0; R.maxPix = Math.min(PIX0, R.maxPix * 1.15); } }
     if ((T * 4 | 0) !== ((T - dt) * 4 | 0) && !BC.gameOn) where();
     window.__state = { x: me.x, y: me.y, z: me.z, yaw: me.yaw, fly: me.fly, t: T, cd: camD, eye: eye, third: third };
     requestAnimationFrame(frame);
   }
+  var GF = null;   // (the grass field: null until first laid, false where it cannot be drawn)
+  function grassLay(x, z) { var N = 256, cell = 0.3, x0 = Math.round((x - N * cell / 2) / 3) * 3, z0 = Math.round((z - N * cell / 2) / 3) * 3, d = new Uint8Array(N * N * 4);
+    for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) { var h = W.groundAt(x0 + i * cell, z0 + j * cell), v = Math.max(0, Math.min(65535, Math.round((h + 64) / 128 * 65535))), k = (j * N + i) * 4; d[k] = v >> 8; d[k + 1] = v & 255; d[k + 3] = 255; }
+    if (!GF) { if (!R.setupGrass(d, W.grassMask.data, W.grassMask.res, W.grassMask.box)) { GF = false; return; } GF = {}; }
+    R.grassHeights(d, x0, z0, cell); GF.cx = x0 + N * cell / 2; GF.cz = z0 + N * cell / 2; }
+  var IDM = BC.M4.ident(); IDM._n3 = BC.M4.normal3(IDM);   // (one identity for every static mesh: no new matrices each frame)
   var shAt = null, shAge = 0, pnow = performance.now(), ftA = 1 / 60, perfT = 0, PIX0 = 2100000, slowN = 0, fastN = 0, downs = 0;
   function start() {
     R.scale = Math.min(1, 2 / Math.min(devicePixelRatio || 1, 2)); R.setShadowSize(Math.min(2048, R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048));

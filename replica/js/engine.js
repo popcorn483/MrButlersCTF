@@ -135,9 +135,17 @@
   // Materials (procedural textures in the shader):
   // 0 painted/plastic 1 grass 2 asphalt 3 paving 4 brick 5 plaster 6 wood 7 sand 8 water 9 metal
   // 10 glass 11 roof tiles 12 rock 13 foliage 14 bark 15 dark glossy tiles 16 concrete
-  var MAT = { chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 };
+  var MAT = { stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 };
   function Builder() { this.p = []; this.n = []; this.c = []; this.m = []; this.count = 0; this.mat = 0; }
+  // (a builder can set its fine detail aside - anything no thicker than 12 cm across its second-largest side and under 3 m long:
+  //  glazing bars, rails, pipes, trims, handles - into a second builder, drawn only near by: from further off it is under a pixel)
+  Builder.prototype.splitDetail = function (thick) { this.fine = new Builder(); this.fineT = thick || 0.12; return this; };
+  function primExt(prim) { if (prim._ext) return prim._ext; var p = prim.p, a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
+    for (var i = 0; i < p.length; i++) for (var k = 0; k < 3; k++) { if (p[i][k] < a[k]) a[k] = p[i][k]; if (p[i][k] > b[k]) b[k] = p[i][k]; }
+    var e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; try { prim._ext = e; } catch (er) { } return e; }
   Builder.prototype.add = function (prim, m, col, mat) {
+    if (this.fine && prim.p.length) { var ex = primExt(prim), d = [ex[0] * Math.hypot(m[0], m[1], m[2]), ex[1] * Math.hypot(m[4], m[5], m[6]), ex[2] * Math.hypot(m[8], m[9], m[10])].sort(function (u, v) { return v - u; });
+      if (d[1] < this.fineT && d[0] < 3) { this.fine.mat = this.mat; this.fine.add(prim, m, col, mat); return this; } }
     var nm = M4.normal3(m), p = prim.p, n = prim.n;
     var r = col[0], g = col[1], b = col[2], e = col[3] || 0, mt = mat === undefined ? this.mat : mat;
     for (var i = 0; i < p.length; i++) {
@@ -155,7 +163,7 @@
 
   // ---------- shaders ----------
   var HP = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
-  var WIND = 'vec3 wind(vec3 w, float m){ if (m > 16.5 && m < 17.5) { float g = clamp(w.y, 0.0, 1.0) * 0.32; float ph = uTime*2.1 + w.x*0.45 + w.z*0.31; w.x += (sin(ph) + 0.4*sin(ph*2.7)) * g; w.z += cos(ph*0.8 + w.x*0.2) * g * 0.6; return w; } if (m > 12.5 && m < 13.5) { float k = clamp(w.y - 1.5, 0.0, 4.0) * 0.06; w.x += sin(uTime*1.7 + w.x*0.35 + w.z*0.2) * k; w.z += cos(uTime*1.3 + w.z*0.3) * k * 0.7; } return w; }\n';
+  var WIND = 'vec3 wind(vec3 w, float m){ if (m > 16.5 && m < 17.5) { float g = clamp(w.y, 0.0, 1.0) * 0.32; float ph = uTime*2.1 + w.x*0.45 + w.z*0.31; w.x += (sin(ph) + 0.4*sin(ph*2.7)) * g; w.z += cos(ph*0.8 + w.x*0.2) * g * 0.6; return w; } if (m > 12.5 && m < 13.5) { float k = clamp(w.y - 1.5, 0.0, 4.0) * 0.035; w.x += sin(uTime*1.1 + w.x*0.09 + w.z*0.06) * k; w.z += cos(uTime*0.9 + w.z*0.08) * k * 0.7; } return w; }\n';
   // leaf cards: each foliage card carries a spray of leaves, cut out per pixel (u in the material's fraction, v and the spray's
   // density in the colour's alpha); leaves smaller than a pixel give way to the card's ragged outline so nothing shimmers
   var LEAFFN = [
@@ -194,7 +202,7 @@
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
     'uniform vec4 uTint; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uZenith;',
     'uniform vec3 uFog; uniform vec2 uFogR; uniform vec3 uCam; uniform float uGlow; uniform float uTime; uniform float uClip;',
-    'uniform sampler2D uShadow; uniform sampler2D uLand; uniform vec4 uLandR; uniform float uLandOn; uniform float uShadowOn; uniform float uShadowTexel; uniform float uNight; uniform float uSK; uniform float uToon; uniform float uFlat; uniform float uRim; uniform float uWall; uniform float uCool; uniform float uPaint;',
+    'uniform sampler2D uShadow; uniform sampler2D uLand; uniform vec4 uLandR; uniform float uLandOn; uniform float uShadowOn; uniform float uPCF; uniform float uShadowTexel; uniform float uNight; uniform float uSK; uniform float uToon; uniform float uFlat; uniform float uRim; uniform float uWall; uniform float uCool; uniform float uPaint;',
     NOISE, LEAFFN,
     'float hgt(float m, vec2 u){',
     '  if (m == 4.0) { vec2 b = u / vec2(0.5, 0.22); b.x += 0.5*mod(floor(b.y),2.0); vec2 f = fract(b); return smoothstep(0.0,0.08,f.x)*smoothstep(1.0,0.92,f.x)*smoothstep(0.0,0.16,f.y)*smoothstep(1.0,0.84,f.y)*0.85 + 0.15*n2(u*11.0); }',
@@ -214,6 +222,10 @@
     '  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;',
     '  float ndl = max(dot(n, uSun), 0.0), bias = (0.06 + 0.28 * (1.0 - ndl) * (1.0 - ndl)) * uSK;',
     '  float s = 0.0; vec2 tc = p.xy / uShadowTexel - 0.5, fr = fract(tc), b0 = (floor(tc) + 0.5) * uShadowTexel;',   // (a smooth 3x3 tent: 4x4 taps weighted bilinearly - soft, even edges, no stair-steps)
+    '  if (uPCF < 0.5) {',   // (on a slow device: four taps, blended bilinearly - still smooth-edged, a quarter of the work)
+    '    float a0 = (p.z - bias > unpack(texture2D(uShadow, b0))) ? 0.0 : 1.0, a1 = (p.z - bias > unpack(texture2D(uShadow, b0 + vec2(uShadowTexel, 0.0)))) ? 0.0 : 1.0;',
+    '    float a2 = (p.z - bias > unpack(texture2D(uShadow, b0 + vec2(0.0, uShadowTexel)))) ? 0.0 : 1.0, a3 = (p.z - bias > unpack(texture2D(uShadow, b0 + vec2(uShadowTexel)))) ? 0.0 : 1.0;',
+    '    float sb = mix(mix(a0, a1, fr.x), mix(a2, a3, fr.x), fr.y); vec2 e2 = smoothstep(0.0, 0.08, p.xy) * smoothstep(1.0, 0.92, p.xy); return mix(1.0, sb, e2.x * e2.y); }',
     '  for (int x = -1; x <= 2; x++) for (int y = -1; y <= 2; y++) {',
     '    float d = unpack(texture2D(uShadow, b0 + vec2(float(x), float(y)) * uShadowTexel));',
     '    float wx = x == -1 ? 1.0 - fr.x : (x == 2 ? fr.x : 1.0), wy = y == -1 ? 1.0 - fr.y : (y == 2 ? fr.y : 1.0);',
@@ -240,15 +252,15 @@
     '    float gq = smoothstep(-0.02, 0.035, lc.g - max(lc.r, lc.b)); base = toLin(lc * uTint.rgb) * vec3(1.06, 1.04, 1.06); flat0 = base; m = gq > 0.45 ? 1.0 : 2.0; }',
     '  if (m == 1.0) {', // grass: mixed sward, dry and lush patches, clover, blade grain, mowing stripes on the school lawns
     '    float big = fbm(uv*0.03), mid = fbm(uv*0.22), patchy = n2(uv*0.9);',
-    '    vec3 lush = base*vec3(0.92,1.04,0.86), dry = base*vec3(1.32,1.12,0.62), dark = base*vec3(0.62,0.78,0.6);',
-    '    vec3 g = mix(lush, dry, smoothstep(0.52,0.78,big)*0.75);',
-    '    g = mix(g, dark, smoothstep(0.6,0.85,mid)*0.45);',
-    '    g *= 0.86 + 0.2*patchy;',
+    '    vec3 lush = base*vec3(0.9,1.02,0.86), dry = base*vec3(1.38,1.14,0.6), dark = base*vec3(0.55,0.72,0.62);',
+    '    vec3 g = mix(lush, dry, smoothstep(0.42,0.8,big)*0.95);',
+    '    g = mix(g, dark, smoothstep(0.48,0.85,mid)*0.72);',
+    '    g *= 0.74 + 0.4*patchy; g *= 0.84 + 0.3*fbm(uv*0.08 + 5.0);',   // (a real lawn's mottle: drier and lusher patches, darker hollows, at several scales)   // (a real lawn's mottle: drier and lusher patches, darker hollows, at several scales)
     '    float grain = n2(vec2(uv.x*38.0 + n2(uv*3.0)*4.0, uv.y*9.0)) * 0.6 + h21(floor(uv*26.0)) * 0.4;',   // blades
     '    g *= 1.0 + (grain - 0.5) * 0.34 * (1.0 - lodF);',
     '    float clover = smoothstep(0.72, 0.8, n2(uv*2.3 + 11.0)) * (1.0 - lodM);',
     '    g = mix(g, base*vec3(0.7,0.95,0.62), clover*0.5);',
-    '    g = mix(vec3(dot(g, vec3(0.3,0.59,0.11))), g, 0.78) * 0.8;',   // natural, slightly muted turf rather than toy green
+    '    g = mix(vec3(dot(g, vec3(0.3,0.59,0.11))), g, 0.82) * 0.74;',   // natural, slightly muted turf rather than toy green
     '    float mown = smoothstep(-2.5, -0.5, p.y) * smoothstep(-1.5, -0.6, -p.y);',   // the level school lawns
     '    g *= 1.0 + mown * (step(0.5, fract(uv.x/5.0)) - 0.5) * 0.12;',
     '    base = g; spec = 0.04; shin = 6.0; wrap = 0.15;',
@@ -287,7 +299,7 @@
     '  } else if (m == 5.0 || m == 16.0) {', // plaster / concrete
     '    float pan = m == 16.0 ? 2.0 : 3.0; vec2 f = fract(uvW/pan);',
     '    float seam = smoothstep(0.0,0.012,f.x)*smoothstep(0.0,0.012,f.y);',
-    '    base *= (0.9 + 0.14*fbm(uv*0.6)) * mix(0.82, 1.0, mix(seam, 0.95, lodF)) * (0.97 + 0.06*mix(n2(uv*7.0), 0.5, lodF));',
+    '    base *= (0.95 + 0.07*fbm(uv*0.6)) * mix(m == 16.0 ? 0.82 : 0.94, 1.0, mix(seam, 0.95, lodF)) * (0.985 + 0.03*mix(n2(uv*7.0), 0.5, lodF));',   // (painted plaster: even; concrete: its panel joints)
     '    base *= 1.0 - 0.25*smoothstep(1.6, 0.0, p.y)*(0.5+0.5*n2(uv*2.0));',
     '    spec = 0.08;',
     '  } else if (m == 6.0) {', // wood planks
@@ -363,7 +375,7 @@
     '    base *= mix(vec3(1.12, 1.1, 1.02), stone, abs(n.y) > 0.6 ? 1.0 : mort) * (0.92 + 0.16*fbm(p.xz*0.35 + p.y*0.2)); ao *= abs(n.y) > 0.6 ? 1.0 : 0.8 + 0.2*mort;',
     '    base = mix(base, base*vec3(0.75, 0.85, 0.7), smoothstep(0.6, 0.9, fbm(uvW*0.6))*smoothstep(1.5, 0.0, fract(p.y*0.1)*10.0)*0.4); spec = 0.08;',   // (green weathering, darker low down)
     '  } else if (m == 13.0) {', // foliage: each leaf's colour carries the crown's light and shade; a fine speckle; the sun shines through
-    '    float l = n2(p.xz*9.0 + p.y*7.0); base *= 0.9 + 0.2*l; spec = 0.12; shin = 18.0; wrap = 0.45; tl = 1.0;',
+    '    float l = n2(p.xz*9.0 + p.y*7.0); base *= 0.96 + 0.08*l; spec = 0.12; shin = 18.0; wrap = 0.45; tl = 1.0;',
     '    float lf = vM - 13.0;',
     '    if (lf > 0.02) { float lv = vC.a * 4.0, lev = floor(lv); vec2 lu = vec2((lf - 0.05) / 0.4, fract(lv) / 0.96);',
     '      float cells = lev < 0.5 ? 5.0 : lev < 1.5 ? 9.0 : 16.0, lsh, px = FWU(lu * cells);',
@@ -371,15 +383,26 @@
     '        if (rr > 0.8 + 0.09 * sin(an * 5.0 + p.x) + 0.06 * sin(an * 9.0 + p.z) + (cl - 0.5) * 0.3) discard; lsh = cl; px = 0.5; }',
     '      else if (leafCard(lu, cells, px, lsh) < 0.5) discard;',
     '      float lk = 1.0 - smoothstep(0.3, 1.0, px);',
-    '      base *= 1.0 + (lsh - 0.5) * 0.55 * lk * (1.0 - 0.7*uFlat); n = normalize(n + vec3(lsh - 0.5, 0.15, fract(lsh*7.31) - 0.5) * 0.8 * lk * (1.0 - 0.75*uFlat)); }',
+    '      base *= 1.0 + (lsh - 0.5) * 0.24 * lk; n = normalize(n + vec3(lsh - 0.5, 0.15, fract(lsh*7.31) - 0.5) * 0.3 * lk); }',   // (each leaf only a touch lighter or darker than its neighbours: the puffs stay clean)
+    '  } else if (m == 27.0) {', // natural stone (boulders): weathered sandstone - its grain and bedding, pits, grey-green lichen, moss on the tops
+    '    vec2 su = abs(n.y) > 0.6 ? p.xz : (abs(n.x) > abs(n.z) ? p.zy : p.xy);',
+    '    float g1 = fbm(su*1.1), g2 = n2(su*6.0), g3 = n2(su*23.0), bed = sin(p.y*7.0 + g1*5.0)*0.5 + 0.5;',
+    '    vec3 c = base * (0.72 + 0.42*g1) * (0.9 + 0.16*mix(g2, 0.5, lodF)) * (0.92 + 0.12*bed);',
+    '    c *= 1.0 - 0.3*smoothstep(0.58, 0.74, g3)*(1.0 - lodF);',
+    '    float lich = smoothstep(0.6, 0.7, n2(su*1.9 + 7.0)) * (0.6 + 0.4*g2);',
+    '    c = mix(c, vec3(0.24, 0.26, 0.19), lich*0.55);',
+    '    float moss = smoothstep(0.45, 0.85, n.y) * smoothstep(0.42, 0.62, fbm(su*0.7 + 3.0));',
+    '    c = mix(c, vec3(0.035, 0.07, 0.018), moss*0.6);',
+    '    base = c; flat0 = c; spec = 0.07; shin = 9.0;',
     '  } else if (m == 14.0) {', // bark
-    '    base *= 0.6 + 0.5*n2(vec2(atan(n.z, n.x)*6.0, p.y*1.2)); spec = 0.04;',
+    '    float ba = atan(n.z, n.x); float fur = n2(vec2(ba*7.0, p.y*1.1))*0.6 + n2(vec2(ba*26.0, p.y*5.0))*0.4;',   // (bark: deep vertical furrows and plates, greener on the shaded side)
+    '    base *= 0.45 + 0.75*fur; base = mix(base, base*vec3(0.75, 0.95, 0.6), smoothstep(0.2, -0.6, n.x*uSun.x + n.z*uSun.z)*0.45); flat0 = base; spec = 0.04;',
     '  } else {',
     '    spec = 0.55; shin = 48.0; wrap = 0.45;',  // glossy plastic: soft wrap lighting like a toy
     '  }',
     // contact darkening near the ground on vertical walls
     // HD relief: mortar joints, stone courses, slate edges, paving and tarmac grain catch the light (fades out before it can shimmer)
-    '  float bk = (m == 4.0 || m == 18.0) ? 0.035 : (m == 12.0 && abs(n.y) <= 0.6) ? 0.05 : (m == 3.0 || m == 15.0) ? 0.03 : (m == 20.0 || m == 11.0) ? 0.05 : m == 6.0 ? 0.02 : m == 2.0 ? 0.004 : (m == 5.0 || m == 16.0 || m == 19.0) ? 0.006 : 0.0;',
+    '  float bk = (m == 4.0 || m == 18.0) ? 0.035 : (m == 12.0 && abs(n.y) <= 0.6) ? 0.05 : (m == 3.0 || m == 15.0) ? 0.03 : (m == 20.0 || m == 11.0) ? 0.05 : m == 6.0 ? 0.02 : m == 2.0 ? 0.004 : (m == 5.0 || m == 16.0 || m == 19.0) ? 0.003 : 0.0;',
     '  bk *= (1.0 - lodM) * (1.0 - 0.65*uFlat);',
     '  if (bk > 0.0) {',
     '    bool vert = abs(n.y) <= 0.6; vec2 ub = vert ? uvW : uvH; float ee = 0.015;',
@@ -388,16 +411,14 @@
     '    vec3 T = vert ? (abs(n.x) > abs(n.z) ? vec3(0.0,0.0,1.0) : vec3(1.0,0.0,0.0)) : vec3(1.0,0.0,0.0);',
     '    vec3 Bt = vert ? vec3(0.0,1.0,0.0) : vec3(0.0,0.0,1.0);',
     '    n = normalize(n - bk * (g.x * T + g.y * Bt));',
-    '    ao *= mix(0.75 + 0.25 * h0, 1.0, 0.85 * uFlat);',   // grime in the joints
+    '    float gk = (m == 5.0 || m == 16.0 || m == 19.0) ? 0.05 : 0.25; ao *= mix(1.0 - gk + gk * h0, 1.0, 0.85 * uFlat);',   // grime in the joints (smooth plaster and render: barely - else a painted wall looks clouded)
     '  }',
     '  if (uFlat > 0.0 && m != 8.0 && m != 10.0 && m != 22.0) base = mix(base, mix(flat0, base, m == 13.0 ? 0.55 : (m == 12.0 || m == 18.0 || m == 4.0) ? 0.75 : (m == 5.0 || m == 16.0 || m == 19.0 || m == 22.0) ? 0.12 : 0.3), uFlat);',   // (cartoon: clean colours, the patterns only hinted)
-    '  if (uPaint > 0.0 && m != 8.0 && m != 10.0 && m != 22.0) { float pd = n2(vW.xz*0.06 + vW.y*0.05)*0.65 + n2(uv*0.9)*0.35; base *= 1.0 + uPaint*((pd - 0.5)*0.2); base = mix(base, base*vec3(1.04, 1.02, 0.94), uPaint*smoothstep(0.55, 0.8, pd)*0.6); }',   // (painted: soft patches of warmer and cooler colour, as if brushed)
-    '  if (uWall > 0.0 && m == 5.0 && abs(n.y) < 0.5 && !(p.x > -38.0 && p.x < 21.0 && p.z > -32.6 && p.z < -4.0)) {',   // (cartoon interiors: the plastered walls colour-coded by floor - B1 green, Level 00 blue, Level 01 coral - a strong dado, a sunny stripe, a pale wall above)
+    '  if (uPaint > 0.0 && m != 8.0 && m != 10.0 && m != 22.0) { float pk = (m == 5.0 || m == 23.0 || m == 21.0) ? 0.25 : 1.0, pd = n2(vW.xz*0.06 + vW.y*0.05)*0.65 + n2(uv*0.9)*0.35; base *= 1.0 + uPaint*pk*((pd - 0.5)*0.2); base = mix(base, base*vec3(1.04, 1.02, 0.94), uPaint*pk*smoothstep(0.55, 0.8, pd)*0.6); }',   // (indoors - plaster, ceilings, carpet - barely: brushed patches there read as stains)   // (painted: soft patches of warmer and cooler colour, as if brushed)
+    '  if (uWall > 0.0 && m == 5.0 && abs(n.y) < 0.5 && !(p.x > -38.0 && p.x < 21.0 && p.z > -32.6 && p.z < -4.0)) {',   // (the corridors' plastered walls: warm white, a pale grey lower wall, a slim band in each floor's colour)
     '    float hs = mod(p.y + 0.2, 4.15) - 0.2, st = floor((p.y + 0.2) / 4.15);',
-    '    vec3 lo = st < -0.5 ? vec3(0.36, 0.74, 0.5) : st < 0.5 ? vec3(0.33, 0.6, 0.88) : vec3(0.95, 0.5, 0.45);',
-    '    vec3 pc = hs < 1.05 ? lo : hs < 1.22 ? vec3(1.0, 0.82, 0.3) : hs < 2.85 ? mix(vec3(1.0, 0.98, 0.94), lo, 0.16) : vec3(1.0, 0.99, 0.96);',
-    '    if (hs >= 1.22 && hs < 2.85) { vec2 g = vec2(uvW.x + 0.25*floor(hs/0.5), hs) / 0.5; vec2 f = fract(g) - 0.5; pc = mix(pc, mix(pc, lo, 0.4), 1.0 - smoothstep(0.1, 0.13, length(f))); }',   // (a cheerful dotted wallpaper above the stripe)
-    '    if (hs < 1.05) { float w = 0.12*sin(uvW.x*3.2); pc = mix(pc, pc*0.82, step(0.92 + w, hs)); }',   // (and a wavy edge to the dado)
+    '    vec3 lo = st < -0.5 ? vec3(0.56, 0.66, 0.58) : st < 0.5 ? vec3(0.5, 0.6, 0.7) : vec3(0.74, 0.6, 0.53);',   // (a quiet wayfinding colour for each floor: sage, steel blue, terracotta)
+    '    vec3 pc = hs < 0.1 ? vec3(0.42, 0.43, 0.45) : hs < 1.0 ? vec3(0.87, 0.86, 0.83) : hs < 1.06 ? lo : vec3(0.96, 0.95, 0.93);',   // (a grey skirting, a hard-wearing pale grey lower wall, one slim band of the floor's colour, warm white above)
     '    base = mix(base, toLin(pc), uWall); }',
     '  if (m != 8.0 && m != 10.0 && m != 1.0 && m != 17.0) { float df = smoothstep(140.0, 320.0, length(uCam - vW)); base = mix(base, flat0 * 0.85, df); }',
     '  if (abs(n.y) < 0.5 && m != 8.0) ao *= mix(0.62, 1.0, smoothstep(0.0, 1.4, p.y + 0.02));',
@@ -439,10 +460,10 @@
   // grass field: a patch of blades tiled round the camera; terrain height and a grass mask come from textures
   var VSG = HP + [NOISE,
     'attribute vec4 aG; attribute vec3 aR;',
-    'uniform mat4 uPV; uniform mat4 uLPV; uniform vec2 uOrg; uniform sampler2D uHT; uniform sampler2D uMT; uniform vec4 uMB; uniform vec3 uCam; uniform vec3 uFoc; uniform float uTime; uniform float uRad; uniform float uDen;',
+    'uniform vec4 uHB; uniform mat4 uPV; uniform mat4 uLPV; uniform vec2 uOrg; uniform sampler2D uHT; uniform sampler2D uMT; uniform vec4 uMB; uniform vec3 uCam; uniform vec3 uFoc; uniform float uTime; uniform float uRad; uniform float uDen;',
     'varying vec3 vCol; varying vec3 vN; varying vec3 vW; varying vec4 vLP; varying float vT;',
     'float hv(vec2 g){ vec4 c = texture2D(uHT, (g + 0.5) / 256.0); return (c.r*65280.0 + c.g*255.0) / 65535.0 * 128.0 - 64.0; }',
-    'float hAt(vec2 p){ vec2 q = (p + 800.0) / 8.0; vec2 g = floor(q); vec2 f = q - g;',
+    'float hAt(vec2 p){ vec2 q = clamp((p - uHB.xy) / uHB.z, vec2(0.0), vec2(254.0)); vec2 g = floor(q); vec2 f = q - g;',   // (a 256-square of the ground's heights round you, re-laid as you go)
     '  float h0 = hv(g), h1 = hv(g + vec2(0.0,1.0)), h2 = hv(g + vec2(1.0,1.0)), h3 = hv(g + vec2(1.0,0.0));',
     '  return f.y >= f.x ? h0 + f.x*(h2-h1) + f.y*(h1-h0) : h0 + f.x*(h3-h0) + f.y*(h2-h3); }',
     'void main(){',
@@ -456,7 +477,7 @@
     '  float H = (0.16 + 0.42*aR.y) * mix(0.42, 1.0, mk.a) * fade * on;',
     '  float a = aR.x * 6.2832; vec2 sd = vec2(cos(a), sin(a)); vec2 lean = vec2(-sd.y, sd.x) * (0.2 + 0.35*fract(aR.x*13.7));',
     '  float t = aG.z;',
-    '  float w = 0.032 * (1.0 - t*0.9) * (0.7 + aR.y*0.6) * step(0.001, H);',
+    '  float w = 0.046 * (1.0 - t*0.88) * (0.7 + aR.y*0.6) * step(0.001, H);',
     // wind: gusts roll across the field as waves (bigger, slower ones and small fast ripples), every blade flutters a little in them
     '  vec2 WD = normalize(vec2(0.82, 0.46)), WP = vec2(-WD.y, WD.x);',
     '  float along = dot(root, WD), across = dot(root, WP);',
@@ -471,7 +492,7 @@
     '  vW = p; vT = t;',
     '  vN = normalize(vec3(-sd.y, 0.0, sd.x));',
     '  float patchN = sin(root.x*0.061 + 1.3) * sin(root.y*0.047 + 0.4) * 0.5 + 0.5;',
-    '  vec3 g = mix(vec3(0.22,0.33,0.11), vec3(0.37,0.43,0.15), clamp(aR.y*0.55 + patchN*0.45, 0.0, 1.0));',
+    '  vec3 g = mix(vec3(0.27,0.4,0.16), vec3(0.37,0.5,0.22), clamp(aR.y*0.55 + patchN*0.45, 0.0, 1.0));',   // (the lawn's own greens: blades and ground one surface)
     '  g = mix(g, vec3(0.55,0.5,0.25), step(0.94, fract(aR.x*7.13)) * 0.7);',   // the odd dry blade
     '  g *= 1.0 + 0.22 * gust * t;',   // bent blades show their paler undersides: the travelling bright bands of a windy field
     '  vCol = g*g;',
@@ -490,7 +511,7 @@
     '  vec3 v = normalize(uCam - vW);',
     '  float dif = max(dot(n, uSun), 0.0);',
     '  float trans = pow(max(dot(-v, uSun), 0.0), 4.0) * 0.5 * vT;',   // sunlight through the blades
-    '  float ao = mix(0.3, 1.0, vT);',
+    '  float ao = mix(0.5, 1.0, vT);',
     '  vec3 amb = mix(uGround, uSky, 0.75) * ao;',
     '  vec3 col = vCol * (amb + uSunCol * (dif * 0.85 + trans) * sh * ao);',
     '  float dist = length(uCam - vW); float f = clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0);',
@@ -603,7 +624,7 @@
     if (!gl) throw new Error('WebGL not available');
     this.gl = gl; this.canvas = canvas;
     var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
-    var MAINU = ['uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
+    var MAINU = ['uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
     try { this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], MAINU); } catch (e) { FS = HP + FWU_NO + FSMAIN; this.main = null; }
     if (!this.main) this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], MAINU);
     this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC'], ['uLPV', 'uM', 'uTime', 'uMatO']);
@@ -615,7 +636,7 @@
       this.postOn = true;
     } catch (e) { this.postOn = false; }
     try {   // grass blades need texture reads in the vertex shader (almost every device has them)
-      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel']);
+      if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2) this.grassP = compile(gl, VSG, FSG, ['aG', 'aR'], ['uHB', 'uPV', 'uLPV', 'uOrg', 'uHT', 'uMT', 'uMB', 'uCam', 'uFoc', 'uTime', 'uRad', 'uDen', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uFog', 'uFogR', 'uShadow', 'uShadowOn', 'uShadowTexel']);
     } catch (e) { this.grassP = null; if (window.console) console.warn('grass field off', e); }
     this.skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -642,7 +663,11 @@
     //  over the distance, a bloom on the light; no ink lines
     { id: 7, name: 'Adventure painterly', d: 'Painted open-world look: soft cel light, cool shade, bright rims, blue haze in the distance', toon: 0.55, flat: 0.6, rim: 0.3, ink: 0, sat: 1.14, bloom: 0.5, vig: 0.38, cool: 1, paint: 1,
       sky: [0.42, 0.56, 0.82], sunCol: [1.6, 1.48, 1.26], zenith: [0.16, 0.42, 0.92], fog: [0.72, 0.84, 0.98], haze: [140, 1250] }];
-  BC.STYLE_DEFAULT = 7;
+  // the default from v147 (Dec 2026): real light and real materials - the textures of grass, stone, bark and brick kept, deep shade
+  //  and clear contrast, a natural (not toy) colour range and a soft haze into the distance
+  BC.STYLES.push({ id: 8, name: 'Natural daylight', d: 'Real light and materials: textured grass, stone and bark, deeper shade, natural colour, a soft haze', toon: 0.03, flat: 0.05, rim: 0.04, ink: 0, sat: 1.06, bloom: 0.32, vig: 0.42, cool: 0.35, paint: 0,
+    sky: [0.29, 0.38, 0.55], sunCol: [1.92, 1.74, 1.5], zenith: [0.2, 0.41, 0.78], fog: [0.7, 0.78, 0.88], haze: [230, 1900] });
+  BC.STYLE_DEFAULT = 8;
   Renderer.prototype.setStyle = function (n) { var st = BC.STYLES.filter(function (q) { return q.id === n; })[0] || BC.STYLES[0], e = this.env;
     ['toon', 'flat', 'rim', 'ink', 'sat', 'bloom', 'vig'].forEach(function (k) { e[k] = st[k]; }); e.cool = st.cool || 0; this.styleCool = e.cool; e.paint = st.paint || 0; e.sky = st.sky.slice(); e.sunCol = st.sunCol.slice(); this.style = st.id;
     if (st.zenith) e.zenith = st.zenith.slice(); if (st.fog) e.fog = st.fog.slice(); this.styleFog = st.haze ? st.haze.slice() : null; if (this.styleFog) e.fogR = this.styleFog.slice();
@@ -655,6 +680,48 @@
       m.bufs.push([buf, x[1], x[2]]);
     });
     return m;
+  };
+  // a big static mesh (all in world co-ordinates) split into square tiles of the map: its triangles regrouped tile by tile in the one
+  //  set of buffers, each tile with a bounding sphere, so a frame draws only the tiles in view (and, for things too small to see from
+  //  afar, within maxD metres), and neighbouring visible tiles in a single call
+  Renderer.prototype.uploadTiles = function (b, cell, maxD) {
+    var gl = this.gl, n = b.count, nt = (n / 3) | 0, P = b.p, key = new Float64Array(nt), idx = {}, buckets = [];
+    for (var t = 0; t < nt; t++) { var o = t * 9, cx = (P[o] + P[o + 3] + P[o + 6]) / 3, cz = (P[o + 2] + P[o + 5] + P[o + 8]) / 3;
+      var ix = Math.floor(cx / cell), iz = Math.floor(cz / cell), k = (iz + 100000) * 200000 + (ix + 100000);
+      var bi = idx[k]; if (bi === undefined) { bi = idx[k] = buckets.length; buckets.push({ k: k, tri: [] }); } buckets[bi].tri.push(t); }
+    buckets.sort(function (u, v) { return u.k - v.k; });
+    var p = new Float32Array(nt * 9), nn = new Float32Array(nt * 9), c = new Float32Array(nt * 12), m = new Float32Array(nt * 3), w = 0, tiles = [];
+    buckets.forEach(function (B) { var s = w, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, kz = Math.floor(B.k / 200000), kx = B.k - kz * 200000;
+      B.tri.forEach(function (t) { for (var v = 0; v < 3; v++) { var i = t * 3 + v;
+        var X = P[i * 3], Y = P[i * 3 + 1], Z = P[i * 3 + 2]; p[w * 3] = X; p[w * 3 + 1] = Y; p[w * 3 + 2] = Z;
+        if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; if (Z < z0) z0 = Z; if (Z > z1) z1 = Z;
+        nn[w * 3] = b.n[i * 3]; nn[w * 3 + 1] = b.n[i * 3 + 1]; nn[w * 3 + 2] = b.n[i * 3 + 2];
+        c[w * 4] = b.c[i * 4]; c[w * 4 + 1] = b.c[i * 4 + 1]; c[w * 4 + 2] = b.c[i * 4 + 2]; c[w * 4 + 3] = b.c[i * 4 + 3]; m[w] = b.m[i]; w++; } });
+      tiles.push({ s: s, n: w - s, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 0.01, gx: (kx - 100000 + 0.5) * cell, gz: (kz - 100000 + 0.5) * cell }); });
+    var mesh = { n: w, bufs: [], tiles: tiles, maxD: maxD || 0 };
+    [[p, 3, 'aP'], [nn, 3, 'aN'], [c, 4, 'aC'], [m, 1, 'aM']].forEach(function (x) {
+      var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, x[0], gl.STATIC_DRAW); mesh.bufs.push([buf, x[1], x[2]]); });
+    return mesh;
+  };
+  // the six planes of a view's frustum (from its projection x view matrix), normalised, for sphere tests
+  function planes(m) {
+    var r = [[m[3] + m[0], m[7] + m[4], m[11] + m[8], m[15] + m[12]], [m[3] - m[0], m[7] - m[4], m[11] - m[8], m[15] - m[12]],
+      [m[3] + m[1], m[7] + m[5], m[11] + m[9], m[15] + m[13]], [m[3] - m[1], m[7] - m[5], m[11] - m[9], m[15] - m[13]],
+      [m[3] + m[2], m[7] + m[6], m[11] + m[10], m[15] + m[14]], [m[3] - m[2], m[7] - m[6], m[11] - m[10], m[15] - m[14]]], o = new Float32Array(24);
+    for (var i = 0; i < 6; i++) { var L = Math.hypot(r[i][0], r[i][1], r[i][2]) || 1; for (var j = 0; j < 4; j++) o[i * 4 + j] = r[i][j] / L; }
+    return o;
+  }
+  Renderer.prototype.drawTiles = function (mesh) {
+    var gl = this.gl, T = mesh.tiles, shadow = this.pass === 'shadow', pl = shadow ? this.lPlanes : this.vPlanes, e = this.camEye || [0, 0, 0];
+    var md = shadow || !mesh.maxD ? 0 : mesh.maxD, a = -1, z = 0, nd = 0;
+    for (var i = 0; i < T.length; i++) { var t = T[i], vis = true;
+      if (md) { var dx = t.x - e[0], dy = t.y - e[1], dz = t.z - e[2], R2 = md + t.r; if (dx * dx + dy * dy + dz * dz > R2 * R2) vis = false; }
+      if (vis && mesh.band) { var bx = t.gx - e[0], bz = t.gz - e[2], bd = bx * bx + bz * bz; if (bd < mesh.band[0] * mesh.band[0] || bd >= mesh.band[1] * mesh.band[1]) vis = false; }   // (levels of detail: by the tile's own square)
+      if (vis && pl) for (var k = 0; k < 24; k += 4) if (pl[k] * t.x + pl[k + 1] * t.y + pl[k + 2] * t.z + pl[k + 3] < -t.r) { vis = false; break; }
+      if (!vis) continue;
+      if (a >= 0 && z === t.s) z = t.s + t.n; else { if (a >= 0) { gl.drawArrays(gl.TRIANGLES, a, z - a); nd++; } a = t.s; z = t.s + t.n; } }
+    if (a >= 0) { gl.drawArrays(gl.TRIANGLES, a, z - a); nd++; }
+    return nd;
   };
   Renderer.prototype.prim = function (name, prim) {
     if (this.meshCache[name]) return this.meshCache[name];
@@ -696,7 +763,7 @@
     var c = M4.xform(V, cx, cy, cz), texel = half * 2 / this.shadowSize, R2 = half + 45;
     var sx = Math.round(c[0] / texel) * texel, sy = Math.round(c[1] / texel) * texel, sz = Math.round(c[2]);
     var Pm = M4.ortho(sx - half, sx + half, sy - half, sy + half, -sz - R2, -sz + R2);
-    this.LPV = M4.mul(Pm, V); this.nOff = texel * 1.8; this.sK = 1 / (2 * R2);
+    this.LPV = M4.mul(Pm, V); this.lPlanes = planes(this.LPV); this.nOff = texel * 1.8; this.sK = 1 / (2 * R2);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.sFb); gl.viewport(0, 0, this.shadowSize, this.shadowSize);
     gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     this.use(this.depth); this.pass = 'shadow';
@@ -723,7 +790,7 @@
     gl.clearColor(e.fog[0], e.fog[1], e.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     var asp = this.canvas.width / Math.max(1, this.canvas.height);
     var nr = Math.max(0.15, Math.min(4, (cam.eye[1] - 1) * 0.035)); if (cam.eye[1] > 300) nr = cam.eye[1] * 0.6; this.P = M4.persp(cam.fov || 1.0, asp, nr, Math.max(2600, cam.eye[1] * 1.3)); this.V = M4.lookAt(cam.eye, cam.target, [0, 1, 0]);
-    this.PV = M4.mul(this.P, this.V); this.camEye = cam.eye; this.t = t || 0;
+    this.PV = M4.mul(this.P, this.V); this.vPlanes = planes(this.PV); this.camEye = cam.eye; this.t = t || 0;
     // sky
     var S = this.skyP; this.use(S);
     gl.depthMask(false); gl.disable(gl.DEPTH_TEST);
@@ -738,7 +805,7 @@
     gl.uniformMatrix4fv(M.u.uPV, false, this.PV); gl.uniformMatrix4fv(M.u.uLPV, false, this.LPV);
     gl.uniform3fv(M.u.uSun, e.sun); gl.uniform3fv(M.u.uSunCol, e.sunCol); gl.uniform3fv(M.u.uSky, e.sky); gl.uniform3fv(M.u.uGround, e.ground);
     gl.uniform3fv(M.u.uFog, lin(e.fog)); gl.uniform3fv(M.u.uZenith, lin(e.zenith)); gl.uniform2fv(M.u.uFogR, e.fogR); gl.uniform3fv(M.u.uCam, cam.eye); gl.uniform1f(M.u.uTime, this.t); gl.uniform1f(M.u.uClip, this.clipY || 1e5); if (this.clipY) gl.disable(gl.CULL_FACE);
-    gl.uniform1f(M.u.uNight, e.night || 0); gl.uniform1f(M.u.uToon, e.toon || 0); gl.uniform1f(M.u.uFlat, e.flat || 0); gl.uniform1f(M.u.uRim, e.rim || 0); gl.uniform1f(M.u.uWall, e.wall == null ? 1 : e.wall); gl.uniform1f(M.u.uCool, e.cool || 0); gl.uniform1f(M.u.uPaint, e.paint || 0); gl.uniform1f(M.u.uNOff, this.nOff || 0.15); gl.uniform1f(M.u.uShadowOn, this.shadowsOn && this.sTex ? 1 : 0); gl.uniform1f(M.u.uShadowTexel, 1 / this.shadowSize); gl.uniform1f(M.u.uSK, this.sK || 1 / 320);
+    gl.uniform1f(M.u.uNight, e.night || 0); gl.uniform1f(M.u.uToon, e.toon || 0); gl.uniform1f(M.u.uFlat, e.flat || 0); gl.uniform1f(M.u.uRim, e.rim || 0); gl.uniform1f(M.u.uWall, e.wall == null ? 1 : e.wall); gl.uniform1f(M.u.uCool, e.cool || 0); gl.uniform1f(M.u.uPaint, e.paint || 0); gl.uniform1f(M.u.uNOff, this.nOff || 0.15); gl.uniform1f(M.u.uShadowOn, this.shadowsOn && this.sTex ? 1 : 0); gl.uniform1f(M.u.uPCF, this.pcf == null ? 1 : this.pcf); gl.uniform1f(M.u.uShadowTexel, 1 / this.shadowSize); gl.uniform1f(M.u.uSK, this.sK || 1 / 320);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.landTex || null); gl.uniform1i(M.u.uLand, 3); gl.uniform1f(M.u.uLandOn, this.landTex ? 1 : 0);
     if (this.landR) gl.uniform4f(M.u.uLandR, this.landR.x0, this.landR.z0, 1 / this.landR.w, 1 / this.landR.h);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sTex || null); gl.uniform1i(M.u.uShadow, 0);
@@ -766,12 +833,12 @@
     gl.uniformMatrix4fv(P.u.uM, false, m);
     gl.uniform1f(P.u.uMatO, mat === undefined ? -1 : mat);
     if (!shadow) {
-      gl.uniformMatrix3fv(P.u.uNM, false, M4.normal3(m));
+      gl.uniformMatrix3fv(P.u.uNM, false, m._n3 || M4.normal3(m));   // (a fixed matrix can carry its normal matrix, worked out once)
       var t = tint || [1, 1, 1, 1];
       gl.uniform4f(P.u.uTint, t[0], t[1], t[2], t[3] === undefined ? 1 : t[3]);
       gl.uniform1f(P.u.uGlow, glow || 0);
     }
-    gl.drawArrays(gl.TRIANGLES, 0, mesh.n);
+    if (mesh.tiles) this.drawTiles(mesh); else gl.drawArrays(gl.TRIANGLES, 0, mesh.n);
   };
   // ---- grass field ----
   Renderer.prototype.setupGrass = function (hData, mData, mRes, mBox) {
@@ -782,7 +849,7 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
     this.gHT = tex(hData, 256, false); this.gMT = tex(mData, mRes, true); this.gMB = mBox;
     // one patch of blades: 3 triangles each (tapering two-segment blade), in random order so drawing a prefix thins it evenly
-    var S = 10, N = 3200, G = new Float32Array(N * 9 * 4), Rr = new Float32Array(N * 9 * 3), s = 9781;
+    var S = 10, N = 6400, G = new Float32Array(N * 9 * 4), Rr = new Float32Array(N * 9 * 3), s = 9781;
     function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
     var V = [[0, -1], [0, 1], [0.55, -1], [0.55, -1], [0, 1], [0.55, 1], [0.55, -1], [0.55, 1], [1, 0]];
     for (var i = 0; i < N; i++) { var x = rnd() * S, z = rnd() * S, ra = rnd(), rh = rnd(), rz = rnd();
@@ -791,6 +858,9 @@
     this.gBufR = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.gBufR); gl.bufferData(gl.ARRAY_BUFFER, Rr, gl.STATIC_DRAW);
     this.gS = S; this.gN = N * 9; return true;
   };
+  // the heights under the blades: a 256-square, cell metres apart, from x0, z0 (RGBA, height in r and g)
+  Renderer.prototype.grassHeights = function (data, x0, z0, cell) {
+    if (!this.gHT) return; var gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.gHT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 256, gl.RGBA, gl.UNSIGNED_BYTE, data); this.gHB = [x0, z0, cell]; };
   Renderer.prototype.drawGrass = function (focus, rad, den) {
     if (!this.grassP || !this.gHT || this.pass !== 'main') return;
     var gl = this.gl, P = this.grassP, e = this.env, S = this.gS;
@@ -801,7 +871,7 @@
     gl.uniform3fv(P.u.uCam, this.camEye); gl.uniform3fv(P.u.uFoc, focus); gl.uniform1f(P.u.uTime, this.t); gl.uniform1f(P.u.uRad, rad); gl.uniform1f(P.u.uDen, 1.0);
     gl.uniform3fv(P.u.uSun, e.sun); gl.uniform3fv(P.u.uSunCol, e.sunCol); gl.uniform3fv(P.u.uSky, e.sky); gl.uniform3fv(P.u.uGround, e.ground); gl.uniform3fv(P.u.uFog, lin(e.fog)); gl.uniform2fv(P.u.uFogR, e.fogR);
     gl.uniform1f(P.u.uShadowOn, this.shadowsOn && this.sTex ? 1 : 0); gl.uniform1f(P.u.uShadowTexel, 1 / this.shadowSize);
-    gl.uniform4f(P.u.uMB, this.gMB[0], this.gMB[1], this.gMB[2], 0);
+    gl.uniform4f(P.u.uMB, this.gMB[0], this.gMB[1], this.gMB[2], 0); var hb = this.gHB || [-800, -800, 8]; gl.uniform4f(P.u.uHB, hb[0], hb[1], hb[2], 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sTex || null); gl.uniform1i(P.u.uShadow, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.gHT); gl.uniform1i(P.u.uHT, 1);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.gMT); gl.uniform1i(P.u.uMT, 2);

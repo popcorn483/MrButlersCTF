@@ -32,8 +32,8 @@
     }
   }
   // a lumpy ball of dark inner foliage (stops the eye seeing sky through the middle of the crown)
-  function blob(M, c, r, col) {
-    var seg = 6, rows = 4;
+  function blob(M, c, r, col, seg, rows) {
+    seg = seg || 6; rows = rows || 4;
     function P(i, j) { var th = j / rows * Math.PI, ph = i / seg * Math.PI * 2, d = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)]; return [add(c, [d[0] * r, d[1] * r * 0.85, d[2] * r]), d]; }
     for (var j = 0; j < rows; j++) for (var i = 0; i < seg; i++) {
       var a = P(i, j), b = P(i + 1, j), d = P(i + 1, j + 1), e = P(i, j + 1);
@@ -95,34 +95,37 @@
       if (lod === 1 && s[4] >= 3) return; if (lod === 2 && s[4] >= 2) return;
       limb(M, s[0], s[1], s[2], Math.max(s[3], 0.006 * H), mix(bark, [0.18, 0.15, 0.12], s[4] * 0.12), sides);
     });
-    var dark = hx('#22331a');
-    // leaf cards (a spray of leaves each, cut out in the shader): bigger cards further off, the same leaves on them
+    // the crown as a few dozen rounded puffs of foliage, as a painter blocks a tree in: each puff a solid ball of leaves lit as a
+    //  ball (bright on top and towards the sun, darker underneath and deep inside the crown), its edge broken up by a shell of
+    //  leaf cards lying over its surface - one green for the whole tree, so the crown reads as one clean shape, not a scatter
     var CS = [sp.card, sp.card * 1.8, sp.card * 3.2][lod], LC = [1, 1 / 3.24, 1 / 10.24][lod], lev = lod;
-    var up = [0, 1, 0], sunTop = hx('#a4a65f');
+    var sunTop = hx('#a4a65f'), g0 = GREENS[(seed * 7) % GREENS.length];
+    if (sp.H <= 3) blob(M, S.C, S.CRX * 0.8, mul(g0, 0.78), lod === 2 ? 5 : 7, lod === 2 ? 3 : 4);
     S.clusters.forEach(function (cl) {
-      var c = cl[0], rc = cl[1] * H * sp.clr * (0.75 + R() * 0.55), n = Math.max(1, Math.round(sp.dens * rc * rc * LC * (0.85 + R() * 0.3)));
-      var g = GREENS[Math.floor(R() * GREENS.length)], cOut = nrm(sub(c, S.C));
+      if (lod > 0 && cl[2] >= 3) return;
+      var c = cl[0], rc = cl[1] * H * sp.clr * (0.8 + R() * 0.4) * (lod > 0 && cl[2] === 2 ? 1.2 : 1);
+      var cOut = nrm(sub(c, S.C)), qq = S.inEnv(c), yv = (c[1] - S.C[1]) / S.CRY;
+      var tone = (0.66 + 0.34 * sstep(0.25, 1.0, qq)) * (0.8 + 0.2 * sstep(-0.9, 0.6, yv));
+      var pc = mul(mix(g0, sunTop, 0.13 * sstep(0.2, 1.0, yv) * sstep(0.7, 1.05, qq)), tone * (0.96 + R() * 0.08));
+      // (the puff's body, a shade darker - depth under the leaves: for the main puffs only (the twigs' small ones are all leaf), and
+      //  one for a whole bush)
+      if (sp.H > 3 && cl[2] <= (lod === 0 ? 2 : 1)) blob(M, c, rc * 0.6, mul(pc, 0.8), lod === 0 ? 6 : 5, lod === 0 ? 4 : 3);
+      var n = Math.max(1, Math.round(sp.dens * rc * rc * LC * 0.72 * (0.9 + R() * 0.2)));
       for (var i = 0; i < n; i++) {
-        var d = nrm([R() * 2 - 1, R() * 2 - 1, R() * 2 - 1]);
-        d = nrm(add(d, mul(cOut, 0.5)));                                      // more on the cluster's outer side
-        var clump = 0.62 + 0.38 * sstep(-0.75, 0.75, d[1] * 0.75 + (d[0] * cOut[0] + d[2] * cOut[2]) * 0.4);   // each clump lit on top, shaded under
-        var p = add(c, mul(d, rc * (0.25 + 0.75 * Math.sqrt(R()))));
-        var q = S.inEnv(p); if (q > 1.22) p = add(S.C, mul(sub(p, S.C), 1.22 / q));
-        var out = nrm(add(add(mul(nrm(sub(p, S.C)), 0.65), mul(d, 0.35)), [0, 0.3, 0]));
-        var pn = nrm(add(out, mul(nrm([R() - 0.5, R() - 0.5, R() - 0.5]), 1.3)));   // the card's plane, loosely facing out
-        var t = nrm(cross(pn, Math.abs(pn[1]) > 0.9 ? [1, 0, 0] : up)), rot = R() * 6.283;
-        t = nrm(add(mul(t, Math.cos(rot)), mul(cross(pn, t), Math.sin(rot)))); var b = cross(pn, t);
-        var h = CS * (0.8 + R() * 0.4) * 0.5;
-        var qq = S.inEnv(p), yv = (p[1] - S.C[1]) / S.CRY, ao = 0.3 + 0.7 * sstep(0.4, 1.0, qq);
-        ao *= 0.72 + 0.28 * sstep(-0.9, 0.55, yv);
-        var col = mix(g, sunTop, 0.14 * sstep(0.1, 1.0, yv) * sstep(0.75, 1.05, qq));
-        col = mul(col, ao * clump * (0.88 + R() * 0.24));
-        var nn = nrm(add(mul(out, 0.85), mul(pn, 0.15)));
-        var P0 = add(add(p, mul(t, -h)), mul(b, -h)), P1 = add(add(p, mul(t, h)), mul(b, -h)), P2 = add(add(p, mul(t, h)), mul(b, h)), P3 = add(add(p, mul(t, -h)), mul(b, h));
-        function V(P, u, v) { M.v(P, nn, col, 13.05 + 0.4 * u, lev * 0.25 + v * 0.24); }
-        V(P0, 0, 0); V(P1, 1, 0); V(P2, 1, 1); V(P0, 0, 0); V(P2, 1, 1); V(P3, 0, 1);
+        var d = nrm(add(nrm([R() * 2 - 1, R() * 2 - 1, R() * 2 - 1]), mul(cOut, 0.45)));
+        var p = add(c, mul(d, rc * (0.62 + 0.34 * R())));
+        var q = S.inEnv(p); if (q > 1.2) p = add(S.C, mul(sub(p, S.C), 1.2 / q));
+        var pn = nrm(add(d, mul(nrm([R() - 0.5, R() - 0.5, R() - 0.5]), 0.5)));   // (the card lies over the puff, loosely)
+        var tq = nrm(cross(pn, Math.abs(pn[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), rot = R() * 6.283;
+        tq = nrm(add(mul(tq, Math.cos(rot)), mul(cross(pn, tq), Math.sin(rot)))); var b = cross(pn, tq);
+        var h = CS * (0.85 + R() * 0.3) * 0.5;
+        var col = mul(pc, (0.9 + 0.12 * sstep(-0.7, 0.7, d[1])) * (0.98 + R() * 0.04));
+        var nn = nrm(add(mul(d, 0.72), mul(nrm(sub(p, S.C)), 0.28)));
+        var P0 = add(add(p, mul(tq, -h)), mul(b, -h)), P1 = add(add(p, mul(tq, h)), mul(b, -h)), P2 = add(add(p, mul(tq, h)), mul(b, h)), P3 = add(add(p, mul(tq, -h)), mul(b, h));
+        V(P0, 0, 0, nn, col); V(P1, 1, 0, nn, col); V(P2, 1, 1, nn, col); V(P0, 0, 0, nn, col); V(P2, 1, 1, nn, col); V(P3, 0, 1, nn, col);
       }
     });
+    function V(P, u, v, nn, col) { M.v(P, nn, col, 13.05 + 0.4 * u, lev * 0.25 + v * 0.24); }
     return M;
   }
 
@@ -143,7 +146,11 @@
   // kind: 'broad'/'oval' (mature) or 'young'; s: scale on the species height
   // planting beds: shrubs baked into one mesh (a few hundred bushes of leaf cards, varied in size, turn and green)
   BC.Trees.prototype.shrubs = function (pts) {
-    var tmpl = [build(SPECIES.shrub, 41, 0), build(SPECIES.shrub, 77, 0)], M = new Mesh();
+    var self = this; this.shrubMeshes = [[0, 0, 45], [2, 45, 170]].map(function (L) {   // (full leaves within 45 m; the light version to 170 m)
+      var M = bake([build(SPECIES.shrub, 41, L[0]), build(SPECIES.shrub, 77, L[0])]); if (!M.count) return null;
+      var me = self.R.uploadTiles(M, 24); me.band = [L[1], L[2]]; return me; });
+    this.shrubMesh = this.shrubMeshes[0];
+    function bake(tmpl) { var M = new Mesh();
     pts.forEach(function (q, k) {
       var T = tmpl[k % 2], s = q[3] || 1, a = (k * 2.399) % 6.283, ca = Math.cos(a), sa = Math.sin(a), tint = 0.85 + ((k * 0.618) % 1) * 0.3;
       for (var i = 0; i < T.count; i++) {
@@ -152,13 +159,14 @@
         M.c.push(T.c[i * 4] * tint, T.c[i * 4 + 1] * tint, T.c[i * 4 + 2] * tint, T.c[i * 4 + 3]); M.m.push(T.m[i]); M.count++;
       }
     });
-    this.shrubMesh = M.count ? this.R.upload(M) : null;
+    return M; }
   };
   function rec(x, y, z, kind, s, k) {
     var ids = [], i; for (i = 0; i < KINDS.length; i++) if (KINDS[i][0] === kind || (kind === 'mature' && KINDS[i][0] !== 'young')) ids.push(i);
     var v = ids[(k >>> 0) % ids.length], sp = SPECIES[KINDS[v][0]], yaw = ((k * 2.399) % 6.283);
     var r = rng(k * 13 + 7), tint = [0.9 + r() * 0.16, 0.94 + r() * 0.1, 0.88 + r() * 0.16, 1];   // tree-to-tree variety
-    return { x: x, y: y, z: z, v: v, s: s, yaw: yaw, r: sp.H * s * 0.5, cy: y + sp.H * sp.cy * s, m: M4.trs(x, y, z, yaw, s, s, s), tint: tint };
+    var m = M4.trs(x, y, z, yaw, s, s, s); m._n3 = M4.normal3(m);
+    return { x: x, y: y, z: z, v: v, s: s, yaw: yaw, r: sp.H * s * 0.5, cy: y + sp.H * sp.cy * s, m: m, tint: tint };
   }
   BC.Trees.prototype.add = function (x, y, z, kind, s, k) { this.list.push(rec(x, y, z, kind, s, k)); };
   // ---- the country round about: thousands of trees in 48 m patches. A far patch is one merged mesh of simple trees - a trunk and
@@ -184,35 +192,35 @@
     card(add(o, [0, ry * 0.3, 0]), [rx * 0.95, 0, 0], [0, 0, rx * 0.95], [1, 0, 0], [0, 0, 1], [0, 1, 0], true);
   }
   BC.Trees.prototype.addFar = function (pts) {   // [[x, y, z, s, k], ...]
-    var CS = 48, cells = {}, self = this;
-    pts.forEach(function (q, i) {
-      var t = rec(q[0], q[1], q[2], 'mature', q[3], q[4] == null ? i : q[4]), key = Math.floor(q[0] / CS) + ',' + Math.floor(q[2] / CS);
+    var F = this.farRecs = this.farRecs || [];
+    pts.forEach(function (q, i) { F.push(rec(q[0], q[1], q[2], 'mature', q[3], q[4] == null ? i : q[4])); });
+    this.nFar = F.length; this.far = null;
+  };
+  // every tree - the estate's and the country's - in 48 m patches: a patch further off than NEAR is one merged mesh of impostors;
+  //  nearer, its trees are drawn one by one in full (made once, when first drawn)
+  BC.Trees.prototype.prep = function () {
+    if (this.far) return; var CS = 48, cells = {}, self = this;
+    this.list.concat(this.farRecs || []).forEach(function (t) {
+      var key = Math.floor(t.x / CS) + ',' + Math.floor(t.z / CS);
       var c = cells[key] || (cells[key] = { t: [], M: new Mesh(), x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y0: 1e9, y1: -1e9 });
       c.t.push(t); impostor(c.M, t);
       c.x0 = Math.min(c.x0, t.x - t.r); c.x1 = Math.max(c.x1, t.x + t.r); c.z0 = Math.min(c.z0, t.z - t.r); c.z1 = Math.max(c.z1, t.z + t.r); c.y0 = Math.min(c.y0, t.y); c.y1 = Math.max(c.y1, t.y + t.r * 2);
     });
     this.far = Object.keys(cells).map(function (k) { var c = cells[k]; c.mesh = self.R.upload(c.M); c.M = null;
       c.x = (c.x0 + c.x1) / 2; c.z = (c.z0 + c.z1) / 2; c.y = (c.y0 + c.y1) / 2; c.rad = Math.hypot(c.x1 - c.x0, c.z1 - c.z0, c.y1 - c.y0) / 2; return c; });
-    this.nFar = pts.length;
   };
-  var ID = M4.ident();
+  var ID = M4.ident(); ID._n3 = M4.normal3(ID);
   // near: full leaves; to 160 m bigger leaf sprays; beyond, the light version
   BC.Trees.prototype.draw = function (eye, shadow, shadowR) {
-    var R = this.R, gl = R.gl, M = this.meshes; gl.disable(gl.CULL_FACE);
-    if (this.shrubMesh) R.draw(this.shrubMesh, M4.ident());
-    for (var i = 0; i < this.list.length; i++) {
-      var t = this.list[i], dx = t.x - eye[0], dz = t.z - eye[2], dy = t.cy - eye[1], d = Math.sqrt(dx * dx + dz * dz + dy * dy);
-      if (shadow) { if (d > shadowR + t.r) continue; R.draw(M[t.v][1], t.m); continue; }
-      if (d > 1500 || !R.inView(t.x, t.cy, t.z, t.r * 1.2)) continue;
-      R.draw(M[t.v][d < 70 ? 0 : d < 200 ? 1 : 2], t.m, t.tint);
-    }
-    if (this.far) for (var c = 0; c < this.far.length; c++) {
-      var C = this.far[c], cx = C.x - eye[0], cz = C.z - eye[2], cd = Math.sqrt(cx * cx + cz * cz);
-      if (shadow) { if (cd > shadowR + C.rad) continue;
-        for (var j = 0; j < C.t.length; j++) { var u = C.t[j]; if (Math.hypot(u.x - eye[0], u.z - eye[2]) < shadowR + u.r) R.draw(M[u.v][1], u.m); } continue; }
-      if (cd > 1700 || !R.inView(C.x, C.y, C.z, C.rad)) continue;
-      if (cd < 130) { for (j = 0; j < C.t.length; j++) { u = C.t[j]; var ux = u.x - eye[0], uz = u.z - eye[2], uy = u.cy - eye[1], ud = Math.sqrt(ux * ux + uz * uz + uy * uy);
-          if (!R.inView(u.x, u.cy, u.z, u.r * 1.2)) continue; R.draw(M[u.v][ud < 70 ? 0 : ud < 200 ? 1 : 2], u.m, u.tint); } }
+    this.prep(); var R = this.R, gl = R.gl, M = this.meshes, NEAR = 135; gl.disable(gl.CULL_FACE);
+    if (this.shrubMeshes) for (var sm = 0; sm < 2; sm++) if (this.shrubMeshes[sm] && !(shadow && sm)) R.draw(this.shrubMeshes[sm], ID);
+    for (var c = 0; c < this.far.length; c++) {
+      var C = this.far[c], cx = C.x - eye[0], cz = C.z - eye[2], cd = Math.sqrt(cx * cx + cz * cz), j, u;
+      if (shadow) { if (cd > shadowR + C.rad) continue;   // (shadows: the lighter versions - their outline is all a shadow shows)
+        for (j = 0; j < C.t.length; j++) { u = C.t[j]; var sd = Math.hypot(u.x - eye[0], u.z - eye[2]); if (sd < shadowR + u.r) R.draw(M[u.v][sd < 30 ? 1 : 2], u.m); } continue; }
+      if (cd - C.rad > 1700 || !R.inView(C.x, C.y, C.z, C.rad)) continue;
+      if (cd < NEAR) { for (j = 0; j < C.t.length; j++) { u = C.t[j]; var ux = u.x - eye[0], uz = u.z - eye[2], uy = u.cy - eye[1], ud = Math.sqrt(ux * ux + uz * uz + uy * uy);
+          if (!R.inView(u.x, u.cy, u.z, u.r * 1.2)) continue; R.draw(M[u.v][ud < 26 ? 0 : ud < 80 ? 1 : 2], u.m, u.tint); } }
       else R.draw(C.mesh, ID);
     }
     gl.enable(gl.CULL_FACE); if (shadow) gl.cullFace(gl.FRONT);

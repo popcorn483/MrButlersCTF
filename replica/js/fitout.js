@@ -421,34 +421,27 @@
       });
       if (window.console) console.log('corridors dressed', JSON.stringify(n));
     })();
-    // ---- painted rooms (bright, Pokemon Let's Go-style interiors): each room in its subject's colours - a strong dado to 1.1 m, a
-    //      white rail, a pale tint of the same colour above to a picture rail at 2.9 m, a feature stripe on the back wall - only on wall,
-    //      never across a doorway ----
+    // ---- painted rooms: warm white walls, and one feature wall - the wall facing the door - in a quiet version of the subject's colour
+    //      (floor to 2.9 m), as new schools are finished; only on wall, never across a doorway or over glazing ----
     (function () {
       var PAL = [[/math/i, '#4f8fe0'], [/english|drama|langu|french|spanish|irish|library/i, '#e8679a'], [/science|bio|chem|phys|lab/i, '#4dbb6a'], [/hist|geog|re |relig|business|econ/i, '#f0a83c'],
                  [/ict|comput|digital|graphic|careers|av\//i, '#28b5b0'], [/art|3d|ceram|design|tech/i, '#f07b4f'], [/music|ensemb|keyb|record/i, '#9a6fdb'], [/office|hod|staff|principal|secretary|board|seale|sick|prefect|common/i, '#d9a441']];
       var nP = 0;
-      function tint(c, k) { return c.map(function (v, i) { return i < 3 ? v + (1 - v) * k : v; }); }
+      function quiet(c) { var g = (c[0] + c[1] + c[2]) / 3; return [0, 1, 2].map(function (i) { var v = c[i] + (g - c[i]) * 0.5; return v + (0.93 - v) * 0.38; }).concat([0]); }   // (half the saturation, lifted towards a soft pale)
       (info.rooms || []).forEach(function (r) { if (r.cls !== 'class' && r.cls !== 'ict' && r.cls !== 'art' && r.cls !== 'office' && r.cls !== 'other') return;
         var cs = null; for (var i = 0; i < PAL.length; i++) if (PAL[i][0].test(r.name)) { cs = PAL[i][1]; break; } if (!cs) cs = '#5aa0d8';
-        var base = hex(cs), up = tint(base, 0.78), rail = hex('#ffffff'), y = r.y, ex = r.ex, ez = r.ez, hx = r.wX / 2, hz = r.wZ / 2;
-        var back = r.inn ? [r.inn[0], r.inn[1]] : null;
+        var feat = quiet(hex(cs)), y = r.y, ex = r.ex, ez = r.ez, hx = r.wX / 2, hz = r.wZ / 2;
+        var back = r.inn ? [r.inn[0], r.inn[1]] : null; if (!back) return;
         [[ex, ez, hx, hz], [[-ex[0], -ex[1]], ez, hx, hz], [ez, ex, hz, hx], [[-ez[0], -ez[1]], ex, hz, hx]].forEach(function (sd) {
-          var nrm = sd[0], tng = sd[1], dn = sd[2], dt = sd[3], ang = Math.atan2(-tng[1], tng[0]), isBack = back && nrm[0] * back[0] + nrm[1] * back[1] > 0.7;
+          var nrm = sd[0], tng = sd[1], dn = sd[2], dt = sd[3], ang = Math.atan2(-tng[1], tng[0]);
+          if (nrm[0] * back[0] + nrm[1] * back[1] <= 0.7) return;
           for (var t = -dt + 0.25; t < dt - 0.2; t += 0.5) {
             var ix = r.x + tng[0] * t, iz = r.z + tng[1] * t, f = -1;
             for (var q = dn - 0.6; q < dn + 0.4; q += 0.02) if (hitWall(ix + nrm[0] * q, iz + nrm[1] * q, y)) { f = q; break; }   // (the wall's face)
             if (f < 0 || nearDoorway(ix + nrm[0] * f, iz + nrm[1] * f, y, 0.55)) continue;
             var hc = hitWall(ix + nrm[0] * (f + 0.03), iz + nrm[1] * (f + 0.03), y); if (hc && hc.kind === 2) continue;   // (not over the glazing)
-            var px = ix + nrm[0] * (f - 0.012), pz = iz + nrm[1] * (f - 0.012);
-            FB.add(PRIMS.topSides, M4.trs(px, y + 0.55, pz, ang, 0.5, 1.1, 0.02), base, MT.paint);
-            FB.add(PRIMS.topSides, M4.trs(px - nrm[0] * 0.012, y + 1.14, pz - nrm[1] * 0.012, ang, 0.5, 0.08, 0.03), rail, MT.paint);
-            FB.add(PRIMS.topSides, M4.trs(px, y + 2.04, pz, ang, 0.5, 1.72, 0.02), up, MT.paint);
-            FB.add(PRIMS.topSides, M4.trs(px - nrm[0] * 0.012, y + 2.92, pz - nrm[1] * 0.012, ang, 0.5, 0.05, 0.03), rail, MT.paint);
-            if (isBack) {   // the back wall's feature: a wave of the room's colour and white circles
-              FB.add(PRIMS.topSides, M4.trs(px - nrm[0] * 0.004, y + 1.75 + 0.18 * Math.sin(t * 1.3), pz - nrm[1] * 0.004, ang, 0.5, 0.22, 0.02), base, MT.paint);
-              if (Math.round(t * 2) % 5 === 0) FB.add(P.cyl(18, 1, 1, true), M4.trs(px - nrm[0] * 0.006, y + 2.35, pz - nrm[1] * 0.006, ang, 0.36, 0.012, 0.36, Math.PI / 2, 0), tint(base, 0.45), MT.paint);
-            }
+            var px = ix + nrm[0] * (f - 0.008), pz = iz + nrm[1] * (f - 0.008);
+            FB.add(PRIMS.topSides, M4.trs(px, y + 1.5, pz, ang, 0.5, 2.8, 0.012), feat, MT.paint);
             nP++; } }); });
       if (window.console) console.log('painted wall pieces', nP);
     })();

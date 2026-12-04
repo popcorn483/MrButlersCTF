@@ -300,7 +300,8 @@
     var S = BC.SCHOOL;
     // (Portora House's rooms, named from the conservation architects' plans - data/ph_rooms.js - join the new build's)
     if (BC.PH_LABELS && !S.phLabelled) { S.labels = (S.labels || []).concat(BC.PH_LABELS); S.phLabelled = true; }
-    var PAR = [], B = new BC.Builder(), G = new BC.Builder(), FB = new BC.Builder(), cols = new Cols(), info = { parts: {}, labels: S.labels };
+    var RG_SHRUBS = [];   // (the rock garden's shrubs, planted with the beds')
+    var PAR = [], B = new BC.Builder().splitDetail(), G = new BC.Builder(), FB = new BC.Builder().splitDetail(0.1), cols = new Cols(), info = { parts: {}, labels: S.labels };
     var COL = {
       brick: hex('#4d3f37'), buff: hex('#b9ab92'), stone: hex('#e8e5dd'), phRender: hex('#938c7f'), shRender: hex('#8b8479'),   // (as the buildings are: Portora House and Steele Hall in grey sandstone ashlar - photographs of the front and the east wing, sampled - Steele Hall a shade deeper)
       render: hex('#ece8df'), plaster: hex('#f0efea'),
@@ -1180,8 +1181,17 @@
             var cx = mx + nx * 0.15, cz = mz + nz * 0.15;
             B.add(PRIMS.topSides, M4.trs(cx, (CY_LO - 0.3 + g) / 2, cz, ang, sg + 0.02, g - CY_LO + 0.3, 0.3), RW, MT.concrete);
             cols.add(cx, cz, sg / 2 + 0.01, 0.15, ang, CY_LO - 0.3, g, 1); } } })();
+      // a boulder: a lumpy, faceted ball - the same for a given seed - its underside flattened where it sits in the ground
+      function boulder(seed) { var Q = P.sphere(16), out = { p: [], n: [] }, k1 = 1.3 + (seed % 5) * 0.21, k2 = 2.1 + (seed % 7) * 0.17;
+        function d(v) { var x = v[0] * 2, y = v[1] * 2, z = v[2] * 2, r = 1 + 0.14 * Math.sin(k1 * x * 3.1 + seed) * Math.cos(k2 * z * 2.3 + seed * 0.7) + 0.08 * Math.sin(5.3 * y + k1 * x * 2 + seed * 1.3) + 0.05 * Math.sin(9.1 * x + 7.7 * z + seed);
+          var q = [v[0] * r, v[1] * r, v[2] * r]; if (q[1] < -0.22) q[1] = -0.22 + (q[1] + 0.22) * 0.25; return q; }
+        for (var a = 0; a < Q.p.length; a += 3) { var A = d(Q.p[a]), Bv = d(Q.p[a + 1]), C = d(Q.p[a + 2]);
+          var ux = Bv[0] - A[0], uy = Bv[1] - A[1], uz = Bv[2] - A[2], wx = C[0] - A[0], wy = C[1] - A[1], wz = C[2] - A[2], nn = BC.norm([uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx]);
+          var c0 = [(A[0] + Bv[0] + C[0]) / 3, (A[1] + Bv[1] + C[1]) / 3, (A[2] + Bv[2] + C[2]) / 3]; if (nn[0] * c0[0] + nn[1] * c0[1] + nn[2] * c0[2] < 0) nn = [-nn[0], -nn[1], -nn[2]];
+          out.p.push(A, Bv, C); out.n.push(nn, nn, nn); }
+        return out; }
       // the rock garden: big sandstone boulders, low shrubs, three trees (deterministic places on the mound)
-      var ROCK = [hex('#b58f72'), hex('#a7836a'), hex('#c29d80')], SHR = [hex('#4f7d3a'), hex('#5c8c40')];
+      var ROCK = [hex('#a99c88'), hex('#9b8f7c'), hex('#b4a58d')], SHR = [hex('#4f7d3a'), hex('#5c8c40')];
       function mound(x, z) { var dIn = polyDist(x, z, CY_LOW), dOut = -polyDist(x, z, CY_OUT); if (dIn < 0.9 || dOut < 0.6 || nbl(x, z)[0] < ST_X1 + 1.2) return null; var f = dIn / (dIn + dOut); return CY_LO + 1.25 + Math.pow(f, 0.8) * (CY_UP - CY_LO - 1.25); }
       // (as in the walkthrough: big rounded sandstone boulders two or three metres across, round clipped shrubs between them, tall
       //  trees rising out of the grass behind - picked over the mound on a jittered grid, the same every time)
@@ -1190,13 +1200,11 @@
       var trees = 0;   // (the video: five trees, the rest boulders packed close with clipped shrubs between)
       spots.forEach(function (q, i) { var px = q[0], pz = q[1], h = q[2], t = [0, 0, 1, 0, 2, 0, 0, 1][i % 8];
         if (t === 2 && trees >= 5) t = 0; if (t === 2) trees++;
-        if (t === 0) { var sc = 2.3 + (i % 4) * 0.35; B.add(P.sphere(12), M4.trs(px, h + sc * 0.22, pz, i * 0.9, sc * 1.2, sc * 0.75, sc), ROCK[i % 3], MT.rock);
-          if (i % 3 === 0) B.add(P.sphere(10), M4.trs(px + 0.9, h + sc * 0.15, pz - 0.6, i, sc * 0.8, sc * 0.55, sc * 0.7), ROCK[(i + 1) % 3], MT.rock);
+        if (t === 0) { var sc = 2.3 + (i % 4) * 0.35; B.add(boulder(i * 7 + 3), M4.trs(px, h + sc * 0.2, pz, i * 0.9, sc * 1.2, sc * 0.75, sc), ROCK[i % 3], MT.stone);
+          if (i % 3 === 0) B.add(boulder(i * 7 + 5), M4.trs(px + 0.9, h + sc * 0.12, pz - 0.6, i, sc * 0.8, sc * 0.55, sc * 0.7), ROCK[(i + 1) % 3], MT.stone);
           cols.add(px, pz, sc * 0.55, sc * 0.5, i * 0.9, h - 0.3, h + sc * 0.5, 1); }
-        else if (t === 1) { var sh = 1.1 + (i % 3) * 0.2; B.add(P.sphere(10), M4.trs(px, h + sh * 0.42, pz, 0, sh, sh * 0.85, sh), SHR[i % 2], MT.leaf); }
-        else { var th = 4.5 + (i % 3) * 0.8; B.add(P.cyl(8, 1, 1, false), M4.trs(px, h + th / 2, pz, 0, 0.25, th, 0.25), hex('#5b4636'), MT.bark);
-          [[0, th + 0.6, 3.0], [0.8, th - 0.4, 2.2], [-0.7, th - 0.2, 2.3], [0.2, th + 1.6, 2.0]].forEach(function (c2) { B.add(P.sphere(10), M4.trs(px + c2[0], h + c2[1], pz + c2[0] * 0.6, 0, c2[2], c2[2] * 0.9, c2[2]), hex(i % 2 ? '#5f8f3e' : '#6b9b45'), MT.leaf); });
-          cols.add(px, pz, 0.18, 0.18, 0, h, h + th, 6); } });
+        else if (t === 1) { RG_SHRUBS.push([px, h, pz, 1.3 + (i % 3) * 0.2]); RG_SHRUBS.push([px + 0.5, h, pz - 0.4, 1.0]); }   // (clipped shrubs, as the planting beds' own)
+        else { FOREST.add(px, h, pz, 'young', 0.8 + (i % 3) * 0.08, 500 + i); cols.add(px, pz, 0.18, 0.18, 0, h, h + 5, 6); } });
       // a steel handrail along the top of the rock garden's wall and where the terraces meet it
       // the covered walkways on the upper courtyard: across it between the two lawns, and down its east side by the east wing -
       // dark steel posts every 3 m, a flat roof with a fascia at 3.0 m
@@ -1609,10 +1617,12 @@
         [-0.24, 0.24].forEach(function (o) { B.add(P.cyl(10), M4.trs(cx + o, y + 0.11, cz + 0.32, 0, 0.22, 0.06, 0.22, 0, Math.PI / 2), hex('#1c1d1f'), MT.paint); });
         cols.add(cx, cz, 0.3, 0.38, 0, y, y + 1.08, 7); });
     })();
-    if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: B, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS });   // (js/dressing.js: the renders' cars, letters, benches, rooflights)
+    var DB = new BC.Builder().splitDetail();   // (the grounds' dressing - cars, buses, benches, bins, lamps, markings: a mesh of its own, drawn within 260 m)
+    if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: DB, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS });   // (js/dressing.js: the renders' cars, letters, benches, rooflights)
     info.lifts = LIFTS;
     if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
-    info.mesh = R.upload(B); info.glass = R.upload(G); info.furn = R.upload(FB);
+    info.mesh = R.uploadTiles(B, 32); info.props = R.uploadTiles(DB, 32, 220); info.glass = R.uploadTiles(G, 32); info.furn = R.uploadTiles(FB, 24, 75);   // (drawn tile by tile: what is in view; the fittings only within 75 m)
+    info.meshFine = R.uploadTiles(B.fine, 24, 110); info.propsFine = R.uploadTiles(DB.fine, 24, 80); info.furnFine = R.uploadTiles(FB.fine, 16, 35);   // (fine detail only near by)
     // ---------- the grounds ----------
     // under the buildings the ground drops out of sight (each storey has its own floor)
     var UNDER = {};
@@ -1650,7 +1660,7 @@
     // (the 1 m heights, after the footprints: the lower courtyard's ground runs on down under the buildings round it)
     for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) A[j * gw + i] = terrain(gx0 + i, gz0 + j);
     HG = { x0: gx0, z0: gz0, w: gw, h: gh, a: A };
-    var SURF = [[hex('#6f9a4c'), MT.grass], [hex('#5d8044'), MT.grass], [hex('#4f6c3b'), MT.grass], [hex('#4a4b4f'), MT.asphalt], [hex('#56585b'), MT.asphalt],
+    var SURF = [[hex('#5a7f3c'), MT.grass], [hex('#577a3a'), MT.grass], [hex('#4a6634'), MT.grass], [hex('#4a4b4f'), MT.asphalt], [hex('#56585b'), MT.asphalt],
       [hex('#86888b'), MT.asphalt], [hex('#bdb2a0'), MT.paving], [hex('#3f8e3c'), MT.paint], [hex('#3a6e8e'), MT.paint], [hex('#6c6f72'), MT.asphalt], [hex('#bdb2a0'), MT.paving]];
     // per-vertex surface colours blended over the neighbouring 1 m cells of the site plan (soft edges, no stair-stepping); hard surfaces
     //  are drawn crisply over the grass, or as the roads' ribbons - never as blocky colour in the ground
@@ -1683,10 +1693,17 @@
         var n = Math.round(step / 0.25), s = step / n, H = [], I = [], all = true;
         for (var j = 0; j <= n; j++) for (var i = 0; i <= n; i++) { var vx = x + i * s, vz = z + j * s, inn = interior(vx, vz), h = groundRaw(vx, vz); I.push(inn); H.push(inn ? Math.min(h, footY(vx, vz)) : h); all = all && inn; }
         if (all) { var hm = Math.min.apply(null, H); quad(T, x, z, step, hm, hm, hm, hm); continue; }   // (wholly under floors: kept flat below the lowest of them - a 2 m quad from the sports hall's floor up to a Level 00 floor beside it stood up inside the hall as a grass bank)
-        for (j = 0; j < n; j++) for (i = 0; i < n; i++) {
-          var k0 = j * (n + 1) + i, k1 = k0 + 1, k2 = k0 + n + 1, k3 = k2 + 1;
-          quad(T, x + i * s, z + j * s, s, H[k0], H[k1], H[k2], H[k3]);
-        }
+        // (in 0.25 m pieces only where it matters: a block all one side of a wall, and flat or evenly sloping to within a centimetre,
+        //  is drawn as one piece - the same surface in a sixteenth of the triangles)
+        (function emitB(i0, j0, sz) {
+          var c00 = j0 * (n + 1) + i0, c10 = c00 + sz, c01 = c00 + sz * (n + 1), c11 = c01 + sz, same = sz === 1;
+          if (!same) { same = true; var st = I[c00];
+            for (var jj = 0; jj <= sz && same; jj++) for (var ii = 0; ii <= sz && same; ii++) { var kk = (j0 + jj) * (n + 1) + i0 + ii, u = ii / sz, v = jj / sz;
+              if (I[kk] !== st) same = false;
+              else if (Math.abs(H[kk] - ((H[c00] * (1 - u) + H[c10] * u) * (1 - v) + (H[c01] * (1 - u) + H[c11] * u) * v)) > 0.01) same = false; } }
+          if (same) { quad(T, x + i0 * s, z + j0 * s, sz * s, H[c00], H[c10], H[c01], H[c11]); return; }
+          var hz = sz / 2; emitB(i0, j0, hz); emitB(i0 + hz, j0, hz); emitB(i0, j0 + hz, hz); emitB(i0 + hz, j0 + hz, hz);
+        })(0, 0, n);
       }
     }
     var T = new BC.Builder();
@@ -1729,7 +1746,36 @@
         function tri(a, b, c, col, mat, nn) { var n = nn;
           if (!n) { var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];   // (lit as the slope it lies on - flat-lit paving on the banks showed as loose shards)
             n = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx]; var ln = Math.hypot(n[0], n[1], n[2]) || 1; if (n[1] < 0) ln = -ln; n = [n[0] / ln, n[1] / ln, n[2] / ln]; if (!(n[1] > 0.2)) n = [0, 1, 0]; } T.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); for (var q = 0; q < 3; q++) { T.n.push(n[0], n[1], n[2]); T.c.push(col[0], col[1], col[2], 0); T.m.push(mat); } T.count += 3; }
+        // (a whole 2 m square of the ground's own grid covered all over: two triangles on the ground's own two, not thirty-two)
+        var DONE = new Uint8Array(NW * NH), TS = Math.round(2 / R0);
+        for (var tj = 0; tj + TS <= NH; tj += TS) for (var ti = 0; ti + TS <= NW; ti += TS) {
+          var tx0 = FN.x0 + ti * R0, tz0 = FN.z0 + tj * R0, full = true;
+          if (((tx0 + 160) % 2 + 2) % 2 || ((tz0 + 320) % 2 + 2) % 2) continue;
+          for (var cj = 0; cj <= TS && full; cj++) for (var ci = 0; ci <= TS && full; ci++) if (CV[(tj + cj) * (NW + 1) + ti + ci] < 0.5) full = false;
+          var nearT = nearTile(tx0, tz0) || (tx0 > -65 && tx0 < 19 && tz0 > -165 && tz0 < -81);   // (by a building, or by the lower courtyard's edge: checked)
+          if (full && nearT) { var g00 = meshH(tx0, tz0), g10 = meshH(tx0 + 2, tz0), g01 = meshH(tx0, tz0 + 2), g11 = meshH(tx0 + 2, tz0 + 2);
+            for (cj = 0; cj <= 4 && full; cj++) for (ci = 0; ci <= 4 && full; ci++) { var u2 = ci / 4, v2 = cj / 4;
+              if (Math.abs(meshH(tx0 + ci * 0.5, tz0 + cj * 0.5) - ((g00 * (1 - u2) + g10 * u2) * (1 - v2) + (g01 * (1 - u2) + g11 * u2) * v2)) > 0.01) full = false; }
+            if (full) nearT = false; }
+          if (full && !nearT) { var QA = v3(tx0, tz0), QB = v3(tx0 + 2, tz0), QC = v3(tx0 + 2, tz0 + 2), QD = v3(tx0, tz0 + 2);
+            tri(QA, QC, QB, g.col, g.mat); tri(QA, QD, QC, g.col, g.mat);
+            for (cj = 0; cj < TS; cj++) for (ci = 0; ci < TS; ci++) DONE[(tj + cj) * NW + ti + ci] = 1; continue; }
+          // (or each 1 m quarter covered all over: two triangles, split on the ground's own diagonal - by a building, only where the
+          //  ground there is flat or evenly sloping to within a centimetre)
+          var HS = TS / 2;
+          for (var qj = 0; qj < 2; qj++) for (var qi = 0; qi < 2; qi++) { var bi0 = ti + qi * HS, bj0 = tj + qj * HS, bx0 = tx0 + qi, bz0 = tz0 + qj, ok = true;
+            for (cj = 0; cj <= HS && ok; cj++) for (ci = 0; ci <= HS && ok; ci++) if (CV[(bj0 + cj) * (NW + 1) + bi0 + ci] < 0.5) ok = false;
+            if (!ok) continue;
+            var h00 = meshH(bx0, bz0), h10 = meshH(bx0 + 1, bz0), h01 = meshH(bx0, bz0 + 1), h11 = meshH(bx0 + 1, bz0 + 1);
+            if (nearT) for (cj = 0; cj <= 2 && ok; cj++) for (ci = 0; ci <= 2 && ok; ci++) { var uu = ci / 2, vv = cj / 2;
+              if (Math.abs(meshH(bx0 + uu, bz0 + vv) - ((h00 * (1 - uu) + h10 * uu) * (1 - vv) + (h01 * (1 - uu) + h11 * uu) * vv)) > 0.01) ok = false; }
+            if (!ok) continue;
+            var QA1 = v3(bx0, bz0), QB1 = v3(bx0 + 1, bz0), QC1 = v3(bx0 + 1, bz0 + 1), QD1 = v3(bx0, bz0 + 1);
+            tri(QA1, QC1, QB1, g.col, g.mat); tri(QA1, QD1, QC1, g.col, g.mat);
+            for (cj = 0; cj < HS; cj++) for (ci = 0; ci < HS; ci++) DONE[(bj0 + cj) * NW + bi0 + ci] = 1; }
+        }
         for (j = 0; j < NH; j++) for (i = 0; i < NW; i++) {
+          if (DONE[j * NW + i]) continue;
           var x = FN.x0 + i * R0, z = FN.z0 + j * R0, f = [CV[j * (NW + 1) + i], CV[j * (NW + 1) + i + 1], CV[(j + 1) * (NW + 1) + i + 1], CV[(j + 1) * (NW + 1) + i]];
           if (f[0] < 0.5 && f[1] < 0.5 && f[2] < 0.5 && f[3] < 0.5) continue;
           if (inFoot(x + 0.25, z + 0.25) && polyDist(x + 0.25, z + 0.25, CY_LOW) > -0.1) continue;   // (under a building or the entrance court - but the lower courtyard runs on, paved, under the wings)
@@ -1759,7 +1805,7 @@
         if (fineAt(x, z) !== 2 || inFoot(x, z)) continue;
         pts.push([x, groundRaw(x, z), z, 0.8 + hash(i * 3, j * 7) * 0.6]);
       }
-      FOREST.shrubs(pts);
+      FOREST.shrubs(pts.concat(RG_SHRUBS));
     })();
     var Tf = new BC.Builder();                                                   // the hillside and fields round about, coarsely
     // (the country beyond the estate - its streets, houses and woods - is data/outskirts.js; its ground's colour data/land.jpg. The
@@ -1844,7 +1890,13 @@
       cols.add(x, z, 0.12 * s, 0.12 * s, 0, h - 1, h + 3, 6);
     });
     if (BC.buildOutskirts) info.outskirts = BC.buildOutskirts({ B: Tf, cols: cols, forest: FOREST, terrain: terrain, farH: farH, lough: LOUGH });
-    info.ground = R.upload(T); info.far = R.upload(Tf); info.forest = FOREST;
+    info.ground = R.uploadTiles(T, 32); info.far = R.uploadTiles(Tf, 128);
+    // where blades of grass grow: the landscape drawing's lawns (short, mown) and meadows (long), never under a building - an 800 m
+    //  square at 0.78 m, b = how thick, a = how tall
+    if (FC) (function () { var RES = 1024, X0 = -300, Z0 = -520, SZ = 800, d = new Uint8Array(RES * RES * 4), q = SZ / RES;
+      for (var j = 0; j < RES; j++) for (var i = 0; i < RES; i++) { var x = X0 + (i + 0.5) * q, z = Z0 + (j + 0.5) * q, c = fineAt(x, z);
+        if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; var k = (j * RES + i) * 4; d[k + 2] = c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : 255; }
+      info.grassMask = { data: d, res: RES, box: [X0, Z0, SZ] }; })(); info.forest = FOREST;
     info.cols = cols; info.groundAt = groundAt; info.inGP = inGP;
     info.waterDist = waterDist; info.inFoot = inFoot; info.lough = LOUGH;   // (for the game: malware keeps to dry, open ground)
     return info;

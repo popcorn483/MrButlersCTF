@@ -1,7 +1,15 @@
 {
- "version": "mbctf-v146",
+ "version": "mbctf-v147",
  "date": "2026-12-04",
  "notes": [
+  "⚡ Much faster: the map is now drawn in tiles and only what is in view is drawn. Small fittings and fine detail are only drawn close by, and every tree beyond 135 m is a light stand-in. Each frame now draws about a quarter of what it did",
+  "🎞️ Smoother movement: shadows are redrawn every frame, so a heavier frame no longer lands four times a second, and moving things' shadows keep up with them. Tree crowns sway together gently instead of wobbling. On a slower device, the shadows' softening is simplified first, before the picture gets less sharp",
+  "🌿 More natural look (the new default art style, 'Natural daylight'): real textures in the grass, stone, bark and brick, deeper shade, and a natural colour range in place of flat toy colours",
+  "🌱 Real grass: a field of blades grows round you on every lawn and meadow, and the lawns are mottled with drier and lusher patches",
+  "🌳 Tidier trees: each crown is built from rounded puffs of leaves, lit like solid shapes, with one green per tree, in place of a scatter of loose cards. Bushes are tidied the same way",
+  "🪨 The rock garden has real weathered boulders, with grain, bedding, lichen and moss, and real trees and clipped shrubs in place of the ball shapes",
+  "🎨 Calmer interiors: warm white walls with a pale grey lower wall and one slim band of each floor's colour, and one quiet feature wall in each classroom. The bright dados, waves and polka dots are gone",
+  "🤖 New robot designs: rounded helmets with wrap-round glass visors, eyes that glow with a soft halo, white chest plates and core lights, sculpted shoulders, gauntlets and boots, and strips of light set into the shells. All six body types have been redone",
   "⛰️ Portora hill's landscape re-checked end to end: no more cliffs. Where a level platform (the pitches, the turning circle, the B1 yard) or a road meets the natural ground it now does so as a grassed bank no steeper than about 1 in 2, instead of a sheer step",
   "🛣️ The hill now falls away naturally from the school street down to Castle Lane and the Lough Shore Road, as the area's spot heights show. The old level shelf that ended in a 15 m drop over the lane is gone",
   "🔄 The turning circle and drop-off sit on one level all the way round to the bays and the footway behind them, with smooth kerb edges and no ground cutting into them",
