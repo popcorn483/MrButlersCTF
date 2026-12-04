@@ -26,8 +26,8 @@
       q(D, C, c, d); q(Bq, A, a, b); q(C, Bq, b, c); q(A, D, d, a); q(a, d, c, b);
       return (CABC[k] = o);
     }
-    function car(x, z, ry) {
-      var y = gA(x, z), col = CARC[Math.floor(rnd() * CARC.length)], L = 4.2 + rnd() * 0.5, Wd = 1.78, hb = 0.62 + rnd() * 0.12, cab = 0.5;
+    function car(x, z, ry, bayL) {
+      var y = gA(x, z), col = CARC[Math.floor(rnd() * CARC.length)], L = Math.min(4.2 + rnd() * 0.5, (bayL || 9) - 0.35), Wd = 1.78, hb = 0.62 + rnd() * 0.12, cab = 0.5;
       function part(lx, ly, lz, sx, sy, sz, cl, mt) { var p = at(x, z, ry, lx, lz); B.add(P.box(), M4.trs(p[0], y + ly, p[1], ry, sx, sy, sz), cl, mt); }
       // (a modern hatchback or saloon: a body with a sloping bonnet and boot, a glasshouse raked front and back under a flat roof,
       //  bumpers, wheel arches, a pair of headlamps and tail lamps, number plates, mirrors, door shut lines, alloy wheels)
@@ -70,11 +70,23 @@
     // the bays and the road markings exactly as the landscape architects' plan draws them (data/grounds2.js: every enclosed bay,
     //  the angled bays by the pitches, the lines, arrows and hatching on the roads), a car in most bays
     var GD = BC.GROUNDS2 || {};
-    (GD.marks || []).forEach(function (m) { var dx = m[2] - m[0], dz = m[3] - m[1], L = Math.hypot(dx, dz), cx = (m[0] + m[2]) / 2, cz = (m[1] + m[3]) / 2;
-      if (c.inFoot(cx, cz)) return; bx(cx, gA(cx, cz) + 0.085, cz, 0.1, 0.02, L, Math.atan2(dx, dz), LINE, MT.paint); });
+    // (each line painted only where it lies on the road or car park as the game lays it - a plan line that runs on over a verge, a
+    //  median or a lawn stops at the kerb; north of the school, where the ground is the aerial photograph's, as drawn)
+    var ROADC = [3, 4, 5, 9], nm = 0;
+    (GD.marks || []).forEach(function (m) { var dx = m[2] - m[0], dz = m[3] - m[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 0.25)), run = -1;
+      function ok(t) { var x = m[0] + dx * t, z = m[1] + dz * t; return !c.inFoot(x, z) && (z < -330 || ROADC.indexOf(clsAt(x, z)) >= 0); }
+      function paint(t0, t1) { if ((t1 - t0) * L < 0.4) return; var tm = (t0 + t1) / 2, cx = m[0] + dx * tm, cz = m[1] + dz * tm; bx(cx, gA(cx, cz) + 0.085, cz, 0.1, 0.02, (t1 - t0) * L, Math.atan2(dx, dz), LINE, MT.paint); nm++; }
+      for (var k = 0; k <= n; k++) { var t = k / n, o = ok(t); if (o && run < 0) run = t; if ((!o || k === n) && run >= 0) { paint(run, o ? t : Math.max(run, t - 1 / n)); run = -1; } } });
+    // (a car only in a whole bay on the car park's own surface - never half on a verge or a footway - and one to a bay: where two bays
+    //  read off the plan overlap, the first; each car square in its bay, centred, nose in or reversed in)
+    var PARKED = [], ASPH = [3, 4, 5, 9];
     (GD.bays || []).forEach(function (b) {
-      var x = b[0], z = b[1], ry = b[2]; if (c.inFoot(x, z)) return; nb++;
-      if (rnd() < 0.74 && !hitAny(x, z, 0.9, gA(x, z) - 1, gA(x, z) + 2, [1, 2, 6, 7, 8])) car(x + (rnd() - 0.5) * 0.2, z + (rnd() - 0.5) * 0.2, ry + (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.05);
+      var x = b[0], z = b[1], ry = b[2], bw = b[3] || 2.4, bl = b[4] || 4.8; if (c.inFoot(x, z)) return;
+      var whole = [[0, 0], [-0.4, -0.42], [0.4, -0.42], [-0.4, 0.42], [0.4, 0.42]].every(function (q) { var p = at(x, z, ry, q[0] * bw, q[1] * bl); return ASPH.indexOf(clsAt(p[0], p[1])) >= 0 && !c.inFoot(p[0], p[1]); });
+      if (!whole || PARKED.some(function (p) { return Math.hypot(p[0] - x, p[1] - z) < 2.1; })) return;
+      if (!GD.bays.some(function (o) { var d = Math.hypot(o[0] - x, o[1] - z); return d > 1.5 && d < 3.2; })) return;   // (a bay alone, in no row: a misread)
+      nb++; PARKED.push([x, z]);
+      if (rnd() < 0.74 && !hitAny(x, z, 0.9, gA(x, z) - 1, gA(x, z) + 2, [1, 2, 6, 7, 8])) car(x, z, ry + (rnd() < 0.5 ? 0 : Math.PI), bl);
     });
 
     // ---------------- block letters (a 5 x 7 font, merged into runs) ----------------
@@ -134,22 +146,27 @@
       letters('ERGS', x, y, z, Math.PI + 0.3, 1.9, 0.35, hex('#3b3836'), MT.metal, true); })();
 
     // ---------------- school buses at the drop-off (Staff Entrance and Site Overview renders) ----------------
-    [[-42.4, -197.5], [-42.4, -184.5]].forEach(function (b, i) {   // (in the bus lay-by on the drive's north side, as the plan draws it)
-       var x = b[0], z = b[1], y = gA(x, z), ry = 0, col = hex(i === 1 ? '#f0f0ec' : '#e8b818');
+    // (the bus bays along the drive's east kerb, as the landscape plan draws them: the bay between the kerb and the carriageway's edge
+    //  line - the lines along it run at 19.4 deg to the grid, data/grounds2.js - the buses square in it, facing the way the traffic runs)
+    var BU = [-0.333, 0.943], BN = [0.943, 0.333];
+    [-173.5, -159.5].forEach(function (ub, i) {
+      var x = BU[0] * ub + BN[0] * -99.2, z = BU[1] * ub + BN[1] * -99.2, y = gA(x, z), ry = Math.atan2(-BU[0], -BU[1]), col = hex(i === 1 ? '#f0f0ec' : '#e8b818');
       if (c.inFoot(x, z)) return;
-      bx(x, y + 1.85, z, 2.5, 2.4, 11.5, ry, col, MT.gloss, 7);
-      bx(x, y + 0.55, z, 2.46, 0.5, 11.3, ry, hex('#2b2f35'), MT.paint);                                   // (the skirt and bumpers)
-      bx(x, y + 3.1, z + 0.5, 2.3, 0.12, 10.6, ry, hex(i === 1 ? '#dcdcd8' : '#d4a515'), MT.paint);        // (a rounded roof line)
-      bx(x, y + 3.25, z + 1.2, 1.6, 0.3, 2.6, ry, hex('#c8ccd0'), MT.metal);                               // (the roof air-conditioning pod)
-      [-1, 1].forEach(function (e) { bx(x + e * 1.255, y + 2.25, z + 0.3, 0.02, 0.95, 10.0, ry, GLS, MT.glass);   // windows down each side, pillars between
-        for (var k = 0; k < 6; k++) bx(x + e * 1.262, y + 2.25, z - 4.3 + k * 1.75, 0.02, 0.95, 0.12, ry, hex('#1d2126'), MT.paint); });
-      bx(x, y + 2.05, z - 5.76, 2.3, 1.45, 0.02, ry, GLS, MT.glass);                                     // the windscreen
-      var DSP = hex('#ff9f1c'); bx(x, y + 2.95, z - 5.77, 1.9, 0.26, 0.02, ry, [DSP[0], DSP[1], DSP[2], 0.8], MT.paint); bx(x, y + 2.25, z + 5.76, 2.1, 0.9, 0.02, ry, GLS, MT.glass);   // destination display (lit); rear window
-      bx(x - 1.258, y + 1.55, z - 4.55, 0.02, 2.1, 1.1, ry, hex('#2f3d48'), MT.glass);                    // the door, by the driver
-      [-1, 1].forEach(function (e) { bx(x + e * 0.85, y + 0.95, z - 5.77, 0.34, 0.16, 0.02, ry, hex('#f4f4ee'), MT.glass); bx(x + e * 0.95, y + 0.95, z + 5.77, 0.22, 0.3, 0.02, ry, hex('#b31217'), MT.paint);
-        bx(x + e * 1.42, y + 2.35, z - 5.5, 0.08, 0.45, 0.14, ry, hex('#1d2126'), MT.paint); });           // lamps, mirrors
-      [[-1, -3.6], [1, -3.6], [-1, 3.4], [1, 3.4]].forEach(function (w) { B.add(WHEELM, M4.trs(x + w[0] * 1.05, y + 0.5, z + w[1], 0, 1.0, 0.3, 1.0, 0, Math.PI / 2), TYRE, MT.paint);
-        B.add(WHEELM, M4.trs(x + w[0] * 1.21, y + 0.5, z + w[1], 0, 0.6, 0.02, 0.6, 0, Math.PI / 2), hex('#b8bec4'), MT.metal); }); });
+      function bl(lx, yy, lz, w, h, d, cl, mt, kind) { var p = at(x, z, ry, lx, lz); bx(p[0], yy, p[1], w, h, d, ry, cl, mt, kind); }
+      bl(0, y + 1.85, 0, 2.5, 2.4, 11.5, col, MT.gloss, 7);
+      bl(0, y + 0.55, 0, 2.46, 0.5, 11.3, hex('#2b2f35'), MT.paint);                                   // (the skirt and bumpers)
+      bl(0, y + 3.1, 0.5, 2.3, 0.12, 10.6, hex(i === 1 ? '#dcdcd8' : '#d4a515'), MT.paint);            // (a rounded roof line)
+      bl(0, y + 3.25, 1.2, 1.6, 0.3, 2.6, hex('#c8ccd0'), MT.metal);                                   // (the roof air-conditioning pod)
+      [-1, 1].forEach(function (e) { bl(e * 1.255, y + 2.25, 0.3, 0.02, 0.95, 10.0, GLS, MT.glass);   // windows down each side, pillars between
+        for (var k = 0; k < 6; k++) bl(e * 1.262, y + 2.25, -4.3 + k * 1.75, 0.02, 0.95, 0.12, hex('#1d2126'), MT.paint); });
+      bl(0, y + 2.05, -5.76, 2.3, 1.45, 0.02, GLS, MT.glass);                                         // the windscreen
+      var DSP = hex('#ff9f1c'); bl(0, y + 2.95, -5.77, 1.9, 0.26, 0.02, [DSP[0], DSP[1], DSP[2], 0.8], MT.paint); bl(0, y + 2.25, 5.76, 2.1, 0.9, 0.02, GLS, MT.glass);   // destination display (lit); rear window
+      bl(-1.258, y + 1.55, -4.55, 0.02, 2.1, 1.1, hex('#2f3d48'), MT.glass);                          // the door, by the driver - on the kerb side
+      [-1, 1].forEach(function (e) { bl(e * 0.85, y + 0.95, -5.77, 0.34, 0.16, 0.02, hex('#f4f4ee'), MT.glass); bl(e * 0.95, y + 0.95, 5.77, 0.22, 0.3, 0.02, hex('#b31217'), MT.paint);
+        bl(e * 1.42, y + 2.35, -5.5, 0.08, 0.45, 0.14, hex('#1d2126'), MT.paint); });                 // lamps, mirrors
+      [[-1, -3.6], [1, -3.6], [-1, 3.4], [1, 3.4]].forEach(function (w) { var p = at(x, z, ry, w[0] * 1.05, w[1]), q = at(x, z, ry, w[0] * 1.21, w[1]);
+        B.add(WHEELM, M4.trs(p[0], y + 0.5, p[1], ry, 1.0, 0.3, 1.0, 0, Math.PI / 2), TYRE, MT.paint);
+        B.add(WHEELM, M4.trs(q[0], y + 0.5, q[1], ry, 0.6, 0.02, 0.6, 0, Math.PI / 2), hex('#b8bec4'), MT.metal); }); });
     if (c.FOREST) [[-53, -158], [-48.5, -153], [-55, -151.5], [-50, -160.5]].forEach(function (t, i) { var y = gA(t[0], t[1]); if (clsAt(t[0], t[1]) > 2) return;
       c.FOREST.add(t[0], y, t[1], 'young', 1.0 + 0.1 * (i % 2), 900 + i); cols.add(t[0], t[1], 0.25, 0.25, 0, y - 1, y + 3, 6); });
 
@@ -195,6 +212,6 @@
         if (hitAny(p[0], p[1], 0.9, top - 0.1, top + 2, [1, 8])) continue;
         rooflight(p[0], p[1], top, a, 1.3, 2.4); }
     });
-    if (window.console) console.log('[dressing] bays ' + nb + ', picnic tables ' + nt + ', rooflights ' + nr);
+    if (window.console) console.log('[dressing] bays ' + nb + ', lines ' + nm + ', picnic tables ' + nt + ', rooflights ' + nr);
   };
 })(window.BC = window.BC || {});
