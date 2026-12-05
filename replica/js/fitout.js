@@ -167,7 +167,60 @@
           if (ray(q[0], q[1], y, sx, sz)[0] + ray(q[0], q[1], y, -sx, -sz)[0] < P2[2] || ray(q[0], q[1], y, inn[0], inn[1])[0] + ray(q[0], q[1], y, -inn[0], -inn[1])[0] < P2[2]) return false;   // (nor in a corridor - a teacher's desk is never in a 2 m passage)
           dp = q; return true; }); });
         stats.tdesk = (stats.tdesk || 0) + (dp ? 1 : 0); if (!dp) (stats.tmiss = stats.tmiss || []).push(name);
-        if (dp) {
+        if (dp && /ict|computing|digital|it suite|computer/.test(nm)) {   // the ICT teacher's desk: a proper battle station
+          var nS = Math.hypot(sx, sz) || 1, nN = Math.hypot(inn[0], inn[1]) || 1, S2 = [sx / nS, sz / nS], N2 = [inn[0] / nN, inn[1] / nN];
+          var G = function (a, b) { return [dp[0] + S2[0] * a + N2[0] * b, dp[1] + S2[1] * a + N2[1] * b]; };
+          var ryOf = function (v) { return Math.atan2(-v[1], v[0]); };
+          var gb = function (a, b, y0, y1, v, len, dep, col, mat) { var q = G(a, b); FB.add(PRIMS.topSides, M4.trs(q[0], (y0 + y1) / 2, q[1], ryOf(v), len, y1 - y0, dep), col, mat || MT.paint); };
+          var RGB = ['#ff2bd6', '#7b2bff', '#2b7bff', '#00e5ff', '#00ff9c', '#c6ff00', '#ffb300', '#ff3d3d'].map(hex);
+          // the desk: black top with a glowing RGB strip along its front edge, steel legs
+          gb(0, 0, y + 0.70, y + 0.74, S2, 1.7, 0.8, hex('#17191d'), MT.gloss);
+          for (var e2 = 0; e2 < 8; e2++) gb(-0.84 + e2 * 0.21 + 0.105, 0.405, y + 0.705, y + 0.725, S2, 0.21, 0.012, RGB[e2]);
+          [-0.8, 0.8].forEach(function (a) { [-0.34, 0.34].forEach(function (b) { gb(a, b, y, y + 0.7, S2, 0.05, 0.05, hex('#3a3f46'), MT.metal); }); });
+          gb(0, 0.0, y + 0.741, y + 0.744, S2, 1.2, 0.5, hex('#1c1030'));                                         // the desk mat, purple-edged
+          gb(0, 0.25, y + 0.742, y + 0.745, S2, 1.2, 0.012, hex('#a020f0')); gb(0, -0.25, y + 0.742, y + 0.745, S2, 1.2, 0.012, hex('#a020f0'));
+          // three monitors on one arm: the middle square to the teacher, the outer two angled in round the chair
+          gb(0, 0.3, y + 0.74, y + 0.76, S2, 0.36, 0.2, hex('#2a2d31'), MT.metal); gb(0, 0.3, y + 0.76, y + 1.06, S2, 0.05, 0.05, hex('#2a2d31'), MT.metal);
+          gb(0, 0.3, y + 1.04, y + 1.07, S2, 1.6, 0.04, hex('#2a2d31'), MT.metal);
+          var t3 = 0.45, MON = [[0, 0.24, S2, [-N2[0], -N2[1]]], [-0.63, 0.13, [S2[0] * Math.cos(t3) + N2[0] * Math.sin(t3), S2[1] * Math.cos(t3) + N2[1] * Math.sin(t3)], [S2[0] * Math.sin(t3) - N2[0] * Math.cos(t3), S2[1] * Math.sin(t3) - N2[1] * Math.cos(t3)]],
+                                [0.63, 0.13, [S2[0] * Math.cos(t3) - N2[0] * Math.sin(t3), S2[1] * Math.cos(t3) - N2[1] * Math.sin(t3)], [-S2[0] * Math.sin(t3) - N2[0] * Math.cos(t3), -S2[1] * Math.sin(t3) - N2[1] * Math.cos(t3)]]];
+          MON.forEach(function (M, mi) { var c0 = G(M[0], M[1]), v = M[2], nv = M[3], ry = ryOf(v), yc = y + 1.12;
+            FB.add(PRIMS.topSides, M4.trs(c0[0], yc, c0[1], ry, 0.62, 0.38, 0.025), hex('#0b0c0f'), MT.gloss);   // the panel
+            var px = function (u, h, w, hh, col) { var q = [c0[0] + v[0] * u + nv[0] * 0.016, c0[1] + v[1] * u + nv[1] * 0.016]; FB.add(PRIMS.topSides, M4.trs(q[0], yc + h, q[1], ry, w, hh, 0.004), col, MT.paint); };
+            px(0, 0, 0.58, 0.34, hex(mi === 1 ? '#03140a' : '#0d1117'));
+            if (mi === 0) {   // the middle: code - an editor, its lines in syntax colours, a tab bar and the line numbers
+              px(0, 0.155, 0.58, 0.025, hex('#21262d')); px(-0.27, -0.01, 0.03, 0.3, hex('#161b22'));
+              for (var l3 = 0; l3 < 11; l3++) { var ind = [0, 1, 2, 2, 3, 2, 1, 2, 3, 1, 0][l3] * 0.03, ln = [0.22, 0.3, 0.18, 0.34, 0.12, 0.26, 0.2, 0.31, 0.15, 0.24, 0.1][l3];
+                px(-0.24 + ind + ln / 2, 0.12 - l3 * 0.025, ln * 0.4, 0.011, hex(['#ff7b72', '#d2a8ff', '#79c0ff', '#a5d6ff', '#7ee787', '#ffa657'][l3 % 6]));
+                px(-0.24 + ind + ln * 0.4 + ln * 0.3, 0.12 - l3 * 0.025, ln * 0.6, 0.011, hex(['#c9d1d9', '#79c0ff', '#a5d6ff', '#ffa657', '#d2a8ff', '#7ee787'][(l3 + 2) % 6])); } }
+            else if (mi === 1) {   // the left: a terminal, green on black, a cursor at the prompt
+              for (var l4 = 0; l4 < 12; l4++) { var ln4 = [0.3, 0.42, 0.22, 0.5, 0.36, 0.14, 0.44, 0.28, 0.4, 0.2, 0.33, 0.08][l4]; px(-0.27 + ln4 / 2, 0.145 - l4 * 0.026, ln4, 0.012, hex(l4 % 4 === 0 ? '#7CFFB2' : '#22d36b')); }
+              px(-0.17, 0.145 - 12 * 0.026, 0.02, 0.016, hex('#b6ffd0')); }
+            else {   // the right: the school network - a dashboard of glowing bars and a node map
+              for (var b3 = 0; b3 < 7; b3++) { var hb3 = [0.08, 0.14, 0.11, 0.2, 0.16, 0.24, 0.18][b3]; px(-0.25 + b3 * 0.04, -0.14 + hb3 / 2, 0.026, hb3, RGB[(b3 + 2) % 8]); }
+              [[0.08, 0.08], [0.2, 0.12], [0.14, -0.02], [0.24, -0.06], [0.06, -0.1], [0.18, -0.13]].forEach(function (nq, k3) { px(nq[0], nq[1], 0.028, 0.028, RGB[(k3 * 3) % 8]); });
+              px(0.0, 0.15, 0.56, 0.02, hex('#1f6feb')); } });
+          // an RGB mechanical keyboard, a mouse, headphones on their stand, the PC with its glass side and glowing fans
+          gb(-0.05, -0.18, y + 0.745, y + 0.77, S2, 0.44, 0.15, hex('#101114'));
+          for (var r4 = 0; r4 < 5; r4++) for (var k4 = 0; k4 < 8; k4++) gb(-0.255 + k4 * 0.0585, -0.24 + r4 * 0.03, y + 0.77, y + 0.785, S2, 0.048, 0.022, RGB[(k4 + r4) % 8]);
+          gb(0.3, -0.18, y + 0.745, y + 0.775, S2, 0.065, 0.11, hex('#15161a')); gb(0.3, -0.21, y + 0.775, y + 0.78, S2, 0.012, 0.03, hex('#00e5ff'));
+          gb(0.72, 0.28, y + 0.74, y + 0.75, S2, 0.12, 0.12, hex('#2a2d31'), MT.metal); gb(0.72, 0.28, y + 0.75, y + 1.02, S2, 0.02, 0.02, hex('#2a2d31'), MT.metal);
+          gb(0.72, 0.28, y + 0.96, y + 1.04, S2, 0.04, 0.2, hex('#111216')); gb(0.72, 0.18, y + 0.86, y + 0.98, S2, 0.06, 0.04, hex('#ff2bd6')); gb(0.72, 0.38, y + 0.86, y + 0.98, S2, 0.06, 0.04, hex('#ff2bd6'));
+          gb(-0.55, 0.05, y, y + 0.48, S2, 0.22, 0.46, hex('#0e0f12'), MT.gloss);                                         // the tower under the desk
+          [0.12, 0.27, 0.42].forEach(function (hq, i3) { var q = G(-0.55, 0.05 - 0.235); FB.add(P.cyl(14, 1, 1, true), M4.trs(q[0], y + hq, q[1], ryOf(S2), 0.11, 0.004, 0.11, Math.PI / 2), RGB[(i3 * 2 + 1) % 8], MT.paint); });
+          // the desk's toys: a rubber duck for debugging, a tiny computer board, a mug, a puzzle cube
+          gb(-0.7, -0.05, y + 0.74, y + 0.8, S2, 0.08, 0.07, hex('#ffd400')); gb(-0.7, -0.07, y + 0.8, y + 0.845, S2, 0.05, 0.05, hex('#ffd400')); gb(-0.7, -0.105, y + 0.81, y + 0.825, S2, 0.025, 0.025, hex('#ff7a00'));
+          gb(0.5, 0.05, y + 0.74, y + 0.755, S2, 0.085, 0.056, hex('#1f7a3a')); gb(0.5, 0.05, y + 0.755, y + 0.77, S2, 0.02, 0.02, hex('#c0c0c0'), MT.metal);
+          var mg = G(0.55, -0.15); FB.add(P.cyl(12, 1, 1, true), M4.trs(mg[0], y + 0.79, mg[1], 0, 0.045, 0.1, 0.045), hex('#2b2d31'), MT.gloss);
+          gb(-0.45, 0.2, y + 0.74, y + 0.79, S2, 0.05, 0.05, hex('#e53935')); gb(-0.45, 0.2, y + 0.79, y + 0.795, S2, 0.05, 0.05, hex('#43a047'));
+          // a gaming chair: black, with neon stripes up its back
+          var cp2 = G(0, -0.78), bk = G(0, -1.03);
+          FB.add(PRIMS.topSides, M4.trs(cp2[0], y + 0.48, cp2[1], ryOf(S2), 0.54, 0.08, 0.52), hex('#141518'), MT.fabric);
+          FB.add(PRIMS.topSides, M4.trs(bk[0], y + 0.92, bk[1], ryOf(S2), 0.54, 0.8, 0.07), hex('#141518'), MT.fabric);
+          [-0.16, 0.16].forEach(function (a) { var q = G(a, -0.985); FB.add(PRIMS.topSides, M4.trs(q[0], y + 0.92, q[1], ryOf(S2), 0.05, 0.74, 0.01), hex('#00e5ff'), MT.paint); });
+          FB.add(P.cyl(6, 1, 1, false), M4.trs(cp2[0], y + 0.24, cp2[1], 0, 0.06, 0.46, 0.06), DARK, MT.metal);
+          ctx.cols.add(dp[0], dp[1], 0.86, 0.42, ryOf(S2), y, y + 0.76, 7); (BC.__geek = BC.__geek || []).push([nm, dp[0], dp[1], y, N2[0], N2[1]]);
+        } else if (dp) {
         FB.add(PRIMS.topSides, M4.trs(dp[0], y + 0.72, dp[1], da, 1.5, 0.04, 0.75), DESK, MT.wood);
         FB.add(PRIMS.topSides, M4.trs(dp[0] + sx * 0.5, y + 0.36, dp[1] + sz * 0.5, da, 0.42, 0.68, 0.7), hex('#d9d6cf'), MT.paint);      // pedestal drawers
         [-1, 1].forEach(function (s) { FB.add(PRIMS.sides, M4.trs(dp[0] - sx * 0.7 + inn[0] * s * 0.32, y + 0.35, dp[1] - sz * 0.7 + inn[1] * s * 0.32, da, 0.04, 0.7, 0.04), hex('#555a60'), MT.metal); });
@@ -241,7 +294,12 @@
       //  Store's three doors (0033, 0034, 0036), the Desk Store's bi-fold pair (0022/0023)
       [-76.68, -72.45, 0, 'Practice Room', -76.3, -74.5, 'music'], [-72.77, -72.41, 0, 'Practice Room', -73.4, -74.5, 'music'], [-69.6, -72.41, 0, 'Practice Room', -70.4, -74.5, 'music'],
       [-70.71, -64.72, 0, 'Instrument Store', -70.9, -62.4], [-68.72, -64.08, 0, 'Instrument Store', -70.9, -62.4], [-71.15, -60.07, 0, 'Instrument Store', -70.9, -62.4],
-      [-61.09, -65.03, 0, 'Desk Store', -61.0, -63.0]];
+      [-61.09, -65.03, 0, 'Desk Store', -61.0, -63.0],
+      //  the art department (Level 01): the Kiln Room, the Clay Store and the 3D Store off the 3D Classroom's ceramics area - locked, as
+      //  every other store is (the drawing gives them no extent, so the rule above could not find them)
+      [40.67, -120.86, 4.15, 'Kiln Room', 39.08, -121.68], [39.99, -118.78, 4.15, 'Clay Store', 38.2, -119.31], [39.23, -116.44, 4.15, '3D Store', 37.35, -116.84],
+      //  and the two riser cupboards in the corridor wall south of the 2D Classroom's stores (the sheet's pair of double cupboard doors)
+      [32.54, -116.6, 4.15, 'Riser', 32.43, -116.93], [33.58, -116.0, 4.15, 'Riser', 33.4, -116.57]];
     function forcedStore(fit, y) { for (var i = 0; i < FORCED.length; i++) { var f = FORCED[i]; if (Math.abs(f[2] - y) < 0.3 && Math.hypot(fit.x - f[0], fit.z - f[1]) < 0.7) return { name: f[3], side: sideToward(fit, f[4], f[5]), busy: !!f[6], music: f[6] === 'music' }; } return null; }
     function sideToward(fit, tx, tz) { var nx = Math.sin(fit.a), nz = Math.cos(fit.a); return ((tx - fit.x) * nx + (tz - fit.z) * nz) > 0 ? 1 : -1; }
     var DOORS = [];
@@ -274,7 +332,7 @@
       }); }); });
     // every named store is locked: one whose extent the plans don't give gets its nearest door (into it, not a corridor's)
     STORES.forEach(function (r) {
-      if (DOORS.some(function (d) { return d.store && d.store.name === r[3] && Math.abs(d.y - r[2]) < 0.5 && Math.hypot(d.x - r[0], d.z - r[1]) < 8; })) return;
+      if (DOORS.some(function (d) { return d.store && d.store.name === r[3] && Math.abs(d.y - r[2]) < 0.5 && Math.hypot(d.x - r[0], d.z - r[1]) < Math.min(8, Math.sqrt(r[5] || 6) + 1.5); })) return;   // (its own door, not a namesake's next door)
       var reach = Math.min(2.3, Math.sqrt(r[5] || 6) + 0.8), best = null, bd = 1e9;
       // (a door nearer another room's tag - an office, a classroom - is that room's door, not the store's)
       var others = (S.rooms || []).filter(function (q) { return q !== r && Math.abs(q[2] - r[2]) < 0.5 && STORES.indexOf(q) < 0; });

@@ -951,7 +951,25 @@
         // (where an outside landing is the roof of the storey below - Portora House's east portico - the landing is all there is)
         function underLanding(r, t) { var cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2;
           return (S.stairs || []).some(function (st) { return st.part === part.id && st.ext && Math.abs(st.y1 - t) < 0.4 && cx > st.r[0] - 0.1 && cx < st.r[2] + 0.1 && cz > st.r[1] - 0.1 && cz < st.r[3] + 0.1; }); }
+        // (a roof piece the storey above stands on - its floor or its walls, any part's - is no roof: the sheets' roof outlines and the
+        //  floor above them meet a few centimetres apart, and those slivers stood 35 cm proud of the floor above, a ridge to trip on)
+        function upperCovers(r, top) { var pts = [], nX = Math.max(1, Math.ceil((r[2] - r[0]) / 0.5)), nZ = Math.max(1, Math.ceil((r[3] - r[1]) / 0.5));
+          for (var a1 = 0; a1 <= nX; a1++) for (var b1 = 0; b1 <= nZ; b1++) pts.push(W(r[0] + (r[2] - r[0]) * (0.02 + 0.96 * a1 / nX), r[1] + (r[3] - r[1]) * (0.02 + 0.96 * b1 / nZ)));
+          return pts.every(function (q) { return (S.parts || []).some(function (p2) { var a2 = p2.ang || 0, c2 = Math.cos(a2), s2 = Math.sin(a2), lx = q[0] * c2 - q[1] * s2, lz = q[0] * s2 + q[1] * c2;
+            return p2.levels.some(function (L2) { if (Math.abs(L2.y - top) > 0.06) return false;
+              return (L2.floor || []).concat(L2.walls || []).some(function (f) { return lx > f[0] - 0.06 && lx < f[2] + 0.06 && lz > f[1] - 0.06 && lz < f[3] + 0.06; }); }); }); }); }
+        function coveredAt(q, top) { return (S.parts || []).some(function (p2) { var a2 = p2.ang || 0, c2 = Math.cos(a2), s2 = Math.sin(a2), lx = q[0] * c2 - q[1] * s2, lz = q[0] * s2 + q[1] * c2;
+            return p2.levels.some(function (L2) { if (Math.abs(L2.y - top) > 0.06) return false;
+              return (L2.floor || []).concat(L2.walls || []).some(function (f) { return lx > f[0] - 0.02 && lx < f[2] + 0.02 && lz > f[1] - 0.02 && lz < f[3] + 0.02; }); }); }); }
+        function gapInUpper(r, top) {   // (a narrow roof strip with the floor above on both its long sides, along most of it)
+          var alX = r[2] - r[0] >= r[3] - r[1], L1 = alX ? r[2] - r[0] : r[3] - r[1], hw2 = (alX ? r[3] - r[1] : r[2] - r[0]) / 2 + 0.12, n = Math.max(2, Math.ceil(L1 / 0.5)), ok = 0;
+          for (var k1 = 0; k1 <= n; k1++) { var t = 0.03 + 0.94 * k1 / n, cx = alX ? r[0] + (r[2] - r[0]) * t : (r[0] + r[2]) / 2, cz = alX ? (r[1] + r[3]) / 2 : r[1] + (r[3] - r[1]) * t;
+            var A1 = alX ? W(cx, cz - hw2) : W(cx - hw2, cz), A2 = alX ? W(cx, cz + hw2) : W(cx + hw2, cz); if (coveredAt(A1, top) && coveredAt(A2, top)) ok++; }
+          return ok >= 0.7 * (n + 1); }
         cutRects(L.roof || [], roofHoles).forEach(function (r0) { zsplit(r0, 0).forEach(function (pc) { var r = pc[0], top = pc[1]; if (underLanding(r, top)) return;
+          if (Math.abs(top - (L.y + L.h)) < 0.06 && upperCovers(r, top)) return;
+          if (Math.abs(top - (L.y + L.h)) < 0.06 && Math.min(r[2] - r[0], r[3] - r[1]) < 0.4 && gapInUpper(r, top)) {   // a gap between the floors above: floor, flush
+            box(B, r[0], r[1], r[2], r[3], top - 0.25, top, fm[1], fm[0], true, 3, PRIMS.top); return; }
           if (atGround(r, top)) {   // a roof at ground level: paving where it covers rooms below (the ground is not drawn over them), else nothing
             if (!overFloor(r)) return;
             box(B, r[0], r[1], r[2], r[3], top - 0.25, top, hex('#b9b5ac'), MT.paving, true, 4, PRIMS.top);
@@ -1119,6 +1137,8 @@
           var wTop = y1 + (topmost ? 1.1 : 0), WC = COL.plaster;
           function seg(xa, za, xb, zb, ya, yb, th, col, mat, kind) {   // a wall (or rail) piece from (xa,za) to (xb,zb) in the part's frame
             var qa = ucF(st, xa, za), qb = ucF(st, xb, zb), pa = W(qa[0], qa[1]), pb = W(qb[0], qb[1]), L = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]); if (L < 0.02) return;
+            var qm = [(qa[0] + qb[0]) / 2, (qa[1] + qb[1]) / 2];   // (no piece of the enclosure across a doorway the sheet draws into the stairwell)
+            if (part.levels.some(function (Lv) { return Lv.y >= ya - 0.3 && Lv.y <= yb - 1.5 && (Lv.doors || []).some(function (d) { return qm[0] > d[0] - 0.12 && qm[0] < d[2] + 0.12 && qm[1] > d[1] - 0.12 && qm[1] < d[3] + 0.12; }); })) return;
             var a2 = Math.atan2(pb[0] - pa[0], pb[1] - pa[1]) + Math.PI / 2, mx = (pa[0] + pb[0]) / 2, mz = (pa[1] + pb[1]) / 2;
             B.add(P.box(), M4.trs(mx, (ya + yb) / 2, mz, a2, L + 0.02, yb - ya, th), col, mat); cols.add(mx, mz, L / 2 + 0.01, th / 2, a2, ya, yb, kind); }
           var nW = 24;

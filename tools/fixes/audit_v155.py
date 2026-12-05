@@ -25,9 +25,8 @@ add_wall('nb0', 0.0, [-46.126, -70.03, -45.872, -68.75]); add_wall('nb0', 0.0, [
 set_wall('nb0', 0.0, [-46.279, -70.51, -42.367, -70.256], [-45.27, -70.51, -42.367, -70.256])
 set_wall('nb0', 0.0, [-45.75, -70.25, -42.5, -70.206], [-45.27, -70.25, -42.5, -70.206])
 def add_glass(part, y, r): lev(part, y)['glass'].append(list(r) + [1]); print('glass +', part, y, r)
-#  - Steele Hall, lower floor: its west wall had a 1.9 m gap near the south-west corner (open to the outside) - the wall and its
-#    window built as the sheet draws them
-add_wall('sh', 0.0, [-60.548, -34.7, -59.939, -33.12]); add_glass('sh', 0.0, [-60.548, -33.12, -59.939, -32.76])
+#  - Steele Hall, lower floor: a 1.9 m gap in its west wall near the south-west corner
+#    (withdrawn: that 'gap' is Steele Hall's lower entrance from its ramp - a 2 m door stands in it - so it stays open, as drawn)
 #  - Portora House, first floor: the wall between the rooms west of the central stair and its stairwell (drawn as hairline pieces that
 #    the build's sliver filter took out) - built full thickness from the landing's opening to the stair's foot, as drawn
 add_wall('ph', 7.58, [-8.18, -17.67, -7.93, -15.25])
@@ -38,4 +37,29 @@ add_wall('ph', 0.0, [-8.231, -17.65, -7.926, -16.703])
 #  - the science wing, Level 00: the double doorway between the Fitness Room and the room north of it stood open to the ceiling -
 #    the wall over it built (the doors stay; the build leaves the doorway under its head)
 add_wall('nb1', 0.0, [-69.268, -95.91, -67.113, -95.555])
+def cut_x(part, y, x0, x1, z0, z1):   # take out every wall piece inside x0..x1 that crosses z0..z1 (what lies beyond x0, x1 is kept)
+    L = lev(part, y); out = []; n = 0
+    for w in L['walls']:
+        if w[2] > x0 and w[0] < x1 and w[3] > z0 and w[1] < z1:
+            n += 1
+            if w[0] < x0 - 0.01: out.append([w[0], w[1], x0, w[3]] + w[4:])
+            if w[2] > x1 + 0.01: out.append([x1, w[1], w[2], w[3]] + w[4:])
+        else: out.append(w)
+    L['walls'] = out; print('cut', part, y, [x0, z0, x1, z1], n, 'pieces')
+#  - Level 01, the double doors between the lobby west of the stair and the corridor south of it (x 16.2..18.0, z -68.9): the lines
+#    the sheet draws for the door leaves and the threshold had been built as a thin wall right across the doorway - taken out,
+#    the doorway open between its jambs as drawn (reported in the game at 17.30, 4.15, -69.61)
+cut_x('nb0', 4.15, 16.205, 17.983, -69.0, -68.6)
+#  - the same fault elsewhere (every storey scanned for a line one strip thick spanning 0.7-2.6 m between two wall ends):
+#    B1, the 'WALL OPENING' the sheet labels between the corridor and the stores north of the sports hall - open, as labelled
+cut_x('nb0', -4.15, -75.489, -73.609, -113.3, -113.2)
+#    Portora House lower ground floor: two old doorways in the wall south of the corridor (x -10.9..-10.2 and -1.2..-0.4) the sheet
+#    hatches as blocked up - built full thickness, not as the hairlines across them; and the three tread lines of the old stair under
+#    the hatched infill east of them, which stood as thin walls on the floor - taken out
+add_wall('ph', 0.0, [-10.924, -20.228, -10.162, -19.314]); add_wall('ph', 0.0, [-1.17, -20.228, -0.408, -19.314])
+cut_x('ph', 0.0, 16.45, 17.25, -24.235, -23.28)
+def add_floor(part, y, r): lev(part, y)['floor'].append(list(r)); print('floor +', part, y, r)
+#  - Level 01, the art department's corridor (between the 2D Classroom's stores and the Special Materials Store): 7 m of it had no floor
+#    drawn, so the roof of the storey below showed through 35 cm proud - a step up and down along the corridor. Its floor, as drawn
+add_floor('nb1', 4.15, [-10.45, -120.85, -2.95, -118.62])
 open(P, 'w').write(s[:i] + json.dumps(S, separators=(',', ':')) + s[j:])

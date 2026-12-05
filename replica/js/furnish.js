@@ -60,6 +60,10 @@
     function doorZone(x, z, y) { var DL = (info.doors && info.doors.list) || [];
       for (var i = 0; i < DL.length; i++) { var d = DL[i]; if (Math.abs(d.y - y) > 0.5) continue; var dx = x - d.x, dz = z - d.z, ca = Math.cos(d.a), sa = Math.sin(d.a), al = dx * ca - dz * sa, ac = dx * sa + dz * ca;
         if (Math.abs(al) < d.len / 2 + 0.3 && Math.abs(ac) < 1.2) return true; } return false; }
+    function pieceInDoor(x, z, y, a, L, D) {   // (any part of a piece L x D turned by a - M4.trs's sense - in front of a door)
+      var ca = Math.cos(a), sa = Math.sin(a), nL = Math.max(2, Math.ceil(L / 0.3)), nD = Math.max(1, Math.ceil(D / 0.3));
+      for (var i = 0; i <= nL; i++) for (var j = 0; j <= nD; j++) { var u = (i / nL - 0.5) * L, v = (j / nD - 0.5) * D; if (doorZone(x + u * ca + v * sa, z - u * sa + v * ca, y)) return true; }
+      return false; }
     // ---- the pieces (x, z: centre on the floor; a: the angle that turns the piece's local x onto the room's side axis) ----
     function bx(x, z, y0, y1, a, w, d, col, mat) { FB.add(PRIMS.topSides, M4.trs(x, (y0 + y1) / 2, z, a, w, y1 - y0, d), col, mat); stats.items++; }
     function at(o, u, v) { return [o.x + o.f[0] * u + o.s[0] * v, o.z + o.f[1] * u + o.s[1] * v]; }   // a room point from (u in from the front, v across)
@@ -671,7 +675,8 @@
           var inRoom = (S.rooms || []).some(function (r) { var b = r[4]; return b && Math.abs(r[2] - y) < 0.3 && t[1] > b[0] && t[1] < b[2] && t[2] > b[1] && t[2] < b[3] && !/corridor|circulation|lobby|stair/i.test(r[3]); });
           if (!inRoom) return;
           var a = Math.atan2(-Math.sin(t[5]), Math.cos(t[5])), ca = Math.cos(t[5]), sa = Math.sin(t[5]), clear = true;
-          [-0.45, 0, 0.45].forEach(function (e) { [-0.3, 0.3].forEach(function (g) { var px = t[1] + ca * e * t[3] - sa * g * t[4], pz = t[2] + sa * e * t[3] + ca * g * t[4]; if (solid(px, pz, y, true) || doorZone(px, pz, y)) clear = false; }); });
+          [-0.45, 0, 0.45].forEach(function (e) { [-0.3, 0.3].forEach(function (g) { var px = t[1] + ca * e * t[3] - sa * g * t[4], pz = t[2] + sa * e * t[3] + ca * g * t[4]; if (solid(px, pz, y, true)) clear = false; }); });
+          if (pieceInDoor(t[1], t[2], y, a, t[3], Math.min(0.75, t[4]))) clear = false;   // (never across a doorway)
           if (!clear) return;
           if (t[0] === 'm') { bx(t[1], t[2], y, y + 0.95, a, Math.max(0.5, t[3]), Math.max(0.5, t[4]), hex('#d9dadc'), MT.paint); bx(t[1], t[2], y + 0.95, y + 1.0, a, Math.max(0.5, t[3]) - 0.04, Math.max(0.5, t[4]) - 0.04, DARK, MT.paint); cols.add(t[1], t[2], Math.max(0.25, t[3] / 2), Math.max(0.25, t[4] / 2), a, y, y + 1.0, 7); }
           else { bx(t[1], t[2], y, y + 0.87, a, t[3], Math.min(0.75, t[4]), WHITE, MT.paint); bx(t[1], t[2], y + 0.87, y + 0.9, a, t[3] + 0.02, Math.min(0.75, t[4]) + 0.02, GREYT, MT.tile); cols.add(t[1], t[2], t[3] / 2, Math.min(0.75, t[4]) / 2, a, y, y + 0.9, 7); }
@@ -750,6 +755,7 @@
           if (L < 0.3 || D < 0.12) return;
           var lib = /library/i.test(rm), kit = /kitchen|tea point|servery|cafe|dining/i.test(rm), ict = /\bict\b|careers|av\/ict|computer/i.test(rm);
           if (blocked(x, z, y, -0.05)) return;
+          if (pieceInDoor(x, z, y, a, L, D)) return;   // (nothing stands in a doorway or across the swing of its door)
           if (lib && D < 0.6 && L > 0.8) {   // a bookcase
             bx(x, z, y, y + 1.9, a, L, D, SHELF, MT.wood); for (var sh = 0; sh < 5; sh++) bx(x, z, y + 0.12 + sh * 0.37, y + 0.36 + sh * 0.37, a, L - 0.08, D + 0.02, BOOKS[(sh + ci++) % 4], MT.paint);
             cols.add(x, z, L / 2, D / 2, a, y, y + 1.9, 7); placed.push([x, z, Y, 0]); return; }

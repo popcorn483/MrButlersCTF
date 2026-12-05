@@ -1,7 +1,12 @@
 {
- "version": "mbctf-v158",
+ "version": "mbctf-v159",
  "date": "2026-12-05",
  "notes": [
+  "🖥️ The ICT teachers' desks are proper battle stations: three monitors on one arm (code, a terminal and a network dashboard), an RGB keyboard, a glowing desk edge, headphones on a stand, a glass-sided tower, a debugging duck and a gaming chair",
+  "🎨 Art department (Level 01): the corridor's floor is level all the way (7 m of it had the roof below showing through, a step up and down); the Kiln Room, Clay Store, 3D Store and the two riser cupboards are locked like every other store",
+  "🚪 Doors you couldn't use: the curved stair's wall no longer stands in Portora House's doorway into it, and furniture is kept out of every doorway (the 3D Classroom's east door and four in Portora House were blocked)",
+  "🚪 Level 01: the thin wall across the double doors west of the stair (x 17.3, z -69.6) is gone - the doorway is open as drawn; B1's labelled 'wall opening' by the sports hall stores is open too",
+  "🏛️ Steele Hall's lower entrance from its ramp is open again (v156 had wrongly walled it up); Portora House's two blocked-up doorways are solid wall",
   "🚪 The Fitness Room's double doors have a wall over them, like every other doorway (the opening had run up to the ceiling)",
   "🗄️ Worktops and counters drawn against walls are now in place too - kitchen runs, the Staff Room's long computer counter, prep-room benches - including those in the arms of L-shaped rooms",
   "📐 Room-by-room check against the drawings: every storey rendered from directly above at the plans' scale and compared with them wall by wall, window by window and room by room",
