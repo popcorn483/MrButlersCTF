@@ -197,7 +197,7 @@
     'vec3 rubbleV(vec2 q){ q += vec2(n2(q*0.61), n2(q*0.61 + 5.3))*0.55 - 0.27; vec2 ci = floor(q), cf = fract(q); float d1 = 8.0, d2 = 8.0; vec2 id1 = ci;',   // (warped, so no straight courses)
     '  for (int j = -1; j <= 1; j++) { for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)); vec2 c = ci + g; vec2 o = vec2(h21(c), h21(c + 17.3)); float w = h21(c + 3.1); vec2 rr = (g + 0.08 + 0.84*o - cf) * vec2(1.0, 1.3); float d = dot(rr, rr) - 0.42*w*w*w; if (d < d1) { d2 = d1; d1 = d; id1 = c; } else if (d < d2) { d2 = d; } } }',   // (each stone weighted: a few big blocks swallow their neighbours, the rest stay small)
     '  return vec3(d2 - d1, h21(id1), d1); }',
-    'vec3 rubbleAt(vec2 u){ float z = smoothstep(0.45, 0.62, fbm(u*0.7)); vec3 r = z < 0.99 ? rubbleV(u / vec2(0.42, 0.26)) : vec3(0.0); if (z > 0.01) r = mix(r, rubbleV(u / vec2(0.2, 0.13)), z); return r; }',   // (big stones, with patches of small pinnings between)
+    'vec3 rubbleAt(vec2 u){ return rubbleV(u / vec2(0.42, 0.26)); }',   // (one scale: the weights already give big blocks among small - kept light, as the one shader is compiled for everything)
     'vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }',
     'vec3 toLin(vec3 c){ return c*c; }'
   ].join('\n');
@@ -217,7 +217,6 @@
     '  if (m == 20.0) { vec2 r = u / vec2(0.32, 0.24); r.x += 0.5*mod(floor(r.y),2.0); vec2 f = fract(r); return f.y*0.7 + 0.3*smoothstep(0.0,0.06,f.x)*smoothstep(1.0,0.94,f.x); }',
     '  if (m == 11.0) { vec2 r = u / vec2(0.45, 0.35); r.x += 0.5*mod(floor(r.y),2.0); return fract(r.y)*0.8 + 0.2*smoothstep(0.0,0.08,fract(r.x)); }',
     '  if (m == 6.0) { float pl = fract(u.y*3.0); return smoothstep(0.0,0.08,pl)*smoothstep(1.0,0.92,pl)*0.8 + 0.2*n2(vec2(u.x*0.8, u.y*60.0)); }',
-    '  if (m == 12.0) { vec3 r = rubbleAt(u); return smoothstep(0.0, 0.15, r.x)*(0.62 + 0.18*smoothstep(0.6, 0.0, r.z)) + 0.2*n2(u*9.0 + r.y*7.0); }',   // (each stone proud of its joint, its face domed a little)
     '  if (m == 2.0) return n2(u*22.0)*0.6 + n2(u*60.0)*0.4;',
     '  if (m == 5.0 || m == 16.0 || m == 19.0) return n2(u*13.0)*0.6 + n2(u*41.0)*0.4;',
     '  return 1.0; }',
@@ -408,7 +407,7 @@
     '  }',
     // contact darkening near the ground on vertical walls
     // HD relief: mortar joints, stone courses, slate edges, paving and tarmac grain catch the light (fades out before it can shimmer)
-    '  float bk = (m == 4.0 || m == 18.0) ? 0.035 : (m == 12.0 && abs(n.y) <= 0.6) ? 0.05 : (m == 3.0 || m == 15.0) ? 0.03 : (m == 20.0 || m == 11.0) ? 0.05 : m == 6.0 ? 0.02 : m == 2.0 ? 0.004 : (m == 5.0 || m == 16.0 || m == 19.0) ? 0.003 : 0.0;',
+    '  float bk = (m == 4.0 || m == 18.0) ? 0.035 : (m == 3.0 || m == 15.0) ? 0.03 : (m == 20.0 || m == 11.0) ? 0.05 : m == 6.0 ? 0.02 : m == 2.0 ? 0.004 : (m == 5.0 || m == 16.0 || m == 19.0) ? 0.003 : 0.0;',
     '  bk *= (1.0 - lodM) * (1.0 - 0.65*uFlat) * (m == 4.0 ? 1.0 - smoothstep(0.006, 0.02, fwv) : 1.0);',
     '  if (bk > 0.0) {',
     '    bool vert = abs(n.y) <= 0.6; vec2 ub = vert ? uvW : uvH; float ee = 0.015;',

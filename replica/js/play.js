@@ -865,6 +865,12 @@
         if (!standOK(px, pz, y, room, 0.35)) continue;
         if (!best || f < best.f) best = { f: f, p: [px, floorAt(px, pz, y + 0.3), pz], ry: Math.atan2(-n[0], -n[1]) }; }
       return best; }
+    // (v181: the foyer's one solid wall is its north wall - the two stores' south wall, z -42.74, x -52.2 to -42.8, no doors (Level 00
+    //  plan): the notice boards hang on it, the wardrobe mirror and the kiosk stand against it at either end)
+    var FW = { wardrobe: -51.4, board: -47.4, kiosk: -43.6 }, fwz = -42.74;
+    if (foyer && solidAt(-47.4, fwz - 0.12, 1.2) && solidAt(-51.4, fwz - 0.12, 1.2) && solidAt(-43.6, fwz - 0.12, 1.2) && !solidAt(-47.4, fwz + 0.25, 1.2)) {
+      Object.keys(FW).forEach(function (id) { var px = FW[id], pz = fwz + 0.33; add(id, { p: take([px, floorAt(px, pz, 0.3), pz]), ry: 0, room: 'Foyer', inside: true }, 'object'); var o = NPCS[NPCS.length - 1]; if (o && o.id === id) o.wall = true; });
+      foyer = null; }
     if (foyer) { ['board', 'kiosk', 'wardrobe'].forEach(function (id) { var room = BC.roomAt ? BC.roomAt(foyer[0], 0, foyer[1]) : null, w = wallSpotNear(foyer[0], foyer[1], 0, room, 9);
       if (w) add(id, { p: take(w.p), ry: w.ry, room: 'Foyer', inside: true }, 'object');
       else { var p = spotNear(foyer[0], foyer[1], 0, foyer[0], foyer[1], room, 6, 0.5); if (p) add(id, { p: take(p), ry: Math.atan2(foyer[0] - p[0], foyer[1] - p[2]), room: 'Foyer', inside: true }, 'object'); } }); }
@@ -1103,7 +1109,8 @@
   // what's in reach for E
   function nearest() {
     var best = null, bd = 1e9, HY = me.fly ? 3.5 : 0;   // (in the drone, a little more reach up and down)
-    NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 3.4 && Math.abs(n.y - me.y) < 1.5 + HY && d < bd) { bd = d; var q = pendingFor(n.id);
+    NPCS.forEach(function (n) { if (!npcVisible(n) || n.id === 'glitch') return;   // (THE GLITCH itself is the pixel hive: js/glitch.js)
+      var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 3.4 && Math.abs(n.y - me.y) < 1.5 + HY && d < bd) { bd = d; var q = pendingFor(n.id);
       best = { k: 'npc', o: n, label: (n.object ? 'Use the ' : 'Talk to ') + n.name + (q ? ' · ' + (stepOf(q).kind === 'game' ? '🎮 ' : '💬 ') + q.title : n.kind === 'pupil' && !G.citizens[n.id] ? ' · ❓ a question' : '') }; } });
     SCAFS.forEach(function (q) { if (G.flags['scaf_' + q.id]) return; var d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 2.2 && Math.abs(q.y - me.y) < 1.4 && d < bd) { bd = d; best = { k: 'cache', o: q, label: '📦 Open the data cache · ' + q.name + ' scaffold climb' }; } });
     (BC.BOARDS || []).forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); if (d < 2.3 && Math.abs(o.y - me.y) < 1.5 + HY && d < bd) { bd = d; var k = boardKey(o);
@@ -1425,6 +1432,13 @@
     var mc = R.meshCache, w = M4.trs(n.x, n.y, n.z, n.ry0 || 0); if (!mc.box) return;
     function bx(x, y, z, sx, sy, sz, col, em) { R.draw(mc.box, M4.mul(w, M4.trs(x, y, z, 0, sx, sy, sz)), col, em || 0); }
     if (n.id === 'wardrobe') { bx(0, 1.0, 0, 0.9, 2.0, 0.1, [0.42, 0.28, 0.16]); bx(0, 1.0, 0.06, 0.74, 1.8, 0.02, [0.75, 0.88, 0.95], 0.35); bx(0, 0.04, 0, 1.0, 0.08, 0.5, [0.35, 0.24, 0.14]); }
+    else if (n.id === 'board' && n.wall) {   // on the wall: the CTF board in its frame, a school notice board either side
+      [[-2.2, 0], [0, 1], [2.2, 0]].forEach(function (q) { var x0 = q[0], z0 = -0.3, ctf = q[1];
+        bx(x0, 1.45, z0 - 0.005, 1.5, 1.05, 0.03, [0.78, 0.8, 0.82]); bx(x0, 1.45, z0 + 0.012, 1.4, 0.95, 0.02, ctf ? [0.62, 0.45, 0.28] : [0.18, 0.3, 0.55]);   // (aluminium frame, cork / blue felt)
+        (ctf ? [[-0.4, 1.6, [1, 0.85, 0.3]], [0.1, 1.65, [0.6, 0.9, 1]], [0.45, 1.35, [1, 0.6, 0.7]], [-0.2, 1.25, [0.7, 1, 0.6]]]
+             : [[-0.42, 1.62, [0.97, 0.97, 0.95]], [0.05, 1.6, [1, 0.93, 0.6]], [0.44, 1.58, [0.97, 0.97, 0.95]], [-0.3, 1.22, [0.8, 0.9, 1]], [0.2, 1.24, [0.97, 0.97, 0.95]]])
+          .forEach(function (p) { bx(x0 + p[0], p[1], z0 + 0.03, ctf ? 0.3 : 0.24, ctf ? 0.24 : 0.32, 0.01, p[2], ctf ? 0.2 : 0.05); });
+        if (ctf) bx(x0, 2.03, z0 + 0.02, 0.9, 0.1, 0.01, [0.95, 0.2, 0.3], 0.5); }); }   // (its red header strip)
     else if (n.id === 'board') { bx(-0.6, 0.6, 0, 0.06, 1.2, 0.06, [0.3, 0.3, 0.32]); bx(0.6, 0.6, 0, 0.06, 1.2, 0.06, [0.3, 0.3, 0.32]); bx(0, 1.35, 0, 1.4, 0.95, 0.06, [0.62, 0.45, 0.28]);
       [[-0.4, 1.5, [1, 0.85, 0.3]], [0.1, 1.55, [0.6, 0.9, 1]], [0.45, 1.25, [1, 0.6, 0.7]], [-0.2, 1.15, [0.7, 1, 0.6]]].forEach(function (p) { bx(p[0], p[1], 0.04, 0.3, 0.24, 0.01, p[2], 0.2); });
       bx(0, 1.88, 0.04, 0.7, 0.1, 0.01, [0.22, 1, 0.62], 0.8); }
@@ -1603,5 +1617,5 @@
     var bx = R.meshCache.box; FXP.forEach(function (p) { var k = 1 - p.age / p.life, sz = p.size * (1 + (p.grow || 0) * (1 - k)); R.draw(bx, M4.trs(p.x, p.y, p.z, 0, sz, sz, sz), p.col || [1, 1, 1], 1); }); }
   function combatAlpha() { if (!cbtOn || !G || !started || !gameOn || me.fly) return; if (BC.Combat.drawAlpha) BC.Combat.drawAlpha(); }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { moversUpdate(m, dt, t); update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });
-  BC.game = { pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS };
+  BC.game = { npcList: function () { return NPCS; }, glitch: function () { return BOSS ? { x: BOSS.x, y: BOSS.y, z: BOSS.z, hp: BOSS.hp, max: BOSS.max, gone: !!(G && done('f_boss')) } : null; }, pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS };
 })(window.BC = window.BC || {});

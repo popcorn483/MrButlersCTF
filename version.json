@@ -1,14 +1,10 @@
 {
- "version": "mbctf-v180",
+ "version": "mbctf-v181",
  "date": "2026-12-05",
  "notes": [
-  "🎙️ The opening film is narrated - a British voice reads each line, and the lines show as subtitles. No skip button: it is short",
-  "🚗 Smoother film: the grass round the camera is now prepared a few rows a frame, ahead of where you are going, instead of all at once (that caused the stutter every second and a half on the drive in). The next shot's grass is ready before each cut",
-  "🚘 A proper car in the film (built like the parked cars: rounded panels, raked windscreen, number plates, alloys), and a low tracking shot up the drive instead of the boxy view from the driver's seat. It now drives through the middle of the gateway",
-  "✨ Anti-aliasing: every edge is now smoothed with 4x multisampling - far less jagged",
-  "🏰 Portora Castle's stone is now random rubble - limestone blocks of every size with lime mortar, no brick-like rows, and no stretching round the drums",
-  "🗼 The computer pillars (Firewall Trials and data relays) burst up out of a hatch in the ground as you come near, and sink back when you leave. In the film the Gates' pair burst up as THE GLITCH locks the school. None stands on a road, a drive, a path or a court any more",
-  "🚪 The Multi-Purpose Hall's folding partition is back - a wall had been put where it stands",
-  "⛩️ The Portora Gates: the railing and end pier on the east side too, and the walls either side run on to the roadside boundary (from the site plan) - no walking round them. THE GLITCH's firewall now stands across the gateway itself"
+  "👾 THE GLITCH is at Portora Castle from the start: a broken hive of pixels hanging over the arena deck - flickering, tearing, shedding pixels, a red eye in a black core, wrapped in a dark violet mist. It comes further apart as you wear it down in the finale. It is in the opening film too",
+  "📌 The visitor foyer's notice boards hang on its wall now (the CTF board between two school boards), with the wardrobe mirror and the data kiosk against the same wall",
+  "⚡ Faster loading: the castle stone's pattern is much lighter for the graphics card to prepare",
+  "🎬 The film's last shot comes straight in to the glazed entrance doors"
  ]
 }

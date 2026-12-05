@@ -67,7 +67,7 @@
       CS ? { d: 6.5, cap: 'and THE GLITCH has walled itself up in Portora Castle.', say: 'and the Glitch has walled itself up in Portora Castle.', focus: [CS.x, CS.z], wait: true,
         cam: function (u) { var a = 2.3 + u * 0.7, r = 34 - u * 8; return { eye: [CS.x + Math.sin(a) * r, cg + 4 + u * 12, CS.z + Math.cos(a) * r], tgt: [CS.x, cg + 9 + u * 3, CS.z - 6], fov: 0.95 }; } } : null,
       { d: 6.0, cap: 'Find Mr Butler at reception. He’ll know what to do.', focus: ent, end: true, wait: true,
-        cam: function (u) { var e0 = [ent[0] + 6, g(ent[0], ent[1] + 22) + 10, ent[1] + 24], e1 = [ent[0] + 0.6, g(ent[0], ent[1] + 4) + 1.75, ent[1] + 4]; return { eye: lerp(e0, e1, sm(u)), tgt: lerp([ent[0], 2.0, ent[1] - 4], [ent[0], 2.1, ent[1] - 6], sm(u)), fov: 1.05 }; } }
+        cam: function (u) { var e0 = [ent[0] - 0.8, g(ent[0] - 0.8, ent[1] + 14) + 6.0, ent[1] + 14], e1 = [ent[0] - 0.2, g(ent[0], ent[1] + 5.5) + 1.7, ent[1] + 5.5]; return { eye: lerp(e0, e1, sm(u)), tgt: lerp([ent[0], 1.6, ent[1] - 3], [ent[0], 1.9, ent[1] - 4.4], sm(u)), fov: 0.95 }; } }   // (straight in to the glazed doors, centred on them)
     ].filter(Boolean);
   }
   // ---- the screen: letterbox bars, the caption, the skip button ----
