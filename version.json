@@ -1,7 +1,11 @@
 {
- "version": "mbctf-v175",
+ "version": "mbctf-v176",
  "date": "2026-12-05",
  "notes": [
-  "🌲 The fields between Castle Lane and the towpath: their tree belts and hedgerows filled in from the aerial photograph wherever the traced trees left gaps - the dense belt along the lane, the U of trees round the middle field and the hedge down to the playing fields now stand as thick as they really are (441 more trees)"
+  "📐 Every wall checked against the architects' sheets (all eleven floor sheets: the main block, the wing, Steele Hall, Portora House) - the game's walls, glazing and doors laid over each sheet's walls and glazing on a 2 cm grid:",
+  "🧱 Walls the sheets draw that were missing, built: the Multi-Purpose Hall's east wall (17 m of it - the hall stood open to the corridor), an alcove's back wall, a corridor wall on Level 00, the Level 01 WC block's corridor wall, the B1 staircore's south wall, a Level 01 window",
+  "🪟 Staircases of glass and wall crumbs straightened (the main block's sheets draw the turned wing too, and its raster reading had stood in for the wing's missing walls as little squares): the B1 changing rooms' glazed front (six bays), walls by the B1 east stair, glazing on Levels B1 and 00",
+  "🚫 82 pieces standing where the sheets draw nothing taken out - panes in the middle of rooms, across two doorways on Level 01 by the hall, outside the east front, in a stairwell; the B1 Bin Store is a walled yard, not a glass box; a hole in the Level 01 ICT room's floor (it had been boxed in glass) floored and its window wall finished",
+  "🛡️ Still sealed: every floor passes the containment test"
  ]
 }
