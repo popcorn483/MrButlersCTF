@@ -1,14 +1,9 @@
 {
- "version": "mbctf-v171",
+ "version": "mbctf-v172",
  "date": "2026-12-05",
  "notes": [
-  "⌨️ While the mouse is captured, a keys card sits bottom left: move, run, jump, talk, attack, weapons, journal, map, V for 1st/3rd person, F for the drone, Esc to free the mouse. H hides it. The buttons at the top show their keys too",
-  "🏰 Portora Castle reworked from the records: the 1613 house three storeys high (30 ft) across the bawn's north-west end, its outer wall and gables standing with a window to each floor, fireplaces in the gables, joist sockets, the chimney stack; the two tall round flankers (north and west) as high as the house, with gun loops, upper windows and doorways from the house; the lower south flanker; the bawn walls about 4 m with the gateway arch on the south-east side; the east flanker gone (lost to the 1950s dredging)",
-  "🪟 Level 00 (-33.10, -92.88): the broken corner by the stepped terrace rebuilt - the wing's glazed side wall built straight; the staircase of glass crumbs, the glass 'wall' across the terrace and the terrace's 'windows' gone",
-  "🚪 Every door checked (all 417): classroom displays and whiteboards only on solid wall and never across a door (15 doors cleared), WC basins, copiers and long counters kept out of doorways",
-  "🔒 Every door into a store, cleaners' cupboard, plant room, riser, kiln room or similar is a locked store door - 8 more locked (chair and desk stores off the hall, the instrument store, general stores, the clay store)",
-  "💎 Every collectable checked: 51 data packets moved out of desks, benches and doorways onto clear floor in the same room, 2 taken out of stores; the Boat Club egg brought up out of the river; a station moved out of a pane of glass",
-  "🏗️ Scaffolding: poles come down to the board beneath or the ground - never through a board or across a jump - and no bars across the climbs; moving boards are back (yellow edges): in every climb one slides out and back and one rides up and down, and three move on the castle climb - stand on one and it carries you. The climbs stand clear of the trees",
-  "👩‍🏫 25 named teachers sit at their own desks from the start (Mr Butler meets you at reception, then goes back to his)"
+  "⛰️ The ground round Portora Castle, the river and the playing fields laid to the real lie of the land: the EU-DEM elevation model (Copernicus) every 30 m beyond the school's own survey - the made-up bumps north of the castle are gone; the castle sits low by the narrows and the land rises gently to the fields and the hill",
+  "🏰 Portora Castle again, from photographs: grey limestone rubble of irregular stones with pale mortar (not courses of blocks); broken tops that slope as a ruin's do instead of stepping block by block; the drums wider and thicker-walled (about 7 m across, a room about 3.5 m inside), smooth and seamless; the courtyard's red-brown gravel and the grey path round the outside",
+  "🚧 Portora Lock and Sluice as they are: the lock's gates are steel - flat plate leaves just above the water, meeting at a shallow mitre, red bracing, hydraulic rams on the copings (no timber gates or balance beams); white bollards, the lock-keeper's hut with its lifebuoy, the round sign. The sluice: the long white gate-hoist housing over the piers with red-and-white boards on each span, and its control house at the castle end"
  ]
 }

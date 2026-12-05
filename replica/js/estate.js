@@ -55,13 +55,43 @@
     //  about 5 m on its west and south corners, the stump of a third by the river at the house's north end, the courtyard's low
     //  rubble walls on its other sides with a gap to the river, a gravel path round its outside and the path in from the field
     (function () {
-      var ST = [hex('#8f8a7e'), hex('#857f72'), hex('#99938a'), hex('#8a8579')], GRAV = hex('#c4b89f'), C = CASTLE_PTS;
+      var ST = [hex('#a29f97'), hex('#99968e'), hex('#aaa79f'), hex('#9d9a91')], GRAV = hex('#9b7d6a'), PATHC = hex('#9a958c'), C = CASTLE_PTS;   // (grey limestone rubble; the courtyard's red-brown gravel; the grey path round)
+      // (a ruined top: breaks a metre or so apart, not a jitter every slice)
+      function wav(u, sd) { return 0.5 + 0.5 * (Math.sin(u * 0.45 + sd) * 0.62 + Math.sin(u * 1.05 + sd * 1.7) * 0.26 + (rnd(Math.floor(u * 0.8) + sd * 7) - 0.5) * 0.24); }
+      // (the drums: the walls run into them, not through their rooms)
+      var DRUMS = [[C.fW, 3.4], [C.fN, 3.4], [C.fS, 3.4]];
+      // a length of wall from p (its centre line) to q, th thick, its foot at yb and its broken top running from ya (at p) to yb2 (at q):
+      //  the top slopes between the breaks as a ruin's does, instead of stepping block by block
+      function slab(p, q, th, ylo0, ylo1, yt0, yt1, col) {
+        var dx = q[0] - p[0], dz = q[1] - p[1], L2 = Math.hypot(dx, dz); if (L2 < 1e-3) return; var nx = -dz / L2 * th / 2, nz = dx / L2 * th / 2;
+        var P0 = [p[0] + nx, ylo0, p[1] + nz], P1 = [q[0] + nx, ylo1, q[1] + nz], P2 = [q[0] - nx, ylo1, q[1] - nz], P3 = [p[0] - nx, ylo0, p[1] - nz];
+        var T0 = [p[0] + nx, yt0, p[1] + nz], T1 = [q[0] + nx, yt1, q[1] + nz], T2 = [q[0] - nx, yt1, q[1] - nz], T3 = [p[0] - nx, yt0, p[1] - nz];
+        var mid = [(p[0] + q[0]) / 2, (ylo0 + yt0 + ylo1 + yt1) / 4, (p[1] + q[1]) / 2];
+        function face(A, B2, Cc, D) { var u = [B2[0] - A[0], B2[1] - A[1], B2[2] - A[2]], v = [Cc[0] - A[0], Cc[1] - A[1], Cc[2] - A[2]], n = BC.norm([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]);
+          var fc = [(A[0] + Cc[0]) / 2 - mid[0], (A[1] + Cc[1]) / 2 - mid[1], (A[2] + Cc[2]) / 2 - mid[2]];
+          if (n[0] * fc[0] + n[1] * fc[1] + n[2] * fc[2] < 0) { var t = B2; B2 = D; D = t; n = [-n[0], -n[1], -n[2]]; }
+          B.add({ p: [A, B2, Cc, A, Cc, D], n: [n, n, n, n, n, n] }, M4.ident(), col, MT.rock); }
+        face(P0, P1, T1, T0); face(P3, T3, T2, P2); face(T0, T1, T2, T3); face(P0, T0, T3, P3); face(P1, P2, T2, T1);
+      }
+      function ring(c, r0, r1, tA, tB, yb, ytA, ytB, col) {
+        function V(rr, t, y) { return [c[0] + Math.cos(t) * rr, y, c[1] + Math.sin(t) * rr]; }
+        var oA0 = V(r1, tA, yb), oB0 = V(r1, tB, yb), oB1 = V(r1, tB, ytB), oA1 = V(r1, tA, ytA), iA0 = V(r0, tA, yb), iB0 = V(r0, tB, yb), iB1 = V(r0, tB, ytB), iA1 = V(r0, tA, ytA);
+        var tm = (tA + tB) / 2, no = [Math.cos(tm), 0, Math.sin(tm)], ni = [-no[0], 0, -no[2]];
+        function q4(A, B2, Cc, D, nn) { var u = [B2[0] - A[0], B2[1] - A[1], B2[2] - A[2]], v = [Cc[0] - A[0], Cc[1] - A[1], Cc[2] - A[2]], cr = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+          if (cr[0] * nn[0] + cr[1] * nn[1] + cr[2] * nn[2] < 0) { var t = B2; B2 = D; D = t; } B.add({ p: [A, B2, Cc, A, Cc, D], n: [nn, nn, nn, nn, nn, nn] }, M4.ident(), col, MT.rock); }
+        q4(oA0, oB0, oB1, oA1, no); q4(iA0, iB0, iB1, iA1, ni);
+        var tn = BC.norm([(oB1[1] - oA1[1]) * 0 - 0, 1, 0]); q4(oA1, oB1, iB1, iA1, [0, 1, 0]);   // (the top, near enough level across)
+      }
+      function inDrum(x, z) { return DRUMS.some(function (d) { return Math.hypot(x - d[0][0], z - d[0][1]) < d[1] - 0.5; }); }
       function seg(p0, p1, hTop, opens, seed, th) {   // a rubble wall from p0 to p1 (world), its top given along it, openings cut through it
-        th = th || 1.1; var dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 0.55)), ry = Math.atan2(-dz, dx);
-        for (var i = 0; i < n; i++) { var t = (i + 0.5) / n, u = t * L, cx = p0[0] + dx * t, cz = p0[1] + dz * t, g = ground(cx, cz), top = hTop(u, L);
+        th = th || 1.1; var dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 0.8)), ry = Math.atan2(-dz, dx);
+        for (var i = 0; i < n; i++) { var t = (i + 0.5) / n, u = t * L, cx = p0[0] + dx * t, cz = p0[1] + dz * t, g = ground(cx, cz), top = hTop(u, L); if (inDrum(cx, cz)) continue;
+          var ua = i / n * L, ub = (i + 1) / n * L, pa = [p0[0] + dx * i / n, p0[1] + dz * i / n], pb = [p0[0] + dx * (i + 1) / n, p0[1] + dz * (i + 1) / n], ta = hTop(ua, L), tb = hTop(ub, L);
           var segs = [[-1.2, top]];
           (opens || []).forEach(function (o) { if (u > o[0] && u < o[0] + o[1]) { var nx = []; segs.forEach(function (s2) { if (o[2] > s2[0] && o[3] < s2[1]) nx.push([s2[0], o[2]], [o[3], s2[1]]); else nx.push(s2); }); segs = nx; } });
-          segs.forEach(function (s2) { if (s2[1] - s2[0] < 0.05) return; B.add(PR.topSides, M4.trs(cx, g + (s2[0] + s2[1]) / 2, cz, ry, L / n + 0.03, s2[1] - s2[0], th), ST[(seed + (i >> 3)) % 4], MT.rock);
+          segs.forEach(function (s2) { if (s2[1] - s2[0] < 0.05) return; var isTop = Math.abs(s2[1] - top) < 1e-6, col2 = ST[(seed + (i >> 3)) % 4];
+            if (isTop) slab(pa, pb, th, g + s2[0], g + s2[0], g + Math.max(s2[0] + 0.1, ta), g + Math.max(s2[0] + 0.1, tb), col2);
+            else B.add(PR.topSides, M4.trs(cx, g + (s2[0] + s2[1]) / 2, cz, ry, L / n + 0.03, s2[1] - s2[0], th), col2, MT.rock);
             cols.add(cx, cz, L / n / 2 + 0.01, th / 2, ry, g + s2[0], g + s2[1], 1); });
         }
       }
@@ -70,15 +100,19 @@
       //  ones that were part of the house (north and west, 30 ft - the house's own height) a window to each upper floor and a
       //  doorway from the house; the south one, at the bawn's corner, lower, its doorway from the courtyard
       function flanker(c, r, h0, h1, seed, doorTo, wins) {
-        var n = 28, TH = 1.2, rm = r - TH / 2, da = doorTo !== undefined ? Math.atan2(doorTo[1] - c[1], doorTo[0] - c[0]) : null;
-        for (var i = 0; i < n; i++) { var th = i / n * 6.2832, px = c[0] + Math.cos(th) * rm, pz = c[1] + Math.sin(th) * rm, g = ground(px, pz), h = h0 + (h1 - h0) * wav(i * 0.8, seed), ry = -th + Math.PI / 2;
+        var n = 44, TH = 1.6, rm = r - TH / 2, da = doorTo !== undefined ? Math.atan2(doorTo[1] - c[1], doorTo[0] - c[0]) : null;
+        for (var i = 0; i < n; i++) { var th = i / n * 6.2832, px = c[0] + Math.cos(th) * rm, pz = c[1] + Math.sin(th) * rm, g = ground(px, pz), h = h0 + (h1 - h0) * wav(i * 0.55, seed), ry = -th + Math.PI / 2;
           var dA = da === null ? 9 : Math.abs(Math.atan2(Math.sin(th - da), Math.cos(th - da))), segs = [[-0.6, h]];
           if (dA < 0.2) segs = [[2.3, h]];                                                                  // the doorway, its head
           (wins || []).forEach(function (w) { var wA = Math.abs(Math.atan2(Math.sin(th - w[0]), Math.cos(th - w[0]))); if (wA < 0.12 && h > w[2] + 0.4) { var nx = []; segs.forEach(function (s2) { if (w[1] > s2[0] && w[2] < s2[1]) nx.push([s2[0], w[1]], [w[2], s2[1]]); else nx.push(s2); }); segs = nx; } });
-          segs.forEach(function (s2) { if (s2[1] - s2[0] < 0.05) return; B.add(PR.topSides, M4.trs(px, g + (s2[0] + s2[1]) / 2, pz, ry, 2 * 3.1416 * r / n + 0.14, s2[1] - s2[0], TH), ST[(seed + (i >> 2)) % 4], MT.rock); });
+          var tA = (i - 0.5) / n * 6.2832, tB = (i + 0.5) / n * 6.2832, hA = h0 + (h1 - h0) * wav((i - 0.5) * 0.55, seed), hB = h0 + (h1 - h0) * wav((i + 0.5) * 0.55, seed), ext = 1.02;
+          // (each piece of the drum a true ring sector - its faces meet its neighbours' exactly, no seams - its top sloping between
+          //  the heights at its two ends)
+          segs.forEach(function (s2) { if (s2[1] - s2[0] < 0.05) return; var col2 = ST[(seed + (i >> 2)) % 4], top2 = Math.abs(s2[1] - h) < 1e-6;
+            ring(c, r - TH, r, tA, tB, g + s2[0], top2 ? g + Math.max(s2[0] + 0.1, hA) : g + s2[1], top2 ? g + Math.max(s2[0] + 0.1, hB) : g + s2[1], col2); });
           cols.add(px, pz, 3.1416 * r / n + 0.05, TH / 2, ry, g + (dA < 0.2 ? 2.3 : -0.6), g + h, 1);
           // gun loops: a slit in the outer face, the splay inside
-          if (i % 5 === 2 && dA > 0.6 && h > 2.2) { B.add(PR.topSides, M4.trs(c[0] + Math.cos(th) * (r + 0.005), g + 1.3, c[1] + Math.sin(th) * (r + 0.005), ry, 0.13, 0.62, 0.02), hex('#1b1a18'), MT.paint);
+          if (i % 7 === 3 && dA > 0.6 && h > 2.2) { B.add(PR.topSides, M4.trs(c[0] + Math.cos(th) * (r + 0.005), g + 1.3, c[1] + Math.sin(th) * (r + 0.005), ry, 0.13, 0.62, 0.02), hex('#1b1a18'), MT.paint);
             B.add(PR.topSides, M4.trs(c[0] + Math.cos(th) * (r - TH - 0.005), g + 1.3, c[1] + Math.sin(th) * (r - TH - 0.005), ry, 0.62, 0.78, 0.02), hex('#2b2925'), MT.paint); } }
         // the window openings' dressed stone heads and sills (pale sandstone)
         (wins || []).forEach(function (w) { var px = c[0] + Math.cos(w[0]) * r, pz = c[1] + Math.sin(w[0]) * r, g = ground(px, pz), ry = -w[0] + Math.PI / 2;
@@ -120,9 +154,9 @@
       // the flankers: west and north tall with the house (doorways from it, a window to each upper floor), south lower
       var HC = [(Hw[0] + Hn[0] + W[0] + N[0]) / 4, (Hw[1] + Hn[1] + W[1] + N[1]) / 4], BC2 = [(Hw[0] + Hn[0] + E[0] + S[0]) / 4, (Hw[1] + Hn[1] + E[1] + S[1]) / 4];
       function away(c, from) { return Math.atan2(c[1] - from[1], c[0] - from[0]); }
-      flanker(C.fW, 3.0, 8.4, 9.4, 5, HC, [[away(C.fW, HC), 3.9, 5.2], [away(C.fW, HC) - 1.2, 6.9, 8.0]]);
-      flanker(C.fN, 3.0, 8.2, 9.2, 15, HC, [[away(C.fN, HC), 3.9, 5.2], [away(C.fN, HC) + 1.2, 6.9, 8.0]]);
-      flanker(C.fS, 2.8, 4.4, 5.6, 9, BC2);
+      flanker(C.fW, 3.4, 8.6, 9.8, 5, HC, [[away(C.fW, HC), 3.9, 5.2], [away(C.fW, HC) - 1.2, 6.9, 8.0]]);
+      flanker(C.fN, 3.4, 8.4, 9.6, 15, HC, [[away(C.fN, HC), 3.9, 5.2], [away(C.fN, HC) + 1.2, 6.9, 8.0]]);
+      flanker(C.fS, 3.4, 4.0, 5.0, 9, BC2);
       // the courtyard gravelled; a gravel path round the outside of the south-west and south-east walls and the path in from the field
       (function () { var P4 = [Hw, Hn, E, S], cx = (Hw[0] + Hn[0] + E[0] + S[0]) / 4, cz = (Hw[1] + Hn[1] + E[1] + S[1]) / 4;
         for (var k = 0; k < 4; k++) { var p = P4[k], q = P4[(k + 1) % 4], g = ground(cx, cz);
@@ -130,7 +164,7 @@
       function strip(pts, wdt, col) { for (var i = 0; i < pts.length - 1; i++) { var p = pts[i], q = pts[i + 1], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz), n = Math.ceil(L / 1.5);
         for (var k = 0; k < n; k++) { var t = (k + 0.5) / n, x = p[0] + dx * t, z = p[1] + dz * t; B.add(P.box(), M4.trs(x, ground(x, z) + 0.04, z, Math.atan2(-dz, dx), L / n + 0.05, 0.1, wdt), col, MT.sand); } } }
       function off(p, q, d) { var dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz); return [[p[0] + dz / L * d, p[1] - dx / L * d], [q[0] + dz / L * d, q[1] - dx / L * d]]; }
-      strip(off(S, W, 2.2), 2.0, GRAV); strip(off(E, S, 2.2), 2.0, GRAV); strip(C.path, 2.2, GRAV);
+      strip(off(S, W, 2.6), 2.0, PATHC); strip(off(E, S, 2.6), 2.0, PATHC); strip(C.path, 2.2, PATHC);
       // the heritage board by the path
       var hb = C.board, hg = ground(hb[0], hb[1]); B.add(P.box(), M4.trs(hb[0], hg + 0.9, hb[1], 0.9, 1.4, 0.8, 0.08, -0.5), hex('#2b4a3a'), MT.paint); B.add(P.box(), M4.trs(hb[0], hg + 0.45, hb[1], 0, 0.08, 0.9, 0.08), hex('#3b3b3b'), MT.metal); cols.add(hb[0], hb[1], 0.7, 0.2, 0.9, hg, hg + 1.3, 1);
     })();
@@ -148,8 +182,20 @@
       function blk(u, v, w, d, y0, y1, col, mat, kind) { var c = at(u, v); B.add(PR.topSides, M4.trs(c[0], (y0 + y1) / 2, c[1], ry, w, y1 - y0, d), col, mat); if (kind) cols.add(c[0], c[1], w / 2, d / 2, ry, y0, y1, kind); }
       // the deck, its parapet rails, and the piers it stands on; the gates between the piers, on the upstream face
       blk(L / 2, 0, L + 1.0, 4.6, TD - 0.55, TD, CON, MT.concrete, 3);
-      [-2.25, 2.25].forEach(function (v) { blk(L / 2, v, L, 0.06, TD + 0.98, TD + 1.04, RAIL, MT.metal, 8); blk(L / 2, v, L, 0.04, TD + 0.5, TD + 0.53, RAIL, MT.metal);
-        for (var u = 0.5; u < L; u += 2.0) blk(u, v, 0.05, 0.05, TD, TD + 1.0, RAIL, MT.metal); });
+      // (as in the photographs: over the piers a long white housing for the gates' hoists - the gates lift up into it - its faces
+      //  marked over each span with a red-and-white board for boats; at the castle end the taller control house)
+      var WHT = hex('#eef0ec'), WHT2 = hex('#dfe2de'), RED = hex('#c8322c');
+      blk(L / 2, 0.2, L + 0.6, 4.2, TD, TD + 2.6, WHT, MT.render, 1);
+      blk(L / 2, 0.2, L + 0.8, 4.4, TD + 2.6, TD + 2.75, WHT2, MT.concrete);   // (its coping)
+      [-1, 1].forEach(function (sd) { for (var u = 0.8; u < L - 0.5; u += 3.2) blk(u, 0.2 + sd * 2.11, 0.9, 0.03, TD + 1.5, TD + 2.0, hex('#38444c'), MT.glass); });   // (the hoist room's windows)
+      var NPb = 5, PWb = 2.2;
+      for (var kb = 0; kb < NPb - 1; kb++) { var ua = PWb / 2 + kb * (L - PWb) / (NPb - 1), ub = PWb / 2 + (kb + 1) * (L - PWb) / (NPb - 1), um = (ua + ub) / 2;
+        [-1, 1].forEach(function (sd) { var vv = 0.2 + sd * 2.13;
+          blk(um, vv, 6.0, 0.03, TD + 0.25, TD + 1.05, WHT, MT.paint);
+          for (var cs = 0; cs < 6; cs++) { var cu = um - 2.5 + cs * 1.0; blk(cu, vv + sd * 0.005, 0.5, 0.03, TD + 0.3, TD + 1.0, RED, MT.paint); } }); }   // (red and white stripes)
+      (function () { var c = at(-3.0, 0.2); B.add(PR.topSides, M4.trs(c[0], TD + 2.0, c[1], ry, 5.4, 4.0 + 0.4, 5.6), WHT, MT.render); cols.add(c[0], c[1], 2.7, 2.8, ry, TD - 0.2, TD + 4.2, 1);
+        B.add(PR.topSides, M4.trs(c[0], TD + 4.3, c[1], ry, 5.8, 0.2, 6.0), WHT2, MT.concrete);
+        [-1, 1].forEach(function (sd) { var w = at(-3.0, 0.2 + sd * 2.81); B.add(PR.topSides, M4.trs(w[0], TD + 2.6, w[1], ry, 3.6, 0.9, 0.03), hex('#38444c'), MT.glass); }); })();
       var NP = 5, PW = 2.2;
       for (var k = 0; k < NP; k++) { var u = PW / 2 + k * (L - PW) / (NP - 1);
         blk(u, 0.6, PW, 7.4, LW - 3.0, TD - 0.55, CON2, MT.concrete, 1);
@@ -166,20 +212,42 @@
         // (the chamber, 5.3 m wide: its bank side a wall too, its top the castle bank's - js/world.js keeps the water in it)
         (function () { var ex0 = -wz / WLn, ez0 = wx / WLn; if (ex0 > 0) { ex0 = -ex0; ez0 = -ez0; } var bm2 = [m[0] + ex0 * 6.0, m[1] + ez0 * 6.0], bt = ground(bm2[0] + ex0 * 1.5, bm2[1] + ez0 * 1.5);
           B.add(PR.topSides, M4.trs(bm2[0], (LW - 3 + bt) / 2, bm2[1], wr, WLn, bt - LW + 3, 1.4), CON, MT.concrete); cols.add(bm2[0], bm2[1], WLn / 2, 0.7, wr, LW - 3, bt, 3); })();
-        [WN, WS].forEach(function (E, e) {   // the chamber's ends: a pair of gates across it, square to the wall
+        [WN, WS].forEach(function (E, e) {   // the chamber's ends: a pair of steel mitre gates across it (photographs, 2017-21)
+          // (flat steel-plate leaves, their tops a little above the water and well below the copings, meeting at a shallow mitre
+          //  pointing upstream; red diagonal bracing on their downstream faces; worked by hydraulic rams on the copings - no balance
+          //  beams)
           var ex = -wz / WLn, ez = wx / WLn; if (ex > 0) { ex = -ex; ez = -ez; }
           var span = 5.3; E = [E[0] + ex * 0.7, E[1] + ez * 0.7];
-          var gr = Math.atan2(-ez, ex), half = span / 2;
-          [0, 1].forEach(function (lf) {   // the two leaves, meeting at a shallow mitre pointing upstream
-            var c0 = [E[0] + ex * (lf ? span - half / 2 : half / 2), E[1] + ez * (lf ? span - half / 2 : half / 2)], bow = e ? -0.5 : 0.5;
-            var c = [c0[0] + wx / WLn * bow, c0[1] + wz / WLn * bow];
-            B.add(PR.topSides, M4.trs(c[0], (LW - 1.5 + TD - 0.2) / 2, c[1], gr + (lf ? -1 : 1) * 0.16 * (e ? -1 : 1), half + 0.1, TD - 0.2 - LW + 1.5, 0.3), TIM, MT.wood);
-            cols.add(c[0], c[1], half / 2 + 0.05, 0.2, gr, LW - 1.5, TD - 0.2, 1);
-            var bm = [E[0] + ex * (lf ? span + 1.6 : -1.6), E[1] + ez * (lf ? span + 1.6 : -1.6)], bh = ground(bm[0], bm[1]);   // (the balance beam on the walkway or the bank)
-            B.add(PR.topSides, M4.trs(bm[0], Math.max(TD, bh) + 0.8, bm[1], gr, 3.6, 0.28, 0.28), hex('#f2f2ee'), MT.paint);
-            B.add(PR.topSides, M4.trs(bm[0], Math.max(TD, bh) + 0.4, bm[1], gr, 0.2, 0.8, 0.2), hex('#2b2b2b'), MT.paint); });
-          // and a rail along the wall's river face
+          var gr = Math.atan2(-ez, ex), half = span / 2, up = e ? -1 : 1, GT = LW + 0.45, GB = LW - 2.6;
+          var PLATE = hex('#4b4a44'), RUST = hex('#6b4a34'), BRACE = hex('#b0392e'), BEAM = hex('#2f3134');
+          [0, 1].forEach(function (lf) {
+            var c0 = [E[0] + ex * (lf ? span - half / 2 : half / 2), E[1] + ez * (lf ? span - half / 2 : half / 2)];
+            var c = [c0[0] + wx / WLn * up * 0.22, c0[1] + wz / WLn * up * 0.22], tw = (lf ? -1 : 1) * 0.16 * up, ra = gr + tw;
+            B.add(PR.topSides, M4.trs(c[0], (GB + GT) / 2, c[1], ra, half + 0.08, GT - GB, 0.28), PLATE, MT.metal);
+            B.add(PR.topSides, M4.trs(c[0], GT + 0.06, c[1], ra, half + 0.12, 0.12, 0.36), BEAM, MT.metal);   // (its top beam)
+            B.add(PR.topSides, M4.trs(c[0], LW - 0.05, c[1], ra, half + 0.08, 0.5, 0.3), RUST, MT.metal);    // (the waterline's rust)
+            var dn = [-wx / WLn * up * 0.16, -wz / WLn * up * 0.16];   // (the braces, on the downstream face)
+            B.add(PR.topSides, M4.trs(c[0] + dn[0], LW - 0.25, c[1] + dn[1], ra, half * 1.05, 0.14, 0.05, 0, (lf ? 1 : -1) * 0.38), BRACE, MT.paint);
+            B.add(PR.topSides, M4.trs(c[0] + dn[0], GT - 0.12, c[1] + dn[1], ra, half, 0.1, 0.05), BRACE, MT.paint);
+            cols.add(c[0], c[1], half / 2 + 0.05, 0.2, gr, GB, GT + 0.12, 1);
+            // the ram on the coping at the leaf's heel: a grey cylinder in a steel cradle
+            var hp = [E[0] + ex * (lf ? span + 0.75 : -0.75), E[1] + ez * (lf ? span + 0.75 : -0.75)], hy = Math.max(TD, ground(hp[0], hp[1]));
+            B.add(PR.topSides, M4.trs(hp[0] + wx / WLn * up * 0.9, hy + 0.35, hp[1] + wz / WLn * up * 0.9, Math.atan2(-wz, wx), 1.8, 0.22, 0.22), hex('#8d949a'), MT.metal);
+            B.add(PR.topSides, M4.trs(hp[0], hy + 0.2, hp[1], gr, 0.5, 0.4, 0.5), BEAM, MT.metal); });
         });
+        // white bollards along both copings, the lock-keeper's hut on the bank by the downstream gates (a white kiosk with its
+        //  lifebuoy), the round white sign on its post at the upstream end
+        (function () { var ex = -wz / WLn, ez = wx / WLn; if (ex > 0) { ex = -ex; ez = -ez; }
+          [0.0, 6.6].forEach(function (off) { for (var u3 = 3; u3 < WLn - 2; u3 += 9) { var q = [WN[0] + wx / WLn * u3 + ex * off, WN[1] + wz / WLn * u3 + ez * off], qy = Math.max(TD, ground(q[0], q[1]));
+            B.add(P.cyl(10, 1, 1, true), M4.trs(q[0], qy + 0.3, q[1], 0, 0.32, 0.6, 0.32), hex('#f4f4f0'), MT.paint); cols.add(q[0], q[1], 0.16, 0.16, 0, qy, qy + 0.6, 7); } });
+          var hq = [WS[0] - wx / WLn * 4.0 + ex * 8.8, WS[1] - wz / WLn * 4.0 + ez * 8.8], hy2 = ground(hq[0], hq[1]), hr = Math.atan2(-wz, wx);
+          B.add(PR.topSides, M4.trs(hq[0], hy2 + 1.15, hq[1], hr, 1.8, 2.3, 1.6), hex('#f2f2ee'), MT.paint); cols.add(hq[0], hq[1], 0.9, 0.8, hr, hy2, hy2 + 2.3, 1);
+          B.add(PR.topSides, M4.trs(hq[0], hy2 + 2.38, hq[1], hr, 2.0, 0.16, 1.8), hex('#d9dcd8'), MT.concrete);
+          B.add(PR.topSides, M4.trs(hq[0] - ex * 0.81, hy2 + 1.6, hq[1] - ez * 0.81, hr, 1.0, 0.5, 0.03), hex('#38444c'), MT.glass);
+          B.add(P.cyl(14, 1, 1, true), M4.trs(hq[0] - ex * 0.82 + wx / WLn * 0.55, hy2 + 1.2, hq[1] - ez * 0.82 + wz / WLn * 0.55, hr, 0.5, 0.08, 0.5, Math.PI / 2), hex('#d23b2e'), MT.paint);
+          var sq = [WN[0] + wx / WLn * 1.5 + ex * -0.2, WN[1] + wz / WLn * 1.5 + ez * -0.2];
+          B.add(PR.topSides, M4.trs(sq[0], TD + 1.0, sq[1], 0, 0.08, 2.0, 0.08), hex('#8d949a'), MT.metal);
+          B.add(P.cyl(16, 1, 1, true), M4.trs(sq[0], TD + 2.1, sq[1], Math.atan2(-wz, wx), 0.9, 0.04, 0.9, Math.PI / 2), hex('#f4f4f0'), MT.paint); })();
         for (var u2 = 0.6; u2 < WLn; u2 += 2.0) { var q = [WN[0] + wx / WLn * u2, WN[1] + wz / WLn * u2], o = 0.62; var ox = wz / WLn, oz = -wx / WLn; if (ox < 0) { ox = -ox; oz = -oz; }
           B.add(PR.topSides, M4.trs(q[0] + ox * o, TD + 0.5, q[1] + oz * o, wr, 0.05, 1.0, 0.05), RAIL, MT.metal); }
         var ro = 0.62, rx = wz / WLn, rz = -wx / WLn; if (rx < 0) { rx = -rx; rz = -rz; }

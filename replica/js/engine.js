@@ -367,12 +367,12 @@
     '    base *= (0.92 + 0.06*h21(tid)*(1.0-lodM)) * (0.9 + 0.2*fib) * (0.95 + 0.08*n2(uv*1.5));',
     '    spec = 0.01; shin = 4.0;',
     '  } else if (m == 12.0) {', // rock: random rubble masonry (the castle) - stones of mixed size in rough courses, lime mortar between
-    '    vec2 rb = uvW / vec2(0.62, 0.34); float row = floor(rb.y); rb.x += h21(vec2(row, 3.1)) * 3.0 + 0.3*sin(rb.y*1.7);',
-    '    vec2 cell = floor(rb), fr2 = fract(rb); float sh2 = h21(cell);',
-    '    float mort = smoothstep(0.0, 0.07, fr2.x)*smoothstep(1.0, 0.93, fr2.x)*smoothstep(0.0, 0.12, fr2.y)*smoothstep(1.0, 0.88, fr2.y);',
-    '    vec3 stone = mix(vec3(0.82, 0.8, 0.76), vec3(1.08, 1.0, 0.9), sh2) * (0.8 + 0.35*n2(uvW*5.0 + sh2*9.0)) * mix(vec3(1.0), vec3(1.1, 0.95, 0.82), step(0.82, sh2)*0.6);',
+    '    vec2 q = uvW / vec2(0.33, 0.24) + vec2(0.35*sin(uvW.y*2.3), 0.25*sin(uvW.x*1.7)); vec2 ci = floor(q), cf = fract(q); float d1 = 8.0, d2 = 8.0; vec2 id1 = ci;',   // (irregular stones: the nearest of jittered points - a stone each - and the gap to the next for the mortar)
+    '    for (int j = -1; j <= 1; j++) { for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)); vec2 o = vec2(h21(ci + g), h21(ci + g + 17.3)); vec2 rr = g + o - cf; float d = dot(rr, rr); if (d < d1) { d2 = d1; d1 = d; id1 = ci + g; } else if (d < d2) { d2 = d; } } }',
+    '    float sh2 = h21(id1), mort = mix(smoothstep(0.05, 0.24, sqrt(d2) - sqrt(d1)), 1.0, lodF*0.7);',
+    '    vec3 stone = mix(vec3(0.7, 0.69, 0.66), vec3(1.1, 1.06, 0.98), sh2) * (0.82 + 0.3*n2(uvW*6.0 + sh2*9.0)) * mix(vec3(1.0), vec3(1.08, 0.97, 0.86), step(0.86, sh2)*0.6);',
     '    if (abs(n.y) > 0.6) stone = vec3(0.9 + 0.3*n2(uvH*3.0));',
-    '    base *= mix(vec3(1.12, 1.1, 1.02), stone, abs(n.y) > 0.6 ? 1.0 : mort) * (0.92 + 0.16*fbm(p.xz*0.35 + p.y*0.2)); ao *= abs(n.y) > 0.6 ? 1.0 : 0.8 + 0.2*mort;',
+    '    base *= mix(vec3(1.12, 1.1, 1.02), stone, abs(n.y) > 0.6 ? 1.0 : mort) * (0.92 + 0.16*fbm(p.xz*0.35 + p.y*0.2)); ao *= abs(n.y) > 0.6 ? 1.0 : 0.93 + 0.07*mort;',
     '    base = mix(base, base*vec3(0.75, 0.85, 0.7), smoothstep(0.6, 0.9, fbm(uvW*0.6))*smoothstep(1.5, 0.0, fract(p.y*0.1)*10.0)*0.4); spec = 0.08;',   // (green weathering, darker low down)
     '  } else if (m == 13.0) {', // foliage: each leaf's colour carries the crown's light and shade; a fine speckle; the sun shines through
     '    float l = n2(p.xz*9.0 + p.y*7.0); base *= 0.96 + 0.08*l; spec = 0.12; shin = 18.0; wrap = 0.45; tl = 1.0;',

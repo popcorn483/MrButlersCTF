@@ -258,10 +258,23 @@
     var tw = 0, td = 0, dm = 1e9; for (var i = 0; i < CAL.length; i++) { var dx = x - CAL[i][0], dz = z - CAL[i][1], r2 = dx * dx + dz * dz, w = 1 / ((r2 + 1600) * (r2 + 1600)); dm = Math.min(dm, r2); tw += w; td += w * CALD[i]; }
     return (td / tw) * Math.exp(-dm / (2 * 260 * 260));   // (through every spot height; fading to the drawn ground far from them all)
   }
+  // the elevation model on its 30 m grid (data/dem.js): the height at (x, z) in game metres, and how far inside the grid (0 at its edge,
+  //  1 from 60 m in) - outside it, null
+  function demAt(x, z) { var D = BC.DEM; if (!D) return null; var fx = (x - D.x0) / D.step, fz = (z - D.z0) / D.step, i = Math.floor(fx), j = Math.floor(fz);
+    if (i < 0 || j < 0 || i >= D.w - 1 || j >= D.h - 1) return null; var tx = fx - i, tz = fz - j, a = D.d, w = D.w;
+    var v = (a[j * w + i] * (1 - tx) + a[j * w + i + 1] * tx) * (1 - tz) + (a[(j + 1) * w + i] * (1 - tx) + a[(j + 1) * w + i + 1] * tx) * tz;
+    var e = Math.min(x - D.x0, D.x0 + (D.w - 1) * D.step - x, z - D.z0, D.z0 + (D.h - 1) * D.step - z);
+    return [v - 72.15, smooth(0, 60, e)]; }
   function terrain0(x, z) {
     var cy = courtyard(x, z); if (cy !== null) return cy;
     var h = terrainBase(x, z), sv = survey(x, z), w = (sv ? 1 - sv[1] : 1) * smooth(0, 40, polyDist(x, z, PLAT));
-    if (w > 0) h += calDelta(x, z) * w;
+    // (beyond the survey the ground is the elevation model's - the real lie of the land round the castle, the river and the hill,
+    //  with none of the drawn drumlin's made-up bumps; outside the model's grid, the drawn ground corrected to the spot heights. Where
+    //  the survey's grid runs out by the turning circle, the drainage drawing's spot levels stand - CAL [-100, -200])
+    if (w > 0) { var dm = demAt(x, z), cd = calDelta(x, z);
+      if (dm) { var tgt = dm[0], kd = Math.hypot(x + 100, z + 200); if (kd < 70) { var cv = h + cd; tgt += (cv - tgt) * (1 - smooth(35, 70, kd)); }
+        h += ((tgt - h) * dm[1] + cd * (1 - dm[1])) * w; }
+      else h += cd * w; }
     for (var k = 0; k < FLAT.length; k++) { var f = FLAT[k], bx = f.box; if (x < bx[0] || x > bx[2] || z < bx[1] || z > bx[3]) continue; var e = polyDist(x, z, f[0]); h = bank(h, f[1], e, f[2]); }
     var dw = waterDist(x, z); h = Math.max(h, LOUGH + 1.5); if (dw < 30) h = LOUGH + 0.6 + (h - LOUGH - 0.6) * smooth(0, 30, dw);
     if (dw <= 0) h = LOUGH - 2;
