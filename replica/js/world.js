@@ -520,8 +520,13 @@
         var TZ = (S.tall || []).filter(function (t) { return t[0] === part.id && Math.abs(t[1] - y) < 0.01; });
         var NL = part.levels[li + 1];   // a double-height hall rises only where nothing is built over it
         function covered(x, z) { return !!NL && NL.floor.some(function (f) { return x > f[0] && x < f[2] && z > f[1] && z < f[3]; }); }
+        // under a re-levelled room on the storey above (Portora House's west rooms, lowered or raised to 74.70 m): this storey's
+        //  walls, lintels and glazing stop at that room's floor, not at the storey's own top (they stood 26 cm proud of it as ridges)
+        var ZUP = NL ? (S.zones || []).filter(function (t) { return t[0] === part.id && Math.abs(t[1] - NL.y) < 0.01; }) : [];
+        function capTop(r, t0) { var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2;
+          for (var q = 0; q < ZUP.length; q++) { var t = ZUP[q]; if (x > t[2] && x < t[4] && z > t[3] && z < t[5]) return Math.min(t0, t[6]); } return t0; }
         function topAt(r, m) { var x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2; m = m || 0;
-          for (var q = 0; q < TZ.length; q++) { var t = TZ[q]; if (x > t[2] - m && x < t[4] + m && z > t[3] - m && z < t[5] + m && !covered(x, z)) return y + t[6]; } return top; }
+          for (var q = 0; q < TZ.length; q++) { var t = TZ[q]; if (x > t[2] - m && x < t[4] + m && z > t[3] - m && z < t[5] + m && !covered(x, z)) return y + t[6]; } return capTop(r, top); }
         function porchClip(ws) {   // drop what the plan draws inside the porches along the column line (z -7.6..-6.95), between their side walls
           var IN = [[-27.64, -20.78], [4.01, 10.77]], out = [];
           ws.forEach(function (w) { if (w[1] > -6.95 || w[3] < -7.6) { out.push(w); return; }
@@ -544,7 +549,14 @@
                 cutRects([q.slice(0, 4)], [zr]).forEach(function (p) { if (p[2] - p[0] > 0.01 && p[3] - p[1] > 0.01) next.push(p.concat(q.slice(4))); });
               } else next.push(q); });
             rest = next; });
-          rest.forEach(function (q) { out.push([q, top, null]); });
+          rest.forEach(function (q) { var pcs = [q];   // (and under a re-levelled room above: that part stops at the room's floor)
+            ZUP.forEach(function (t) { var zr = [t[2], t[3], t[4], t[5]], nx = [];
+              pcs.forEach(function (p) { var ix = [Math.max(p[0], zr[0]), Math.max(p[1], zr[1]), Math.min(p[2], zr[2]), Math.min(p[3], zr[3])];
+                if (ix[2] - ix[0] > 0.01 && ix[3] - ix[1] > 0.01 && t[6] < top) { out.push([ix.concat(p.slice(4)), t[6], null]);
+                  cutRects([p.slice(0, 4)], [zr]).forEach(function (c) { if (c[2] - c[0] > 0.01 && c[3] - c[1] > 0.01) nx.push(c.concat(p.slice(4))); }); }
+                else nx.push(p); });
+              pcs = nx; });
+            pcs.forEach(function (p) { out.push([p, top, null]); }); });
           return out; }
         var RAISED = [];   // (hall walls risen to a hall's height: checked round each hall's edge below)
         // floors re-levelled on the plans (Portora House rooms lowered from 74.96 m / raised from 74.21 m to 74.70 m, to meet the
