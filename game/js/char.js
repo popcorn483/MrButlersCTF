@@ -381,10 +381,16 @@
     return L;
   }
 
+  var CB = { t: -1, cur: [], thr: 1e9, thrF: 1e9 };   // (last frame's robots' distances: the detail budget)
   function draw(R, look, pose, x, y, z, ry) {
     var s = (look.scale || 1), shadowPass = R.pass === 'shadow', GLOSS = !!(BC.MAT && BC.MAT.gloss);
     var dist = R.camEye ? Math.hypot(x - R.camEye[0], z - R.camEye[2]) : 0;
     pose.detail = !shadowPass && dist < 45; pose.fine = dist < 16;   // (the shells and pauldrons are part of the shape now: kept on further out, so nothing pops as you walk up)
+    // (a crowd - two rugby squads training, the Boat Club's crew - is drawn in full only for the nearest: the ten nearest robots get
+    //  their detail and ink line, the four nearest their fine parts, the rest their plain shape. Two squads in view at once had cost
+    //  over a thousand extra draws a frame by the pitches)
+    if (!shadowPass) { if (R.t !== CB.t) { var a0 = CB.cur.sort(function (p1, p2) { return p1 - p2; }); CB.thr = a0.length > 10 ? a0[9] + 0.01 : 1e9; CB.thrF = a0.length > 4 ? a0[3] + 0.01 : 1e9; CB.cur = []; CB.t = R.t; }
+      CB.cur.push(dist); if (dist > CB.thr) pose.detail = false; if (dist > CB.thrF) pose.fine = false; }
     var lean = Math.min(0.22, (pose.walk || 0) * 0.16) - (pose.air || 0) * 0.04 + Math.max(-0.12, Math.min(0.18, (pose.slope || 0) * 0.35 * Math.min(1, (pose.walk || 0) * 2)));   // lean into hills
     var W = M4.trs(x, y, z, ry, s, s, s, lean);
     pose.handM = null;

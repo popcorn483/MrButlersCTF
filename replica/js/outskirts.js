@@ -143,6 +143,8 @@
     // ---------------- the woods and hedgerow trees ----------------
     var far = [];
     O.trees.forEach(function (t, k) { var h = ter(t[0], t[1]); if (h < LOUGH + 0.2) return;
+      if (c.clsAt) { var q = c.clsAt(t[0], t[1]); if (q >= 3 && q !== 7 && q !== 8) return; }   // (no tree standing in a road, a car park or on paving)
+      if (c.onRoad && c.onRoad(t[0], t[1])) return;   // (nor on the lanes, the Lough Shore Road or the towpath)
       var s = t[2]; far.push([t[0], h - 0.1, t[1], s / 2.5 * (0.9 + 0.25 * hh(k, 0.7)), 5000 + k]);
       cols.add(t[0], t[1], 0.11 * s, 0.11 * s, 0, h - 1, h + 3, 6); });
     if (c.forest && c.forest.addFar) c.forest.addFar(far);

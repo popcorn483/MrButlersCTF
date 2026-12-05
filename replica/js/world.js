@@ -55,6 +55,10 @@
   function inLane(x, z) { if (!LTR0) return false; var P = LTR0, ins = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; return ins; }
   function clsAt(x, z) { if (EG.length && inEG(x, z)) return 0; if (z < -330 && inLane(x, z)) return 0; var f = fineAt(x, z); if (f >= 0) return F2O[f]; var i = Math.floor(x - GR.x0), j = Math.floor(z - GR.z0); if (i < 0 || j < 0 || i >= GR.w || j >= GR.h) return 0; return CLS[j * GR.w + i]; }
   function waterDist(x, z) {
+    // (the river under Portora's sluice deck: the aerial's concrete deck had been read as a bar of land right across the Erne)
+    if (x > 84 && x < 143 && z > -609 && z < -585) return -4;
+    //  (and the lock beside it: the chamber between the lock's river wall and the castle bank - js/estate.js)
+    if (z > -621.6 && z < -573.4) { var wxL = 77.2 + (z + 621.1) * 0.0998; if (x > wxL - 6.0 && x < wxL + 0.7) return -4; }
     var w = GR.water, fx = (x + w.ext) / w.cell - 0.5, fz = (z + w.ext) / w.cell - 0.5, n = w.n, i = Math.floor(fx), j = Math.floor(fz);
     if (fx < -40 || fz < -40 || fx > n + 40 || fz > n + 40) return 200;
     i = Math.max(0, Math.min(n - 2, i)); j = Math.max(0, Math.min(n - 2, j));
@@ -2079,13 +2083,14 @@
       var x = t[0], z = t[1], s = t[2] || 2, h = groundAt(x, z); if (h < LOUGH + 0.2) return;
       if (UNDER[Math.floor(x) + ',' + Math.floor(z)]) return;
       if (polyDist(x, z, SP_PAD) < 2) return;   // (not on the pitches and courts)
-      var rd = roadNear(x, z); if (rd && rd[0] < rd[2].hw + 0.9) return;   // (never in a road, a lane or the towpath)
+      var rd = roadNear(x, z); if (rd && rd[0] < rd[2].hw + 0.9 + 0.12 * s) return;   // (never in a road, a lane or the towpath - its trunk clear of the edge)
       var fc = fineAt(x, z); if (fc === 3 || fc === 4 || fc === 7 || fc === 8) return;   // (nor on a car park, a drive or paving)
+      var oc = clsAt(x, z); if (oc >= 3 && oc !== 7 && oc !== 8) return;   // (nor on the site plan's tarmac or paving, beyond the landscape drawing)
       if (inFoot(x, z)) return;
       FOREST.add(x, h, z, 'mature', s / 2.5 * (0.9 + 0.2 * ((k * 0.618) % 1)), k);
       cols.add(x, z, 0.12 * s, 0.12 * s, 0, h - 1, h + 3, 6);
     });
-    if (BC.buildOutskirts) info.outskirts = BC.buildOutskirts({ B: Tf, cols: cols, forest: FOREST, terrain: terrain, farH: farH, lough: LOUGH });
+    if (BC.buildOutskirts) info.outskirts = BC.buildOutskirts({ B: Tf, cols: cols, forest: FOREST, terrain: terrain, farH: farH, lough: LOUGH, clsAt: clsAt, onRoad: function (x, z) { var rd = roadNear(x, z); return !!(rd && rd[0] < rd[2].hw + 0.9); } });
     info.ground = R.uploadTiles(T, 32); info.far = R.uploadTiles(Tf, 128);
     // where blades of grass grow: the landscape drawing's lawns (short, mown) and meadows (long), never under a building - an 800 m
     //  square at 0.78 m, b = how thick, a = how tall

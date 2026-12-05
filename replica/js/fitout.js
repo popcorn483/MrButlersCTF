@@ -63,7 +63,13 @@
     // every doorway the plans draw, in world (centre, half length): furniture keeps clear of them
     var DWAYS = []; (S.parts || []).forEach(function (part) { var a = part.ang || 0, c = Math.cos(a), sn = Math.sin(a);
       part.levels.forEach(function (L) { (L.doors || []).forEach(function (d) { var x = (d[0] + d[2]) / 2, z = (d[1] + d[3]) / 2; DWAYS.push([x * c + z * sn, -x * sn + z * c, L.y, Math.max(d[2] - d[0], d[3] - d[1]) / 2]); }); }); });
-    function nearDoorway(x, z, y, m) { for (var i = 0; i < DWAYS.length; i++) { var d = DWAYS[i]; if (Math.abs(d[2] - y) < 0.5 && Math.hypot(d[0] - x, d[1] - z) < d[3] + m) return true; } return false; }
+    // (a doorway counts only from its own side of the walls: one through a wall behind - a corridor's door the far side of a
+    //  classroom's wall - is no reason to keep its desk away)
+    function nearDoorway(x, z, y, m) { for (var i = 0; i < DWAYS.length; i++) { var d = DWAYS[i]; if (Math.abs(d[2] - y) < 0.5 && Math.hypot(d[0] - x, d[1] - z) < d[3] + m && !wallBetween(x, z, d[0], d[1], y)) return true; } return false; }
+    function throughDoor(x0, z0, dx, dz, L, y) { for (var t = 0.5; t < L - 0.4; t += 0.25) { var px = x0 + dx * t, pz = z0 + dz * t;
+        for (var i = 0; i < DWAYS.length; i++) { var d = DWAYS[i]; if (Math.abs(d[2] - y) < 0.5 && Math.hypot(d[0] - px, d[1] - pz) < Math.min(0.5, d[3] * 0.5)) return true; } } return false; }
+    function wallBetween(x0, z0, x1, z1, y) { var L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 0.12);
+      for (var i = 1; i < n; i++) { var t = i / n; if (L * (1 - t) < 0.35) break; if (hitWall(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, y)) return true; } return false; }
     S.labels.forEach(function (lab, k) {
       var x = lab[0], z = lab[1], y = lab[2], name = lab[4] || '', area = lab[5] || 0;
       if (y > 3 && y < 5) y = 4.15;
@@ -92,6 +98,9 @@
         var a1 = rr(x0, z0, ex[0], ex[1]), a2 = rr(x0, z0, -ex[0], -ex[1]), a3 = rr(x0, z0, ez[0], ez[1]), a4 = rr(x0, z0, -ez[0], -ez[1]), wx = a1 + a2, wz = a3 + a4;
         if (wx > LIM || wz > LIM || wx * wz < 7) return false;
         var sc = A0 ? -Math.abs(Math.log(wx * wz / A0)) : 0;
+        // (a reading whose rays ran out through a doorway into the next room or the corridor - a label in line with a door - is
+        //  the room and its neighbour together: Business Studies had taken in the corridor beside it)
+        if ([[ex, a1], [[-ex[0], -ex[1]], a2], [ez, a3], [[-ez[0], -ez[1]], a4]].some(function (q) { return throughDoor(x0, z0, q[0][0], q[0][1], q[1], y); })) { sc -= 1; if (oi === 0) { if (!best || sc > best.sc + 0.05) best = { sc: sc, x0: x0, z0: z0, r: [a1, a2, a3, a4] }; return false; } }
         if (!best || sc > best.sc + 0.05) best = { sc: sc, x0: x0, z0: z0, r: [a1, a2, a3, a4] };
         return oi === 0 && (!A0 || sc > -0.35);   // (the label's own reading, when it agrees with the schedule, is kept)
       });

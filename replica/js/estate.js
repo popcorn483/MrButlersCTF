@@ -99,6 +99,58 @@
       var hb = C.board, hg = ground(hb[0], hb[1]); B.add(P.box(), M4.trs(hb[0], hg + 0.9, hb[1], 0.9, 1.4, 0.8, 0.08, -0.5), hex('#2b4a3a'), MT.paint); B.add(P.box(), M4.trs(hb[0], hg + 0.45, hb[1], 0, 0.08, 0.9, 0.08), hex('#3b3b3b'), MT.metal); cols.add(hb[0], hb[1], 0.7, 0.2, 0.9, hg, hg + 1.3, 1);
     })();
 
+    // ---------- Portora Sluice and Lock (Rivers Agency, 1956; new gates 2014): the control structure across the Erne by the castle ----------
+    //  where the aerial photographs (Bing / Maxar, 0.1 m and 0.4 m) put it: a concrete deck on five piers right across the river, the
+    //  four sluice gates (steel, vertical-lift) between the piers on the upstream side; at its castle end the lock - its long river wall
+    //  running down the castle bank, the chamber between the wall and the bank closed by a pair of mitre gates at each end
+    (function () {
+      var LW = -26.65, CON = hex('#b8b3a7'), CON2 = hex('#a39e93'), STL = hex('#3b4851'), STL2 = hex('#56656f'), RAIL = hex('#d4d6d2'), TIM = hex('#4a3a2c');
+      var A = [81.5, -597.6], Bq = [146.2, -605.0], TD = -24.4;   // (the deck's ends; its top, a metre above the bank)
+      var dx = Bq[0] - A[0], dz = Bq[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = -uz, nz = ux, ry = Math.atan2(-dz, dx);
+      if (nz < 0) { nx = -nx; nz = -nz; }   // (n: across the deck, towards the upstream side, +z)
+      function at(u, v) { return [A[0] + ux * u + nx * v, A[1] + uz * u + nz * v]; }
+      function blk(u, v, w, d, y0, y1, col, mat, kind) { var c = at(u, v); B.add(PR.topSides, M4.trs(c[0], (y0 + y1) / 2, c[1], ry, w, y1 - y0, d), col, mat); if (kind) cols.add(c[0], c[1], w / 2, d / 2, ry, y0, y1, kind); }
+      // the deck, its parapet rails, and the piers it stands on; the gates between the piers, on the upstream face
+      blk(L / 2, 0, L + 1.0, 4.6, TD - 0.55, TD, CON, MT.concrete, 3);
+      [-2.25, 2.25].forEach(function (v) { blk(L / 2, v, L, 0.06, TD + 0.98, TD + 1.04, RAIL, MT.metal, 8); blk(L / 2, v, L, 0.04, TD + 0.5, TD + 0.53, RAIL, MT.metal);
+        for (var u = 0.5; u < L; u += 2.0) blk(u, v, 0.05, 0.05, TD, TD + 1.0, RAIL, MT.metal); });
+      var NP = 5, PW = 2.2;
+      for (var k = 0; k < NP; k++) { var u = PW / 2 + k * (L - PW) / (NP - 1);
+        blk(u, 0.6, PW, 7.4, LW - 3.0, TD - 0.55, CON2, MT.concrete, 1);
+        blk(u, 4.0, PW * 0.9, 1.2, LW - 3.0, TD - 1.2, CON2, MT.concrete);   // (the cutwater on the upstream nose)
+        if (k < NP - 1) { var u1 = PW / 2 + (k + 1) * (L - PW) / (NP - 1), gl = u1 - u - PW, gm = (u + u1) / 2;
+          blk(gm, 2.6, gl, 0.35, LW - 1.2, TD - 0.6, STL, MT.metal, 1);   // the gate leaf, closed to the deck
+          for (var r = 0; r < 4; r++) blk(gm, 2.38, gl, 0.08, LW - 0.6 + r * 0.6, LW - 0.48 + r * 0.6, STL2, MT.metal);   // (its stiffening ribs)
+          blk(gm, 2.55, gl - 0.2, 0.2, TD - 0.6, TD - 0.4, STL2, MT.metal); } }   // (and its head beam under the deck)
+      // the lock: the river wall from upstream of the deck down the castle bank, its top a walkway; a pair of mitre gates at each end of
+      //  the chamber between the wall and the bank (balance beams on the wall and the bank side)
+      var WN = [77.2, -621.1], WS = [81.9, -574.0];
+      (function () { var wx = WS[0] - WN[0], wz = WS[1] - WN[1], WLn = Math.hypot(wx, wz), wr = Math.atan2(-wz, wx), m = [(WN[0] + WS[0]) / 2, (WN[1] + WS[1]) / 2];
+        B.add(PR.topSides, M4.trs(m[0], (LW - 3 + TD) / 2, m[1], wr, WLn, TD - LW + 3, 1.4), CON, MT.concrete); cols.add(m[0], m[1], WLn / 2, 0.7, wr, LW - 3, TD, 3);
+        // (the chamber, 5.3 m wide: its bank side a wall too, its top the castle bank's - js/world.js keeps the water in it)
+        (function () { var ex0 = -wz / WLn, ez0 = wx / WLn; if (ex0 > 0) { ex0 = -ex0; ez0 = -ez0; } var bm2 = [m[0] + ex0 * 6.0, m[1] + ez0 * 6.0], bt = ground(bm2[0] + ex0 * 1.5, bm2[1] + ez0 * 1.5);
+          B.add(PR.topSides, M4.trs(bm2[0], (LW - 3 + bt) / 2, bm2[1], wr, WLn, bt - LW + 3, 1.4), CON, MT.concrete); cols.add(bm2[0], bm2[1], WLn / 2, 0.7, wr, LW - 3, bt, 3); })();
+        [WN, WS].forEach(function (E, e) {   // the chamber's ends: a pair of gates across it, square to the wall
+          var ex = -wz / WLn, ez = wx / WLn; if (ex > 0) { ex = -ex; ez = -ez; }
+          var span = 5.3; E = [E[0] + ex * 0.7, E[1] + ez * 0.7];
+          var gr = Math.atan2(-ez, ex), half = span / 2;
+          [0, 1].forEach(function (lf) {   // the two leaves, meeting at a shallow mitre pointing upstream
+            var c0 = [E[0] + ex * (lf ? span - half / 2 : half / 2), E[1] + ez * (lf ? span - half / 2 : half / 2)], bow = e ? -0.5 : 0.5;
+            var c = [c0[0] + wx / WLn * bow, c0[1] + wz / WLn * bow];
+            B.add(PR.topSides, M4.trs(c[0], (LW - 1.5 + TD - 0.2) / 2, c[1], gr + (lf ? -1 : 1) * 0.16 * (e ? -1 : 1), half + 0.1, TD - 0.2 - LW + 1.5, 0.3), TIM, MT.wood);
+            cols.add(c[0], c[1], half / 2 + 0.05, 0.2, gr, LW - 1.5, TD - 0.2, 1);
+            var bm = [E[0] + ex * (lf ? span + 1.6 : -1.6), E[1] + ez * (lf ? span + 1.6 : -1.6)], bh = ground(bm[0], bm[1]);   // (the balance beam on the walkway or the bank)
+            B.add(PR.topSides, M4.trs(bm[0], Math.max(TD, bh) + 0.8, bm[1], gr, 3.6, 0.28, 0.28), hex('#f2f2ee'), MT.paint);
+            B.add(PR.topSides, M4.trs(bm[0], Math.max(TD, bh) + 0.4, bm[1], gr, 0.2, 0.8, 0.2), hex('#2b2b2b'), MT.paint); });
+          // and a rail along the wall's river face
+        });
+        for (var u2 = 0.6; u2 < WLn; u2 += 2.0) { var q = [WN[0] + wx / WLn * u2, WN[1] + wz / WLn * u2], o = 0.62; var ox = wz / WLn, oz = -wx / WLn; if (ox < 0) { ox = -ox; oz = -oz; }
+          B.add(PR.topSides, M4.trs(q[0] + ox * o, TD + 0.5, q[1] + oz * o, wr, 0.05, 1.0, 0.05), RAIL, MT.metal); }
+        var ro = 0.62, rx = wz / WLn, rz = -wx / WLn; if (rx < 0) { rx = -rx; rz = -rz; }
+        B.add(PR.topSides, M4.trs(m[0] + rx * ro, TD + 1.0, m[1] + rz * ro, wr, WLn, 0.06, 0.06), RAIL, MT.metal); cols.add(m[0] + rx * ro, m[1] + rz * ro, WLn / 2, 0.05, wr, TD, TD + 1.05, 8);
+      })();
+    })();
+
     function nrm(p, q, r) { var u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [r[0] - p[0], r[1] - p[1], r[2] - p[2]]; return BC.norm([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]); }
     function tri2(p, q, r, col, mat) { var n = nrm(p, q, r), m = [-n[0], -n[1], -n[2]]; B.add({ p: [p, q, r, p, r, q], n: [n, n, n, m, m, m] }, M4.ident(), col, mat); }
     // a pitched roof over a rectangle (ridge along local z) with its two gable triangles filled
