@@ -341,8 +341,8 @@
     R.draw(W.ground, IDM); R.draw(W.far, IDM);
     // blades of grass round you on the lawns and meadows (not up in the air, not indoors), the heights under them re-laid every 14 m
     if (GF !== false && W.grassMask && R.setupGrass) { var gy0 = W.groundAt(me.x, me.z);
-      if (me.y - gy0 < 18 && !(W.inFoot && W.inFoot(me.x, me.z) && me.y < gy0 + 6)) { if (!GF || Math.hypot(me.x - GF.cx, me.z - GF.cz) > 14) grassLay(me.x, me.z);
-        if (GF) R.drawGrass([me.x, gy0, me.z], R.maxPix < 0.9e6 ? 10 : 14, 1); } } W.forest.draw(eye, false); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null); if (BC.drawScreen) BC.drawScreen(R, T);
+      if (me.y - gy0 < 18 && !(W.inFoot && W.inFoot(me.x, me.z) && me.y < gy0 + 6)) { grassTick(me.x, me.z);
+        if (GF) R.drawGrass([me.x, gy0, me.z], R.maxPix < 0.9e6 ? 10 : 14, 1); } } if (GF && GP && !GP.done && !GJ && gridWork(GP, 3)) GP.done = true; W.forest.draw(eye, false); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null); if (BC.drawScreen) BC.drawScreen(R, T);
     if (droneSeen) drawDrone(R, vw[0], vw[1], vw[2], me.yaw);
     // (in the game the right arm holds the current weapon - posed by js/combat.js - and the weapon is drawn in that hand, in its frame)
     AV.scale = 0.69; me.handW = null; me.handMW = null; me.ry = avRy;
@@ -373,7 +373,32 @@
   function grassLay(x, z) { var N = 256, cell = 0.3, x0 = Math.round((x - N * cell / 2) / 3) * 3, z0 = Math.round((z - N * cell / 2) / 3) * 3, d = new Uint8Array(N * N * 4);
     for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) { var h = W.groundAt(x0 + i * cell, z0 + j * cell), v = Math.max(0, Math.min(65535, Math.round((h + 64) / 128 * 65535))), k = (j * N + i) * 4; d[k] = v >> 8; d[k + 1] = v & 255; d[k + 3] = 255; }
     if (!GF) { if (!R.setupGrass(d, W.grassMask.data, W.grassMask.res, W.grassMask.box)) { GF = false; return; } GF = {}; }
-    R.grassHeights(d, x0, z0, cell); GF.cx = x0 + N * cell / 2; GF.cz = z0 + N * cell / 2; }
+    R.grassHeights(d, x0, z0, cell); GF.cx = x0 + N * cell / 2; GF.cz = z0 + N * cell / 2; GF.d = d; GF.x0 = x0; GF.z0 = z0; }
+  // (the next field of heights is worked out a few rows a frame, ahead of you, while the last one is still drawn: it is 77 m across
+  //  and the blades reach 14 m round you, so it serves until you are 24 m from its middle. Out on the roads beyond the survey a whole
+  //  field at once took up to a fifth of a second - a hitch every 14 m, every second and a half at driving speed in the film)
+  var GJ = null, GP = null, GN = 256, GC = 0.3;
+  function gridJob(cx, cz) { var x0 = Math.round((cx - GN * GC / 2) / 3) * 3, z0 = Math.round((cz - GN * GC / 2) / 3) * 3;
+    return { x0: x0, z0: z0, cx: x0 + GN * GC / 2, cz: z0 + GN * GC / 2, d: new Uint8Array(GN * GN * 4), j: 0, src: GF && GF.d ? { d: GF.d, x0: GF.x0, z0: GF.z0 } : null }; }
+  function gridWork(J, ms) {   // (rows until the time is up; where the last field already has the height - its cells fall on the same 0.3 m lattice - it is copied)
+    var t0 = performance.now(), S = J.src, oi = S ? Math.round((J.x0 - S.x0) / GC) : 0, oj = S ? Math.round((J.z0 - S.z0) / GC) : 0;
+    while (J.j < GN) { var j = J.j++, sj = j + oj, rowOK = S && sj >= 0 && sj < GN;
+      for (var i = 0; i < GN; i++) { var k = (j * GN + i) * 4, si = i + oi;
+        if (rowOK && si >= 0 && si < GN) { var q = (sj * GN + si) * 4; J.d[k] = S.d[q]; J.d[k + 1] = S.d[q + 1]; J.d[k + 3] = 255; continue; }
+        var h = W.groundAt(J.x0 + i * GC, J.z0 + j * GC), v = Math.max(0, Math.min(65535, Math.round((h + 64) / 128 * 65535))); J.d[k] = v >> 8; J.d[k + 1] = v & 255; J.d[k + 3] = 255; }
+      if (performance.now() - t0 > ms) break; }
+    return J.j >= GN; }
+  function gridUse(J) { R.grassHeights(J.d, J.x0, J.z0, GC); GF.cx = J.cx; GF.cz = J.cz; GF.d = J.d; GF.x0 = J.x0; GF.z0 = J.z0; }
+  function grassTick(x, z) {
+    var dd = GF ? Math.hypot(x - GF.cx, z - GF.cz) : 1e9;
+    if (!GF || dd > 22) { GJ = null;
+      if (GF && GP && GP.done && Math.hypot(x - GP.cx, z - GP.cz) < 12) { gridUse(GP); GP = null; return; }   // (one made ready beforehand - the film's next shot)
+      grassLay(x, z); return; }
+    if (!GJ && dd > 6) GJ = gridJob(x + (x - GF.cx) * 0.9, z + (z - GF.cz) * 0.9);   // (centred ahead, the way you are going)
+    if (GJ && gridWork(GJ, dd > 14 ? 10 : 3)) { gridUse(GJ); GJ = null; }
+  }
+  // (a field made ready, a few rows a frame, for somewhere you are about to be - the film's next shot: js/cine.js)
+  BC.grassAhead = function (x, z) { if (GF === false) return; if (GP && Math.hypot(GP.cx - x, GP.cz - z) < 6) return; if (GF && Math.hypot(GF.cx - x, GF.cz - z) < 10) { GP = null; return; } GP = gridJob(x, z); };
   var IDM = BC.M4.ident(); IDM._n3 = BC.M4.normal3(IDM);   // (one identity for every static mesh: no new matrices each frame)
   var shAt = null, shAge = 0, pnow = performance.now(), ftA = 1 / 60, perfT = 0, PIX0 = 2100000, slowN = 0, fastN = 0, downs = 0;
   function start() {

@@ -761,7 +761,7 @@
       coin: function () { tone(988, 0.07, 'square', 0.06); tone(1319, 0.18, 'square', 0.06, 0, 0.06); }, jump: function () { tone(300, 0.15, 'sine', 0.08, 600); },
       hit: function () { tone(140, 0.12, 'square', 0.1, 60); tone(880, 0.2, 'triangle', 0.1, 1760, 0.05); }, talk: function () { tone(440 + Math.random() * 200, 0.04, 'square', 0.025); },
       quest: function () { [392, 523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.3, 'triangle', 0.1, 0, i * 0.09); }); },
-      glitch: function () { for (var i = 0; i < 6; i++) tone(80 + Math.random() * 900, 0.06, 'sawtooth', 0.05, 0, i * 0.05); }, splash: function () { tone(400, 0.4, 'sine', 0.1, 80); }, boing: function () { tone(180, 0.35, 'sine', 0.14, 720); } };
+      glitch: function () { for (var i = 0; i < 6; i++) tone(80 + Math.random() * 900, 0.06, 'sawtooth', 0.05, 0, i * 0.05); }, splash: function () { tone(400, 0.4, 'sine', 0.1, 80); }, rise: function () { tone(55, 0.7, 'sawtooth', 0.05, 150); tone(140, 0.5, 'triangle', 0.05, 520, 0.35); tone(980, 0.25, 'sine', 0.04, 1500, 0.8); }, boing: function () { tone(180, 0.35, 'sine', 0.14, 720); } };
     return { play: function (n) { if (lib[n]) try { lib[n](); } catch (e) { } }, set: function () { }, unlock: ac };
   })();
   function sfx(n) { if (BC.Audio) BC.Audio.play(n); }
@@ -1432,6 +1432,57 @@
   }
   var MESH = {};
   function shapes() { if (MESH.oct) return; MESH.oct = R.prim('g_oct', BC.P.octa()); MESH.cyl = R.prim('g_cyl', BC.P.cyl(16)); MESH.tor = R.prim('g_tor', BC.P.torus(24, 0.08)); }
+  // ---------------- the computer pillars (the Firewall Trials' posts and the data relays): each sunk under a steel hatch in the
+  //  grass, it bursts up out of the ground - a shudder, a spray of earth, a hum - when you come within 26 m, and sinks back once you
+  //  are 40 m off. In the opening film they stay down until THE GLITCH locks the school, when the Gates' pair burst up (js/cine.js).
+  //  Always on grass - never on a road, a drive, a car park, a path or a court: one put there is moved to the nearest clear grass (pillarsOffRoad) ----------------
+  var PIL_LAST = 0;
+  function pillarList() { return TRIALS.map(function (t) { t.pk = 't'; return t; }).concat(RELAYS.filter(function (r) { return !r.hub; }).map(function (r) { r.pk = 'r'; return r; })); }
+  function roadish(x, z) { var c = W.clsAt ? W.clsAt(x, z) : 0; if (c >= 3) return true;   // (on grass only: not a road, a drive, a car park, paving or a court)
+    var rn = W.roadNear && W.roadNear(x, z); return !!(rn && rn[0] < ((rn[2] && rn[2].w) || 6) / 2 + 1.2); }
+  function pillarSpotOK(x, z) { if (W.inFoot && W.inFoot(x, z)) return false; if (W.waterDist && W.waterDist(x, z) < 2) return false;
+    for (var a = 0; a < 8; a++) { var px = x + Math.cos(a * 0.785) * 1.5, pz = z + Math.sin(a * 0.785) * 1.5; if (roadish(px, pz)) return false; } if (roadish(x, z)) return false;
+    var gy = W.groundAt(x, z); if (floorAt(x, z, gy + 2) > gy + 0.3) return false;   // (on the ground itself, not up on a planter or a wall)
+    return !blockedAt(x, z, gy, 0.8); }
+  function pillarsOffRoad() { pillarList().forEach(function (p) { if (pillarSpotOK(p.x, p.z)) return;
+      for (var r = 1; r <= 70; r += r < 24 ? 0.5 : 1) { var best = null, na = r < 24 ? 24 : 48; for (var k = 0; k < na; k++) { var a = k / na * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (pillarSpotOK(x, z)) { best = [x, z]; break; } }
+        if (best) { p.x = +best[0].toFixed(2); p.z = +best[1].toFixed(2); p.y = floorAt(p.x, p.z, W.groundAt(p.x, p.z) + 2); return; } } }); }
+  function pillarCol(p) { if (p.col || !W.cols) return; p.col = W.cols.add(p.x, p.z, p.pk === 't' ? 0.3 : 0.45, p.pk === 't' ? 0.3 : 0.45, 0, p.y - 0.2, p.y + 2.8, 7); p.col.game = true; p.col.off = true; }
+  function backOut(k) { var c = 2.2; k -= 1; return 1 + (c + 1) * k * k * k + c * k * k; }
+  function pillarsDraw(e) {
+    var now = performance.now(), dt = Math.min(0.1, (now - (PIL_LAST || now)) / 1000); PIL_LAST = now;
+    var film = BC.cine && BC.cine.on, box = R.meshCache.box, disc = R.meshCache.disc || box, sph = R.meshCache.sph || box;
+    pillarList().forEach(function (p) {
+      if (Math.hypot(p.x - e[0], p.z - e[2]) > 200) return; pillarCol(p);
+      var d = Math.hypot(p.x - me.x, p.z - me.z), want = film ? (p.force ? 1 : 0) : (d < 26 ? 1 : d > 40 ? 0 : (p.up || 0));
+      if (want && !p.up && !film && d < 30) sfx('rise'); if (want && !p.up && film) sfx('rise');
+      p.up = want; p.k = Math.max(0, Math.min(1, (p.k || 0) + (want ? dt / 1.1 : -dt / 1.6)));
+      if (p.col) p.col.off = p.k < 0.6;
+      var k = p.k, ek = want ? (k <= 0 ? 0 : Math.min(1.12, backOut(k))) : k * k * (3 - 2 * k), H = p.pk === 't' ? 3.3 : 2.9, yo = -(1 - ek) * (H + 0.15);
+      var shake = want && k > 0 && k < 0.6 ? 0.03 * Math.sin(now * 0.09) : 0, x = p.x + shake, z = p.z - shake, y = p.y + yo;
+      // the hatch in the grass: a steel disc with a glowing seam (lit brighter while the pillar is coming up)
+      var seam = p.pk === 't' ? (G.trials[p.id] ? [0.25, 0.9, 0.5, 1] : [1.0, 0.35, 0.2, 1]) : [0.25, 0.85, 1, 1];
+      R.draw(disc, M4.trs(p.x, p.y + 0.025, p.z, 0, 1.25, 0.01, 1.25), [0.2, 0.22, 0.25, 1], 0, 9);
+      R.draw(MESH.tor, M4.trs(p.x, p.y + 0.03, p.z, 0, 0.66, 0.66, 0.66, Math.PI / 2), seam, k > 0 && k < 1 ? 1.6 : 0.5);
+      if (k <= 0.001) return;
+      // (a spray of earth and turf as it breaks through)
+      if (want && k < 0.75) for (var q = 0; q < 10; q++) { var a = q * 2.4 + p.x, f = k / 0.75, rr = 0.5 + f * (1.2 + (q % 3) * 0.4), hh = 2.6 * f * (1 - f) * (0.6 + (q % 4) * 0.2);
+        R.draw(box, M4.trs(p.x + Math.cos(a) * rr, p.y + 0.1 + hh, p.z + Math.sin(a) * rr, a + f * 6, 0.14 * (1 - f) + 0.03, 0.1 * (1 - f) + 0.03, 0.14 * (1 - f) + 0.03), q % 3 ? [0.3, 0.24, 0.16, 1] : [0.3, 0.45, 0.2, 1], 0); }
+      if (p.pk === 't') { var tc = G.trials[p.id] ? [0.25, 0.9, 0.5, 1] : [1.0, 0.35, 0.2, 1];
+        R.draw(MESH.cyl, M4.trs(x, y + 1.1, z, 0, 0.32, 2.2, 0.32), [0.18, 0.2, 0.24, 1], 0);
+        R.draw(MESH.oct, M4.trs(x, y + 2.7 + 0.15 * Math.sin(T * 2), z, T, 0.35, 0.5, 0.35), tc, 1.6);
+        R.draw(MESH.tor, M4.trs(x, y + 1.6, z, T * 0.7, 0.9, 0.9, 0.9, Math.PI / 2), tc, 1.2); return; }
+      var r = p, on = G.relays && G.relays[r.id], jam = r.corrupt && !r.corrupt.dead;
+      if (jam) { var jf = Math.sin(T * 19 + r.x) > 0; R.draw(MESH.cyl, M4.trs(x, y + 0.9, z, 0, 0.5, 1.8, 0.5), [0.16, 0.18, 0.22, 1], 0);
+        R.draw(MESH.cyl, M4.trs(x + (jf ? 0.04 : -0.04), y + 2.3, z, T * 3, 0.22, 1.0, 0.22), jf ? [1, 0.18, 0.28, 1] : [0.4, 0.05, 0.1, 1], jf ? 1.6 : 0.4);
+        R.draw(MESH.tor, M4.trs(x, y + 1.95, z, T * 2.6, 0.7, 0.7, 0.7, Math.PI / 2 + 0.3 * Math.sin(T * 7)), [1, 0.18, 0.28, 1], 1.0); return; }
+      R.draw(MESH.cyl, M4.trs(x, y + 0.9, z, 0, 0.5, 1.8, 0.5), [0.16, 0.18, 0.22, 1], 0);
+      R.draw(MESH.cyl, M4.trs(x, y + 2.3 + 0.1 * Math.sin(T * 2), z, T, 0.22, 1.0, 0.22), on ? [0.25, 0.95, 1, 1] : [0.5, 0.55, 0.6, 1], on ? 1.6 : 0.3);
+      R.draw(MESH.tor, M4.trs(x, y + 1.95, z, -T * 0.9, 0.7, 0.7, 0.7, Math.PI / 2), on ? [0.25, 0.95, 1, 1] : [0.5, 0.55, 0.6, 1], on ? 1.2 : 0.2); });
+  }
+  // (the film: the pillars within r of (x, z) burst up now and stay up until it ends)
+  function pillarsPop(x, z, r) { pillarList().forEach(function (p) { if (Math.hypot(p.x - x, p.z - z) < r) p.force = true; }); }
+  function pillarsReset() { pillarList().forEach(function (p) { p.force = false; p.k = 0; p.up = 0; }); }
   function draw(R2, cam, t) {
     if (!gameOn) return; shapes();
     if (SCAF) R.draw(SCAF, M4.ident());
@@ -1439,20 +1490,11 @@
     moversDraw();
     chars(R, false);
     var e = R.camEye;
-    SCAFS.forEach(function (q) { if (G.flags['scaf_' + q.id] || Math.hypot(q.x - e[0], q.z - e[2]) > 90) return; R.draw(MESH.oct, M4.trs(q.x, q.y + 0.75 + 0.1 * Math.sin(T * 2.4), q.z, T * 1.6, 0.32, 0.45, 0.32), [0.35, 1, 0.6, 1], 1.8); });
-    SHARDS.forEach(function (s) { if (G.packets[s.i] || Math.hypot(s.x - e[0], s.z - e[2]) > 90 || !R.inView(s.x, s.y, s.z, 0.6)) return;
+    var film0 = BC.cine && BC.cine.on;   // (the film shows none of the game's pick-ups)
+    SCAFS.forEach(function (q) { if (film0 || G.flags['scaf_' + q.id] || Math.hypot(q.x - e[0], q.z - e[2]) > 90) return; R.draw(MESH.oct, M4.trs(q.x, q.y + 0.75 + 0.1 * Math.sin(T * 2.4), q.z, T * 1.6, 0.32, 0.45, 0.32), [0.35, 1, 0.6, 1], 1.8); });
+    SHARDS.forEach(function (s) { if (film0 || G.packets[s.i] || Math.hypot(s.x - e[0], s.z - e[2]) > 90 || !R.inView(s.x, s.y, s.z, 0.6)) return;
       R.draw(MESH.oct, M4.trs(s.x, s.y + 0.12 * Math.sin(T * 2 + s.i), s.z, T * 1.6 + s.i, 0.24, 0.36, 0.24), [0.3, 0.75, 1.0, 1], 1.4); });
-    TRIALS.forEach(function (tr) { if (Math.hypot(tr.x - e[0], tr.z - e[2]) > 160) return; var done = G.trials[tr.id], col = done ? [0.25, 0.9, 0.5, 1] : [1.0, 0.35, 0.2, 1];
-      R.draw(MESH.cyl, M4.trs(tr.x, tr.y + 1.1, tr.z, 0, 0.32, 2.2, 0.32), [0.18, 0.2, 0.24, 1], 0);
-      R.draw(MESH.oct, M4.trs(tr.x, tr.y + 2.7 + 0.15 * Math.sin(T * 2), tr.z, T, 0.35, 0.5, 0.35), col, 1.6);
-      R.draw(MESH.tor, M4.trs(tr.x, tr.y + 1.6, tr.z, T * 0.7, 0.9, 0.9, 0.9, Math.PI / 2), col, 1.2); });
-    RELAYS.forEach(function (r) { if (r.hub || Math.hypot(r.x - e[0], r.z - e[2]) > 200) return; var on = G.relays && G.relays[r.id], jam = r.corrupt && !r.corrupt.dead;
-      if (jam) { var jf = Math.sin(T * 19 + r.x) > 0; R.draw(MESH.cyl, M4.trs(r.x, r.y + 0.9, r.z, 0, 0.5, 1.8, 0.5), [0.16, 0.18, 0.22, 1], 0);
-        R.draw(MESH.cyl, M4.trs(r.x + (jf ? 0.04 : -0.04), r.y + 2.3, r.z, T * 3, 0.22, 1.0, 0.22), jf ? [1, 0.18, 0.28, 1] : [0.4, 0.05, 0.1, 1], jf ? 1.6 : 0.4);
-        R.draw(MESH.tor, M4.trs(r.x, r.y + 1.95, r.z, T * 2.6, 0.7, 0.7, 0.7, Math.PI / 2 + 0.3 * Math.sin(T * 7)), [1, 0.18, 0.28, 1], 1.0); return; }
-      R.draw(MESH.cyl, M4.trs(r.x, r.y + 0.9, r.z, 0, 0.5, 1.8, 0.5), [0.16, 0.18, 0.22, 1], 0);
-      R.draw(MESH.cyl, M4.trs(r.x, r.y + 2.3 + 0.1 * Math.sin(T * 2), r.z, T, 0.22, 1.0, 0.22), on ? [0.25, 0.95, 1, 1] : [0.5, 0.55, 0.6, 1], on ? 1.6 : 0.3);
-      R.draw(MESH.tor, M4.trs(r.x, r.y + 1.95, r.z, -T * 0.9, 0.7, 0.7, 0.7, Math.PI / 2), on ? [0.25, 0.95, 1, 1] : [0.5, 0.55, 0.6, 1], on ? 1.2 : 0.2); });
+    pillarsDraw(e);
     drawRacks(R, e);
     // the ICT stations (arcade cabinets), Easter eggs and things to fetch
     STATIONS.forEach(function (o) { if (!stationOpen(o) || Math.hypot(o.x - e[0], o.z - e[2]) > 45 || !R.inView(o.x, o.y + 1, o.z, 1.5)) return; var w = M4.trs(o.x, o.y, o.z, o.ry), dn = G.arcade[o.id] && G.arcade[o.id].done;
@@ -1486,7 +1528,7 @@
     if (BC.Char) BC.Char.init(R);
     BUTLER0 = null;
     placeRacks(); placeStaff(); placeExtras();   // (no un-named office staff: only the story's named teachers)
-    placeBots(); placePupils(); placeShards(); placeTrials(); placeRelays(); buildCastle(); buildScaffolds(); placeStory(); settle();
+    placeBots(); placePupils(); placeShards(); placeTrials(); placeRelays(); buildCastle(); buildScaffolds(); placeStory(); settle(); pillarsOffRoad();
     // (the school's people and robots a little smaller than life: the rooms read as roomy, not full)
     NPCS.concat(BOTS).forEach(function (n) { if (!n.look || n.id === 'glitch' || n.kind === 'boss') return; n.look = Object.assign({}, n.look, { scale: (n.look.scale || 1) * 0.69 }); });   // (about three quarters of a door's height)
     var gl = npc('glitch'); if (gl && BOSS) { gl.look = BOSS.look; gl.role = 'NullSec’s worm, wearing ADA'; }
@@ -1561,5 +1603,5 @@
     var bx = R.meshCache.box; FXP.forEach(function (p) { var k = 1 - p.age / p.life, sz = p.size * (1 + (p.grow || 0) * (1 - k)); R.draw(bx, M4.trs(p.x, p.y, p.z, 0, sz, sz, sz), p.col || [1, 1, 1], 1); }); }
   function combatAlpha() { if (!cbtOn || !G || !started || !gameOn || me.fly) return; if (BC.Combat.drawAlpha) BC.Combat.drawAlpha(); }
   BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { moversUpdate(m, dt, t); update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });
-  BC.game = { toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS };
+  BC.game = { pillarsPop: function (x, z, r) { pillarsPop(x, z, r); }, pillarsReset: function () { pillarsReset(); }, pillars: function () { return pillarList(); }, toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS };
 })(window.BC = window.BC || {});

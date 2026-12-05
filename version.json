@@ -1,9 +1,14 @@
 {
- "version": "mbctf-v179",
+ "version": "mbctf-v180",
  "date": "2026-12-05",
  "notes": [
-  "🎬 An opening film for a new game: along Lough Shore Road at 8:20 on a Monday morning, the Portora Gates swing open, in through them, up the drive and the front hill in the car (a shot from the driver's seat) to the visitors' parking; then the gates swing shut behind you and THE GLITCH's firewall flares across them - its malware loose on the Front Lawns, a glitch bot at work in a classroom, its banner over the scaffolding at Portora Castle - and down to the glazed visitor entrance, where you start. Letterboxed and captioned; skip it with the button, Space, Enter or Esc. Watch it again from the menu",
-  "🎞️ A short scene when you clear an area: the camera circles its network node as it comes back online",
-  "🎮 The game stands still while a film plays - the malware waits, nothing is triggered"
+  "🎙️ The opening film is narrated - a British voice reads each line, and the lines show as subtitles. No skip button: it is short",
+  "🚗 Smoother film: the grass round the camera is now prepared a few rows a frame, ahead of where you are going, instead of all at once (that caused the stutter every second and a half on the drive in). The next shot's grass is ready before each cut",
+  "🚘 A proper car in the film (built like the parked cars: rounded panels, raked windscreen, number plates, alloys), and a low tracking shot up the drive instead of the boxy view from the driver's seat. It now drives through the middle of the gateway",
+  "✨ Anti-aliasing: every edge is now smoothed with 4x multisampling - far less jagged",
+  "🏰 Portora Castle's stone is now random rubble - limestone blocks of every size with lime mortar, no brick-like rows, and no stretching round the drums",
+  "🗼 The computer pillars (Firewall Trials and data relays) burst up out of a hatch in the ground as you come near, and sink back when you leave. In the film the Gates' pair burst up as THE GLITCH locks the school. None stands on a road, a drive, a path or a court any more",
+  "🚪 The Multi-Purpose Hall's folding partition is back - a wall had been put where it stands",
+  "⛩️ The Portora Gates: the railing and end pier on the east side too, and the walls either side run on to the roadside boundary (from the site plan) - no walking round them. THE GLITCH's firewall now stands across the gateway itself"
  ]
 }

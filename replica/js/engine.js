@@ -192,6 +192,12 @@
     'float h21(vec2 p){ p = fract(p*vec2(233.34, 851.73)); p += dot(p, p+23.45); return fract(p.x*p.y); }',
     'float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x), mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x), f.y); }',
     'float fbm(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<4;i++){ s+=a*n2(p); p=p*2.03+vec2(1.7,9.2); a*=0.5; } return s; }',
+    // random rubble: the stones a jittered grid's nearest points (scaled long - stones bedded flat), the mortar the gap between
+    //  a stone and its neighbour; returns (gap, stone id, the stone's own edge rounding)
+    'vec3 rubbleV(vec2 q){ q += vec2(n2(q*0.61), n2(q*0.61 + 5.3))*0.55 - 0.27; vec2 ci = floor(q), cf = fract(q); float d1 = 8.0, d2 = 8.0; vec2 id1 = ci;',   // (warped, so no straight courses)
+    '  for (int j = -1; j <= 1; j++) { for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)); vec2 c = ci + g; vec2 o = vec2(h21(c), h21(c + 17.3)); float w = h21(c + 3.1); vec2 rr = (g + 0.08 + 0.84*o - cf) * vec2(1.0, 1.3); float d = dot(rr, rr) - 0.42*w*w*w; if (d < d1) { d2 = d1; d1 = d; id1 = c; } else if (d < d2) { d2 = d; } } }',   // (each stone weighted: a few big blocks swallow their neighbours, the rest stay small)
+    '  return vec3(d2 - d1, h21(id1), d1); }',
+    'vec3 rubbleAt(vec2 u){ float z = smoothstep(0.45, 0.62, fbm(u*0.7)); vec3 r = z < 0.99 ? rubbleV(u / vec2(0.42, 0.26)) : vec3(0.0); if (z > 0.01) r = mix(r, rubbleV(u / vec2(0.2, 0.13)), z); return r; }',   // (big stones, with patches of small pinnings between)
     'vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }',
     'vec3 toLin(vec3 c){ return c*c; }'
   ].join('\n');
@@ -211,7 +217,7 @@
     '  if (m == 20.0) { vec2 r = u / vec2(0.32, 0.24); r.x += 0.5*mod(floor(r.y),2.0); vec2 f = fract(r); return f.y*0.7 + 0.3*smoothstep(0.0,0.06,f.x)*smoothstep(1.0,0.94,f.x); }',
     '  if (m == 11.0) { vec2 r = u / vec2(0.45, 0.35); r.x += 0.5*mod(floor(r.y),2.0); return fract(r.y)*0.8 + 0.2*smoothstep(0.0,0.08,fract(r.x)); }',
     '  if (m == 6.0) { float pl = fract(u.y*3.0); return smoothstep(0.0,0.08,pl)*smoothstep(1.0,0.92,pl)*0.8 + 0.2*n2(vec2(u.x*0.8, u.y*60.0)); }',
-    '  if (m == 12.0) { vec2 rb = u / vec2(0.62, 0.34); float row = floor(rb.y); rb.x += h21(vec2(row, 3.1)) * 3.0 + 0.3*sin(rb.y*1.7); vec2 f = fract(rb); return smoothstep(0.0,0.07,f.x)*smoothstep(1.0,0.93,f.x)*smoothstep(0.0,0.12,f.y)*smoothstep(1.0,0.88,f.y)*0.8 + 0.2*n2(u*7.0); }',
+    '  if (m == 12.0) { vec3 r = rubbleAt(u); return smoothstep(0.0, 0.15, r.x)*(0.62 + 0.18*smoothstep(0.6, 0.0, r.z)) + 0.2*n2(u*9.0 + r.y*7.0); }',   // (each stone proud of its joint, its face domed a little)
     '  if (m == 2.0) return n2(u*22.0)*0.6 + n2(u*60.0)*0.4;',
     '  if (m == 5.0 || m == 16.0 || m == 19.0) return n2(u*13.0)*0.6 + n2(u*41.0)*0.4;',
     '  return 1.0; }',
@@ -366,14 +372,14 @@
     '    float fib = mix(n2(uv * (dir > 0.5 ? vec2(60.0, 14.0) : vec2(14.0, 60.0))), 0.5, lodF);',
     '    base *= (0.92 + 0.06*h21(tid)*(1.0-lodM)) * (0.9 + 0.2*fib) * (0.95 + 0.08*n2(uv*1.5));',
     '    spec = 0.01; shin = 4.0;',
-    '  } else if (m == 12.0) {', // rock: random rubble masonry (the castle) - stones of mixed size in rough courses, lime mortar between
-    '    vec2 q = uvW / vec2(0.33, 0.24) + vec2(0.35*sin(uvW.y*2.3), 0.25*sin(uvW.x*1.7)); vec2 ci = floor(q), cf = fract(q); float d1 = 8.0, d2 = 8.0; vec2 id1 = ci;',   // (irregular stones: the nearest of jittered points - a stone each - and the gap to the next for the mortar)
-    '    for (int j = -1; j <= 1; j++) { for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)); vec2 o = vec2(h21(ci + g), h21(ci + g + 17.3)); vec2 rr = g + o - cf; float d = dot(rr, rr); if (d < d1) { d2 = d1; d1 = d; id1 = ci + g; } else if (d < d2) { d2 = d; } } }',
-    '    float sh2 = h21(id1), mort = mix(smoothstep(0.05, 0.24, sqrt(d2) - sqrt(d1)), 1.0, lodF*0.7);',
-    '    vec3 stone = mix(vec3(0.7, 0.69, 0.66), vec3(1.1, 1.06, 0.98), sh2) * (0.82 + 0.3*n2(uvW*6.0 + sh2*9.0)) * mix(vec3(1.0), vec3(1.08, 0.97, 0.86), step(0.86, sh2)*0.6);',
-    '    if (abs(n.y) > 0.6) stone = vec3(0.9 + 0.3*n2(uvH*3.0));',
-    '    base *= mix(vec3(1.12, 1.1, 1.02), stone, abs(n.y) > 0.6 ? 1.0 : mort) * (0.92 + 0.16*fbm(p.xz*0.35 + p.y*0.2)); ao *= abs(n.y) > 0.6 ? 1.0 : 0.93 + 0.07*mort;',
-    '    base = mix(base, base*vec3(0.75, 0.85, 0.7), smoothstep(0.6, 0.9, fbm(uvW*0.6))*smoothstep(1.5, 0.0, fract(p.y*0.1)*10.0)*0.4); spec = 0.08;',   // (green weathering, darker low down)
+    '  } else if (m == 12.0) {', // rock: random rubble masonry (the castle) - grey limestone of every size, roughly bedded, lime mortar between
+    '    vec2 wA = vec2(p.z, p.y), wB = vec2(p.x, p.y); float wxz = smoothstep(0.35, 0.65, abs(n.x) / (abs(n.x) + abs(n.z) + 1e-4));',   // (on a curved drum the two projections blended, so the stones do not tear where the wall turns)
+    '    vec3 rb = mix(rubbleAt(wB), rubbleAt(wA), wxz); float mort = mix(smoothstep(0.02, 0.12 + 0.08*n2(p.xy*3.0 + p.zy*3.0), rb.x), 1.0, lodF*0.75), sid = rb.y;',
+    '    vec3 stone = mix(vec3(0.6, 0.59, 0.56), vec3(0.95, 0.93, 0.88), sid) * mix(vec3(1.0), vec3(1.1, 0.98, 0.84), step(0.82, sid)*0.7) * mix(vec3(1.0), vec3(0.82, 0.84, 0.86), step(sid, 0.12));',   // (a few warm sandstones, a few dark)
+    '    stone *= (0.8 + 0.3*n2(p.xy*7.0 + p.zy*5.0 + sid*13.0)) * (1.0 - 0.16*smoothstep(0.05, 0.2, 0.2 - rb.x)*(1.0-lodF));',   // (its face pitted; its edges rounded off, a little darker)
+    '    if (abs(n.y) > 0.6) stone = vec3(0.86 + 0.28*n2(uvH*3.0));',
+    '    base *= mix(vec3(0.9, 0.88, 0.82)*(0.85 + 0.3*n2(p.xy*19.0 + p.zy*17.0)), stone, abs(n.y) > 0.6 ? 1.0 : mort) * (0.9 + 0.18*fbm(p.xz*0.35 + p.y*0.2)); ao *= abs(n.y) > 0.6 ? 1.0 : 0.8 + 0.2*mort;',
+    '    base = mix(base, base*vec3(0.72, 0.82, 0.66), smoothstep(0.58, 0.9, fbm(mix(wB, wA, wxz)*0.5))*0.45); spec = 0.06;',   // (green and dark weathering in streaks)
     '  } else if (m == 13.0) {', // foliage: each leaf's colour carries the crown's light and shade; a fine speckle; the sun shines through
     '    float l = n2(p.xz*9.0 + p.y*7.0); base *= 0.96 + 0.08*l; spec = 0.12; shin = 18.0; wrap = 0.45; tl = 1.0;',
     '    float lf = vM - 13.0;',
@@ -608,7 +614,14 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return t;
   }
-  function freeTarget(gl, t) { if (!t) return; gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); if (t.rb) gl.deleteRenderbuffer(t.rb); }
+  function freeTarget(gl, t) { if (!t) return; gl.deleteTexture(t.tex); if (t.fb) gl.deleteFramebuffer(t.fb); if (t.rb) gl.deleteRenderbuffer(t.rb); }
+  // (the anti-aliased picture: the scene is drawn straight into the canvas's own buffer - multisampled, so every edge is smoothed,
+  //  which a texture to draw into cannot be in WebGL 1 - and then copied (the copy resolves the samples) into this texture for the
+  //  glow and the grade; RGB, as the canvas has no alpha)
+  function makeCopy(gl, w, h) { var t = { w: w, h: h, tex: gl.createTexture(), copy: true, ok: true }; gl.bindTexture(gl.TEXTURE_2D, t.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, w, h, 0, gl.RGB, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
 
   function compile(gl, vs, fs, attrs, unis) {
     function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
@@ -626,6 +639,7 @@
     var gl = canvas.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' }) || canvas.getContext('experimental-webgl');
     if (!gl) throw new Error('WebGL not available');
     this.gl = gl; this.canvas = canvas;
+    var ca = gl.getContextAttributes ? gl.getContextAttributes() : null; this.msaa = !!(ca && ca.antialias && gl.getParameter(gl.SAMPLES) > 1) && !/[?&]msaa=0/.test(location.search);
     var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
     var MAINU = ['uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
     try { this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], MAINU); } catch (e) { FS = HP + FWU_NO + FSMAIN; this.main = null; }
@@ -782,12 +796,12 @@
     if (this.postOn) {
       if (!this.scene || this.scene.w !== W || this.scene.h !== H) {
         freeTarget(gl, this.scene); freeTarget(gl, this.bA); freeTarget(gl, this.bB);
-        this.scene = makeTarget(gl, W, H, true);
+        this.scene = this.msaa ? makeCopy(gl, W, H) : makeTarget(gl, W, H, true);
         var bw = Math.max(1, W >> 2), bh = Math.max(1, H >> 2);
         this.bA = makeTarget(gl, bw, bh, false); this.bB = makeTarget(gl, bw, bh, false);
         if (!this.scene.ok || !this.bA.ok) this.postOn = false;
       }
-      if (this.postOn) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.fb); this.posting = true; }
+      if (this.postOn) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.copy ? null : this.scene.fb); this.posting = true; }
     }
     gl.viewport(0, 0, W, H);
     gl.clearColor(e.fog[0], e.fog[1], e.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -897,6 +911,7 @@
     if (!this.posting) return;
     var gl = this.gl, e = this.env, A = this.bA, Bt = this.bB, S = this.scene;
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(false);
+    if (S.copy) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.tex); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, S.w, S.h); }
     // 1. bright pass into quarter-size buffer
     gl.bindFramebuffer(gl.FRAMEBUFFER, A.fb); gl.viewport(0, 0, A.w, A.h);
     this.use(this.pBright); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.tex);

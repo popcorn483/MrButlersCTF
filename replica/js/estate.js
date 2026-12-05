@@ -516,15 +516,18 @@
       // the carriage gates: two leaves hung on the inner columns, 2.9 m each (drawn and made solid in js/cine.js)
       BC.PORTORA_GATE = { x: S.x, z: S.z, a: a, gy: gy, hinge: 3.05, leaf: 2.95, open: 0 };
       // the short railing on its low wall from the first pair to the end pier, where the roadside wall takes over (js/boundary.js)
-      box(F, a, -6.05, 0, 2.2, 0.5, gy - 0.5, gy + 0.6, STN, MT.ashlar, 1);
-      for (var b = 0; b < 12; b++) box(F, a, -(5.0 + b * 0.19), 0, 0.03, 0.03, gy + 0.6, gy + 2.3, IRON, MT.metal);
-      box(F, a, -6.05, 0, 2.2, 0.04, gy + 2.15, gy + 2.2, IRON, MT.metal); cols.add(F(-6.05, 0)[0], F(-6.05, 0)[1], 1.1, 0.12, a, gy - 0.5, gy + 2.3, 1);
-      box(F, a, -7.9, 0, 1.2, 1.2, gy - 0.5, gy + 2.6, hex('#c7c1b2'), MT.ashlar, 1); box(F, a, -7.9, 0, 1.35, 1.35, gy + 2.6, gy + 2.8, CAP, MT.ashlar);
+      //  - on both sides (v181: the east side had none, and you could walk round the gates); from each end pier the site plan's existing
+      //  wall (west) and hedge (east) run on to the roadside boundary (data/boundary.js)
+      [-1, 1].forEach(function (sd) {
+        box(F, a, sd * 6.05, 0, 2.2, 0.5, gy - 0.5, gy + 0.6, STN, MT.ashlar, 1);
+        for (var b = 0; b < 12; b++) box(F, a, sd * (5.0 + b * 0.19), 0, 0.03, 0.03, gy + 0.6, gy + 2.3, IRON, MT.metal);
+        box(F, a, sd * 6.05, 0, 2.2, 0.04, gy + 2.15, gy + 2.2, IRON, MT.metal); cols.add(F(sd * 6.05, 0)[0], F(sd * 6.05, 0)[1], 1.1, 0.12, a, gy - 0.5, gy + 2.3, 1);
+        box(F, a, sd * 7.9, 0, 1.2, 1.2, gy - 0.5, gy + 2.6, hex('#c7c1b2'), MT.ashlar, 1); box(F, a, sd * 7.9, 0, 1.35, 1.35, gy + 2.6, gy + 2.8, CAP, MT.ashlar); });
       // the school's sign board behind the roadside railings beyond the pier (navy, white lettering), on two posts
-      var sb = F(-11.2, -1.4), sg = ground(sb[0], sb[1]);
-      box(F, a, -11.2, -1.4, 2.4, 0.08, sg + 1.2, sg + 2.7, hex('#1f2f5c'), MT.paint, 1);
-      [-1, 1].forEach(function (s2) { box(F, a, -11.2 + s2 * 0.9, -1.45, 0.1, 0.1, sg, sg + 1.25, hex('#2a2c30'), MT.metal); });
-      if (ctx.letters) { var ux = Math.cos(a), uz = -Math.sin(a), nx = Math.sin(a), nz = Math.cos(a), lp = F(-11.2, -1.35);
+      var sb = F(-11.2, 0.35), sg = ground(sb[0], sb[1]);   // (in front of the wall, facing the road)
+      box(F, a, -11.2, 0.35, 2.4, 0.08, sg + 1.2, sg + 2.7, hex('#1f2f5c'), MT.paint, 1);
+      [-1, 1].forEach(function (s2) { box(F, a, -11.2 + s2 * 0.9, 0.3, 0.1, 0.1, sg, sg + 1.25, hex('#2a2c30'), MT.metal); });
+      if (ctx.letters) { var ux = Math.cos(a), uz = -Math.sin(a), nx = Math.sin(a), nz = Math.cos(a), lp = F(-11.2, 0.4);
         ctx.letters('ENNISKILLEN', lp, ux, uz, nx, nz, sg + 2.35, 0.02, hex('#f2f2f2')); ctx.letters('ROYAL GRAMMAR', lp, ux, uz, nx, nz, sg + 2.0, 0.02, hex('#f2f2f2')); ctx.letters('SCHOOL', lp, ux, uz, nx, nz, sg + 1.65, 0.02, hex('#f2f2f2')); }
     })();
   };

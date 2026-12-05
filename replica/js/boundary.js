@@ -78,6 +78,7 @@
     },
     alpha: function (R, cam, t) {
       var L = BC.BOUNDARY_LOCKS, box = R.meshCache.box; if (!L || !box) return;
+      if (BC.cine && BC.cine.on && !BC.cine.locked) return;   // (in the opening film the firewalls flare up only once THE GLITCH locks the school)
       var e = cam.eye;
       L.forEach(function (k) { var mx = (k[0] + k[2]) / 2, mz = (k[1] + k[3]) / 2; if (Math.abs(e[0] - mx) > 140 || Math.abs(e[2] - mz) > 140) return;
         var dx = k[2] - k[0], dz = k[3] - k[1], Ln = Math.hypot(dx, dz), ry = Math.atan2(-dz, dx), n = Math.max(1, Math.round(Ln / 2));

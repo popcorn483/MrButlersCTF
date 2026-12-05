@@ -2,17 +2,18 @@
    - the arrival: along Lough Shore Road, in through the Portora Gates (they swing open for you), up the drive and the front hill to
      the visitors' parking; then the gates swing shut behind you and THE GLITCH's firewall flares across them; the malware loose on
      the Front Lawns, a glitch bot at work inside, THE GLITCH's banner over the scaffolding at Portora Castle; and down to the glazed
-     visitor entrance, where the game begins. Letterboxed, captioned, skippable (the button, Space, Enter or Esc).
+     visitor entrance, where the game begins. Letterboxed and narrated (the browser's own voice, a British one where there is one),
+     each line also shown as a subtitle. Not skippable: it is short.
    - a short scene when an area is cleared: the camera circles its network node as it comes back online.
    The camera is set each frame after the game's own (BC.replica.cam); the game's clock and the malware stand still meanwhile. */
 (function (BC) {
   'use strict';
-  var M4 = BC.M4, HID = [], on = false, T = 0, SH = null, cur = -1, onEnd = null, ui = null, car = null, RP = null, W = null, R = null, gateAnim = null, fireFlash = 0;
+  var M4 = BC.M4, HID = [], on = false, T = 0, SH = null, cur = -1, t0s = 0, onEnd = null, ui = null, car = null, RP = null, W = null, R = null, gateAnim = null, fireFlash = 0;
   function sm(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function g(x, z) { return W.groundAt(x, z); }
   // ---- the car's road: Lough Shore Road to the gate mouth, through the gates, up the drive to the visitors' parking ----
-  var ROUTE = [[-6.5, 261.4], [-11.0, 251.4], [-15.4, 241.3], [-19.3, 235.5], [-22.6, 226.0], [-23.5, 214.5], [-23.5, 208.5], [-26.5, 202.5], [-26.5, 196.5], [-31.5, 191.5], [-36.5, 186.5],
+  var ROUTE = [[-6.5, 261.4], [-11.0, 251.4], [-15.4, 241.3], [-19.3, 235.5], [-22.6, 226.0], [-23.3, 215.0], [-23.5, 209.8], [-24.3, 203.4], [-26.0, 198.8], [-27.6, 195.4], [-31.5, 191.5], [-36.5, 186.5],
     [-40.5, 180.5], [-45.5, 175.5], [-50.5, 171.5], [-56.5, 167.5], [-60.5, 162.5], [-64.5, 157.5], [-68.5, 151.5], [-71.5, 145.5], [-74.5, 139.5], [-78.5, 133.5], [-80.5, 127.5], [-81.5, 121.5],
     [-82.5, 115.5], [-82.5, 109.5], [-79.5, 103.5], [-76.5, 97.5], [-72.5, 91.5], [-70.8, 85.5], [-72.5, 79.5], [-73.5, 73.5], [-74.5, 67.5], [-74.5, 61.5], [-75.5, 55.5], [-75.5, 49.5],
     [-75.5, 43.5], [-76.5, 37.5], [-76.5, 31.5], [-77.2, 25.5], [-77.0, 19.5], [-76.0, 13.5], [-73.0, 9.5], [-67.5, 7.8], [-61.5, 7.5], [-55.5, 7.5], [-49.5, 7.5], [-45.0, 7.5]];
@@ -46,26 +47,26 @@
       return [near.reduce(function (a, o) { return a + o.x; }, 0) / near.length, near.reduce(function (a, o) { return a + o.z; }, 0) / near.length]; }
     function carAt(t) { var r = routeAt(carS(t)); return r; }
     return [
-      { d: 6.0, cap: 'Monday, 8:20 am · Lough Shore Road, Enniskillen', car: true,
+      { d: 6.0, cap: 'Monday morning, Enniskillen. Your first day at the new Royal Grammar School.', car: true,
         cam: function (u, t) { var c = carAt(t); return { eye: lerp([40, c[3] + 40, 300], [-5, c[3] + 14, 240], sm(u)), tgt: [c[0], c[3] + 1, c[1]], fov: 0.9 }; } },
-      { d: 5.0, cap: 'Your first day at the new Enniskillen Royal Grammar School', car: true, gate: 'open',
+      { d: 5.0, cap: 'The Portora Gates swing open to let you in.', car: true, gate: 'open',
         cam: function (u, t) { var c = carAt(t); return { eye: [PG.x - 6, g(PG.x - 6, PG.z - 18) + 1.7, PG.z - 18], tgt: [c[0], c[3] + 1.0, c[1]], fov: 1.0 }; } },
-      { d: 8.0, cap: 'The whole site runs on ADA - the school’s own AI', car: true, inside: true,
-        cam: function (u, t) { var c = carAt(t), hx = Math.sin(c[2]), hz = Math.cos(c[2]), rx = hz, rz = -hx;
-          var eye = [c[0] - rx * 0.4 - hx * 0.45, c[3] + 1.32, c[1] - rz * 0.4 - hz * 0.45]; return { eye: eye, tgt: [eye[0] + hx * 10, eye[1] - 0.5 + Math.sin(c[4]) * 10, eye[2] + hz * 10], fov: 1.1 }; } },
-      { d: 6.0, cap: 'But last night, NullSec’s worm got in…', car: true,
+      { d: 8.0, cap: 'Every door, light and screen here is run by ADA, the school’s own AI.', say: 'Every door, light and screen here is run by Ada, the school’s own A.I.', car: true,
+        cam: function (u, t) { var c = carAt(t), hx = Math.sin(c[2]), hz = Math.cos(c[2]), rx = hz, rz = -hx, f = 6.5 - u * 1.5, sd = 2.6 + u * 0.6;   // (a tracking shot: ahead of the car on its near side, low, it coming on up the drive)
+          var ex = c[0] + hx * f - rx * sd, ez = c[1] + hz * f - rz * sd; return { eye: [ex, Math.max(c[3], g(ex, ez)) + 0.9, ez], tgt: [c[0] + hx * 0.6, c[3] + 0.8, c[1] + hz * 0.6], fov: 0.85 }; } },
+      { d: 6.0, cap: 'But last night, a worm from the hacker gang NullSec got in…', say: 'But last night, a worm from the hacker gang, Null Sec, got in.', car: true,
         cam: function (u, t) { var c = carAt(t), hx = Math.sin(c[2]), hz = Math.cos(c[2]); return { eye: [c[0] - hx * 9, c[3] + 3.2, c[1] - hz * 9], tgt: [c[0] + hx * 6, c[3] + 1, c[1] + hz * 6], fov: 1.0 }; } },
       { d: 4.0, cap: '', car: true,
         cam: function (u, t) { var c = carAt(t); return { eye: [-38, g(-38, 15) + 1.8, 15], tgt: [c[0], c[3] + 0.9, c[1]], fov: 0.9 }; } },
-      { d: 5.0, cap: '…and ADA became THE GLITCH. It has locked the school down.', gate: 'shut', fire: true,
+      { d: 5.0, cap: '…and ADA became THE GLITCH. The school is locked down.', say: 'And Ada became… the Glitch. The school is locked down.', gate: 'shut', fire: true, wait: true,
         cam: function (u) { var e = lerp([PG.x - 14, 0, PG.z - 22], [PG.x - 8, 0, PG.z - 14], sm(u)); e[1] = g(e[0], e[2]) + 2.4; return { eye: e, tgt: [PG.x, PG.gy + 1.6, PG.z + 2], fov: 1.0 }; } },
-      { d: 5.5, cap: 'Its malware is loose in the grounds,', focus: mw,
+      { d: 5.5, cap: 'Its malware is loose in the grounds,', focus: mw, wait: true,
         cam: function (u) { if (!this.c) { this.c = pack(lawn) || mw; this.focus = this.c; } var c = this.c, a = 0.4 + u * 0.8, r = 6.5 - u * 1.2, gy = g(c[0], c[1]); return { eye: [c[0] + Math.sin(a) * r, gy + 1.5, c[1] + Math.cos(a) * r], tgt: [c[0], gy + 0.7, c[1]], fov: 1.05 }; } },
-      bot ? { d: 5.0, cap: 'its glitch bots have taken over the classrooms’ systems,', focus: [bot.x, bot.z], fy: bot.y,
+      bot ? { d: 5.0, cap: 'its glitch bots have taken over the classrooms,', focus: [bot.x, bot.z], fy: bot.y, wait: true,
         cam: function (u) { var a = (bot.ry || 0) + 0.6 + u * 0.5, r = 3.2 - u * 0.6; return { eye: [bot.x + Math.sin(a) * r, bot.y + 1.6, bot.z + Math.cos(a) * r], tgt: [bot.x, bot.y + 1.1, bot.z], fov: 1.1 }; } } : null,
-      CS ? { d: 6.5, cap: 'and THE GLITCH has walled itself up in Portora Castle.', focus: [CS.x, CS.z],
+      CS ? { d: 6.5, cap: 'and THE GLITCH has walled itself up in Portora Castle.', say: 'and the Glitch has walled itself up in Portora Castle.', focus: [CS.x, CS.z], wait: true,
         cam: function (u) { var a = 2.3 + u * 0.7, r = 34 - u * 8; return { eye: [CS.x + Math.sin(a) * r, cg + 4 + u * 12, CS.z + Math.cos(a) * r], tgt: [CS.x, cg + 9 + u * 3, CS.z - 6], fov: 0.95 }; } } : null,
-      { d: 6.0, cap: 'Find Mr Butler at reception. He’ll know what to do.', focus: ent, end: true,
+      { d: 6.0, cap: 'Find Mr Butler at reception. He’ll know what to do.', focus: ent, end: true, wait: true,
         cam: function (u) { var e0 = [ent[0] + 6, g(ent[0], ent[1] + 22) + 10, ent[1] + 24], e1 = [ent[0] + 0.6, g(ent[0], ent[1] + 4) + 1.75, ent[1] + 4]; return { eye: lerp(e0, e1, sm(u)), tgt: lerp([ent[0], 2.0, ent[1] - 4], [ent[0], 2.1, ent[1] - 6], sm(u)), fov: 1.05 }; } }
     ].filter(Boolean);
   }
@@ -76,19 +77,34 @@
       '#cineBars.off:before{transform:translateY(-100%)}#cineBars.off:after{transform:translateY(100%)}' +
       '#cineCap{position:fixed;left:0;right:0;bottom:13vh;text-align:center;z-index:41;font:600 clamp(15px,2.4vw,26px)/1.3 system-ui,sans-serif;color:#fff;text-shadow:0 2px 6px #000,0 0 18px rgba(0,0,0,.7);opacity:0;transition:opacity .5s;padding:0 6vw;pointer-events:none}' +
       '#cineCap.on{opacity:1}#cineTitle{position:fixed;left:0;right:0;top:38vh;text-align:center;z-index:41;color:#fff;font:800 clamp(28px,6vw,64px)/1.05 system-ui,sans-serif;letter-spacing:.08em;text-shadow:0 0 24px rgba(255,45,85,.8),0 3px 8px #000;opacity:0;transition:opacity .8s;pointer-events:none}#cineTitle small{display:block;font-size:.3em;letter-spacing:.3em;color:#ffd0d8;margin-top:.6em}' +
-      '#cineTitle.on{opacity:1}#cineSkip{position:fixed;right:18px;bottom:calc(11vh + 12px);z-index:42;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:18px;padding:6px 14px;font:600 13px system-ui,sans-serif;cursor:pointer}' +
+      '#cineTitle.on{opacity:1}' +
       '#cineRed{position:fixed;inset:0;z-index:39;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,rgba(255,30,60,.45));opacity:0;transition:opacity .25s}';
     document.head.appendChild(st);
     ui = {}; ['cineBars', 'cineCap', 'cineTitle', 'cineRed'].forEach(function (id) { var d = document.createElement('div'); d.id = id; document.body.appendChild(d); ui[id] = d; });
-    var sk = document.createElement('button'); sk.id = 'cineSkip'; sk.textContent = 'Skip ▶▶'; sk.onclick = function () { finish(); }; document.body.appendChild(sk); ui.cineSkip = sk;
     ui.cineBars.className = 'off'; hide(); return ui; }
-  function hide() { if (!ui) return; ui.cineCap.className = ''; ui.cineTitle.className = ''; ui.cineSkip.style.display = 'none'; ui.cineRed.style.opacity = 0; ui.cineBars.className = 'off'; }
-  function show() { makeUI(); ui.cineBars.className = ''; ui.cineSkip.style.display = ''; }
+  function hide() { if (!ui) return; ui.cineCap.className = ''; ui.cineTitle.className = ''; ui.cineRed.style.opacity = 0; ui.cineBars.className = 'off'; }
+  function show() { makeUI(); ui.cineBars.className = ''; }
   function caption(s) { if (!ui) return; if (ui.cineCap._s === s) return; ui.cineCap._s = s; ui.cineCap.className = ''; setTimeout(function () { ui.cineCap.textContent = s; ui.cineCap.className = s ? 'on' : ''; }, s ? 250 : 0); }
+  // ---- the narrator: the browser's speech voice - a British one if it has one, the natural-sounding ones first ----
+  var SS = window.speechSynthesis, VOICE = null, talking = false;
+  function pickVoice() { if (!SS) return null; var vs = SS.getVoices() || []; if (!vs.length) return null;
+    function sc(v) { var n = v.name || '', l = (v.lang || '').toLowerCase(), k = 0;
+      if (/^en[-_]gb/.test(l)) k += 40; else if (/^en[-_](ie|au|nz)/.test(l)) k += 25; else if (/^en/.test(l)) k += 10; else return -1;
+      if (/natural|neural|online/i.test(n)) k += 30; if (/google uk english male/i.test(n)) k += 22; if (/google uk english/i.test(n)) k += 18;
+      if (/ryan|thomas|george|daniel|arthur|oliver|libby|sonia|maisie|hazel|serena|kate/i.test(n)) k += 8; if (/compact|espeak|novelty|whisper|bad news|bells|zarvox/i.test(n)) k -= 30; return k; }
+    var best = null, bs = -1; vs.forEach(function (v) { var k = sc(v); if (k > bs) { bs = k; best = v; } }); return best; }
+  // (some browsers - Safari on an iPad - speak only once a tap has started it: the first tap or key anywhere starts it, silently)
+  function unlock() { window.removeEventListener('pointerdown', unlock, true); window.removeEventListener('keydown', unlock, true);
+    if (SS && !on) try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; SS.speak(u); } catch (e) {} }
+  window.addEventListener('pointerdown', unlock, true); window.addEventListener('keydown', unlock, true);
+  if (SS) { VOICE = pickVoice(); try { SS.addEventListener('voiceschanged', function () { VOICE = pickVoice(); }); } catch (e) {} }
+  function say(txt) { if (!SS || !txt) return; try { if (!VOICE) VOICE = pickVoice(); var u = new SpeechSynthesisUtterance(txt); if (VOICE) { u.voice = VOICE; u.lang = VOICE.lang; } else u.lang = 'en-GB';
+      u.rate = 0.98; u.pitch = 0.92; u.volume = 1; talking = true; u.onend = u.onerror = function () { talking = SS.speaking; }; SS.speak(u); } catch (e) { talking = false; } }
+  function hush() { talking = false; if (SS) try { SS.cancel(); } catch (e) {} }
   // ---- running ----
   function start(list, cb, title) {
     if (!RP) { if (cb) cb(); return; }
-    SH = list; T = 0; cur = -1; onEnd = cb; on = true; show(); document.body.classList.add('in-cine');
+    SH = list; T = 0; cur = -1; t0s = 0; onEnd = cb; hush(); if (BC.game && BC.game.pillarsReset) BC.game.pillarsReset(); on = true; show(); document.body.classList.add('in-cine');
     // (everything on the screen but the picture and the film's own bars and words is put away until it ends)
     var cv = document.querySelector('canvas'); HID = [];
     Array.prototype.forEach.call(document.body.children, function (el) { if ((cv && el.contains(cv)) || /^cine/.test(el.id || '') || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return; HID.push([el, el.style.visibility]); el.style.visibility = 'hidden'; });
@@ -96,19 +112,26 @@
     if (title) { ui.cineTitle.innerHTML = title; setTimeout(function () { if (on) ui.cineTitle.className = 'on'; }, 300); setTimeout(function () { if (ui) ui.cineTitle.className = ''; }, 4200); }
   }
   function finish() {
-    if (!on) return; on = false; hide(); document.body.classList.remove('in-cine'); car = null; caption('');
+    if (!on) return; on = false; hush(); hide(); if (BC.game && BC.game.pillarsReset) BC.game.pillarsReset(); document.body.classList.remove('in-cine'); car = null; caption('');
     HID.forEach(function (h) { h[0].style.visibility = h[1]; }); HID = [];
     if (BC.PORTORA_GATE) BC.PORTORA_GATE.open = 0; gateAnim = null; fireFlash = 0;
     if (RP._tpWas && RP.setView) RP.setView(true);
     var cb = onEnd; onEnd = null; SH = null; if (cb) cb();
   }
+  function enter(s) { caption(s.cap || ''); if (s.cap || s.say) say(s.say || s.cap); if (s.gate === 'open') gateAnim = [T, 0, 1, 2.2]; if (s.gate === 'shut') gateAnim = [T, 1, 0, 1.6]; }
   function update(me, dt) {
     if (!on || !SH) return; T += dt;
-    var t = T, i = 0, acc = 0; while (i < SH.length && t > acc + SH[i].d) { acc += SH[i].d; i++; }
-    if (i >= SH.length) { finish(); return; }
-    var s = SH[i], u = (t - acc) / s.d;
-    if (i !== cur) { cur = i; caption(s.cap || ''); if (s.gate === 'open') gateAnim = [T, 0, 1, 2.2]; if (s.gate === 'shut') gateAnim = [T, 1, 0, 1.6]; }
+    // (each shot runs its length; one marked 'wait' runs on - up to 5 s more - until the narrator has finished its line)
+    if (cur < 0) { cur = 0; t0s = 0; enter(SH[0]); }
+    while (cur < SH.length) { var sc0 = SH[cur], el = T - t0s, spk = talking && SS && SS.speaking;
+      if (el < sc0.d || (sc0.wait && spk && el < sc0.d + 5)) break; t0s += sc0.wait ? Math.max(sc0.d, Math.min(el, sc0.d + 5)) : sc0.d; cur++; if (cur < SH.length) enter(SH[cur]); }
+    if (cur >= SH.length) { finish(); return; }
+    var i = cur, s = SH[i], t = T, u = (T - t0s) / s.d;
+    // (in a shot's last 3 s the grass for the next shot is made ready, a few rows a frame, so the cut does not stall: js/app.js)
+    var rem = s.d - (T - t0s); if (rem < 3 && !s._pre && cur + 1 < SH.length && BC.grassAhead) { s._pre = true; var nx = SH[cur + 1], nc = nx.cam(0, T + Math.max(0, rem));
+      var nf = nx.focus || (nx.car ? routeAt(carS(T + Math.max(0, rem))) : [nc.tgt[0], nc.tgt[2]]); BC.grassAhead(nf[0], nf[1]); }
     if (gateAnim && BC.PORTORA_GATE) { var f = sm((T - gateAnim[0]) / gateAnim[3]); BC.PORTORA_GATE.open = gateAnim[1] + (gateAnim[2] - gateAnim[1]) * f; }
+    if (s.fire && !s._pop && T - t0s > 0.9 && BC.game && BC.game.pillarsPop && BC.PORTORA_GATE) { s._pop = true; BC.game.pillarsPop(BC.PORTORA_GATE.x, BC.PORTORA_GATE.z, 26); }
     if (ui) ui.cineRed.style.opacity = s.fire ? (0.35 + 0.35 * Math.sin(T * 9)) * sm(u * 3) : 0;
     car = s.car ? routeAt(carS(t)) : (cur >= 4 && i < 5 ? routeAt(1e9) : null);
     if (s.car === undefined && i > 4) car = routeAt(1e9);   // (parked)
@@ -117,41 +140,60 @@
     // (the player stands - unseen - where the camera looks, so the shadows, the grass and the near detail are drawn there)
     var f2 = s.focus || (car ? [car[0], car[1]] : [c.tgt[0], c.tgt[2]]); me.x = f2[0]; me.z = f2[1]; me.y = s.fy != null ? s.fy : g(f2[0], f2[1]); me.vy = 0;
   }
-  // ---- the car: a dark blue hatchback, its lights on ----
-  function drawCar(R2) {
-    if (!on || !car) return; var mc = R2.meshCache; if (!mc.box) return;
-    var x = car[0], z = car[1], y = car[3], hd = car[2], pit = car[4], ry = hd + Math.PI;   // (the box's +z is its back)
-    var BODY = [0.08, 0.16, 0.34], GL = [0.06, 0.08, 0.1], TY = [0.05, 0.05, 0.05], CH = [0.75, 0.77, 0.8];
-    function part(lx, ly, lz, sx, sy, sz, col, glow, mesh, rz) {
-      var ca = Math.cos(hd), sa = Math.sin(hd), wx = x + sa * lz + ca * lx, wz = z + ca * lz - sa * lx, wy = y + ly + Math.sin(pit) * lz;
-      R2.draw(mesh || mc.rbox || mc.box, M4.trs(wx, wy, wz, hd, sx, sy, sz, -pit, rz || 0), col, glow || 0); }
-    var inside = SH && SH[cur] && SH[cur].inside;
-    part(0, 0.62, 0, 1.78, 0.62, 4.1, BODY);                        // the body
-    part(0, 0.58, 2.06, 1.7, 0.42, 0.02, [0.12, 0.12, 0.12]);         // the front grille
-    if (!inside) { part(0, 1.16, -0.25, 1.6, 0.52, 2.2, BODY); part(0, 1.17, 0.86, 1.52, 0.44, 0.04, GL); part(0, 1.17, -1.36, 1.5, 0.4, 0.04, GL);
-      part(0.81, 1.16, -0.25, 0.02, 0.4, 1.9, GL); part(-0.81, 1.16, -0.25, 0.02, 0.4, 1.9, GL); }
-    else { part(0, 1.5, -0.4, 1.6, 0.04, 1.8, [0.2, 0.2, 0.22]);   // (from inside: the headlining, and the dashboard and the wheel low in front)
-      part(-0.4, 0.97, 0.42, 0.34, 0.34, 0.05, [0.1, 0.1, 0.11]); part(0, 0.9, 0.7, 1.6, 0.06, 0.45, [0.12, 0.12, 0.13]); }
-    [[0.62, 2.03], [-0.62, 2.03]].forEach(function (p) { part(p[0], 0.7, p[1], 0.32, 0.12, 0.04, [1, 0.97, 0.85], 1.0); });
-    [[0.66, -2.03], [-0.66, -2.03]].forEach(function (p) { part(p[0], 0.78, p[1], 0.3, 0.1, 0.04, [0.9, 0.08, 0.06], 0.8); });
-    [[0.8, 1.3], [-0.8, 1.3], [0.8, -1.3], [-0.8, -1.3]].forEach(function (p) { part(p[0], 0.33, p[1], 0.66, 0.22, 0.66, TY, 0, mc.cyl || mc.box, Math.PI / 2); part(p[0] * 1.02, 0.33, p[1], 0.4, 0.23, 0.4, [0.6, 0.62, 0.65], 0, mc.cyl || mc.box, Math.PI / 2); });
-    part(0, 0.36, 0, 1.6, 0.12, 4.0, CH);
+  // ---- the car: a dark blue hatchback, its lights on - built once, the way the parked cars are (js/dressing.js): pressed panels with
+  //  rounded edges, a raked glasshouse under a flat roof, bumpers, number plates (white front, yellow rear), mirrors, sills, alloys ----
+  var CARM = null, CARL = 4.25, CARW = 1.78, CARH = 0.66;
+  function carMesh(R2) {
+    if (CARM) return CARM; var P = BC.P, MT = BC.MAT, hex = BC.hex, B = new BC.Builder(), L = CARL, Wd = CARW, hb = CARH, cab = 0.52;
+    var col = hex('#17305e'), DKP = hex('#22262b'), TRIM = hex('#3a3f45'), CHR = hex('#c9ced3'), GLS = hex('#1a2028'), TYRE = hex('#1c1d1f'), WH = P.cyl(14);
+    function cabin(rf, rb) { var o = { p: [], n: [] }, A = [-0.5, 0, -0.5], Bq = [0.5, 0, -0.5], C = [0.5, 0, 0.5], D = [-0.5, 0, 0.5], a = [-0.42, 1, -0.5 + rb], b = [0.42, 1, -0.5 + rb], c = [0.42, 1, 0.5 - rf], d = [-0.42, 1, 0.5 - rf];
+      function q(p0, p1, p2, p3) { var u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], v = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(n[0], n[1], n[2]) || 1, m = [-n[0] / l, -n[1] / l, -n[2] / l];
+        n = [n[0] / l, n[1] / l, n[2] / l]; o.p.push(p0, p1, p2, p0, p2, p3, p0, p2, p1, p0, p3, p2); o.n.push(n, n, n, n, n, n, m, m, m, m, m, m); }
+      q(D, C, c, d); q(Bq, A, a, b); q(C, Bq, b, c); q(A, D, d, a); q(a, d, c, b); return o; }
+    function part(lx, ly, lz, sx, sy, sz, cl, mt) { B.add(P.box(), M4.trs(lx, ly, lz, 0, sx, sy, sz), cl, mt); }
+    function rpart(lx, ly, lz, sx, sy, sz, cl, mt, r) { B.add(P.rbox(r || 0.2), M4.trs(lx, ly, lz, 0, sx, sy, sz), cl, mt); }
+    rpart(0, 0.3 + hb / 2, 0, Wd, hb, L - 0.1, col, MT.gloss, 0.22);
+    rpart(0, 0.3 + hb - 0.04, L / 2 - 0.6, Wd - 0.08, 0.1, 0.95, col, MT.gloss, 0.4);
+    var cl0 = -0.4, cL = L * 0.62, rf = 0.3, rb = 0.1;
+    B.add(cabin(rf, rb), M4.trs(0, 0.3 + hb, cl0, 0, Wd - 0.1, cab, cL), GLS, MT.glass);
+    rpart(0, 0.3 + hb + cab + 0.02, cl0 + cL * (rb - rf) / 2, (Wd - 0.1) * 0.84 + 0.04, 0.07, cL * (1 - rf - rb) + 0.08, col, MT.gloss, 0.35);
+    [-1, 1].forEach(function (e) {
+      rpart(0, 0.42, e * (L / 2 - 0.02), Wd - 0.04, 0.22, 0.16, DKP, MT.paint, 0.35);
+      part(0, 0.43, e * (L / 2 + 0.045), 0.52, 0.11, 0.01, e > 0 ? hex('#f4f4f0') : hex('#f2c21a'), MT.paint);
+      part(e * (Wd / 2 + 0.06), 0.3 + hb + 0.06, cl0 + cL * 0.36, 0.12, 0.09, 0.18, col, MT.gloss);
+      part(e * (Wd / 2 + 0.002), 0.55, 0.0, 0.01, 0.38, L - 0.6, TRIM, MT.paint);
+      part(e * (Wd / 2 + 0.003), 0.3 + hb * 0.55, cl0 + 0.05, 0.01, hb * 0.6, 0.02, DKP, MT.paint); });
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (w) {
+      B.add(WH, M4.trs(w[0] * (Wd / 2 - 0.12), 0.32, w[1] * (L / 2 - 0.78), 0, 0.64, 0.22, 0.64, 0, Math.PI / 2), TYRE, MT.paint);
+      B.add(WH, M4.trs(w[0] * (Wd / 2 - 0.005), 0.32, w[1] * (L / 2 - 0.78), 0, 0.42, 0.02, 0.42, 0, Math.PI / 2), CHR, MT.metal);
+      part(w[0] * (Wd / 2 - 0.02), 0.68, w[1] * (L / 2 - 0.78), 0.06, 0.08, 0.86, DKP, MT.paint); });
+    CARM = R2.upload(B); return CARM; }
+  function drawCar(R2, shadow) {
+    if (!on || !car) return; var mc = R2.meshCache; if (!mc.box || !BC.Builder) return;
+    var x = car[0], z = car[1], y = car[3], hd = car[2], pit = car[4];
+    R2.draw(carMesh(R2), M4.trs(x, y, z, hd, 1, 1, 1, -pit, 0), [1, 1, 1, 1], 0);
+    if (shadow) return;
+    function lamp(lx, ly, lz, sx, sy, col, glow) { var ca = Math.cos(hd), sa = Math.sin(hd), wx = x + sa * lz + ca * lx, wz = z + ca * lz - sa * lx, wy = y + ly + Math.sin(pit) * lz;
+      R2.draw(mc.box, M4.trs(wx, wy, wz, hd, sx, sy, 0.03, -pit, 0), col, glow); }
+    [-1, 1].forEach(function (k) { lamp(k * (CARW / 2 - 0.25), 0.66, CARL / 2 - 0.02, 0.32, 0.09, [1, 0.97, 0.88], 1.0); lamp(k * (CARW / 2 - 0.25), 0.66, -CARL / 2 + 0.02, 0.3, 0.09, [0.95, 0.08, 0.06], 0.7); });
   }
   // ---- an area cleared: the camera circles its network node coming back online ----
   function zoneCleared(zn) {
     if (on || !zn || !RP) return; var c = zn.node ? [zn.node.x, zn.node.z] : [zn.cx, zn.cz], gy = g(c[0], c[1]), me = RP.me, back = [me.x, me.y, me.z, me.yaw, me.pitch];
-    start([{ d: 5.5, cap: zn.name + ' secured — THE GLITCH has lost its hold here for good', focus: c,
+    start([{ d: 5.5, cap: zn.name + ' secured — THE GLITCH has lost its hold here for good', say: zn.name + ' secured. The Glitch has lost its hold here, for good.', focus: c, wait: true,
       cam: function (u) { var a = u * 1.6, r = 9 + u * 4; return { eye: [c[0] + Math.sin(a) * r, gy + 2.5 + u * 3, c[1] + Math.cos(a) * r], tgt: [c[0], gy + 1.2, c[1]], fov: 1.0 }; } }],
       function () { me.x = back[0]; me.y = back[1]; me.z = back[2]; me.yaw = back[3]; me.pitch = back[4]; });
   }
   BC.cine = {
-    get on() { return on; },
+    get on() { return on; }, get locked() { return on && SH && SH[cur] && (SH[cur].fire || cur > SH.indexOf(SH.filter(function (q) { return q.fire; })[0] || SH[SH.length - 1])) ? true : false; },
     intro: function (cb) { routeInit(); start(shots(), cb, 'THE GLITCH PROTOCOL<small>ENNISKILLEN ROYAL GRAMMAR SCHOOL</small>'); },
-    zoneCleared: zoneCleared, skip: finish, seek: function (t) { T = t; },   // (seek: for the tests)
-    entrance: [-40.06, -30.6]
+    zoneCleared: zoneCleared, skip: finish,   // (for the tests; there is no skip in the game)
+    seek: function (t) { if (!on || !SH) return; hush(); var a = 0, k = 0; while (k < SH.length - 1 && t >= a + SH[k].d) { a += SH[k].d; k++; } T = t; t0s = a; cur = k; enter(SH[k]); if (gateAnim) gateAnim[0] = a; },   // (for the tests: the shots at their own lengths)
+    entrance: [-40.06, -30.6],
+    route: function (d) { return routeAt(d); }, routeLen: function () { routeInit(); return RLEN; }   // (for the tests: the car's road clear of every post and wall)
   };
-  window.addEventListener('keydown', function (e) { if (!on) return; if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); } }, true);
+  window.addEventListener('keydown', function (e) { if (!on) return; if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); } }, true);   // (the keys do nothing meanwhile)
   BC.hooks = BC.hooks || [];
   BC.hooks.push({ ready: function (rp) { RP = rp; W = rp.W; R = rp.R; var ub = BC.uiBusy; BC.uiBusy = function () { return on || (ub ? ub() : false); }; },
-    update: update, draw: function (R2) { drawCar(R2); }, shadow: function (R2) { drawCar(R2); } });
+    update: update, draw: function (R2) { drawCar(R2, false); }, shadow: function (R2) { drawCar(R2, true); } });
 })(window.BC = window.BC || {});
