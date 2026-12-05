@@ -134,11 +134,12 @@
       var y0 = gA(-45, -4.6), CONC = hex('#d8d6d0'), BOARD = hex('#b4b0a7'), SLAT = hex('#ece9e1'), FASC = hex('#dcdcd8'), RF = hex('#45464a');
       var R0 = y0 + 3.4, R1 = y0 + 4.08;
       [[-50.23, -5.6], [-50.23, -8.43], [-42.95, -5.6], [-42.95, -8.6], [-48.41, -8.6]].forEach(function (p) {
-        bx(p[0], (y0 + R0) / 2, p[1], 0.3, R0 - y0, 0.3, 0, CONC, MT.concrete, 1); });
+        var yp = Math.min(y0, gA(p[0], p[1])) - 0.4; bx(p[0], (yp + R0) / 2, p[1], 0.3, R0 - yp, 0.3, 0, CONC, MT.concrete, 1); });
       // 9202 Elevation 01 (non-material change application LA10/2023/1606/F, item 5): the board-marked concrete wall (9) rises
       //  1.2 m above the canopy, the school crest on it - shield, crown, castle, laurel wreath and scroll, 2.6 m across, centred
       //  2.0 m above the floor; the school's name along the right of the fascia (4: Prefa aluminium, bronze)
-      bx(-47.0, (y0 + R1 + 1.2) / 2, -5.6, 3.14, R1 + 1.2 - y0, 0.3, 0, BOARD, MT.concrete, 1);
+      var yb0 = Math.min(y0, gA(-48.5, -5.3), gA(-45.5, -5.3), gA(-47, -5.3)) - 0.6;   // (down into the ground in front, which falls away from the porch: it stood on nothing)
+      bx(-47.0, (yb0 + R1 + 1.2) / 2, -5.6, 3.14, R1 + 1.2 - yb0, 0.3, 0, BOARD, MT.concrete, 1);
       crest(-47.0, y0 + 0.62, -5.44, 0, 2.75);
       for (var i = 0; i < 11; i++) bx(-45.36 + i * 0.2235, (y0 + 0.35 + R0) / 2, -5.6, 0.07, R0 - y0 - 0.35, 0.25, 0, SLAT, MT.paint);   // white fins
       FASC = hex('#bfae8e');

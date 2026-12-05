@@ -14,7 +14,7 @@
     '4': '101101111001001', '5': '111100110001110', '6': '011100111101111', '7': '111001010010010', '8': '111101111101111', '9': '111101111001110',
     '.': '000000000000010', '-': '000000111000000', '/': '001001010100100', '&': '010101010101011', ' ': '000000000000000',
     '=': '000111000111000', '+': '000010111010000', '!': '010010010000010', '?': '110001010000010', ':': '000010000010000', ',': '000000000010100',
-    "'": '010010000000000', '%': '101001010100101', '(': '010100100100010', ')': '010001001001010', '*': '000101010101000', '<': '001010100010001', '>': '100010001010100' };
+    "'": '010010000000000', '%': '101001010100101', '(': '010100100100010', ')': '010001001001010', '*': '000101010101000', '<': '001010100010001', '>': '100010001010100', '^': '010111010010010' };
   BC.FONT3 = F;
   function quad(B, p, ux, uz, w, h, y0, col, mat, nx, nz) {   // a vertical rectangle facing (nx,nz), centred at p (x,z), w along (ux,uz)
     var a = [p[0] - ux * w / 2, p[1] - uz * w / 2], b = [p[0] + ux * w / 2, p[1] + uz * w / 2], n = [nx, 0, nz];
@@ -23,7 +23,7 @@
     B.add(prim, M4.ident(), col, mat);
   }
   function text(B, s, p, ux, uz, nx, nz, y, px, col, MT) {   // block letters on a wall, centred at p, baseline y
-    s = s.toUpperCase().replace(/[^A-Z0-9 .\-\/&=+!?:,'%()*<>]/g, ''); var cw = 4 * px, x0 = -(s.length * cw - px) / 2;
+    s = s.toUpperCase().replace(/[^A-Z0-9 .\-\/&=+!?:,'%()*<>^]/g, ''); var cw = 4 * px, x0 = -(s.length * cw - px) / 2;
     for (var i = 0; i < s.length; i++) { var g = F[s[i]] || F[' '];
       for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (g[r * 3 + c] === '1') {
         var off = x0 + i * cw + (c + 0.5) * px; quad(B, [p[0] + ux * off + nx * 0.004, p[1] + uz * off + nz * 0.004], ux, uz, px, px, y + (4 - r) * px, col, MT.paint, nx, nz); } }
@@ -286,6 +286,12 @@
         if (a1 + a2 < 12 && b1 + b2 < 12 && (!best || err < best.err)) best = { err: err, c: [x + ex[0] * (a1 - a2) / 2 + ez[0] * (b1 - b2) / 2, z + ex[1] * (a1 - a2) / 2 + ez[1] * (b1 - b2) / 2], ex: ex, ez: ez, hx: (a1 + a2) / 2, hz: (b1 + b2) / 2 }; });
       if (best && best.err < 0.45) r.box = best; });
     function inBox(B, x, z) { var dx = x - B.c[0], dz = z - B.c[1], u = dx * B.ex[0] + dz * B.ex[1], v = dx * B.ez[0] + dz * B.ez[1]; return Math.abs(u) < B.hx + 0.05 && Math.abs(v) < B.hz + 0.05; }
+    var HUBS = (S.rooms || []).filter(function (r) { return /ICT Hub/.test(r[3] || ''); }).map(function (r) { return { r: r, b: r[4] ? { c: [(r[4][0] + r[4][2]) / 2, (r[4][1] + r[4][3]) / 2], ex: [1, 0], ez: [0, 1], hx: (r[4][2] - r[4][0]) / 2, hz: (r[4][3] - r[4][1]) / 2 } : null }; });
+    function hubAt(fit, y) { var nx = Math.sin(fit.a), nz = Math.cos(fit.a);
+      for (var s2 = -1; s2 <= 1; s2 += 2) { var px = fit.x + nx * s2 * 0.9, pz = fit.z + nz * s2 * 0.9, qx = fit.x - nx * s2 * 0.9, qz = fit.z - nz * s2 * 0.9;
+        for (var i = 0; i < HUBS.length; i++) { var r = HUBS[i].r, b = HUBS[i].b; if (Math.abs(r[2] - y) > 0.5) continue;
+          var inP = b ? inBox(b, px, pz) : Math.hypot(r[0] - px, r[1] - pz) < 1.6, inQ = b ? inBox(b, qx, qz) : Math.hypot(r[0] - qx, r[1] - qz) < 1.6;
+          if (inP && !inQ) return { side: s2, r: r }; } } return null; }
     function storeAt(fit, y) {
       var nx = Math.sin(fit.a), nz = Math.cos(fit.a);
       for (var s2 = -1; s2 <= 1; s2 += 2) { var px = fit.x + nx * s2 * 0.9, pz = fit.z + nz * s2 * 0.9, qx = fit.x - nx * s2 * 0.9, qz = fit.z - nz * s2 * 0.9;
@@ -322,7 +328,8 @@
         //  on the door as the data gives it: a doorway without its door is a way through)
         var fit = seat(c, a, len, y); if (!fit) { stats.unseated = (stats.unseated || 0) + 1; (BC.__unseated = BC.__unseated || []).push([+c[0].toFixed(2), +c[1].toFixed(2), L.y]); fit = { x: c[0], z: c[1], a: a, len: len }; }
         var glassy = hitWall(fit.x + Math.cos(fit.a) * (fit.len / 2 + 0.1), fit.z - Math.sin(fit.a) * (fit.len / 2 + 0.1), y);
-        var st = storeAt(fit, L.y) || forcedStore(fit, L.y);
+        var st = storeAt(fit, L.y) || forcedStore(fit, L.y), hub = hubAt(fit, L.y);
+        if (hub) st = null;   // (an ICT Hub's door: glazed and openable, its racks lit up behind it - the hubs are part of the game)
         // a door needs something to hang in: a wall (or glazing) at its jambs and over its head. One with neither jamb, or with no
         //  head and a jamb missing, stands on its own in the room - it is left out (a store's door is kept, and given its frame)
         var ux0 = Math.cos(fit.a), uz0 = -Math.sin(fit.a), e0 = fit.len / 2 + 0.12;
@@ -337,7 +344,14 @@
         if (DOORS.some(function (q) { return Math.abs(q.y - y) < 0.3 && Math.hypot(q.x - fit.x, q.z - fit.z) < 0.35; })) return;   // (the same doorway drawn twice - two tags on one opening: one leaf)
         if ((info.lifts || []).some(function (l) { var lx0 = l.x0 != null ? l.x0 : l.cx - l.hw, lx1 = l.x1 != null ? l.x1 : l.cx + l.hw, lz0 = l.z0 != null ? l.z0 : l.cz - l.hd, lz1 = l.z1 != null ? l.z1 : l.cz + l.hd;
           return fit.x > lx0 - 0.6 && fit.x < lx1 + 0.6 && fit.z > lz0 - 0.6 && fit.z < lz1 + 0.6; })) return;   // (a lift's doors are the lift's own sliding steel doors: js/lifts.js)
-        DOORS.push({ x: fit.x, z: fit.z, y: y, a: fit.a, len: fit.len, pair: fit.len > 1.45, glass: !st && !!(glassy && glassy.kind === 2), t: 0, slide: false, store: st });
+        DOORS.push({ x: fit.x, z: fit.z, y: y, a: fit.a, len: fit.len, pair: fit.len > 1.45, glass: hub ? true : (!st && !!(glassy && glassy.kind === 2)), t: 0, slide: false, store: st });
+        if (hub) {   // over the door on the corridor side: a lit sign - ICT HUB and the network's star of nodes - and a cyan strip along the floor
+          var hnx = -Math.sin(fit.a) * hub.side, hnz = -Math.cos(fit.a) * hub.side, hux = hnz, huz = -hnx, hp = [fit.x + hnx * 0.2, fit.z + hnz * 0.2];
+          quad(FB, hp, hux, huz, 1.3, 0.34, y + 2.18, hex('#0b2540'), MT.paint, hnx, hnz);
+          text(FB, 'ICT HUB', [hp[0] + hnx * 0.004 - hux * 0.12, hp[1] + hnz * 0.004 - huz * 0.12], hux, huz, hnx, hnz, y + 2.25, 0.036, hex('#39e6ff'), MT);
+          [[0.42, 2.35], [0.52, 2.27], [0.36, 2.25], [0.5, 2.43]].forEach(function (q) { quad(FB, [hp[0] + hnx * 0.005 + hux * q[0], hp[1] + hnz * 0.005 + huz * q[0]], hux, huz, 0.05, 0.05, y + q[1], hex('#39ff9e'), MT.paint, hnx, hnz); });
+          FB.add(PRIMS.topSides, M4.trs(fit.x + hnx * 0.35, y + 0.012, fit.z + hnz * 0.35, fit.a, fit.len + 0.2, 0.01, 0.06), hex('#39e6ff'), MT.paint);
+          (BC.HUBDOORS = BC.HUBDOORS || []).push({ x: fit.x, z: fit.z, y: y, nx: hnx, nz: hnz, name: hub.r[3] }); }
         if (st) cols.add(fit.x, fit.z, fit.len / 2, 0.05, fit.a, y, y + 2.1, 1);   // (a store's door stays shut)
       }); }); });
     // every named store is locked: one whose extent the plans don't give gets its nearest door (into it, not a corridor's)
@@ -403,11 +417,18 @@
       if (!best || bd > 0.7) return;
       var ux = Math.cos(best.a), uz = -Math.sin(best.a), nx = -uz, nz = ux;   // along the door, and its normal
       if ((best.x - r.x) * nx + (best.z - r.z) * nz < 0) { nx = -nx; nz = -nz; ux = -ux; uz = -uz; }   // outwards from the room (and the lettering turned with it: it read backwards on half the signs)
-      var p = [best.x + ux * (best.len / 2 + 0.38) + nx * 0.16, best.z + uz * (best.len / 2 + 0.38) + nz * 0.16];
-      if (hitWall(p[0] + nx * 0.2, p[1] + nz * 0.2, r.y)) return;
       var label = r.name.replace(/\b(\d{3,4})\b/g, '').replace(/m2/gi, '').replace(/\s+/g, ' ').trim().slice(0, 16);
       if (!label) return;
       var px = 0.012, W2 = Math.max(0.3, label.length * 4 * px + 0.06);
+      // (on a flat stretch of the wall's own face, clear of the door's frame: the face found by stepping out from the wall's middle,
+      //  the same depth all along the plate - the plates had been set at a fixed 16 cm and ran into the walls' jogs and over doorways)
+      function faceAt(x, z) { for (var t = 0; t < 0.7; t += 0.02) if (!hitWall(x + nx * t, z + nz * t, r.y)) return t; return -1; }
+      var p = null;
+      [1, -1].some(function (sd) { return [0, 0.25, 0.5].some(function (off) { var al = sd * (best.len / 2 + 0.14 + W2 / 2 + off), bx0 = best.x + ux * al, bz0 = best.z + uz * al;
+        var f0 = faceAt(bx0, bz0); if (f0 <= 0) return false;
+        var ok = [-W2 / 2, -W2 / 4, W2 / 4, W2 / 2].every(function (e) { var f = faceAt(bx0 + ux * e, bz0 + uz * e); return f > 0 && Math.abs(f - f0) < 0.03; });
+        if (!ok) return false; p = [bx0 + nx * (f0 + 0.006), bz0 + nz * (f0 + 0.006)]; return true; }); });
+      if (!p) return;
       quad(FB, p, ux, uz, W2, 0.12, r.y + 1.48, hex('#e8eef2'), MT.paint, nx, nz);
       quad(FB, [p[0] - nx * 0.003, p[1] - nz * 0.003], ux, uz, W2 + 0.02, 0.14, r.y + 1.47, hex('#1f4e79'), MT.paint, nx, nz);
       text(FB, label, [p[0] + nx * 0.002, p[1] + nz * 0.002], ux, uz, nx, nz, r.y + 1.51, px, hex('#1b2a38'), MT);
@@ -545,6 +566,20 @@
       function nearStair(x, z, y) { return (S.stairs || []).some(function (st) { var r = st.r || st.cut; if (!r || st.y1 < y - 0.3 || Math.min(st.y0, st.base == null ? st.y0 : st.base) > y + 0.3) return false; var P2 = info.parts[st.part]; if (!P2) return false;
           var a = P2.ang || 0, lx = x * Math.cos(a) - z * Math.sin(a), lz = x * Math.sin(a) + z * Math.cos(a); return lx > r[0] - 1.6 && lx < r[2] + 1.6 && lz > r[1] - 1.6 && lz < r[3] + 1.6; }); }
       function box(x, z, y0, y1, a, w, d, col, mat) { FB.add(PRIMS.topSides, M4.trs(x, (y0 + y1) / 2, z, a, w, y1 - y0, d), col, mat); }
+      var WAY = [[/Maths/, 'MATHS'], [/English/, 'ENGLISH'], [/Biology|Chemistry|Physics|Science/, 'SCIENCE'], [/Languages/, 'LANGUAGES'], [/History|Geography/, 'HUMANITIES'], [/^RE /, 'RE'],
+        [/2D|3D|Ceramics|Kiln/, 'ART'], [/Music|Ensemble|Recording|Keyboard/, 'MUSIC'], [/ICT Classroom|Computer Graphics/, 'ICT'], [/Manufacture|Systems and Design/, 'TECHNOLOGY'], [/Home Economics/, 'HOME ECONOMICS'],
+        [/Business/, 'BUSINESS'], [/Sports Hall|Gymnasium|Fitness|PE Classroom/, 'PE'], [/Dining Room/, 'DINING ROOM'], [/Sixth Form/, 'SIXTH FORM'], [/General Office/, 'RECEPTION'], [/Multi-Purpose Hall/, 'MAIN HALL'], [/Learning Support Classroom/, 'LEARNING SUPPORT'], [/Staff Room/, 'STAFF ROOM']];
+      function storeyTag(y) { return y < -2 ? 'LEVEL B1' : y < 2 ? 'LEVEL 00' : 'LEVEL 01'; }
+      function wayLines(sx, sz, y, ux, uz) {   // each department's nearest room: left (<) or right (>) along this corridor, or a floor up / down
+        var here = [], other = [];
+        WAY.forEach(function (w) { var best = null, bd = 1e9, by = null;
+          (S.rooms || []).forEach(function (r) { if (!w[0].test(r[3] || '')) return; var d = Math.hypot(r[0] - sx, r[1] - sz) + Math.abs(r[2] - y) * 30; if (d < bd) { bd = d; best = r; } });
+          if (!best) return; var dl = Math.abs(best[2] - y) < 0.6;
+          if (dl) { var along = (best[0] - sx) * ux + (best[1] - sz) * uz, dist = Math.hypot(best[0] - sx, best[1] - sz); if (dist < 5) return; here.push([dist, (along < 0 ? '< ' : '') + w[1] + (along >= 0 ? ' >' : '')]); }
+          else other.push([bd, w[1] + (best[2] > y ? ' ^ UP' : ' - DOWN')]); });
+        here.sort(function (a, b) { return a[0] - b[0]; }); other.sort(function (a, b) { return a[0] - b[0]; });
+        return here.slice(0, 6).concat(other.slice(0, Math.max(0, 8 - Math.min(6, here.length)))).map(function (q) { return q[1]; }).slice(0, 8); }
+      function quadW(x, z, ux, uz, w, h, y0, col, nx, nz) { quad(FB, [x, z], ux, uz, w, h, y0, col, MT.paint, nx, nz); }
       (S.labels || []).forEach(function (lab) {
         var name = lab[4] || '', x = lab[0], z = lab[1], y = lab[2]; if (!CORR.test(name) || /store|wc|stair|lift/i.test(name)) return;
         if (y > 3 && y < 5) y = 4.15; else if (y < -3) y = -4.15; else if (Math.abs(y) < 0.5) y = 0; else return;
@@ -562,9 +597,9 @@
           for (var t = -a2 + 1.4; t < a1 - 1.4; t += 3.2) {
             var px = c0[0] + A[0] * t, pz = c0[1] + A[1] * t, wx = px + Bv[0] * side * (half - 0.05), wz = pz + Bv[1] * side * (half - 0.05);
             if (!hitWall(wx + Bv[0] * side * 0.12, wz + Bv[1] * side * 0.12, y)) continue;   // (a wall to stand against)
-            var kind = ['plant', 'board', 'lock', 'bench', 'plant', 'board', 'lock'][(k++) % 7]; if (wid < 2.6 && (kind === 'lock' || kind === 'bench')) kind = 'board';
+            var kind = ['sign', 'lock', 'bench', 'board', 'lock'][(k++) % 5]; if (wid < 2.6 && (kind === 'lock' || kind === 'bench')) kind = 'board';   // (no potted plants in the corridors - the user asked for them out; a direction board first in each corridor)
             var dep = kind === 'lock' ? 0.45 : kind === 'bench' ? 0.45 : kind === 'plant' ? 0.55 : 0.04, ix = wx - Bv[0] * side * (dep / 2 + 0.03), iz = wz - Bv[1] * side * (dep / 2 + 0.03);
-            var len = kind === 'lock' ? 1.8 : kind === 'bench' ? 1.4 : kind === 'board' ? 1.5 : 0.55;
+            var len = kind === 'lock' ? 1.8 : kind === 'bench' ? 1.4 : kind === 'board' ? 1.5 : kind === 'sign' ? 1.8 : 0.55;
             if (nearDoorway(ix, iz, y, len / 2 + 0.6) || nearStair(ix, iz, y) || nearLift(ix, iz, y) || !onFloor(ix, iz, y)) continue;
             if (kind !== 'board' && !free(ix, iz, y, 0.12)) continue;
             if (kind !== 'board' && (!free(ix + A[0] * len / 2, iz + A[1] * len / 2, y, 0.05) || !free(ix - A[0] * len / 2, iz - A[1] * len / 2, y, 0.05))) continue;
@@ -585,6 +620,15 @@
               box(ix, iz, y + 0.42, y + 0.47, ra, len, 0.38, hex('#c99a5b'), MT.wood);
               [-1, 1].forEach(function (e) { box(ix + A[0] * e * (len / 2 - 0.12), iz + A[1] * e * (len / 2 - 0.12), y, y + 0.42, ra, 0.05, 0.34, hex('#3a3d42'), MT.metal); });
               cols.add(ix, iz, len / 2, 0.2, ra, y, y + 0.47, 7); n.bench++;
+            } else if (kind === 'sign') {   // a direction board: the floor's name, and each department - this way or that, or up / down the stairs
+              var snx = -Bv[0] * side, snz = -Bv[1] * side, sux = snz, suz = -snx, sbx = wx + snx * 0.025, sbz = wz + snz * 0.025;
+              var lines = wayLines(sbx, sbz, y, sux, suz); if (!lines.length) { n.board++; continue; }
+              var bh = 0.34 + lines.length * 0.165;
+              quadW(sbx, sbz, sux, suz, len, bh, y + 2.05 - bh, hex('#1f3a5f'), snx, snz); quadW(sbx + snx * 0.004, sbz + snz * 0.004, sux, suz, len - 0.06, bh - 0.06, y + 2.08 - bh, hex('#f4f6f8'), snx, snz);
+              quadW(sbx + snx * 0.006, sbz + snz * 0.006, sux, suz, len - 0.06, 0.2, y + 1.82, hex('#1f3a5f'), snx, snz);
+              text(FB, storeyTag(y), [sbx + snx * 0.009, sbz + snz * 0.009], sux, suz, snx, snz, y + 1.85, 0.026, hex('#ffffff'), MT);
+              lines.forEach(function (ln, li) { text(FB, ln, [sbx + snx * 0.009, sbz + snz * 0.009], sux, suz, snx, snz, y + 1.6 - li * 0.165, 0.022, hex('#1b2a38'), MT); });
+              n.board++;
             } else {   // a notice board with bright papers pinned to it
               var bc = BOARD[n.board % 3], bx = wx - Bv[0] * side * 0.03, bz = wz - Bv[1] * side * 0.03;
               box(bx, bz, y + 1.0, y + 2.0, ra, len, 0.03, bc, MT.paint);

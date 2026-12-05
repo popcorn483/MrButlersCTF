@@ -1717,6 +1717,8 @@
       });
     })();
     if (BC.estate) BC.estate({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt, letters: function (s, p, ux, uz, nx, nz, y, px, col) { BC.blockText(B, s, p, ux, uz, nx, nz, y, px, col, MT); } });   // (js/estate.js)
+    if (BC.buildSteele) BC.buildSteele({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS });
+    if (BC.buildShutters) BC.buildShutters({ B: B, cols: cols, hex: hex, MT: MT, S: S, info: info });   // (js/steele.js: roller shutters where the sheets draw them)   // (js/steele.js: the Steele Hall's roof of arched braces, gallery, stage)
     if (BC.buildBoundary) BC.buildBoundary({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt });   // (js/boundary.js: the grounds' edge)
     // doorways from a floor out over a drop - unless what is built outside them (a landing, a walkway, the court's steps) gives
     // somewhere to stand - are glazed full height with a rail across, and get no door leaf
@@ -2009,6 +2011,7 @@
         var c = FC[j * FN.w + i]; if (c !== 2) continue;
         var x = FN.x0 + (i + 0.5 + (hash(i, j) - 0.5) * 2) * FN.res, z = FN.z0 + (j + 0.5 + (hash(j, i) - 0.5) * 2) * FN.res;
         if (fineAt(x, z) !== 2 || inFoot(x, z)) continue;
+        if (FPM) { var fi = Math.floor((x - FPM.x0) * 4), fj = Math.floor((z - FPM.z0) * 4); if (fi >= 0 && fj >= 0 && fi < FPM.w && fj < FPM.h && FA[fj * FPM.w + fi]) continue; }   // (nor in a room of the lower floors - a shrub stood in the B1 Grounds Maintenance room)
         pts.push([x, groundRaw(x, z), z, 0.8 + hash(i * 3, j * 7) * 0.6]);
       }
       FOREST.shrubs(pts.concat(RG_SHRUBS));

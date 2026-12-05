@@ -55,6 +55,19 @@
           if (!d.walled && (Math.abs(p.y - y) > 0.3 || W.groundAt(tx, tz) > y + 0.3)) d.walled = true; });
         L.sides[k].forEach(function (d) { d.col.y1 = d.y + 2.2; });
       });
+      // (the doors on the same side at every floor - the user found a lift that let you in on one side and out on another: the
+      //  side the most floors open on is the lift's one way in and out; on a floor where it has floor outside it opens there and
+      //  nowhere else. Only a floor with nothing to step out onto on that side keeps its own)
+      var cnt = {}; L.sides.forEach(function (row) { row.forEach(function (d) { if (!d.walled) cnt[d.s.join()] = (cnt[d.s.join()] || 0) + 1; }); });
+      var best = null; Object.keys(cnt).forEach(function (k) { if (!best || cnt[k] > cnt[best] || (cnt[k] === cnt[best] && L.sides[0].some(function (d) { return !d.walled && d.s.join() === k; }))) best = k; });
+      L.entry = best ? best.split(',').map(Number) : null;
+      if (L.entry) l.stops.forEach(function (y, k) { var e = L.sides[k].filter(function (d) { return d.s.join() === best; })[0];
+        var op = L.W(L.entry[0] * (hw + 0.6), L.entry[1] * (hd + 0.6)), fl = Rp.floorUnder(op[0], op[1], y + 0.3, 0.1);
+        if (Math.abs(fl - y) > 0.3 || W.groundAt(op[0], op[1]) > y + 0.3) return;   // (nowhere to step out on that side here)
+        L.sides[k].forEach(function (d) { d.walled = d !== e; }); });
+      // the car itself enclosed: steel walls on its three other sides and a ceiling, riding with it (solid)
+      L.cw = S4.filter(function (s) { return !L.entry || s.join() !== L.entry.join(); }).map(function (s) { var wp = L.W(s[0] * (hw - 0.04), s[1] * (hd - 0.04));
+        return { s: s, col: C.add(wp[0], wp[1], s[0] ? 0.03 : hw, s[1] ? 0.03 : hd, a, L.y, L.y + 2.3, 1) }; });
       L.car.y0 = L.y - 0.14; L.car.y1 = L.y;
       return L;
     });
@@ -110,7 +123,7 @@
           }
         }
       }
-      L.car.y0 = L.y - 0.14; L.car.y1 = L.y;
+      L.car.y0 = L.y - 0.14; L.car.y1 = L.y; (L.cw || []).forEach(function (w) { w.col.y0 = L.y; w.col.y1 = L.y + 2.3; });
       // doors: open at the floor the car is standing at (and not walled), shut everywhere else
       L.sides.forEach(function (row, k) { var open = !L.moving && L.at === k && Math.abs(L.y - st[k]) < 0.01;
         row.forEach(function (d) { var want = open && !d.walled ? 1 : 0; d.t += (want - d.t) * Math.min(1, dt * 4);
@@ -131,6 +144,15 @@
     LIFTS.forEach(function (L) {
       if (!R.inView || R.inView(L.cx, L.y + 1, L.cz, 3)) {
         R.draw(MESH.car, M4.trs(L.cx, L.y - 0.07, L.cz, L.a, L.hw * 2 - 0.02, 0.14, L.hd * 2 - 0.02));
+        // the car's walls, ceiling and its own doors (they slide with the landing's at the floor it stands at)
+        (L.cw || []).forEach(function (w) { var s2 = w.s, wp = L.W(s2[0] * (L.hw - 0.04), s2[1] * (L.hd - 0.04));
+          R.draw(MESH.car, M4.trs(wp[0], L.y + 1.15, wp[1], L.a, s2[0] ? 0.05 : L.hw * 2 - 0.04, 2.3, s2[1] ? 0.05 : L.hd * 2 - 0.04)); });
+        R.draw(MESH.car, M4.trs(L.cx, L.y + 2.33, L.cz, L.a, L.hw * 2 - 0.02, 0.06, L.hd * 2 - 0.02));
+        R.draw(MESH.lit, M4.trs(L.cx, L.y + 2.29, L.cz, L.a, L.hw * 0.9, 0.02, L.hd * 0.9), [1, 1, 0.92, 1]);
+        if (L.entry) { var es = L.entry, ed = L.sides[L.at] && L.sides[L.at].filter(function (d) { return d.s.join() === es.join(); })[0], et = (!L.moving && ed) ? ed.t : 0,
+            elen = es[0] ? L.hd * 2 : L.hw * 2, eleaf = elen / 2 * (1 - et * 0.94), eu = es[0] ? es[0] * (L.hw - 0.12) : 0, ev = es[1] ? es[1] * (L.hd - 0.12) : 0;
+          for (var kk = -1; kk <= 1; kk += 2) { var eo = kk * (elen / 2 - eleaf / 2), ep = L.W(es[0] ? eu : eu + eo, es[0] ? ev + eo : ev);
+            if (eleaf > 0.02) R.draw(MESH.door, M4.trs(ep[0], L.y + 1.1, ep[1], L.a, es[0] ? 0.04 : eleaf, 2.2, es[1] ? 0.04 : eleaf)); } }
         // a slim handrail on the walled sides of the car
         L.sides[L.at] && L.sides[L.at].forEach(function (d) { if (!d.walled) return;
           var s = d.s, hp = L.W(s[0] ? s[0] * (L.hw - 0.08) : 0, s[1] ? s[1] * (L.hd - 0.08) : 0);

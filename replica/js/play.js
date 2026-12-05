@@ -473,6 +473,9 @@
       var x = r[2], z = r[3]; if (r[0] === 'castle') { var S = BC.ESTATE_SITES && BC.ESTATE_SITES.castle; if (!S) return; x = S.x - 4; z = S.z + 17; }
       RELAYS.push({ id: r[0], name: r[1], x: x, z: z, y: floorAt(x, z, W.groundAt(x, z) + 2) });
     });
+    // (the ICT Hubs are the school network's nodes: find one - its glazed door, the racks lit up behind it - and it is a fast-travel point)
+    RACKS.forEach(function (k, i) { RELAYS.push({ id: 'hub' + i, name: 'ICT Hub · ' + storey(k.y) + (RACKS.filter(function (q) { return Math.abs(q.y - k.y) < 1; }).length > 1 ? ' (' + String.fromCharCode(65 + RACKS.filter(function (q, j) { return j < i && Math.abs(q.y - k.y) < 1; }).length) + ')' : ''),
+      x: k.front[0], z: k.front[2], y: k.y, hub: true }); });
   }
   function travel(id) {
     var r = RELAYS.filter(function (x) { return x.id === id; })[0]; if (!r) return;
@@ -834,14 +837,21 @@
       ['wilde', '📜 Old Portora plaque', '@castle', 0, null, null, ['“Oscar Wilde (1854–1900) and Samuel Beckett (1906–1989) were both pupils at Portora Royal School.”', 'Wilde once wrote: “I can resist everything except temptation.” The Glitch says the same about unpatched software.']],
       ['medallion', '🏉 Medallion XV training', '@medallion', 0, null, null, ['The Medallion XV are running a passing drill on the near pitch. “Hands up, call it early, pass it flat!”', 'The Medallion Shield is the biggest schools’ rugby cup for under-16s in Ulster - and it has been played for since 1910.']],
       ['rowers', '🚣 The crew’s outing', '@rowers', 0, null, null, ['A crew from the boat club carries their eight down to the pontoon - eight rowers and a cox, the boat upside down on their shoulders.', '“Hands on! Up to shoulders - ready - lift!” The river below Portora is where the school has rowed for well over a century.']],
-      ['goldball', '🏆 Golden rugby ball', '@rugby', 0, null, null, ['A golden rugby ball, left by the rugby pavilion. Nobody knows how it got here.', 'Engraved on it: “ERGS 1st XV - still undefeated (against robots)”.']]];
+      ['goldball', '🏆 Golden rugby ball', '@rugby', 0, null, null, ['A golden rugby ball, left by the rugby pavilion. Nobody knows how it got here.', 'Engraved on it: “ERGS 1st XV - still undefeated (against robots)”.']],
+      ['duck', '🦆 The debugging duck', 'ICT Classroom', 4.15, null, null, ['A rubber duck in a tiny hi-vis vest. A label says: “Explain your code to me. Line. By. Line.”', 'Rubber-duck debugging is real: saying what each line does out loud finds the bug most of the time. The rest of the time the duck just judges you.']],
+      ['biscuits', '🍪 The secret biscuit tin', 'Staff Room', 4.15, null, null, ['A biscuit tin hidden behind the kettle, labelled “PE DEPARTMENT RECEIPTS”. It contains three chocolate digestives.', 'There were forty on Monday. Nobody will say what happened. Encrypt your biscuits.']],
+      ['printer', '🖨️ The Reprographics printer', 'Reprographics', 0, null, null, ['A sticky note on the printer: “PC LOAD LETTER”. Underneath, in three different pens: “what does that MEAN”.', 'Printers are output devices. This one mostly outputs error messages.']],
+      ['socks', '🧦 Lost property', 'PE Classroom', -4.15, null, null, ['The lost property box: fourteen left socks, a gum shield, and a calculator still showing 0.1 + 0.2 = 0.30000000000000004.', 'That last one is a real floating-point rounding error. The socks are a mystery nobody in Computer Science can solve.']],
+      ['wifi', '📶 The Wi-Fi sweet spot', 'Dining Room', 0, null, null, ['A worn patch of floor by the window. Full Wi-Fi bars, here and only here. Every Year 8 in the school knows it.', 'Signal strength drops with distance and walls - that is why big buildings need lots of access points.']]];
     EG.forEach(function (e) {
       var at = null;
       if (e[2] === '@castle' && CASTLE) at = outside(CASTLE.x + 4, CASTLE.z + 14);
       else if (e[2] === '@medallion') { var M = scenePts().coach; if (M) at = outside(M[0], M[1]); }
       else if (e[2] === '@rowers') { var Rw = scenePts().pontoon; if (Rw) at = outside(Rw[0], Rw[1]); }   // (on the hard standing above the pontoon, where the crew pass)
       else if (e[2] === '@rugby') { var rg = RELAYS.filter(function (r) { return r.id === 'rugby'; })[0]; if (rg) at = outside(rg.x - 4, rg.z + 3); }
-      else { USED_ROOM = {}; at = roomSpot(e[2], e[3], null, 1.3 + EGGS.length); }
+      else { var rr0 = roomsNamed(e[2], e[3] || null)[0];   // (indoors: on a little stand back against a solid stretch of the room's wall, not floating in the middle of it)
+        if (rr0) { var rm0 = BC.roomAt ? BC.roomAt(rr0[0], rr0[2], rr0[1]) : null, ws = wallSpotNear(rr0[0], rr0[1], rr0[2], rm0, 9); if (ws) at = { p: take(ws.p), ry: ws.ry, room: e[2], inside: true }; }
+        if (!at) { USED_ROOM = {}; at = roomSpot(e[2], e[3], null, 1.3 + EGGS.length); } }
       if (at) EGGS.push({ id: e[0], name: e[1], url: e[4], btn: e[5], lines: e[6], x: at.p[0], y: at.p[1], z: at.p[2] });
     });
   }
@@ -1145,7 +1155,7 @@
       SHARDS.forEach(function (s) { if (G.packets[s.i]) return; if (Math.hypot(s.x - me.x, s.z - me.z) < 1.3 && Math.abs(s.y - (me.y + 1)) < 1.6) {
         G.packets[s.i] = true; G.shardN++; sfx('coin'); reward(15, 5); var q = bank().qs.filter(function (x) { return x[5] === s.t; }), note = q.length ? q[(G.shardN * 7) % q.length][6] : '';
         if (note) G.notes.unshift([s.t, note]); toast('🔷 Data packet recovered · <b>' + esc(bank().topics[s.t]) + '</b><br>' + esc(note)); checkPassive(); save(); } });
-      RELAYS.forEach(function (r) { if (G.relays && !G.relays[r.id] && Math.hypot(r.x - me.x, r.z - me.z) < 9) { G.relays[r.id] = true; toast('📡 Data relay found: <b>' + esc(r.name) + '</b>. Fast travel here from your journal (J).', 5000); save(); } });
+      RELAYS.forEach(function (r) { if (G.relays && !G.relays[r.id] && Math.hypot(r.x - me.x, r.z - me.z) < (r.hub ? 3.5 : 9) && (!r.hub || Math.abs(r.y - me.y) < 2)) { G.relays[r.id] = true; toast('📡 Data relay found: <b>' + esc(r.name) + '</b>. Fast travel here from your journal (J).', 5000); save(); } });
       // glitch bots keep to their jobs, face you when close; come back after a while
       aimBots();
       BOTS.forEach(function (b) {
@@ -1365,7 +1375,7 @@
       R.draw(MESH.cyl, M4.trs(tr.x, tr.y + 1.1, tr.z, 0, 0.32, 2.2, 0.32), [0.18, 0.2, 0.24, 1], 0);
       R.draw(MESH.oct, M4.trs(tr.x, tr.y + 2.7 + 0.15 * Math.sin(T * 2), tr.z, T, 0.35, 0.5, 0.35), col, 1.6);
       R.draw(MESH.tor, M4.trs(tr.x, tr.y + 1.6, tr.z, T * 0.7, 0.9, 0.9, 0.9, Math.PI / 2), col, 1.2); });
-    RELAYS.forEach(function (r) { if (Math.hypot(r.x - e[0], r.z - e[2]) > 200) return; var on = G.relays && G.relays[r.id], jam = r.corrupt && !r.corrupt.dead;
+    RELAYS.forEach(function (r) { if (r.hub || Math.hypot(r.x - e[0], r.z - e[2]) > 200) return; var on = G.relays && G.relays[r.id], jam = r.corrupt && !r.corrupt.dead;
       if (jam) { var jf = Math.sin(T * 19 + r.x) > 0; R.draw(MESH.cyl, M4.trs(r.x, r.y + 0.9, r.z, 0, 0.5, 1.8, 0.5), [0.16, 0.18, 0.22, 1], 0);
         R.draw(MESH.cyl, M4.trs(r.x + (jf ? 0.04 : -0.04), r.y + 2.3, r.z, T * 3, 0.22, 1.0, 0.22), jf ? [1, 0.18, 0.28, 1] : [0.4, 0.05, 0.1, 1], jf ? 1.6 : 0.4);
         R.draw(MESH.tor, M4.trs(r.x, r.y + 1.95, r.z, T * 2.6, 0.7, 0.7, 0.7, Math.PI / 2 + 0.3 * Math.sin(T * 7)), [1, 0.18, 0.28, 1], 1.0); return; }
@@ -1378,7 +1388,10 @@
       R.draw(R.meshCache.box, M4.mul(w, M4.trs(0, 0.85, 0, 0, 0.7, 1.7, 0.6)), [0.13, 0.12, 0.2], 0); var cor = o.corrupt && !o.corrupt.dead, fl = cor && Math.sin(T * 23 + o.x) > 0.2;
       R.draw(R.meshCache.box, M4.mul(w, M4.trs(0, 1.25, 0.31, 0, 0.55, 0.45, 0.02)), cor ? (fl ? [1, 0.15, 0.25] : [0.35, 0.02, 0.08]) : dn ? [0.25, 0.95, 0.5] : [0.3, 0.6, 1], 1.2);
       R.draw(R.meshCache.box, M4.mul(w, M4.trs(0, 1.78, 0.2, 0, 0.66, 0.16, 0.24)), [1, 0.3, 0.75], 1); R.draw(R.meshCache.box, M4.mul(w, M4.trs(0, 0.9, 0.36, 0, 0.6, 0.08, 0.2)), [0.25, 0.25, 0.3], 0); });
-    EGGS.forEach(function (o) { if (G.flags['egg_' + o.id] || Math.hypot(o.x - e[0], o.z - e[2]) > 40) return; R.draw(R.meshCache.sph, M4.trs(o.x, o.y + 1.0 + 0.08 * Math.sin(T * 2 + o.x), o.z, T, 0.22, 0.3, 0.22), [1, 0.85, 0.3], 0.9); });
+    EGGS.forEach(function (o) { if (G.flags['egg_' + o.id] || Math.hypot(o.x - e[0], o.z - e[2]) > 40) return;   // (a golden egg on a white stand, turning slowly)
+      R.draw(R.meshCache.cyl || R.meshCache.box, M4.trs(o.x, o.y + 0.45, o.z, 0, 0.32, 0.9, 0.32), [0.95, 0.95, 0.97], 0);
+      R.draw(R.meshCache.sph, M4.trs(o.x, o.y + 1.12 + 0.03 * Math.sin(T * 2 + o.x), o.z, T * 0.8, 0.2, 0.27, 0.2), [1, 0.82, 0.25], 0.7);
+      R.draw(R.meshCache.sph, M4.trs(o.x, o.y + 1.12 + 0.03 * Math.sin(T * 2 + o.x), o.z, T * 0.8, 0.205, 0.05, 0.205), [0.85, 0.2, 0.35], 0.5); });
     activeQuests().forEach(function (Q) { var st = stepOf(Q); if (!st || st.kind !== 'fetch') return; var fp = SPOT[st.at]; if (!fp || Math.hypot(fp[0] - e[0], fp[2] - e[2]) > 60) return;
       R.draw(MESH.oct, M4.trs(fp[0], fp[1] + 1.0 + 0.1 * Math.sin(T * 3), fp[2], T * 2, 0.26, 0.36, 0.26), [1, 0.62, 0.2, 1], 1.6); R.draw(MESH.tor, M4.trs(fp[0], fp[1] + 0.06, fp[2], T, 0.7, 0.7, 0.7, Math.PI / 2), [1, 0.62, 0.2, 1], 1.2); });
     // a yellow diamond over everyone who has a story step for you

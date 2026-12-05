@@ -1,17 +1,16 @@
 {
- "version": "mbctf-v169",
+ "version": "mbctf-v170",
  "date": "2026-12-05",
  "notes": [
-  "🧱 The grounds have an edge: a stone wall with railings along Lough Shore Road by the Portora Gates, hedges along the rest of the road and the bottom of the Lower Car Park, green weld-mesh by the playing fields, post-and-rail through the woods north of Portora Castle. THE GLITCH's red lockdown firewalls close the drive mouth, Castle Lane's junction and the sluice deck. You can't walk onto the road, get past the river or go on past the castle - but all of Castle Lane, the pitches, the castle, the towpath and the Boat Club are yours",
-  "🌊 No more wading: you can't walk into the river or the lough (jetties, decks and the lock walls still work)",
-  "🏛️ The Portora Gates turned the right way: placed from Google Street View (two points on Lough Shore Road, both column pairs triangulated) - they line up with the marks on the landscape plan. The iron gates are shut; the school's sign board stands behind the railings by the end pier",
-  "🦠 Clear the areas for good: each area has a fixed nest of malware - every one you delete stays deleted (saved), and when the last goes the area is cleared and nothing ever comes back. Clearing an area is now a main quest at the end of each chapter (Front Lawns, the Drive, Boat Club Shore, the Eisenhower Fields, the Rugby Pitches, Castle Shore). Malware stays out of the water, and Castle Shore is on dry land - the MEGAWARE Overlord can't fall in any more",
-  "👩‍🏫 Teachers at their own desks in a classroom of their own subject",
-  "🖱️ The mouse pointer is captured while you play: click into the game, move the mouse to look, click to attack - a crosshair in the middle. Esc (or any menu or dialogue) gives the pointer back",
-  "🅿️ The Main Car Park is level (it followed the hillside's 4 m cross-fall and the cars sank into it), the ground built up round its low side and falling away gently",
-  "🛣️ Road paint lies flush on the tarmac; the stray white lines on the drives (the plan's kerb edges and hatching read as paint) are gone - only the car parks' bay lines are painted",
-  "🚶 Footpaths from the Main Car Park to the paved area by the school's east side, and on to the east stair lobby's door",
-  "🚻 Hygiene rooms and accessible toilets say WC on the door",
-  "🚪 Level B1: the double door into the Sports Hall corridor is one double door (it had a sliver of wall between its leaves and no wall over it). Level 01: the double doors into the east stair's lobby taken out"
+  "🏛️ Steele Hall inside as it is: the famous timber arches - eight elliptical ribs carrying a boarded barrel vault, purlins and ridge - plaster gables, the gallery with its balustrade, the stage with curtains and pelmet, honour boards on the walls",
+  "🛗 Lifts are fully enclosed: a car with walls, ceiling and light, and the doors open on the same side on every floor - you get in and out the way you came",
+  "💻 ICT hubs stand out: glass doors with an ICT HUB sign, green status lights and a cyan floor strip - and the hubs' server racks are relays you can find in the game",
+  "🧭 Wayfinding boards in the corridors: which rooms are which way, and which way is up or down a floor. The random plants in the corridors are gone; room signs sit flat on the wall clear of the door frames",
+  "🥚 Easter eggs moved somewhere sensible, with some new ones to find - a duck, a biscuit tin, a jammed printer, odd socks and a Wi-Fi password",
+  "🚪 Doors checked against the architects' sheets: a single door with a glazed side panel is one leaf and a pane (not a pair across both) - Level 01 (16.98, -99.04) and 10 others; doors cut back where a nib of wall stands beside them; 'doors' where the sheets have none (in the dining room floor, a corridor, an alcove, a solid wall) taken out; the B1 PE Office's two internal windows glazed; a Level 01 store's bi-fold doors open onto the corridor again",
+  "🧱 Broken walls: 194 stray specks of wall and glass (door-swing arcs and text read off the plans) cleared from rooms and corridors; Level B1's External Equipment Store walls rebuilt square, its doors hung; the stair door at (-79.94, -82.06) is a door; Level 01's east lobby wall built with its doors",
+  "🏗️ Grounds Maintenance (-76.1, -50.4) has steel roller shutters, not glass; the Steele Hall's floor no longer covers the hall at gallery level",
+  "🌳 The crest wall by the front drive stands on the ground (it floated); shrubs kept off the paths",
+  "🛡️ Still sealed: the containment test walks every floor - nobody gets out except through a door"
  ]
 }
