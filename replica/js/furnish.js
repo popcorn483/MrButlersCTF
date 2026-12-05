@@ -52,7 +52,7 @@
       if (/ict|computer|computing|graphics/.test(n)) return 'ict';
       if (/business/.test(n)) return 'class';   // (Business Studies: ordinary desks, no computers)
       if (/instst|instrumentstore|inststore/.test(n)) return 'inststore';
-      if (/grprm/.test(n)) return 'group';
+      if (/grprm|grouproom/.test(n)) return 'group';
       if (/classroom|genclass|english|form|annex|clas|seminar/.test(n)) return 'class';
       return null;
     }
@@ -751,6 +751,20 @@
       [[-26.5, -125.2], [-17.95, -121.9]].forEach(function (q) { piece(q[0], q[1], y + 0.74, y + 1.05, 0.45, 0.5, hex('#e6e6e2'), MT.paint); piece(q[0], q[1], y + 1.05, y + 1.08, 0.4, 0.3, DK, MT.paint); });   // (printers)
       piece(-22.55, -123.8, y + 0.71, y + 0.74, 4.5, 1.0, WT, MT.wood, true); [-24.6, -22.55, -20.5].forEach(function (x) { piece(x, -123.8, y, y + 0.71, 0.05, 0.8, AL, MT.metal); });
       for (var x = -24.4; x <= -20.55; x += 0.77) { seat(x, -124.6, 0, 1, k++); seat(x, -123.0, 0, -1, k++); }
+    })();
+    // the Kiln Room (Level 01, art department; north wing's frame), as the sheet draws it: the kiln - a 1.05 x 0.6 m box - standing
+    //  free in the room, and the bench along its south wall (the room is a locked store: seen through its door)
+    (function () { var nbP = (S.parts || []).filter(function (p) { return p.id === 'nb1'; })[0], Wn = nbP && info.parts.nb1 && info.parts.nb1.W; if (!Wn) return;
+      var y = 4.15, A = nbP.ang || 0, KS = hex('#9aa0a6'), KD = hex('#4a4f55'), BR = hex('#d8cbb2');
+      function piece(lx, lz, y0, y1, w, d, col, mat, col7) { var p = Wn(lx, lz); FB.add(PRIMS.topSides, M4.trs(p[0], (y0 + y1) / 2, p[1], A, w, y1 - y0, d), col, mat); if (col7) cols.add(p[0], p[1], w / 2, d / 2, A, y0, y1, 7); stats.items++; }
+      piece(-0.575, -127.9, y, y + 0.08, 0.95, 0.5, KD, MT.metal);                  // (its stand)
+      piece(-0.575, -127.9, y + 0.08, y + 0.9, 1.05, 0.6, KS, MT.metal, true);       // the kiln: steel case
+      piece(-0.575, -127.9, y + 0.9, y + 0.98, 1.0, 0.56, KD, MT.metal);             //  its lid
+      piece(-0.08, -127.58, y + 0.55, y + 0.8, 0.22, 0.04, KD, MT.metal);            //  the controller on its front, with its readout
+      piece(-0.08, -127.555, y + 0.7, y + 0.75, 0.14, 0.012, hex('#d23b2a'), MT.paint);
+      piece(-0.575, -127.9, y + 0.98, y + 1.4, 0.12, 0.12, KS, MT.metal);           //  the vent flue
+      piece(-0.625, -126.7, y + 0.86, y + 0.9, 3.65, 0.42, BR, MT.wood, true);        // the bench
+      piece(-0.625, -126.7, y, y + 0.86, 3.6, 0.38, hex('#cfc8bb'), MT.paint);
     })();
     // Portora House's Ground and First Floors furnished exactly as their sheets draw them (data/ph_furn.js, tools/eis/ph_furn_extract.py):
     //  hexagonal tables with six chairs, round tables, desks and tables at their drawn size and turn, the chairs drawn at them, worktops
