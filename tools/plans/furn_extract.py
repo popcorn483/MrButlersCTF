@@ -59,9 +59,11 @@ for lev, (f, off) in SHEETS.items():
         if fp is None or fp.shape != mp.shape: continue
         ring = (cv2.dilate(mp, k5, iterations=3) > 0) & ~(cv2.dilate(mp, k5, iterations=1) > 0)
         fr = fp[ring].mean() if ring.any() else 0
-        if fr < 0.15 and inside[y - 4:y + h + 4, x - 4:x + w + 4][m > 0].mean() < 0.95: continue   # (ringed by a room's colour - inside a room, not open paper)
+        longp = max(w, h) * RES3 >= 2.2 and min(w, h) * RES3 <= 0.95   # (a worktop or counter run: often drawn against a wall, so less of its ring is the room's colour)
+        if fr < (0.06 if longp else 0.15) and inside[y - 4:y + h + 4, x - 4:x + w + 4][m > 0].mean() < 0.95: continue   # (ringed by a room's colour - inside a room, not open paper)
         pts = cv2.findNonZero(m); (cx, cy), (rw_, rh_), ang = cv2.minAreaRect(pts)
-        if a * 1.0 / max(1.0, rw_ * rh_) < 0.78 and a * RES3 * RES3 > 0.6:   # (an L-shaped desk, or a desk run into a wall unit: split into its rectangles)
+        lp2 = max(rw_, rh_) * RES3 >= 2.2 and min(rw_, rh_) * RES3 <= 0.95 and a * 1.0 / max(1.0, rw_ * rh_) >= 0.55   # (a counter with computers drawn on it: one worktop)
+        if a * 1.0 / max(1.0, rw_ * rh_) < 0.78 and a * RES3 * RES3 > 0.6 and not lp2:   # (an L-shaped desk, or a desk run into a wall unit: split into its rectangles)
             for (qx, qy, qL, qS, qa) in split_rects(m, (cx, cy), ang):
                 items.append(classify(qx + x - 4, qy + y - 4, qL, qS, qa, qL * qS / (RES3 * RES3), off, sub=True))
             continue

@@ -182,6 +182,7 @@
       //      a monitor on each place in the ICT rooms; the rows below are only for rooms the drawing leaves empty ----
       var PLv = BC.FURN_PLAN && BC.FURN_PLAN[Math.abs(y) < 0.6 ? 'L00' : Math.abs(y - 4.15) < 0.6 ? 'L01' : '-'];   // (the new build's Level 00 stands at 0 here, its Level 01 at 4.15)
       var mine = !PLv ? [] : PLv.filter(function (t) { var dx = t[1] - o.x, dz = t[2] - o.z, u = dx * f[0] + dz * f[1], v = dx * s[0] + dz * s[1]; return u > 0.3 && u < Lr - 0.3 && Math.abs(v) < Wd / 2 - 0.2; });
+      mine.forEach(function (t) { t.__u = 1; });   // (claimed by this room: the pass after the rooms places what no room's frame took)
       var ptab = mine.filter(function (t) { return t[0] === 't' || t[0] === 'b'; }), punit = mine.filter(function (t) { return t[0] === 'u'; });
       var pchair = mine.filter(function (t) { return t[0] === 'c'; }), psink = mine.filter(function (t) { return t[0] === 's'; });
       // (a 'sink' is only a sink let into a worktop, or into a lab's bench: anywhere else it is a chair drawn tucked under a table)
@@ -661,6 +662,22 @@
       }
       RMlog.n = stats.items - n0;
     });
+    // the worktops, counters and machines the Level 00 / 01 drawings show in the parts of rooms that no room's rectangle covers (the
+    //  arm of an L-shaped room - the Staff Room's long counter, say): each put down where it is drawn, if that spot is a room's floor
+    //  and clear of walls, panes and the furniture already there
+    (function () { var LEFT = 0;
+      [['L00', 0], ['L01', 4.15]].forEach(function (LV) { var y = LV[1], L = BC.FURN_PLAN && BC.FURN_PLAN[LV[0]]; if (!L) return;
+        L.forEach(function (t) { if (t.__u || (t[0] !== 'u' && t[0] !== 'm')) return;
+          var inRoom = (S.rooms || []).some(function (r) { var b = r[4]; return b && Math.abs(r[2] - y) < 0.3 && t[1] > b[0] && t[1] < b[2] && t[2] > b[1] && t[2] < b[3] && !/corridor|circulation|lobby|stair/i.test(r[3]); });
+          if (!inRoom) return;
+          var a = Math.atan2(-Math.sin(t[5]), Math.cos(t[5])), ca = Math.cos(t[5]), sa = Math.sin(t[5]), clear = true;
+          [-0.45, 0, 0.45].forEach(function (e) { [-0.3, 0.3].forEach(function (g) { var px = t[1] + ca * e * t[3] - sa * g * t[4], pz = t[2] + sa * e * t[3] + ca * g * t[4]; if (solid(px, pz, y, true) || doorZone(px, pz, y)) clear = false; }); });
+          if (!clear) return;
+          if (t[0] === 'm') { bx(t[1], t[2], y, y + 0.95, a, Math.max(0.5, t[3]), Math.max(0.5, t[4]), hex('#d9dadc'), MT.paint); bx(t[1], t[2], y + 0.95, y + 1.0, a, Math.max(0.5, t[3]) - 0.04, Math.max(0.5, t[4]) - 0.04, DARK, MT.paint); cols.add(t[1], t[2], Math.max(0.25, t[3] / 2), Math.max(0.25, t[4] / 2), a, y, y + 1.0, 7); }
+          else { bx(t[1], t[2], y, y + 0.87, a, t[3], Math.min(0.75, t[4]), WHITE, MT.paint); bx(t[1], t[2], y + 0.87, y + 0.9, a, t[3] + 0.02, Math.min(0.75, t[4]) + 0.02, GREYT, MT.tile); cols.add(t[1], t[2], t[3] / 2, Math.min(0.75, t[4]) / 2, a, y, y + 0.9, 7); }
+          t.__u = 1; LEFT++; }); });
+      (BC.__furn = BC.__furn || []).push({ name: '(plan pieces outside the rooms\' frames)', kind: 'left', x: 0, z: 0, y: 0, n: LEFT, plan: LEFT });
+    })();
     // the Computer Graphics room (Level 01), the Mac room, exactly as the Level 01 sheet furnishes it (north wing's frame): runs of
     //  desks with three iMacs each either side of the north and south walls' middle, a desk along each end wall with two iMacs and a
     //  printer, and three tables pushed together in the middle with twelve chairs
