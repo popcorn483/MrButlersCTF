@@ -277,6 +277,8 @@
       else h += cd * w; }
     for (var k = 0; k < FLAT.length; k++) { var f = FLAT[k], bx = f.box; if (x < bx[0] || x > bx[2] || z < bx[1] || z > bx[3]) continue; var e = polyDist(x, z, f[0]); h = bank(h, f[1], e, f[2]); }
     var dw = waterDist(x, z); h = Math.max(h, LOUGH + 1.5); if (dw < 30) h = LOUGH + 0.6 + (h - LOUGH - 0.6) * smooth(0, 30, dw);
+    if (dw > 0) for (var k2 = 0; k2 < FLAT.length; k2++) { var f2 = FLAT[k2]; if (f2[3] !== 'over') continue; var bx2 = f2.box; if (x < bx2[0] || x > bx2[2] || z < bx2[1] || z > bx2[3]) continue;   // (a bank that stands up out of the water - the castle's)
+      h = bank(h, f2[1], polyDist(x, z, f2[0]), Math.min(f2[2], dw + 0.5)); }
     if (dw <= 0) h = LOUGH - 2;
     return h;
   }

@@ -35,7 +35,8 @@
   };
   SITES.pitches.forEach(function (p) { p.s = [p.X + 3, p.Z + p.G + 3]; });   // (the levelled slab: 3 m round the in-goals and touchlines)
   function prect(P, lx0, lz0, lx1, lz1) { var c = Math.cos(P.a), s = Math.sin(P.a); return [[lx0, lz0], [lx1, lz0], [lx1, lz1], [lx0, lz1]].map(function (q) { return [P.x + q[0] * c + q[1] * s, P.z - q[0] * s + q[1] * c]; }); }
-  BC.ESTATE_PADS = [[[[34, -632], [75, -637], [72, -598], [44, -594]], -25.6, 14], [rect(144.11, 54.79, 10, 40, -0.1347), -25.3, 6]]
+  BC.ESTATE_PADS = [[[[34, -640], [74, -642], [75, -568], [62, -563], [44, -592]], -24.55, 14, 'over'],   // (the castle's bank and the lock's: two metres above the water, level with the lock's copings - kept so at the water's edge)
+     [rect(144.11, 54.79, 10, 40, -0.1347), -25.3, 6]]
     .concat(SITES.pitches.map(function (p) { return [rect(p.x, p.z, p.s[0] + 2, p.s[1] + 2, p.a), p.y, 16]; }))
     .concat([[prect(SITES.pavilion, -8, -30, 4.5, 16), SITES.pavilion.y, 6]])
     .concat(SITES.laneHouses.map(function (h) { h.a = -0.2847; return [prect(h, -9.5, -11, 11, 15), h.y, 5]; }));
