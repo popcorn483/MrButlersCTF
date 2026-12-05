@@ -24,4 +24,15 @@ add_wall('nb0', 0.0, [20.777, -58.65, 20.96, -57.1])
 add_wall('nb1', 4.15, [-45.73, -123.24, -45.466, -122.43])
 #  - Level 01, the double doors (drawn dashed, held open) between the corridor and the WC lobby south of the stair: hung
 add_door('nb0', 4.15, [16.32, -107.42, 18.1, -107.22])
+#  - doors the build had to leave out for want of a wall over their heads (their jambs on one side only - a wall end, glazing):
+#    the wall over each, as over every other door (the WC lobby's doors by the east entrance, the Planning room's, two in the
+#    science wing, one by the Level 00 south-west corner)
+def add_lintel(part, y, r):
+    L = lev(part, y); L.setdefault('lintels', [])
+    if not any(abs(l[0] - r[0]) < 0.01 and abs(l[1] - r[1]) < 0.01 for l in L['lintels']): L['lintels'].append(list(r)); print('lintel +', part, y, r)
+#  (the Planning room's door had been read 0.2 m off its wall's line - set in the wall, beside its jamb)
+Lp = lev('nb1', 0.0); dp = [d for d in Lp['doors'] if abs(d[0] - 4.33) < 0.01 and abs(d[1] + 124.12) < 0.01]
+if dp: dp[0][:4] = [4.33, -124.409, 5.232, -124.104]; print('door moved', dp[0])
+for part, r in (('nb0', [18.15, -36.75, 18.42, -35.55]), ('nb1', [4.33, -124.409, 5.232, -124.104]), ('nb1', [-66.35, -107.12, -65.15, -106.85]), ('nb1', [-64.75, -128.9, -64.45, -127.4])):
+    add_lintel(part, 0.0, r)
 open(P, 'w').write(s[:i] + json.dumps(S, separators=(',', ':')) + s[j:])

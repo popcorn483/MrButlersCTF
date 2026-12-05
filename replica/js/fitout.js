@@ -294,7 +294,7 @@
       //  Store's three doors (0033, 0034, 0036), the Desk Store's bi-fold pair (0022/0023)
       [-76.68, -72.45, 0, 'Practice Room', -76.3, -74.5, 'music'], [-72.77, -72.41, 0, 'Practice Room', -73.4, -74.5, 'music'], [-69.6, -72.41, 0, 'Practice Room', -70.4, -74.5, 'music'],
       [-70.71, -64.72, 0, 'Instrument Store', -70.9, -62.4], [-68.72, -64.08, 0, 'Instrument Store', -70.9, -62.4], [-71.15, -60.07, 0, 'Instrument Store', -70.9, -62.4],
-      [-61.09, -65.03, 0, 'Desk Store', -61.0, -63.0],
+      [-61.09, -65.03, 0, 'Desk Store', -61.0, -63.0], [-57.69, -75.85, 0, 'Chair Store', -58.0, -74.8],   // (and the Chair Store's bi-fold pair off the Dining Room)
       //  the art department (Level 01): the Kiln Room, the Clay Store and the 3D Store off the 3D Classroom's ceramics area - locked, as
       //  every other store is (the drawing gives them no extent, so the rule above could not find them)
       [40.67, -120.86, 4.15, 'Kiln Room', 39.08, -121.68], [39.99, -118.78, 4.15, 'Clay Store', 38.2, -119.31], [39.23, -116.44, 4.15, '3D Store', 37.35, -116.84],
