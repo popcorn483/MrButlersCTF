@@ -35,4 +35,7 @@ add_wall('ph', 7.58, [-8.18, -17.67, -7.93, -15.25])
 #    old doorway beside it hatched as blocked up, so closed too) and beside the curved alcove by the central stair
 add_wall('ph', 0.0, [-15.9, -20.2, -15.27, -19.3]); add_wall('ph', 0.0, [-15.038, -20.076, -14.276, -19.364])
 add_wall('ph', 0.0, [-8.231, -17.65, -7.926, -16.703])
+#  - the science wing, Level 00: the double doorway between the Fitness Room and the room north of it stood open to the ceiling -
+#    the wall over it built (the doors stay; the build leaves the doorway under its head)
+add_wall('nb1', 0.0, [-69.268, -95.91, -67.113, -95.555])
 open(P, 'w').write(s[:i] + json.dumps(S, separators=(',', ':')) + s[j:])
