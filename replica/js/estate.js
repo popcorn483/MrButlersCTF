@@ -89,7 +89,8 @@
         for (var i = 0; i < n; i++) { var t = (i + 0.5) / n, u = t * L, cx = p0[0] + dx * t, cz = p0[1] + dz * t, g = ground(cx, cz), top = hTop(u, L); if (inDrum(cx, cz)) continue;
           var ua = i / n * L, ub = (i + 1) / n * L, pa = [p0[0] + dx * i / n, p0[1] + dz * i / n], pb = [p0[0] + dx * (i + 1) / n, p0[1] + dz * (i + 1) / n], ta = hTop(ua, L), tb = hTop(ub, L);
           var segs = [[-1.2, top]];
-          (opens || []).forEach(function (o) { if (u > o[0] && u < o[0] + o[1]) { var nx = []; segs.forEach(function (s2) { if (o[2] > s2[0] && o[3] < s2[1]) nx.push([s2[0], o[2]], [o[3], s2[1]]); else nx.push(s2); }); segs = nx; } });
+          (opens || []).forEach(function (o) { if (u > o[0] && u < o[0] + o[1]) { var nx = []; segs.forEach(function (s2) { if (o[3] <= s2[0] || o[2] >= s2[1]) { nx.push(s2); return; }   // (an opening cut out of the wall: what stands below it and above it)
+            if (o[2] > s2[0]) nx.push([s2[0], o[2]]); if (o[3] < s2[1]) nx.push([o[3], s2[1]]); }); segs = nx; } });
           segs.forEach(function (s2) { if (s2[1] - s2[0] < 0.05) return; var isTop = Math.abs(s2[1] - top) < 1e-6, col2 = ST[(seed + (i >> 3)) % 4];
             if (isTop) slab(pa, pb, th, g + s2[0], g + s2[0], g + Math.max(s2[0] + 0.1, ta), g + Math.max(s2[0] + 0.1, tb), col2);
             else B.add(PR.topSides, M4.trs(cx, g + (s2[0] + s2[1]) / 2, cz, ry, L / n + 0.03, s2[1] - s2[0], th), col2, MT.rock);

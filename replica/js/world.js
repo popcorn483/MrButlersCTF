@@ -266,7 +266,11 @@
   //  1 from 60 m in) - outside it, null
   function demAt(x, z) { var D = BC.DEM; if (!D) return null; var fx = (x - D.x0) / D.step, fz = (z - D.z0) / D.step, i = Math.floor(fx), j = Math.floor(fz);
     if (i < 0 || j < 0 || i >= D.w - 1 || j >= D.h - 1) return null; var tx = fx - i, tz = fz - j, a = D.d, w = D.w;
-    var v = (a[j * w + i] * (1 - tx) + a[j * w + i + 1] * tx) * (1 - tz) + (a[(j + 1) * w + i] * (1 - tx) + a[(j + 1) * w + i + 1] * tx) * tz;
+    // (bicubic - Catmull-Rom through the samples - so the ground has no creases along the 30 m grid's lines)
+    function cr(p0, p1, p2, p3, t) { return p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0))); }
+    function at(ii, jj) { ii = Math.max(0, Math.min(D.w - 1, ii)); jj = Math.max(0, Math.min(D.h - 1, jj)); return a[jj * w + ii]; }
+    var rows = []; for (var q = -1; q <= 2; q++) rows.push(cr(at(i - 1, j + q), at(i, j + q), at(i + 1, j + q), at(i + 2, j + q), tx));
+    var v = cr(rows[0], rows[1], rows[2], rows[3], tz);
     var e = Math.min(x - D.x0, D.x0 + (D.w - 1) * D.step - x, z - D.z0, D.z0 + (D.h - 1) * D.step - z);
     return [v - 72.15, smooth(0, 60, e)]; }
   function terrain0(x, z) {
@@ -1740,7 +1744,8 @@
     if (BC.estate) BC.estate({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt, letters: function (s, p, ux, uz, nx, nz, y, px, col) { BC.blockText(B, s, p, ux, uz, nx, nz, y, px, col, MT); } });   // (js/estate.js)
     if (BC.buildSteele) BC.buildSteele({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS });
     if (BC.buildShutters) BC.buildShutters({ B: B, cols: cols, hex: hex, MT: MT, S: S, info: info });   // (js/steele.js: roller shutters where the sheets draw them)   // (js/steele.js: the Steele Hall's roof of arched braces, gallery, stage)
-    if (BC.buildBoundary) BC.buildBoundary({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt });   // (js/boundary.js: the grounds' edge)
+    if (BC.buildBoundary) BC.buildBoundary({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt });
+    if (BC.buildFields) BC.buildFields({ B: B, cols: cols, hex: hex, MT: MT, groundAt: groundAt, roadNear: roadNear, waterDist: waterDist, inFoot: inFoot });   // (js/fields.js: the hedgerows and the woods' undergrowth)   // (js/boundary.js: the grounds' edge)
     // doorways from a floor out over a drop - unless what is built outside them (a landing, a walkway, the court's steps) gives
     // somewhere to stand - are glazed full height with a rail across, and get no door leaf
     function standAt(q, y) { var t = groundAt(q[0], q[1]); if (t > y - 0.45 && t < y + 0.45) return true;
@@ -2035,7 +2040,7 @@
         if (FPM) { var fi = Math.floor((x - FPM.x0) * 4), fj = Math.floor((z - FPM.z0) * 4); if (fi >= 0 && fj >= 0 && fi < FPM.w && fj < FPM.h && FA[fj * FPM.w + fi]) continue; }   // (nor in a room of the lower floors - a shrub stood in the B1 Grounds Maintenance room)
         pts.push([x, groundRaw(x, z), z, 0.8 + hash(i * 3, j * 7) * 0.6]);
       }
-      FOREST.shrubs(pts.concat(RG_SHRUBS));
+      FOREST.shrubs(pts.concat(RG_SHRUBS).concat(BC.FIELD_SHRUBS || []));   // (and the fields' hedgerows and the woods' undergrowth: js/fields.js)
     })();
     var Tf = new BC.Builder();                                                   // the hillside and fields round about, coarsely
     // (the country beyond the estate - its streets, houses and woods - is data/outskirts.js; its ground's colour data/land.jpg. The
@@ -2051,7 +2056,8 @@
     function farSub(x2, z2) { var k = x2 + ',' + z2; if (FSUB[k] !== undefined) return FSUB[k];
       var rq = roadNear(x2 + 4, z2 + 4), a00 = terrain(x2, z2), a10 = terrain(x2 + 8, z2), a01 = terrain(x2, z2 + 8), a11 = terrain(x2 + 8, z2 + 8);
       var lo = Math.min(a00, a10, a01, a11), hi = Math.max(a00, a10, a01, a11);
-      return (FSUB[k] = !!((rq && rq[0] < rq[2].hw + 16) || OSUB[k] || (lo < LOUGH + 0.5 && hi > LOUGH - 1.5))); }
+      return (FSUB[k] = !!((rq && rq[0] < rq[2].hw + 16) || OSUB[k] || (lo < LOUGH + 0.5 && hi > LOUGH - 1.5) || ESTF(x2 + 4, z2 + 4))); }
+    function ESTF(x, z) { return x > -200 && x < 250 && z > -720 && z < -464; }   // (the castle's fields, north of the landscape drawing: in 2 m pieces, grass like the rest of the grounds)
     function farH(x, z) {
       var x2 = -420 + Math.floor((x + 420) / 8) * 8, z2 = -720 + Math.floor((z + 720) / 8) * 8, st = 8;
       if (farSub(x2, z2)) { x2 += Math.floor((x - x2) / 2) * 2; z2 += Math.floor((z - z2) / 2) * 2; st = 2; }
@@ -2062,7 +2068,7 @@
       if (x2 >= -176 && x2 + 8 <= 168 && z2 >= -464 && z2 + 8 <= 248) continue;
       var c2 = clsAt(x2 + 4, z2 + 4), sf2 = (c2 > 2 && c2 !== 7 ? SURF[0] : SURF[c2]) || SURF[0], a00 = terrain(x2, z2), a10 = terrain(x2 + 8, z2), a01 = terrain(x2, z2 + 8), a11 = terrain(x2 + 8, z2 + 8);
       if (Math.max(a00, a10, a01, a11) < LOUGH - 1.5) continue;
-      if (OSK) sf2 = [sf2[0], MT.land];
+      if (OSK && !ESTF(x2 + 4, z2 + 4)) sf2 = [sf2[0], MT.land];
       if (farSub(x2, z2)) {   // (by a road or a street, or at the water: in 2 m pieces, so the graded verges, the streets and the shore lie true)
         for (var sz2 = 0; sz2 < 8; sz2 += 2) for (var sx2 = 0; sx2 < 8; sx2 += 2) { var X0 = x2 + sx2, Z0 = z2 + sz2, e00 = terrain(X0, Z0), e10 = terrain(X0 + 2, Z0), e01 = terrain(X0, Z0 + 2), e11 = terrain(X0 + 2, Z0 + 2);
           var nn = BC.norm([e00 - e10 + e01 - e11, 4, e00 - e01 + e10 - e11]);
@@ -2127,8 +2133,20 @@
     info.ground = R.uploadTiles(T, 32); info.far = R.uploadTiles(Tf, 128);
     // where blades of grass grow: the landscape drawing's lawns (short, mown) and meadows (long), never under a building - an 800 m
     //  square at 0.78 m, b = how thick, a = how tall
-    if (FC) (function () { var RES = 1024, X0 = -300, Z0 = -520, SZ = 800, d = new Uint8Array(RES * RES * 4), q = SZ / RES;
+    //  (and beyond the landscape drawing, the estate's own grass: the pitches and the castle's lawns mown short, the fields between
+    //   Castle Lane and the river long pasture - a square 1 km across at 0.78 m)
+    var LREG = BC.LANE_TREES && BC.LANE_TREES.region, RREG = BC.RIVER_TREES && BC.RIVER_TREES.region, CSG = BC.ESTATE_SITES && BC.ESTATE_SITES.castle;
+    var FCC = {};
+    function fieldCls(x, z) { var key = Math.floor(x / 2) + ',' + Math.floor(z / 2); if (key in FCC) return FCC[key]; var xc = Math.floor(x / 2) * 2 + 1, zc = Math.floor(z / 2) * 2 + 1, v;
+      if (waterDist(xc, zc) < 0.6) v = -1;
+      else if (CSG && Math.hypot(xc - CSG.x, zc - CSG.z) < 48) v = 0;
+      else if (inPolyR(xc, zc, RREG) || (inPolyR(xc, zc, LREG) && xc > laneX(zc))) v = 1;
+      else v = 0;
+      return (FCC[key] = v); }
+    function laneX(z) { var L = (BC.SITE && BC.SITE.castleLane) || [], bx = -1e9, bd = 1e9; for (var i = 0; i < L.length - 1; i++) { var a = L[i], b = L[i + 1]; if ((a[1] - z) * (b[1] - z) <= 0 && a[1] !== b[1]) { var t = (z - a[1]) / (b[1] - a[1]); return a[0] + (b[0] - a[0]) * t; } } return -1e9; }
+    if (FC) (function () { var RES = 1280, X0 = -320, Z0 = -720, SZ = 1000, d = new Uint8Array(RES * RES * 4), q = SZ / RES;
       for (var j = 0; j < RES; j++) for (var i = 0; i < RES; i++) { var x = X0 + (i + 0.5) * q, z = Z0 + (j + 0.5) * q, c = fineAt(x, z);
+        if (c === -1 && z < -300) c = fieldCls(x, z);
         if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; var rdg = roadNear(x, z); if (rdg && rdg[0] < rdg[2].hw + 0.25) continue; var k = (j * RES + i) * 4; d[k + 2] = c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : 255; }
       info.grassMask = { data: d, res: RES, box: [X0, Z0, SZ] }; })(); info.forest = FOREST;
     info.cols = cols; info.groundAt = groundAt; info.inGP = inGP;
