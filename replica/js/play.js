@@ -585,7 +585,7 @@
   var NOT_HERE = { s_gems: 1, s_cores: 1, s_roof: 1 };
   function qs(id) { return G.q[id] || (G.q[id] = { s: 0, done: false, started: false }); }
   function done(id) { return !!(G.q && G.q[id] && G.q[id].done); }
-  function available(Q) { return !NOT_HERE[Q.id] && (!Q.after || done(Q.after)); }
+  function available(Q) { return !NOT_HERE[Q.id] && (!Q.after || done(Q.after) || !!(G && G.q[Q.id] && G.q[Q.id].started)); }   // (a quest already under way stays open)
   function activeQuests() { return Object.keys(S.Q).map(function (k) { return S.Q[k]; }).filter(function (Q) { return available(Q) && !done(Q.id); }); }
   function mainQuest() { return activeQuests().filter(function (Q) { return Q.main; })[0] || null; }
   function tracked() { if (!G) return null; var t = G.track && S.Q[G.track]; if (t && available(t) && !done(t.id)) return t; return mainQuest() || activeQuests()[0] || null; }
@@ -636,10 +636,13 @@
     if (s.kind === 'citizens') { var k = PUPILS.filter(function (p) { return p.named; }).length; return k ? Math.min(s.n, k) : s.n; }
     if (s.kind === 'stations') { var o = openStations().length; return o ? (s.n >= 22 ? o : Math.min(s.n, o)) : s.n; }   // ("every station": every one open at your level)
     return s.n; }
+  function zoneCleared(id) { return (G.cleared && G.cleared[id]) || (G.malware === 'off'); }
+  function zoneOf(id) { var Z = BC.Combat && BC.Combat.zones ? BC.Combat.zones() : []; return Z.filter(function (z) { return z.id === id; })[0]; }
   function checkPassive() {   // steps that complete by themselves
     if (!G) return;
     activeQuests().forEach(function (Q) {
       var s = stepOf(Q); if (!s) return;
+      if (s.kind === 'clear') { if (zoneCleared(s.zone)) advanceQ(Q); return; }
       if (['packets', 'gallery', 'citizens', 'ctf', 'stations', 'links', 'eggs', 'trials'].indexOf(s.kind) >= 0 && counterFor(s.kind) >= needOf(s)) advanceQ(Q);
       else if (s.kind === 'fetch') { var fp = SPOT[s.at]; if (fp && Math.hypot(me.x - fp[0], me.z - fp[2]) < 2.6 && Math.abs(me.y - fp[1]) < 2.5) { G.inv[s.item] = 1; sfx('coin'); toast('🎒 You picked up: <b>' + (s.icon || '') + ' ' + esc(s.item) + '</b>'); advanceQ(Q); } }
       else if (s.kind === 'reach') { var p = SPOT[s.spot]; if (p && Math.hypot(me.x - p[0], me.z - p[2]) < (s.r || 4) && Math.abs(me.y - p[1]) < 3) advanceQ(Q); }
@@ -655,6 +658,7 @@
     if (s.kind === 'game') return here(s.hint).replace(/\s*\(.*\)\s*$/, '') + (n ? ' · ' + n.name + ', ' + whereOf(n) : '');
     if (s.kind === 'reach') return s.spot === 'academy' ? 'Go in through the glazed visitor entrance to reception.' : s.spot === 'towerTop' ? 'Go down to Portora Castle by the water and climb the scaffolding inside it to the top.' : 'Go to the marked place.';
     if (s.kind === 'custom') return 'Use the Wardrobe Mirror in the foyer, beside reception, to choose your look.';
+    if (s.kind === 'clear') { var zc = zoneOf(s.zone), left = zc ? BC.Combat.zoneAlive(zc) : 0; return 'Delete every piece of malware in ' + s.zone + (zc ? ' · ' + left + ' left' : '') + '. Deleted malware stays deleted.'; }
     if (s.kind === 'fetch') return 'Find the ' + (s.icon || '') + ' ' + s.item + ' · ' + (SPOTNAME[s.at] || '') + '.';
     var nn = needOf(s), c = Math.min(counterFor(s.kind), nn);
     if (s.kind === 'trials') { var tn = TRIALS.filter(function (t) { return !(G.trials || {})[t.id]; }).map(function (t) { return t.name; });
@@ -667,6 +671,7 @@
     function near(list) { var b = null, bd = 1e9; list.forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z) + Math.abs(o.y - me.y) * 3; if (d < bd) { bd = d; b = o; } }); return b ? [b.x, b.y, b.z] : null; }
     if (s.npc) { var n = npc(s.npc); return n ? [n.x, n.y, n.z] : null; }
     if (s.kind === 'custom') { var w = npc('wardrobe'); return w ? [w.x, w.y, w.z] : null; }
+    if (s.kind === 'clear') { var zc = zoneOf(s.zone); if (!zc) return null; var en = BC.Combat.enemies().filter(function (e) { return e.zone === zc && e.alive && !e.t.minion; }); return en.length ? near(en) : [zc.cx, W.groundAt(zc.cx, zc.cz), zc.cz]; }
     if (s.kind === 'reach' || s.kind === 'fetch') { var p = SPOT[s.spot || s.at]; return p ? [p[0], p[1], p[2]] : null; }
     if (s.kind === 'trials') return near(TRIALS.filter(function (t) { return !(G.trials || {})[t.id]; }));
     if (s.kind === 'packets') return near(SHARDS.filter(function (o) { return !G.packets[o.i]; }));
@@ -739,16 +744,21 @@
     var best = null, bd = 1e9; SR.forEach(function (r) { var b = r[4]; if (!b || Math.abs(r[2] - y) > 1.2 || x < b[0] || x > b[2] || z < b[1] || z > b[3]) return; var d = Math.hypot(r[0] - x, r[1] - z); if (d < bd) { bd = d; best = r[3]; } }); return best; }
   function roomsNamed(name, y) { return SR.filter(function (r) { return r[3] === name && (y == null || Math.abs(r[2] - y) < 0.5); }); }
   function fitRoomNear(x, y, z) { var best = null, bd = 5; (W.rooms || []).forEach(function (r) { var d = Math.hypot(r.x - x, r.z - z); if (r.front && Math.abs(r.y - y) < 0.5 && d < bd) { bd = d; best = r; } }); return best; }
-  var PLACE = { mrb: ['ICT Classroom', 4.15], cipher: ['Computer Graphics'], sampla: ['Music Classroom'], hue: ['2D Classroom'], ohm: ['Manufacture Room'], zip: ['Business Studies'],
-    chip: ['Physics Classroom'], mag: ['Chemistry Classroom'], patch: ['Biology Classroom'], hogg: ['Biology Classroom'], tcp: ['English Classroom'], penny: ['English Resource Room'], dot: ['Maths Classroom'],
-    hexer: ['Maths Classroom'], loop: ['Maths Resource Room'], rhea: ['Geography Resource Room'], nimbus: ['Geography Resource Room', null, null, 2.0], morse: ['Languages Classroom'], judge: ['History Classroom'],
-    dpo: ['History Classroom'], dojo: ['Fitness Room'], val: ['Physics Classroom'], trace: ['Sixth Form Annex'], reed: ['Geography Resource Room', null, null, 4.0], kernel: ['Technician’s Room', null, 'Technician\'s Room'], bolt: ['Business Studies', null, null, 2.0] };   // (every teacher in their own subject's rooms: Miss Ellis teaches Maths, Mr Holland Geography, Mr Gallagher Business)
+  // (every teacher in a classroom of their own subject, at the teacher's desk. The drawings have no Geography classroom - only its
+  //  resource room - so the three geographers teach in the humanities' History classrooms beside it; Mr Johnston teaches Technology in
+  //  Systems and Design, Mr Glass Digital Technology in the ground-floor ICT Classroom, Mr Gallagher Economics in the Classroom)
+  var PLACE = { mrb: ['ICT Classroom', 4.15], cipher: ['ICT Classroom', 0], sampla: ['Music Classroom'], hue: ['2D Classroom'], ohm: ['Manufacture Room'], zip: ['Business Studies'],
+    chip: ['Physics Classroom'], mag: ['Chemistry Classroom'], patch: ['Biology Classroom'], hogg: ['Biology Classroom'], tcp: ['English Classroom'], penny: ['English Classroom'], dot: ['Maths Classroom'],
+    hexer: ['Maths Classroom'], loop: ['Maths Classroom'], rhea: ['History Classroom'], nimbus: ['History Classroom'], morse: ['Languages Classroom'], judge: ['History Classroom'],
+    dpo: ['History Classroom'], dojo: ['PE Classroom'], val: ['Physics Classroom'], trace: ['Sixth Form Annex'], reed: ['RE Classroom'], kernel: ['Systems and Design'], bolt: ['Classroom'] };
   var USED_ROOM = {};
   function roomSpot(name, y, alt, off) {   // a free spot in the named room (the next of that name not yet used by a teacher)
     var list = roomsNamed(name, y); if (!list.length && alt) list = roomsNamed(alt, y); if (!list.length) return null;
     var r = list.filter(function (q) { return !USED_ROOM[q.join()]; })[0] || list[0]; USED_ROOM[r.join()] = 1;
     var fr = fitRoomNear(r[0], r[2], r[1]), room = BC.roomAt ? BC.roomAt(r[0], r[2], r[1]) : null, p = null, ry = 0;
-    if (fr && !off) { var fx0 = fr.front[0] + fr.inn[0] * 1.25 + fr.side[0] * 1.5, fz0 = fr.front[1] + fr.inn[1] * 1.25 + fr.side[1] * 1.5; p = spotNear(fx0, fz0, r[2], r[0], r[1], room, 4.5); ry = Math.atan2(fr.inn[0], fr.inn[1]); }
+    if (fr && fr.desk && !off) { var il = Math.hypot(fr.inn[0], fr.inn[1]) || 1, ix = fr.inn[0] / il, iz = fr.inn[1] / il;   // (at the teacher's desk: in the chair's place behind it, facing the class)
+      p = spotNear(fr.desk[0] - ix * 0.8, fr.desk[1] - iz * 0.8, r[2], r[0], r[1], room, 1.4, 0.25); ry = Math.atan2(ix, iz); }
+    if (!p && fr && !off) { var fx0 = fr.front[0] + fr.inn[0] * 1.25 + fr.side[0] * 1.5, fz0 = fr.front[1] + fr.inn[1] * 1.25 + fr.side[1] * 1.5; p = spotNear(fx0, fz0, r[2], r[0], r[1], room, 4.5); ry = Math.atan2(fr.inn[0], fr.inn[1]); }
     if (!p) { var ox = off ? Math.sin(off) * 2.2 : 0, oz = off ? Math.cos(off) * 2.2 : 0; p = spotNear(r[0] + ox, r[1] + oz, r[2], r[0], r[1], room, 6); if (p) ry = Math.atan2(r[0] - p[0], r[1] - p[2]); }
     if (!p) p = [r[0], floorAt(r[0], r[1], r[2] + 0.3), r[1]];
     return { p: take(p), ry: ry, room: name, inside: true };
@@ -1436,11 +1446,11 @@
       zones: [
         { name: 'Front Lawns', x: -8, z: 55, r: 24, lvl: 1 }, { name: 'The Drive', x: -40, z: 130, r: 26, lvl: 3 }, { name: 'Boat Club Shore', x: 112, z: 55, r: 22, lvl: 5 },
         { name: 'Eisenhower Fields', x: 62, z: -205, r: 40, lvl: 6, big: 1 }, { name: 'Rugby Pitches', x: -75, z: -420, r: 45, lvl: 9, big: 1 },
-        { name: 'Castle Shore', x: (BC.ESTATE_SITES && BC.ESTATE_SITES.castle ? BC.ESTATE_SITES.castle.x + 25 : 40), z: (BC.ESTATE_SITES && BC.ESTATE_SITES.castle ? BC.ESTATE_SITES.castle.z + 25 : 40), r: 22, lvl: 12, boss: 1 }]
+        { name: 'Castle Shore', x: 18, z: -592, r: 22, lvl: 12, boss: 1 }]
     };
     BC.Combat.init({ R: R, W: CW, player: me, cam: { get eye() { return RP.cam ? RP.cam.eye : [me.x, me.y + 1.6, me.z]; }, get target() { return RP.cam ? RP.cam.target : [me.x - Math.sin(me.yaw), me.y + 1.6, me.z - Math.cos(me.yaw)]; } },
       FX: FX, Audio: BC.Audio, G: function () { if (G && !G.look) G.look = BC.avatarLook; return G; }, mode: function () { return started && gameOn && !me.fly ? (BC.uiBusy() ? 'dialog' : 'play') : 'off'; }, T: function () { return T; },
-      level: function () { return G ? lvl() : 1; }, npcs: function () { return NPCS; }, people: function () { return NPCS; }, malware: function () { return (G && G.malware) || 'calm'; },
+      level: function () { return G ? lvl() : 1; }, npcs: function () { return NPCS; }, people: function () { return NPCS; }, malware: function () { return (G && G.malware) || 'calm'; }, cleared: function (zn) { checkPassive(); if (BC.cine && BC.cine.zoneCleared) BC.cine.zoneCleared(zn); },
       toast: function (h) { toast(h); }, banner: function (a, b) { banner(a, b); }, burst: function (x, y, z, n) { FX.dust(x, y, z, Math.min(30, n || 10)); }, shake: function () { },
       openPanel: function (kind, html) { busy++; var box = el('div', { class: 'cbt-panel', style: 'position:fixed;inset:0;z-index:24;display:grid;place-items:center;background:rgba(6,10,16,.6)' }, '<div class="jn" style="max-width:860px">' + html + '</div>');
         box.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = function () { box.remove(); busy--; }; }); var close0 = box.remove.bind(box); box.remove = function () { close0(); }; return box; },
@@ -1448,7 +1458,7 @@
     // aim and attack: click (not a drag) or K / Q (F is the drone); 1-6 weapons, Tab to cycle, B the Armoury
     var cv = R.gl && R.gl.canvas, dn = null;
     if (cv) { cv.addEventListener('pointerdown', function (e) { dn = [e.clientX, e.clientY, performance.now()]; });
-      cv.addEventListener('pointerup', function (e) { if (!dn) return; var moved = Math.hypot(e.clientX - dn[0], e.clientY - dn[1]); if (moved < 6 && performance.now() - dn[2] < 350 && e.pointerType === 'mouse' && started && gameOn && !me.fly && !BC.uiBusy()) { BC.Combat.down(); setTimeout(function () { BC.Combat.up(); }, 60); } dn = null; }); }
+      cv.addEventListener('pointerup', function (e) { if (BC.plJust) { BC.plJust = false; dn = null; return; } if (!dn) return; var moved = Math.hypot(e.clientX - dn[0], e.clientY - dn[1]); if (moved < 6 && performance.now() - dn[2] < 350 && e.pointerType === 'mouse' && started && gameOn && !me.fly && !BC.uiBusy()) { BC.Combat.down(); setTimeout(function () { BC.Combat.up(); }, 60); } dn = null; }); }
     window.addEventListener('keydown', function (e) { if (!started || !gameOn || me.fly || BC.uiBusy() || e.repeat) return; if (e.code === 'KeyK' || e.code === 'KeyQ') { BC.Combat.down(); e.preventDefault(); } else if (/^Digit[1-6]$|^Tab$|^KeyB$/.test(e.code) && BC.Combat.key(e.code)) e.preventDefault(); });
     window.addEventListener('keyup', function (e) { if (e.code === 'KeyK' || e.code === 'KeyQ') BC.Combat.up(); });
     var ta = el('button', { id: 'gAtk', style: 'display:none' }, '⚔️'), tw = el('button', { id: 'tWpn', style: 'display:none' }, '🗡️');

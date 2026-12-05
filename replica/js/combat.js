@@ -82,6 +82,7 @@
   var SAFE_NPC = 22;
   function inTown(x, z, m) { return A.W.inside(x, z, m || 0); }   // (in or beside a building: safe)
   function nearPeople(x, z, r) { var ps = A.people(); for (var i = 0; i < ps.length; i++) if (Math.abs(ps[i].x - x) < r && Math.abs(ps[i].z - z) < r && Math.hypot(ps[i].x - x, ps[i].z - z) < r) return true; return false; }
+  function wet(x, z, m) { return A.W.inLough(x, z) || A.W.waterDist(x, z) < (m || 1.5); }   // (no malware in the river or the lough)
   function onRoad(x, z, m) { return A.W.nearRoad ? A.W.nearRoad(x, z, m) : false; }
   function freeSpot(x, z, r) {
     if (A.W.inLough(x, z) || A.W.waterDist(x, z) < 8 || inTown(x, z, 12) || nearPeople(x, z, SAFE_NPC + 4)) return false;
@@ -119,19 +120,24 @@
   function setup() {
     enemies = []; zones = [];
     var lvlMode = A.malware(); if (lvlMode === 'off') return;
-    var per = lvlMode === 'normal' ? 4 : 2;
-    (A.W.zones || []).forEach(function (w) { zones.push({ id: w.name, name: w.name, cx: w.x, cz: w.z, r0: 0, r1: w.r, lvl: w.lvl, types: typesFor(w.lvl), n: per + (w.big ? 1 : 0) }); });
-    zones.forEach(function (z) { for (var i = 0; i < z.n; i++) spawnIn(z, z.types[i % z.types.length]); z.respawn = 0; });
+    var g0 = G() || {}; g0.cleared = g0.cleared || {}; g0.zkills = g0.zkills || {};
+    // (each area holds a fixed nest of malware - more on Normal, more in the big areas and the tougher ones. What you delete stays
+    //  deleted (counted in your save); delete it all and the area is cleared for good - nothing comes back)
+    (A.W.zones || []).forEach(function (w) { var n = (lvlMode === 'normal' ? 7 : 4) + (w.big ? 3 : 0) + Math.floor(w.lvl / 4);
+      zones.push({ id: w.name, name: w.name, cx: w.x, cz: w.z, r0: 0, r1: w.r, lvl: w.lvl, types: typesFor(w.lvl), n: n, boss: w.boss }); });
+    zones.forEach(function (z) {
+      if (g0.cleared[z.id]) { z.secured = 1; z.cleared = true; return; }
+      var left = Math.max(0, z.n - (g0.zkills[z.id] || 0));
+      for (var i = 0; i < left; i++) spawnIn(z, z.types[i % z.types.length]);
+      if (z.boss && !g0.bossDown) { var bp = zonePoint(z); if (bp) make('megaware', 22, bp[0], bp[1], z); }
+      if (zoneAlive(z) === 0) { z.secured = 1; z.cleared = true; g0.cleared[z.id] = true; } });
     // what the malware is there for: each zone's piece of the school's outdoor network - a Wi-Fi mast, a CCTV camera, a weather
     //  station... - that it is attacking. While malware is loose in the zone the node's integrity drains; at nothing it is infected,
-    //  and every infected node feeds THE GLITCH (more of its shield to break in the final battle). Secure the zone to restore it.
+    //  and every infected node feeds THE GLITCH (more of its shield to break in the final battle). Clear the zone to restore it.
     var NK = [['📡', 'Wi-Fi mast'], ['📷', 'CCTV camera'], ['🌦️', 'weather station'], ['💡', 'floodlight controller'], ['🔆', 'solar inverter'], ['🚧', 'gate controller'], ['📶', 'network cabinet']];
     zones.forEach(function (z, i) { var q = null; for (var k = 0; k < 20 && !q; k++) { var pq = zonePoint({ cx: z.cx, cz: z.cz, r0: 0, r1: Math.min(6, z.r1) }); if (pq) q = pq; }
-      if (!q) q = [z.cx, z.cz]; var nk = NK[i % NK.length], g0 = G(), saved = g0 && g0.nodes && g0.nodes[z.id];
-      z.node = { x: q[0], z: q[1], y: A.W.groundAt(q[0], q[1]), icon: nk[0], kind: nk[1], hp: saved != null ? saved : 100, inf: saved === 0, warned: false }; });
-    // the tower boss
-    var tz = zones.filter(function (z) { return z.boss || z.name === 'Castle Shore'; })[0];
-    if (tz) { var bp = zonePoint(tz); if (bp) make('megaware', 22, bp[0], bp[1], tz); }
+      if (!q) q = [z.cx, z.cz]; var nk = NK[i % NK.length], saved = g0.nodes && g0.nodes[z.id];
+      z.node = { x: q[0], z: q[1], y: A.W.groundAt(q[0], q[1]), icon: nk[0], kind: nk[1], hp: z.cleared ? 100 : saved != null ? saved : 100, inf: !z.cleared && saved === 0, warned: false }; });
   }
   function infected() { return zones.filter(function (z) { return z.node && z.node.inf; }).length; }
   function zoneAlive(z) { return enemies.filter(function (e) { return e.zone === z && e.alive && !e.t.minion; }).length; }
@@ -183,16 +189,19 @@
     A.Audio.play(e.t.boss ? 'quest' : 'coin');
     if (Math.random() < (e.t.minion ? 0.05 : 0.28)) pops.push({ x: e.x, y: A.W.groundAt(e.x, e.z) + 0.6, z: e.z, kind: 'patch', t: 0 });
     if (e.t.node && e.bots) e.bots.forEach(function (b) { if (b.alive) { b.node = null; kill(b); } });
-    // (what the malware is there for: every zone is a part of the grounds it is infecting - delete it all and the zone is secure, a
-    //  reward, and five clear minutes before it creeps back)
-    var zn = e.zone; if (zn && !e.t.minion && !e.t.boss && !zn.secured && zoneAlive(zn) === 0) {
-      zn.secured = A.T(); var zx = 30 * zn.lvl, zb = 15 * zn.lvl; g.xp += zx; g.bits += zb; g.secured = g.secured || {}; g.secured[zn.id] = (g.secured[zn.id] || 0) + 1;
+    // (what the malware is there for: every zone is a part of the grounds it is infecting - delete it all and the zone is cleared
+    //  for good: a reward, its network node restored, and no malware ever comes back to it)
+    var zn = e.zone; if (zn && !e.t.minion) { g.zkills = g.zkills || {}; if (!e.t.boss) g.zkills[zn.id] = (g.zkills[zn.id] || 0) + 1; }
+    if (e.t.boss) g.bossDown = true;
+    if (zn && !e.t.minion && !zn.cleared && zoneAlive(zn) === 0) {
+      zn.secured = 1; zn.cleared = true; g.cleared = g.cleared || {}; g.cleared[zn.id] = true; var zx = 30 * zn.lvl, zb = 15 * zn.lvl; g.xp += zx; g.bits += zb;
       var wasInf = zn.node && zn.node.inf; if (zn.node) { zn.node.hp = 100; zn.node.inf = false; zn.node.warned = false; g.nodes = g.nodes || {}; g.nodes[zn.id] = 100; }
-      A.banner('🛡️ ' + zn.name + ' secured', (zn.node ? 'Its ' + zn.node.kind + ' is ' + (wasInf ? 'cleaned and back online' : 'safe') + ' - THE GLITCH loses its hold here' : 'All its malware deleted - the network here is clean') + '<small>+' + zx + ' XP · +' + zb + ' bits</small>', '#39ff9e'); }
+      A.banner('🛡️ ' + zn.name + ' cleared', (zn.node ? 'Its ' + zn.node.kind + ' is ' + (wasInf ? 'cleaned and back online' : 'safe') + ' - THE GLITCH has lost its hold here for good' : 'Every piece of malware deleted') + '<small>+' + zx + ' XP · +' + zb + ' bits</small>', '#39ff9e');
+      if (A.cleared) A.cleared(zn); }
     // (spyware that stole your bits gives them back)
     if (e.loot) { g.bits += e.loot; floater(e.x, e.y + 2.8, e.z, '+' + e.loot + ' 🪙 recovered', '#feca57', 1.2); e.loot = 0; }
     if (first) A.banner('Malware-dex: new entry', e.t.name + '<small>' + e.t.fact + '</small>', e.t.col2);
-    if (e.t.boss) { A.banner('MEGAWARE defeated!', 'Byte City’s networks are clean<small>+500 XP · +400 bits</small>', '#feca57'); bossOn = null; atk.bossT = 0; }
+    if (e.t.boss) { A.banner('MEGAWARE Overlord defeated!', 'It will not be back<small>+500 XP · +400 bits</small>', '#feca57'); bossOn = null; atk.bossT = undefined; }
     A.updateHUD(); A.save();
   }
   function shoot(from, x, y, z, dx, dy, dz, spd, dmg, o) {
@@ -356,7 +365,7 @@
       }
       if (e.state === 'chase' || e.wind > 0) e.ry = turn(e.ry, Math.atan2(dx, dz), dt * 8);
       else if (spd > 0 && (mvx || mvz)) e.ry = turn(e.ry, Math.atan2(mvx, mvz), dt * 5);
-      var ml = Math.hypot(mvx, mvz);
+      var ml = Math.hypot(mvx, mvz), ex0 = e.x, ez0 = e.z;
       if (ml > 0.01 && spd > 0) { e.x += mvx / ml * spd * dt; e.z += mvz / ml * spd * dt; }
       e.x += e.vx * dt; e.z += e.vz * dt; var dk = Math.pow(0.02, dt); e.vx *= dk; e.vz *= dk;
       // keep out of the plaza safe zone
@@ -368,6 +377,8 @@
       } else {
         e.vy -= 30 * dt; e.y += e.vy * dt; A.W.collide(e, 0.45 * e.t.size, 1.4 * e.t.size); if (e.y < A.W.groundAt(e.x, e.z) - 1.5) { e.x = e.hx; e.z = e.hz; e.y = A.W.groundAt(e.x, e.z) + 0.2; }
       }
+      if (wet(e.x, e.z) && !wet(ex0, ez0, 0.5)) { e.x = ex0; e.z = ez0; e.vx = e.vz = 0; if (e.state === 'return') { e.hx = ex0; e.hz = ez0; } }   // (it stops at the water's edge)
+      else if (wet(e.x, e.z, 0.5)) { e.x = e.hx; e.z = e.hz; e.y = A.W.groundAt(e.x, e.z) + (e.t.fly || 0.2); e.vx = e.vz = 0; e.state = 'return'; }   // (in it somehow: back home)
       // separation
       for (var j = i + 1; j < enemies.length; j++) { var o = enemies[j]; if (!o.alive) continue; var sx = o.x - e.x, sz = o.z - e.z, sd = Math.hypot(sx, sz), rr = 0.5 * (e.t.size + o.t.size); if (sd < rr && sd > 0.001) { var pu = (rr - sd) * 0.5; e.x -= sx / sd * pu; e.z -= sz / sd * pu; o.x += sx / sd * pu; o.z += sz / sd * pu; } }
       // push player out of big enemies
@@ -385,12 +396,10 @@
           if (nd.hp < 50 && !nd.warned && Math.hypot(nd.x - p.x, nd.z - p.z) < z.r1 + 60) { nd.warned = true; A.toast('⚠️ Malware is breaking into the ' + nd.kind + ' in <b>' + z.name + '</b> - ' + Math.round(nd.hp) + '% left. Delete it before it is infected!'); }
           if (nd.hp <= 0) { nd.hp = 0; nd.inf = true; var g2 = G(); if (g2) { g2.nodes = g2.nodes || {}; g2.nodes[z.id] = 0; }
             A.banner('☣️ ' + nd.kind + ' infected', z.name + ' - THE GLITCH grows stronger<small>' + infected() + ' infected node' + (infected() === 1 ? '' : 's') + ' now power its shield. Secure the zone to clean it.</small>', '#ff3b3b'); } } }
-      if (z.secured) { if (A.T() - z.secured < 300) return; z.secured = 0; if (Math.hypot(z.cx - p.x, z.cz - p.z) < z.r1 + 40) A.toast('⚠️ Malware is creeping back into <b>' + z.name + '</b>.'); }
-      z.respawn += dt; if (z.respawn < 60) return; z.respawn = 0;
-      enemies = enemies.filter(function (e) { return e.alive || e.deadT < 3; });
-      if (zoneAlive(z) < z.n * 0.7) { var tp = pick(z.types); var pz = zonePoint(z); if (pz && Math.hypot(pz[0] - p.x, pz[1] - p.z) > 35) spawnIn(z, tp); }
+      // (no respawning: what is deleted stays deleted; a cleared zone stays clear)
     });
-    if (atk.bossT !== undefined) { atk.bossT += dt; if (atk.bossT > 300) { var tz = zones.filter(function (z) { return z.name === 'Castle Shore'; })[0], bp = tz && zonePoint(tz); if (bp && Math.hypot(p.x - bp[0], p.z - bp[1]) > 60) { make('megaware', 22 + Math.min(10, g.dex.megaware || 0), bp[0], bp[1], tz); atk.bossT = undefined; } } }
+    // (the MEGAWARE Overlord does not come back once deleted)
+    if ((atk.sweep = (atk.sweep || 0) + dt) > 4) { atk.sweep = 0; enemies = enemies.filter(function (e) { return e.alive || e.deadT < 3; }); }
     // shots
     for (var si = shots.length - 1; si >= 0; si--) {
       var s = shots[si]; s.life -= dt; s.vy -= s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
@@ -797,7 +806,7 @@
       return false;
     },
     busy: function () { return atk.dead > 0; },
-    spawn: function (type, lvl, x, z) { var e = make(type, lvl, x, z, zones[zones.length - 1]); if (type === 'botnet') { e.bots = []; for (var i = 0; i < 5; i++) { var b = make('bot', lvl, x + Math.cos(i) * 3, z + Math.sin(i) * 3, e.zone); b.node = e; b.orb = i; e.bots.push(b); } } return e; },
+    spawn: function (type, lvl, x, z) { var e = make(type, lvl, x, z, null); if (type === 'botnet') { e.bots = []; for (var i = 0; i < 5; i++) { var b = make('bot', lvl, x + Math.cos(i) * 3, z + Math.sin(i) * 3, e.zone); b.node = e; b.orb = i; e.bots.push(b); } } return e; },
     armoury: openArmoury, hotbar: renderHotbar,
     enemies: function () { return enemies; }, zones: function () { return zones; }, zoneAlive: zoneAlive, infected: function () { return infected(); }, nodes: function () { return zones.map(function (z) { return z.node && { zone: z.name, kind: z.node.kind, icon: z.node.icon, hp: Math.round(z.node.hp), inf: z.node.inf, x: z.node.x, z: z.node.z, attacked: !z.secured && !z.node.inf && zoneAlive(z) > 0 }; }).filter(Boolean); }, TYPES: TYPES, WEAPONS: WEAPONS, atk: atk, maxHp: maxHp
   };

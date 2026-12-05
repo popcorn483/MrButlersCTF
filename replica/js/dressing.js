@@ -10,6 +10,13 @@
     function at(x, z, ry, lx, lz) { var ca = Math.cos(ry), sa = Math.sin(ry); return [x + lx * ca + lz * sa, z - lx * sa + lz * ca]; }
     function bx(x, y, z, sx, sy, sz, ry, col, mat, kind) { B.add(P.box(), M4.trs(x, y, z, ry || 0, sx, sy, sz), col, mat);
       if (kind) cols.add(x, z, sx / 2, sz / 2, ry || 0, y - sy / 2, y + sy / 2, kind); }
+    // (road paint: a flat strip laid on the tarmac itself - the drawn ground plus the asphalt's 7 cm - in half-metre pieces that follow
+    //  its rise and fall, a few millimetres proud so it never sinks into it or floats above it)
+    var UP = [0, 1, 0];
+    function paintStrip(x0, z0, x1, z1, w, col) { var dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz); if (L < 0.05) return; var nx = -dz / L * w / 2, nz = dx / L * w / 2, n = Math.max(1, Math.ceil(L / 0.5));
+      var sh = c.meshH || gA, lift = c.meshH ? 0.077 : 0.077;
+      for (var i = 0; i < n; i++) { var a = [x0 + dx * i / n, z0 + dz * i / n], b = [x0 + dx * (i + 1) / n, z0 + dz * (i + 1) / n], ya = sh(a[0], a[1]) + lift, yb = sh(b[0], b[1]) + lift;
+        B.add({ p: [[a[0] - nx, ya, a[1] - nz], [a[0] + nx, ya, a[1] + nz], [b[0] + nx, yb, b[1] + nz], [a[0] - nx, ya, a[1] - nz], [b[0] + nx, yb, b[1] + nz], [b[0] - nx, yb, b[1] - nz]], n: [UP, UP, UP, UP, UP, UP] }, M4.ident(), col, MT.paint); } }
     function hitAny(x, z, r, y0, y1, kinds) {   // anything solid already there?
       return cols.near(x, z).some(function (k) { if (kinds.indexOf(k.kind) < 0 || k.y1 < y0 || k.y0 > y1) return false;
         var l = cols.local(k, x, z); return Math.abs(l[0]) < k.hw + r && Math.abs(l[1]) < k.hd + r; }); }
@@ -61,7 +68,7 @@
         if (!ok || hitAny(cx, cz, 1.0, gA(cx, cz) - 1, gA(cx, cz) + 2, [1, 2, 6, 7, 8])) continue;
         n++;
         [-1.25, 1.25].forEach(function (e) {   // the bay's white side lines
-          var lx = cx + u[0] * e, lz = cz + u[1] * e; bx(lx, gA(lx, lz) + 0.035, lz, 0.09, 0.03, 4.8, ry, LINE, MT.paint); });
+          var lx = cx + u[0] * e, lz = cz + u[1] * e; paintStrip(lx - v[0] * 2.4, lz - v[1] * 2.4, lx + v[0] * 2.4, lz + v[1] * 2.4, 0.09, LINE); });
         if (rnd() < 0.8) car(cx + u[0] * (rnd() - 0.5) * 0.25, cz + u[1] * (rnd() - 0.5) * 0.25, ry + (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.06);
       }
       return n;
@@ -73,9 +80,14 @@
     // (each line painted only where it lies on the road or car park as the game lays it - a plan line that runs on over a verge, a
     //  median or a lawn stops at the kerb; north of the school, where the ground is the aerial photograph's, as drawn)
     var ROADC = [3, 4, 5, 9], nm = 0;
-    (GD.marks || []).forEach(function (m) { var dx = m[2] - m[0], dz = m[3] - m[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 0.25)), run = -1;
+    // (only the car parks' bay lines: the rest of the plan's line-work on the drives - kerb edges, hatching, arrows read as lines -
+    //  painted as white lines that made no sense on the road, so it is left off)
+    var BAYS = GD.bays || [];
+    function nearBay(x, z) { for (var i = 0; i < BAYS.length; i++) { var b = BAYS[i]; if (Math.abs(b[0] - x) < 4 && Math.abs(b[1] - z) < 4 && Math.hypot(b[0] - x, b[1] - z) < 4) return true; } return false; }
+    function bayLine(m) { var L = Math.hypot(m[2] - m[0], m[3] - m[1]), n = Math.max(1, Math.round(L)), k = 0; for (var i = 0; i <= n; i++) if (nearBay(m[0] + (m[2] - m[0]) * i / n, m[1] + (m[3] - m[1]) * i / n)) k++; return k / (n + 1) > 0.6; }
+    (GD.marks || []).filter(bayLine).forEach(function (m) { var dx = m[2] - m[0], dz = m[3] - m[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 0.25)), run = -1;
       function ok(t) { var x = m[0] + dx * t, z = m[1] + dz * t; return !c.inFoot(x, z) && (z < -330 || ROADC.indexOf(clsAt(x, z)) >= 0); }
-      function paint(t0, t1) { if ((t1 - t0) * L < 0.4) return; var tm = (t0 + t1) / 2, cx = m[0] + dx * tm, cz = m[1] + dz * tm; bx(cx, gA(cx, cz) + 0.085, cz, 0.1, 0.02, (t1 - t0) * L, Math.atan2(dx, dz), LINE, MT.paint); nm++; }
+      function paint(t0, t1) { if ((t1 - t0) * L < 0.4) return; paintStrip(m[0] + dx * t0, m[1] + dz * t0, m[0] + dx * t1, m[1] + dz * t1, 0.1, LINE); nm++; }
       for (var k = 0; k <= n; k++) { var t = k / n, o = ok(t); if (o && run < 0) run = t; if ((!o || k === n) && run >= 0) { paint(run, o ? t : Math.max(run, t - 1 / n)); run = -1; } } });
     // (a car only in a whole bay on the car park's own surface - never half on a verge or a footway - and one to a bay: where two bays
     //  read off the plan overlap, the first; each car square in its bay, centred, nose in or reversed in)

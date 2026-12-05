@@ -176,6 +176,7 @@
           if (ray(q[0], q[1], y, sx, sz)[0] + ray(q[0], q[1], y, -sx, -sz)[0] < P2[2] || ray(q[0], q[1], y, inn[0], inn[1])[0] + ray(q[0], q[1], y, -inn[0], -inn[1])[0] < P2[2]) return false;   // (nor in a corridor - a teacher's desk is never in a 2 m passage)
           dp = q; return true; }); });
         stats.tdesk = (stats.tdesk || 0) + (dp ? 1 : 0); if (!dp) (stats.tmiss = stats.tmiss || []).push(name);
+        if (dp) RM.desk = dp;   // (where the teacher sits: js/play.js stands each one at their own desk)
         if (dp && /ict|computing|digital|it suite|computer/.test(nm)) {   // the ICT teacher's desk: a proper battle station
           var nS = Math.hypot(sx, sz) || 1, nN = Math.hypot(inn[0], inn[1]) || 1, S2 = [sx / nS, sz / nS], N2 = [inn[0] / nN, inn[1] / nN];
           var G = function (a, b) { return [dp[0] + S2[0] * a + N2[0] * b, dp[1] + S2[1] * a + N2[1] * b]; };
@@ -362,9 +363,9 @@
       var BLUE = hex('#1f5fa8'), WH = hex('#ffffff'), n = 0;
       DOORS.forEach(function (d) { if (d.store) return;
         var nx = Math.sin(d.a), nz = Math.cos(d.a), ux = Math.cos(d.a), uz = -Math.sin(d.a);
-        var A = roomName(d.x + nx * 1.0, d.z + nz * 1.0, d.y), Bn = roomName(d.x - nx * 1.0, d.z - nz * 1.0, d.y), wc = /\bWC\b|Toilet|Hygiene/i;
+        var A = roomName(d.x + nx * 1.0, d.z + nz * 1.0, d.y), Bn = roomName(d.x - nx * 1.0, d.z - nz * 1.0, d.y), wc = /\bWC\b|Toilet|Hygiene|\bHyg\b/i;
         var inA = A && wc.test(A), inB = Bn && wc.test(Bn); if (inA === inB) return;
-        var nm = inA ? A : Bn, side = inA ? -1 : 1, kinds = /acc|^d\.|disab|hygiene/i.test(nm) ? ['a'] : /female|ladies|girls|^f\./i.test(nm) ? ['f'] : /male|gents|boys|^m\./i.test(nm) ? ['m'] : ['m', 'f'];
+        var nm = inA ? A : Bn, side = inA ? -1 : 1, kinds = /acc|^d\.|disab|hygiene|\bhyg\b/i.test(nm) ? ['a'] : /female|ladies|girls|^f\./i.test(nm) ? ['f'] : /male|gents|boys|^m\./i.test(nm) ? ['m'] : ['m', 'f'];
         if (/staff/i.test(nm) && kinds[0] !== 'a') kinds = kinds;   // (staff toilets: the same figure)
         var fx = nx * side, fz = nz * side, off = d.len / 2 + 0.3, pw = 0.26 * kinds.length + 0.04, ph = 0.3;
         [1, -1].some(function (e) { var p = [d.x + ux * e * (off + pw / 2) + fx * 0.06, d.z + uz * e * (off + pw / 2) + fz * 0.06];
@@ -372,6 +373,8 @@
           quad(FB, p, ux, uz, pw, ph, d.y + 1.35, BLUE, MT.paint, fx, fz);
           kinds.forEach(function (k, i) { var G = FIG[k], gw = G[0].length, gh = G.length, px = 0.022, cx = (i - (kinds.length - 1) / 2) * 0.26;
             for (var r = 0; r < gh; r++) for (var c = 0; c < gw; c++) if (G[r][c] === 'w') quad(FB, [p[0] + ux * (cx + (c - gw / 2 + 0.5) * px) + fx * 0.003, p[1] + uz * (cx + (c - gw / 2 + 0.5) * px) + fz * 0.003], ux, uz, px, px, d.y + 1.38 + (gh - 1 - r) * px, WH, MT.paint, fx, fz); });
+          // ('WC' under the figures, on a plate of its own - the hygiene rooms and accessible toilets say so on the door)
+          quad(FB, p, ux, uz, Math.max(pw, 0.3), 0.15, d.y + 1.17, BLUE, MT.paint, fx, fz); text(FB, 'WC', [p[0] + fx * 0.001, p[1] + fz * 0.001], ux, uz, fx, fz, d.y + 1.2, 0.019, WH, MT);
           n++; return true; });
       });
       stats.wcSigns = n;

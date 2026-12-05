@@ -106,6 +106,11 @@
               [[[-70, -172], [-38, -172], [-38, -138], [-70, -138]], -4.2, 14],
               // the ground along the sports block's west and north sides at Level B1 (+68.00): its lower storey opens onto it (B1 sheet)
               [[[-98, -45.6], [-77.5, -45.6], [-77.5, -113.5], [-84.2, -113.5], [-84.2, -128.5], [-76.3, -128.5], [-76.3, -125.5], [-73.3, -125.5], [-73.3, -128.5], [-59.8, -128.5], [-59.8, -125.5], [-56.8, -125.5], [-56.8, -128.5], [-40, -128.5], [-40, -142], [-98, -142]], -4.2, 8]   // (right up to the sports hall's west wall - its doors and the bin store open onto it - the changing rooms' north wall, and into the two open entrance recesses in it)   // the street in front of the entrance pavilion (+74.15)
+              ,
+              // the Main Car Park east of Portora House, dead level (its own outline off the landscape drawing, at the ground's middle
+              //  height across it - it had followed the hillside's 4 m cross-fall, and the parked cars rocked into the tarmac), the ground
+              //  built up round its low east side and falling away over 10 m
+              [[[67.25, -79.25], [57.75, -81.25], [51.25, -76.25], [30.25, -10.25], [23.25, -0.25], [49.75, -0.25], [54.75, -15.75], [60.25, -16.75], [75.75, -65.25], [71.25, -74.75]], -1.7, 10]
 ].concat(BC.ESTATE_PADS || []);   // (and the estate's level pads, js/estate.js; Portora House's basement area has its own floor)
   // (each pad's reach - its outline grown by its blend distance - as a box: points beyond it are not measured against the pad)
   FLAT.forEach(function (f) { var xs = f[0].map(function (p) { return p[0]; }), zs = f[0].map(function (p) { return p[1]; });
@@ -1712,6 +1717,7 @@
       });
     })();
     if (BC.estate) BC.estate({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt, letters: function (s, p, ux, uz, nx, nz, y, px, col) { BC.blockText(B, s, p, ux, uz, nx, nz, y, px, col, MT); } });   // (js/estate.js)
+    if (BC.buildBoundary) BC.buildBoundary({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt });   // (js/boundary.js: the grounds' edge)
     // doorways from a floor out over a drop - unless what is built outside them (a landing, a walkway, the court's steps) gives
     // somewhere to stand - are glazed full height with a rail across, and get no door leaf
     function standAt(q, y) { var t = groundAt(q[0], q[1]); if (t > y - 0.45 && t < y + 0.45) return true;
@@ -1818,7 +1824,7 @@
       info.slivers = gone;
     })();
     var DB = new BC.Builder().splitDetail();   // (the grounds' dressing - cars, buses, benches, bins, lamps, markings: a mesh of its own, drawn within 260 m)
-    if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: DB, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS });   // (js/dressing.js: the renders' cars, letters, benches, rooflights)
+    if (BC.dressing) BC.dressing({ FOREST: FOREST, S: S, info: info, B: DB, G: G, cols: cols, P: P, M4: M4, MT: MT, hex: hex, groundAt: groundAt, clsAt: clsAt, inFoot: inFoot, PRIMS: PRIMS, meshH: function (x, z) { return meshH(x, z); } });   // (meshH: the drawn ground, so paint lies flush on the tarmac laid over it)   // (js/dressing.js: the renders' cars, letters, benches, rooflights)
     info.lifts = LIFTS;
     if (BC.fitout) BC.fitout({ S: S, info: info, FB: FB, G: G, cols: cols, PRIMS: PRIMS, hex: hex, MT: MT, P: P, R: R });   // (js/fitout.js)
     info.mesh = R.uploadTiles(B, 32); info.props = R.uploadTiles(DB, 32, 220); info.glass = R.uploadTiles(G, 32); info.furn = R.uploadTiles(FB, 24, 75);   // (drawn tile by tile: what is in view; the fittings only within 75 m)
@@ -1911,8 +1917,8 @@
     // ---- crisp hard surfaces over the grass, from the landscape proposals at 0.5 m: roads and car parks with kerbs, footpaths,
     //      paving, courts and the pitch, planting beds; their edges traced smoothly (marching squares) ----
     // the ground's own height as drawn (its 2 m triangles, or the 0.25 m pieces by a building), so a surface laid on it never dips under
-    var NEARC = {};
-    function nearTile(tx, tz) { var k = tx + ',' + tz; if (NEARC[k] !== undefined) return NEARC[k]; var nr = false;
+    var NEARC = NEARC || {};
+    function nearTile(tx, tz) { if (!NEARC) NEARC = {}; var k = tx + ',' + tz; if (NEARC[k] !== undefined) return NEARC[k]; var nr = false;
       for (var a = 0; a <= 4 && !nr; a++) for (var b = 0; b <= 4 && !nr; b++) if (inFoot(tx + a * 0.5, tz + b * 0.5)) nr = true;
       if (!nr && tx > -63 && tx < 18 && tz > -163 && tz < -82 && Math.abs(polyDist(tx + 1, tz + 1, CY_LOW)) < 2.5) nr = true;   // (as tile() draws them)
       return (NEARC[k] = nr); }
@@ -2058,8 +2064,8 @@
       if (R.kind === 'path') { strip(-hw - 0.08, -hw, 0.11, hex('#6b5440'), MT.wood); strip(hw, hw + 0.08, 0.11, hex('#6b5440'), MT.wood); }   // (timber edging boards)
       if (R.kind === 'lane') { strip(-hw - 0.5, -hw, 0.085, hex('#8c8a7c'), MT.sand); strip(hw, hw + 0.5, 0.085, hex('#8c8a7c'), MT.sand); }   // (worn gravel verges)
       if (R.kind === 'a46') {
-        strip(-hw + 0.2, -hw + 0.32, 0.13, LINE, MT.paint); strip(hw - 0.32, hw - 0.2, 0.13, LINE, MT.paint);
-        strip(-0.06, 0.06, 0.13, LINE, MT.paint, function (i) { return i % 3 === 0; });   // (3 m dashes, 6 m gaps)
+        strip(-hw + 0.2, -hw + 0.32, 0.108, LINE, MT.paint); strip(hw - 0.32, hw - 0.2, 0.108, LINE, MT.paint);
+        strip(-0.06, 0.06, 0.108, LINE, MT.paint, function (i) { return i % 3 === 0; });   // (3 m dashes, 6 m gaps)
         strip(hw, hw + 0.15, 0.22, KERB, MT.concrete); strip(hw + 0.15, hw + 2.0, 0.2, FOOT, MT.paving); }
     });
     // (Castle Lane's houses: js/estate.js, where the aerial photograph puts them)

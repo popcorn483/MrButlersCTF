@@ -29,7 +29,9 @@
     // Castle Lane's houses: three two-storey red-brick pairs in a row on the lane's east side, their brown roofs' ridges along it,
     //  a flat-roofed outhouse at the back of each by its south gable, back gardens to the field hedge (traced from the aerial)
     laneHouses: [{ x: -52.27, z: -402.91, y: -23.6 }, { x: -58.49, z: -380.81, y: -23.4 }, { x: -64.7, z: -358.55, y: -22.0 }],
-    gates: { x: -19.3, z: 209.4, a: -1.088 }                 // (across the drive's mouth, where the landscape plan draws the Reay Memorial Gates)                  // across the drive where it leaves the road (gates marker)
+    gates: { x: -23.785, z: 204.85, a: 0.2975 }             // (the Portora gate screen, placed from Google Street View (Sept 2025) by triangulating its two column pairs
+                                                              //  from two points on Lough Shore Road: pair centres (-27.64, 206.03) and (-19.93, 203.67), 8.05 m apart,
+                                                              //  the line at bearing 37 deg - where the landscape plan marks them - the end pier at (-31.22, 207.56))
   };
   SITES.pitches.forEach(function (p) { p.s = [p.X + 3, p.Z + p.G + 3]; });   // (the levelled slab: 3 m round the in-goals and touchlines)
   function prect(P, lx0, lz0, lx1, lz1) { var c = Math.cos(P.a), s = Math.sin(P.a); return [[lx0, lz0], [lx1, lz0], [lx1, lz1], [lx0, lz1]].map(function (q) { return [P.x + q[0] * c + q[1] * s, P.z - q[0] * s + q[1] * c]; }); }
@@ -391,6 +393,10 @@
     })();
 
     // ---------- the Portora gate screen ----------
+    //  (Street View, Sept 2025: from Lough Shore Road the low rubble wall with railings along the road ends at a square pier; a short
+    //   railing on a low wall runs on to the first pair of Corinthian columns, the wrought-iron carriage gates hang between the pairs,
+    //   and the drive passes the far pair. The gates' leaves are drawn each frame (js/cine.js) so they can swing - open for the
+    //   arrival, shut by THE GLITCH's lockdown)
     (function () {
       var S = SITES.gates, F = frame(S), a = S.a, gy = ground(S.x, S.z), STN = hex('#a29e95'), CAP = hex('#b3aea3'), IRON = hex('#16181a');
       function column(lx) { var c = F(lx, 0);
@@ -400,20 +406,22 @@
         for (var q = 0; q < 3; q++) B.add(P.cyl(12, 1.12, 1, false), M4.trs(c[0], gy + 6.85 + q * 0.28, c[1], q * 0.4, 0.66 + q * 0.12, 0.3, 0.66 + q * 0.12), CAP, MT.ashlar);   // Corinthian capital (acanthus tiers)
         B.add(PR.topSides, M4.trs(c[0], gy + 7.75, c[1], a, 0.98, 0.12, 0.98), CAP, MT.ashlar);
         cols.add(c[0], c[1], 0.5, 0.5, a, gy, gy + 7.8, 1); }
-      [[-4.3, -3.0], [3.0, 4.3]].forEach(function (pr) {   // two pairs, each under its entablature
+      [[-4.68, -3.38], [3.38, 4.68]].forEach(function (pr) {   // two pairs, each under its entablature (pair centres 8.05 m apart)
         column(pr[0]); column(pr[1]); var m = (pr[0] + pr[1]) / 2;
         box(F, a, m, 0, 2.5, 1.05, gy + 7.81, gy + 8.45, STN, MT.ashlar); box(F, a, m, 0, 2.75, 1.25, gy + 8.45, gy + 8.75, CAP, MT.ashlar); });
-      // the carriage gates between the pairs: tall wrought-iron leaves, spear-headed bars, scrollwork band
-      [-1, 1].forEach(function (s) { for (var b = 0; b < 13; b++) { var lx = s * (0.25 + b * 0.2); box(F, a, lx, 0, 0.035, 0.035, gy + 0.1, gy + 4.6 - Math.abs(b - 6) * 0.06, IRON, MT.metal); }
-        [0.4, 2.2, 4.1].forEach(function (hh) { box(F, a, s * 1.45, 0, 2.6, 0.05, gy + hh, gy + hh + 0.06, IRON, MT.metal); }); });
-      cols.add(F(0, 0)[0], F(0, 0)[1], 2.7, 0.1, a, gy, gy + 4.6, 1);
-      // railings on low walls either side, to cut-stone piers; the school's name on the left pier
-      [-1, 1].forEach(function (s) { box(F, a, s * 8.0, 0, 7, 0.5, gy - 0.5, gy + 0.6, STN, MT.ashlar, 1);
-        for (var b = 0; b < 34; b++) box(F, a, s * (4.8 + b * 0.19), 0, 0.03, 0.03, gy + 0.6, gy + 2.3, IRON, MT.metal);
-        box(F, a, s * 8.0, 0, 7, 0.04, gy + 2.15, gy + 2.2, IRON, MT.metal);
-        box(F, a, s * 11.8, 0, 1.2, 1.2, gy - 0.5, gy + 2.6, hex('#c7c1b2'), MT.ashlar, 1); box(F, a, s * 11.8, 0, 1.35, 1.35, gy + 2.6, gy + 2.8, CAP, MT.ashlar); });
-      box(F, a, -11.8, 0.62, 0.9, 0.05, gy + 1.3, gy + 2.1, hex('#2a2c30'), MT.paint);
-      if (ctx.letters) { var ux = Math.cos(a), uz = -Math.sin(a), nx = Math.sin(a), nz = Math.cos(a); ctx.letters('PORTORA', F(-11.8, 0.66), ux, uz, nx, nz, gy + 1.8, 0.018, hex('#e8e2cf')); ctx.letters('ROYAL SCHOOL', F(-11.8, 0.66), ux, uz, nx, nz, gy + 1.55, 0.014, hex('#e8e2cf')); }
+      // the carriage gates: two leaves hung on the inner columns, 2.9 m each (drawn and made solid in js/cine.js)
+      BC.PORTORA_GATE = { x: S.x, z: S.z, a: a, gy: gy, hinge: 3.05, leaf: 2.95, open: 0 };
+      // the short railing on its low wall from the first pair to the end pier, where the roadside wall takes over (js/boundary.js)
+      box(F, a, -6.05, 0, 2.2, 0.5, gy - 0.5, gy + 0.6, STN, MT.ashlar, 1);
+      for (var b = 0; b < 12; b++) box(F, a, -(5.0 + b * 0.19), 0, 0.03, 0.03, gy + 0.6, gy + 2.3, IRON, MT.metal);
+      box(F, a, -6.05, 0, 2.2, 0.04, gy + 2.15, gy + 2.2, IRON, MT.metal); cols.add(F(-6.05, 0)[0], F(-6.05, 0)[1], 1.1, 0.12, a, gy - 0.5, gy + 2.3, 1);
+      box(F, a, -7.9, 0, 1.2, 1.2, gy - 0.5, gy + 2.6, hex('#c7c1b2'), MT.ashlar, 1); box(F, a, -7.9, 0, 1.35, 1.35, gy + 2.6, gy + 2.8, CAP, MT.ashlar);
+      // the school's sign board behind the roadside railings beyond the pier (navy, white lettering), on two posts
+      var sb = F(-11.2, -1.4), sg = ground(sb[0], sb[1]);
+      box(F, a, -11.2, -1.4, 2.4, 0.08, sg + 1.2, sg + 2.7, hex('#1f2f5c'), MT.paint, 1);
+      [-1, 1].forEach(function (s2) { box(F, a, -11.2 + s2 * 0.9, -1.45, 0.1, 0.1, sg, sg + 1.25, hex('#2a2c30'), MT.metal); });
+      if (ctx.letters) { var ux = Math.cos(a), uz = -Math.sin(a), nx = Math.sin(a), nz = Math.cos(a), lp = F(-11.2, -1.35);
+        ctx.letters('ENNISKILLEN', lp, ux, uz, nx, nz, sg + 2.35, 0.02, hex('#f2f2f2')); ctx.letters('ROYAL GRAMMAR', lp, ux, uz, nx, nz, sg + 2.0, 0.02, hex('#f2f2f2')); ctx.letters('SCHOOL', lp, ux, uz, nx, nz, sg + 1.65, 0.02, hex('#f2f2f2')); }
     })();
   };
 })(window.BC = window.BC || {});

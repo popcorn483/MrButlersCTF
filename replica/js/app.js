@@ -22,7 +22,7 @@
     for (var gx = Math.floor((x - r) / C.S); gx <= Math.floor((x + r) / C.S); gx++)
       for (var gz = Math.floor((z - r) / C.S); gz <= Math.floor((z + r) / C.S); gz++) {
         var a = C.grid[gx + ',' + gz]; if (!a) continue;
-        for (var i = 0; i < a.length; i++) if (a[i]._s !== s) { a[i]._s = s; if (a[i].game && !BC.gameOn) continue; out.push(a[i]); }
+        for (var i = 0; i < a.length; i++) if (a[i]._s !== s) { a[i]._s = s; if ((a[i].game && !BC.gameOn) || a[i].off) continue; out.push(a[i]); }
       }
     return out;
   }
@@ -34,6 +34,10 @@
     }
     return g;
   }
+  function wetDepth(x, z) { var gw = W.groundAt(x, z), wd = W.waterDist ? W.waterDist(x, z) : 99, d = Math.max(W.lough - 0.15 - gw, -0.4 - wd); return d > 0 ? d : 0; }
+  function wetStep(ox, oz) { var d = wetDepth(me.x, me.z); if (!(d > 0)) return false;
+    if (floorUnder(me.x, me.z, me.y, RAD) > W.groundAt(me.x, me.z) + 0.02) return false;   // (on a jetty, a deck, a lock wall)
+    return d > wetDepth(ox, oz) - 1e-4; }
   function pushOut(p) {
     var C = W.cols;
     for (var it = 0; it < 3; it++) {
@@ -68,9 +72,23 @@
   document.addEventListener('mouseleave', releaseAll);
   document.addEventListener('focusin', function (e) { if (e.target && /INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) releaseAll(); });
   var drag = null;
-  canvas.addEventListener('mousedown', function (e) { drag = { x: e.clientX, y: e.clientY }; });
+  // (in the game, with a mouse: a click captures the pointer - it disappears, the mouse looks round freely, a crosshair marks the
+  //  middle of the screen and clicks attack. It is let go for every panel, dialogue and menu, and by Esc. Elsewhere: drag to look)
+  function plOn() { return document.pointerLockElement === canvas; }
+  var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches, plTold = false;
+  canvas.addEventListener('mousedown', function (e) {
+    if (BC.gameOn && e.button === 0 && !coarse && !plOn() && !(BC.uiBusy && BC.uiBusy()) && canvas.requestPointerLock) {
+      try { var pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(function () {}); } catch (x) {} BC.plJust = true;
+      if (!plTold && BC.game && BC.game.toast) { plTold = true; BC.game.toast('🖱️ Mouse captured: move it to look round, click to attack. <b>Esc</b> frees the pointer.', 4200); } return; }
+    drag = { x: e.clientX, y: e.clientY }; });
   addEventListener('mouseup', function () { drag = null; });
-  addEventListener('mousemove', function (e) { if (!drag) return; me.yaw -= (e.clientX - drag.x) * 0.005; me.pitch = Math.max(-1.45, Math.min(1.45, me.pitch + (e.clientY - drag.y) * 0.005)); drag = { x: e.clientX, y: e.clientY }; });
+  addEventListener('mousemove', function (e) {
+    if (plOn()) { me.yaw -= (e.movementX || 0) * 0.0024; me.pitch = Math.max(-1.45, Math.min(1.45, me.pitch + (e.movementY || 0) * 0.0024)); return; }
+    if (!drag) return; me.yaw -= (e.clientX - drag.x) * 0.005; me.pitch = Math.max(-1.45, Math.min(1.45, me.pitch + (e.clientY - drag.y) * 0.005)); drag = { x: e.clientX, y: e.clientY }; });
+  document.addEventListener('pointerlockchange', function () { document.body.classList.toggle('plock', plOn()); if (!plOn()) releaseAll(); });
+  (function () { var ch = document.createElement('div'); ch.id = 'xhair'; ch.style.cssText = 'position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;z-index:5;pointer-events:none;display:none;background:radial-gradient(circle,#fff 0 2px,transparent 2.5px),linear-gradient(#fff,#fff) 50% 0/2px 7px no-repeat,linear-gradient(#fff,#fff) 50% 100%/2px 7px no-repeat,linear-gradient(#fff,#fff) 0 50%/7px 2px no-repeat,linear-gradient(#fff,#fff) 100% 50%/7px 2px no-repeat;filter:drop-shadow(0 0 2px rgba(0,0,0,.9))';
+    document.body.appendChild(ch); var st = document.createElement('style'); st.textContent = 'body.plock #xhair{display:block!important} body.game canvas{cursor:crosshair}'; document.head.appendChild(st); })();
+  BC.freePointer = function () { if (plOn() && document.exitPointerLock) document.exitPointerLock(); };
   var stickEl = document.getElementById('stick'), knob = document.getElementById('knob');
   function touchStart(e) {
     for (var i = 0; i < e.changedTouches.length; i++) {
@@ -209,6 +227,7 @@
     if (BC.__noRender) { requestAnimationFrame(frame); return; }   // (the checks switch the world's drawing off while they test the panels)
     var dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
     var frozen = BC.uiBusy && BC.uiBusy(); if (frozen) { keys = {}; stick.x = stick.y = 0; }
+    if (plOn() && (frozen || !BC.gameOn)) BC.freePointer();
     var fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
     var fz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
     var run = keys.ShiftLeft || document.getElementById('run').classList.contains('on');
@@ -225,7 +244,11 @@
       DR.spin += dt * 55;
     } else {
       var nsub = Math.max(1, Math.ceil(Math.hypot(mx, mz) / 0.1));
-      for (var s = 0; s < nsub; s++) { me.x += mx / nsub; me.z += mz / nsub; pushOut(me); var g = floorUnder(me.x, me.z, me.y, RAD); if (g > me.y && g <= me.y + STEP2) me.y = g; }
+      for (var s = 0; s < nsub; s++) { var ox = me.x, oz = me.z; me.x += mx / nsub; me.z += mz / nsub; pushOut(me);
+        // (no wading into the river or the lough: a step that would take you deeper into the water, off any jetty, deck or wall, is
+        //  not taken - slide along the bank instead)
+        if (wetStep(ox, oz)) { var tx = me.x, tz = me.z; me.x = ox + (tx - ox); me.z = oz; if (wetStep(ox, oz)) { me.x = ox; me.z = oz + (tz - oz); if (wetStep(ox, oz)) { me.x = ox; me.z = oz; } } }
+        var g = floorUnder(me.x, me.z, me.y, RAD); if (g > me.y && g <= me.y + STEP2) me.y = g; }
       var gnd = floorUnder(me.x, me.z, me.y, RAD);
       if ((keys.Space || BC.jumpReq) && me.onGround) { me.vy = BC.jumpV || 4.2; me.onGround = false; } BC.jumpReq = false;
       me.vy -= 9.8 * dt; me.y += me.vy * dt;

@@ -203,7 +203,7 @@
 
   // ===== CHAPTER 2: SILICON WORKS =====
   q('w_build', {
-    title: 'Rebuild Unit-7', ch: 2, main: true, spec: 'Unit 1 · Hardware', after: 'd_compress',
+    title: 'Rebuild Unit-7', ch: 2, main: true, spec: 'Unit 1 · Hardware', after: 'g_lawns',
     steps: [
       { kind: 'talk', npc: 'ohm', hint: 'Find Mr McDevitt in the T&D workshop, north-east by Lough Erne.', say: [
         ['ohm', 'Hard hat on, Cadet! This is a working factory. Well — it WAS a working factory.'],
@@ -257,7 +257,7 @@
 
   // ===== CHAPTER 3: PACKET PORT =====
   q('n_packets', {
-    title: 'Lost Packets', ch: 3, main: true, spec: 'Unit 1 · Network technologies — packets', after: 'w_software',
+    title: 'Lost Packets', ch: 3, main: true, spec: 'Unit 1 · Network technologies — packets', after: 'g_drive',
     steps: [
       { kind: 'talk', npc: 'rhea', hint: 'Find Mrs Goodman in Geography Room 1 (Classroom Block, upstairs).', say: [
         ['rhea', 'Cadet! Perfect timing. We caught a NullSec message leaving the city — but it was split into packets and they arrived all jumbled.'],
@@ -308,7 +308,7 @@
 
   // ===== CHAPTER 4: CYBER QUARTER =====
   q('c_phish', {
-    title: 'Something Phishy', ch: 4, main: true, spec: 'Unit 1 · Cyber security — social engineering', after: 'n_cloud',
+    title: 'Something Phishy', ch: 4, main: true, spec: 'Unit 1 · Cyber security — social engineering', after: 'g_boat',
     steps: [
       { kind: 'talk', npc: 'cipher', hint: 'Meet Mr Glass in ICT Suite 1 (STEAM Block, ground floor).', say: [
         ['cipher', 'You’re the cadet Mr Butler told me about. Good. NullSec is attacking the Quarter on every front.'],
@@ -374,7 +374,7 @@
 
   // ===== CHAPTER 5: JUSTICE SQUARE =====
   q('j_cma', {
-    title: 'The Trial of the Byte Bandit', ch: 5, main: true, spec: 'Unit 1 · Legislation — Computer Misuse Act 1990', after: 'c_cipher',
+    title: 'The Trial of the Byte Bandit', ch: 5, main: true, spec: 'Unit 1 · Legislation — Computer Misuse Act 1990', after: 'g_fields',
     steps: [
       { kind: 'talk', npc: 'judge', hint: 'Find Dr McCallum in the History room (Classroom Block, ground floor).', say: [
         ['judge', 'Order! Order. Ah, the cadet. Excellent.'],
@@ -445,7 +445,7 @@
 
   // ===== CHAPTER 6: CODE CAMPUS =====
   q('k_algo', {
-    title: 'Algorithm Academy', ch: 6, main: true, spec: 'Unit 4 · Algorithms, pseudocode & flowcharts', after: 'j_green',
+    title: 'Algorithm Academy', ch: 6, main: true, spec: 'Unit 4 · Algorithms, pseudocode & flowcharts', after: 'g_rugby',
     steps: [
       { kind: 'talk', npc: 'loop', hint: 'Find Mrs McCordick in Maths Room 2 (STEAM Block, upstairs).', say: [
         ['loop', 'So YOU’RE the one building the patch. Welcome to the Courtyards!'],
@@ -512,7 +512,7 @@
 
   // ===== FINALE =====
   q('f_climb', {
-    title: 'Climb Portora Castle', ch: 7, main: true, spec: 'Finale', after: 'k_sort',
+    title: 'Climb Portora Castle', ch: 7, main: true, spec: 'Finale', after: 'g_castle',
     steps: [
       { kind: 'reach', spot: 'towerTop', r: 6, hint: 'Cross the bridge north-west of the STEAM Block and climb to the top of Portora Castle.' }
     ],
@@ -556,6 +556,36 @@
   });
 
   // ===== SIDE QUESTS =====
+
+  // ===== TAKE BACK THE GROUNDS: at the end of each chapter, an area of the grounds to clear of THE GLITCH's malware. Every
+  //  piece deleted stays deleted; delete the lot and the area is cleared for good (js/combat.js). Each opens with a short cut scene. =====
+  function clearQ(id, o) { q(id, { title: o.title, ch: o.ch, main: true, spec: 'Clear an area · ' + o.zone, after: o.after, cine: 'zone', zone: o.zone, brief: o.brief, replicaOnly: true,
+    steps: [{ kind: 'clear', zone: o.zone, hint: 'Delete every piece of malware in ' + o.zone + '.' }], reward: { bits: o.bits, xp: o.xp } }); }
+  clearQ('g_lawns', { title: 'Take Back the Front Lawns', ch: 1, zone: 'Front Lawns', after: 'd_compress', bits: 60, xp: 90, brief: [
+    ['pix', 'Bad news. While you were busy with binary, THE GLITCH let malware loose on the Front Lawns.'],
+    ['pix', 'Viruses, adware, a worm or two. Nothing too scary. Delete every last one and it can’t come back.'],
+    ['mrb', 'And mind the flowerbeds. The groundsman has feelings.']] });
+  clearQ('g_drive', { title: 'Clear the Drive', ch: 2, zone: 'The Drive', after: 'w_software', bits: 90, xp: 140, brief: [
+    ['pix', 'The tree-lined drive is crawling. Worms in the hedges, a Trojan pretending to be a free laptop.'],
+    ['pix', 'Rule one: if a gift on the drive says “FREE GAMES”, it is not free games.'],
+    ['mrb', 'Clear the drive. Parents need to get up that hill on Monday and they are scarier than any virus.']] });
+  clearQ('g_boat', { title: 'Boat Club Shore', ch: 3, zone: 'Boat Club Shore', after: 'n_cloud', bits: 120, xp: 200, brief: [
+    ['pix', 'Malware has reached the Boat Club. Spyware is watching the rowers. The rowers are mostly watching their oars.'],
+    ['pix', 'It won’t follow you into the water - malware hates water. So do laptops, to be fair.'],
+    ['mrb', 'Delete it all. The Regatta is not being cancelled because of a keylogger.']] });
+  clearQ('g_fields', { title: 'Reclaim the Eisenhower Fields', ch: 4, zone: 'Eisenhower Fields', after: 'c_cipher', bits: 160, xp: 260, brief: [
+    ['pix', 'Botnets on the pitches! Each C&C server controls a swarm of zombie bots. Take out the server and the bots drop.'],
+    ['mrb', 'That is exactly how a real botnet works. Cut off command and control and the zombies are just… sad computers.'],
+    ['pix', 'Sad computers that still bite. Go!']] });
+  clearQ('g_rugby', { title: 'The Rugby Pitches', ch: 5, zone: 'Rugby Pitches', after: 'j_green', bits: 200, xp: 340, brief: [
+    ['pix', 'Ransomware has taken the rugby pitches. It has locked the scoreboard and wants 40 bitcoin to unlock it.'],
+    ['mrb', 'We do not pay ransoms. We have backups. Also the score was 0-0, so they can keep it.'],
+    ['pix', 'Rootkits hide - use the Antivirus Scanner’s beam to reveal them. Delete the lot!']] });
+  clearQ('g_castle', { title: 'Castle Shore', ch: 6, zone: 'Castle Shore', after: 'k_sort', bits: 300, xp: 500, brief: [
+    ['pix', 'Last area. The field by Portora Castle. And… oh. Oh no. That is the MEGAWARE Overlord.'],
+    ['pix', 'It is every kind of malware chained together. Phishing, Trojan, ransomware, worm. A greatest-hits album of bad.'],
+    ['mrb', 'Layered defences, cadet. Firewall, antivirus, updates, backups. Delete it and everything with it, and the castle is ours.']] });
+
   q('s_pk1', { title: 'Packet Hunter I', ch: 1, side: true, giver: 'pix', spec: 'Side quest', after: 'p_arrive', steps: [{ kind: 'packets', n: 15, hint: 'Collect 15 lost data packets anywhere in the city.' }], reward: { bits: 100, xp: 60, item: 'trail:sparkle' } });
   q('s_pk2', { title: 'Packet Hunter II', ch: 1, side: true, giver: 'pix', spec: 'Side quest', after: 's_pk1', steps: [{ kind: 'packets', n: 30, hint: 'Collect 30 lost data packets.' }], reward: { bits: 150, xp: 90, item: 'back:wings' } });
   q('s_pk3', { title: 'Packet Hunter III', ch: 1, side: true, giver: 'pix', spec: 'Side quest', after: 's_pk2', steps: [{ kind: 'packets', n: 50, hint: 'Collect all 50 lost data packets.' }], reward: { bits: 300, xp: 150, item: 'hat:halo' } });

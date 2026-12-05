@@ -469,8 +469,8 @@
 
   // ---------------- quests ----------------
   function qs(id) { return G.q[id] || (G.q[id] = { s: 0, done: false, started: false }); }
-  function done(id) { return !!(G.q[id] && G.q[id].done); }
-  function available(Q) { return !Q.after || done(Q.after); }
+  function done(id) { var Q0 = S.Q && S.Q[id]; if (Q0 && Q0.replicaOnly) return true; return !!(G.q[id] && G.q[id].done); }   // (the replica's own quests - clearing the grounds - count as done here)
+  function available(Q) { return !Q.replicaOnly && (!Q.after || done(Q.after)); }
   function activeQuests() { return Object.keys(S.Q).map(function (k) { return S.Q[k]; }).filter(function (Q) { return available(Q) && !done(Q.id); }); }
   function mainQuest() { return activeQuests().filter(function (Q) { return Q.main; })[0] || null; }
   function tracked() { var t = G.track && S.Q[G.track]; if (t && available(t) && !done(t.id)) return t; return mainQuest() || activeQuests()[0] || null; }
