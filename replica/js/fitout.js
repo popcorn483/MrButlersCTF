@@ -284,7 +284,7 @@
           var inP = inBox(b, px, pz), inQ = inBox(b, qx, qz);
           if (inP && !inQ) return { name: r[3], side: s2 }; } }
       return null; }
-    function headAt(x, z, y) { return cols.near(x, z).some(function (c) { if ((c.kind !== 1 && c.kind !== 2) || c.y0 > y + 2.4 || c.y1 < y + 2.4) return false; var l = cols.local(c, x, z); return Math.abs(l[0]) <= c.hw + 0.06 && Math.abs(l[1]) <= c.hd + 0.06; }); }
+    function headAt(x, z, y) { return cols.near(x, z).some(function (c) { if ((c.kind !== 1 && c.kind !== 2) || c.y0 > y + 2.5 || c.y1 < y + 2.5) return false; var l = cols.local(c, x, z); return Math.abs(l[0]) <= c.hw + 0.06 && Math.abs(l[1]) <= c.hd + 0.06; }); }
     // rooms the school uses as locked stores, whatever the plans name them: the two small rooms off the corridor between the Dining
     //  Room's WCs (the plans' 'D. WC' L00_029 and L00_030)
     //  and the General Office's own small offices (doors ID00-0009 and -0010 off it, -0002 off the foyer): shut, someone busy inside
