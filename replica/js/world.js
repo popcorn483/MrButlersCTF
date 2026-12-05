@@ -52,6 +52,8 @@
       if (ins) return true; } return false; }
   // (Castle Lane and the playing fields, re-traced from the aerial photograph: grass but for the roads and what the estate builds)
   var LTR0 = BC.LANE_TREES && BC.LANE_TREES.region;
+  function inPolyR(x, z, P) { if (!P) return false; var ins = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; return ins; }
+  function inRiverWoods(x, z) { return inPolyR(x, z, BC.RIVER_TREES && BC.RIVER_TREES.region); }
   function inLane(x, z) { if (!LTR0) return false; var P = LTR0, ins = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; return ins; }
   function clsAt(x, z) { if (EG.length && inEG(x, z)) return 0; if (z < -330 && inLane(x, z)) return 0; var f = fineAt(x, z); if (f >= 0) return F2O[f]; var i = Math.floor(x - GR.x0), j = Math.floor(z - GR.z0); if (i < 0 || j < 0 || i >= GR.w || j >= GR.h) return 0; return CLS[j * GR.w + i]; }
   function waterDist(x, z) {
@@ -178,7 +180,9 @@
         for (var k = 0; k < n; k++) pts.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
       pts.push(P[P.length - 1]);
       pts = pts.filter(function (q) { return q[0] > -520 && q[0] < 620 && q[1] > -740 && q[1] < 520; });
-      var h0 = pts.map(function (q) { return Math.max(LOUGH + 1.2, terrain0(q[0], q[1])); }), h = h0.map(function (v, i) { var t = 0, c = 0; for (var j = Math.max(0, i - 12); j <= Math.min(h0.length - 1, i + 12); j++) { t += h0[j]; c++; } return t / c; });
+      // (the towpath keeps low along the water - a metre or two above it all the way from the boathouse to the castle's bank - with
+      //  the wooded bank rising from it to the fields; the lane and the road follow the ground)
+      var h0 = pts.map(function (q) { var t0 = terrain0(q[0], q[1]); return r[2] === 'path' ? Math.min(LOUGH + 2.1, Math.max(LOUGH + 1.25, t0)) : Math.max(LOUGH + 1.2, t0); }), h = h0.map(function (v, i) { var t = 0, c = 0; for (var j = Math.max(0, i - 12); j <= Math.min(h0.length - 1, i + 12); j++) { t += h0[j]; c++; } return t / c; });
       for (var it = 0; it < 30; it++) { for (var gi = 1; gi < h.length; gi++) h[gi] = Math.max(h[gi - 1] - 0.2, Math.min(h[gi - 1] + 0.2, h[gi])); for (gi = h.length - 2; gi >= 0; gi--) h[gi] = Math.max(h[gi + 1] - 0.2, Math.min(h[gi + 1] + 0.2, h[gi])); }   // (no grade steeper than 1 in 15)
       var runs = [[]], onPlan = function (q) { if (r[2] !== 'lane') return false; for (var a = -2; a <= 2; a += 2) for (var b = -2; b <= 2; b += 2) if (fineAt(q[0] + a, q[1] + b) === 3) return true; return false; };
       pts.forEach(function (q, i) { if (onPlan(q)) { if (runs[runs.length - 1].length) runs.push([]); } else runs[runs.length - 1].push(i); });
@@ -203,7 +207,7 @@
     var h = terrain0(x, z); if (courtyard(x, z) !== null) return h;
     var rn = roadNear(x, z), sv = survey(x, z);
     if (rn) { var sw = sv && sv[1] > 0.5, e0 = rn[2].kind === 'path' ? rn[2].hw + 0.3 : sw ? rn[2].hw + 0.4 : rn[2].hw + 0.8, bl = rn[2].kind === 'path' ? 3.2 : sw ? 3.6 : 13.2;
-      if (rn[2].kind === 'path') h += (rn[1] - h) * (1 - smooth(e0, e0 + bl, rn[0]));   // (the towpath along the shore: the hill rises from it as it is)
+      if (rn[2].kind === 'path') { var dh = Math.abs(h - rn[1]), blp = Math.max(bl, Math.min(26, dh * 2.2)); h += (rn[1] - h) * (1 - smooth(e0, e0 + blp, rn[0])); }   // (the towpath along the shore: the wooded bank rises from it - no steeper than about 1 in 2)
       else { var hb = bank(h, rn[1], rn[0] - e0, bl); h += (hb - h) * (1 - smooth(28, 39, rn[0])); } }   // (a road's cuttings and embankments, eased out before the road index's reach ends, 40 m)   // (where the site survey reaches, only the carriageway itself is held to the road's profile)
     return h;
   }
@@ -2105,8 +2109,11 @@
     Tf.add(P.box(), M4.trs(50, LOUGH - 0.05, -110, 0, 6400, 0.1, 6400), hex('#3d5f74'), MT.water);
     // trees from the site plan: broadleaf trees as the walkthrough shows them (js/trees.js)
     var LT = BC.LANE_TREES;   // (Castle Lane and the playing fields: the trees traced from the aerial photograph instead)
-    GR.trees.filter(function (t) { return !inLane(t[0], t[1]); }).concat(LT ? LT.trees : []).forEach(function (t, k) {
+    var RT = BC.RIVER_TREES;   // (and the riverside woods along the towpath, traced from the aerial mosaic: data/river_trees.js)
+    GR.trees.filter(function (t) { return !inLane(t[0], t[1]) && !inRiverWoods(t[0], t[1]); }).concat(LT ? LT.trees : []).concat(RT ? RT.trees : []).forEach(function (t, k) {
       var x = t[0], z = t[1], s = t[2] || 2, h = groundAt(x, z); if (h < LOUGH + 0.2) return;
+      if (t[3] === 'y') { var rdy = roadNear(x, z); if (rdy && rdy[0] < rdy[2].hw + 0.8) return; if (waterDist(x, z) < 0.5) return;   // (the understorey: a young tree)
+        FOREST.add(x, h, z, 'young', s, 7000 + k); cols.add(x, z, 0.1 * s, 0.1 * s, 0, h - 1, h + 3, 6); return; }
       if (UNDER[Math.floor(x) + ',' + Math.floor(z)]) return;
       if (polyDist(x, z, SP_PAD) < 2) return;   // (not on the pitches and courts)
       var rd = roadNear(x, z); if (rd && rd[0] < rd[2].hw + 0.9 + 0.12 * s) return;   // (never in a road, a lane or the towpath - its trunk clear of the edge)
@@ -2122,7 +2129,7 @@
     //  square at 0.78 m, b = how thick, a = how tall
     if (FC) (function () { var RES = 1024, X0 = -300, Z0 = -520, SZ = 800, d = new Uint8Array(RES * RES * 4), q = SZ / RES;
       for (var j = 0; j < RES; j++) for (var i = 0; i < RES; i++) { var x = X0 + (i + 0.5) * q, z = Z0 + (j + 0.5) * q, c = fineAt(x, z);
-        if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; var k = (j * RES + i) * 4; d[k + 2] = c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : 255; }
+        if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; var rdg = roadNear(x, z); if (rdg && rdg[0] < rdg[2].hw + 0.25) continue; var k = (j * RES + i) * 4; d[k + 2] = c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : 255; }
       info.grassMask = { data: d, res: RES, box: [X0, Z0, SZ] }; })(); info.forest = FOREST;
     info.cols = cols; info.groundAt = groundAt; info.inGP = inGP;
     info.waterDist = waterDist; info.inFoot = inFoot; info.clsAt = clsAt; info.lough = LOUGH;   // (for the game: malware keeps to dry, open ground)
