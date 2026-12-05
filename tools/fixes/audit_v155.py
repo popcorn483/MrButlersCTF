@@ -62,4 +62,20 @@ def add_floor(part, y, r): lev(part, y)['floor'].append(list(r)); print('floor +
 #  - Level 01, the art department's corridor (between the 2D Classroom's stores and the Special Materials Store): 7 m of it had no floor
 #    drawn, so the roof of the storey below showed through 35 cm proud - a step up and down along the corridor. Its floor, as drawn
 add_floor('nb1', 4.15, [-10.45, -120.85, -2.95, -118.62])
+def drop_rect(part, y, key, r):
+    L = lev(part, y); m = [w for w in L[key] if all(abs(a - b) < 0.01 for a, b in zip(w[:4], r))]
+    assert len(m) == 1, (part, y, key, r, len(m)); L[key].remove(m[0]); print(key, '-', part, y, r)
+def cut_rects(part, y, key, x0, x1, z0, z1):   # take x0..x1 out of every rect of L[key] crossing z0..z1
+    L = lev(part, y); out = []; n = 0
+    for w in L[key]:
+        if w[2] > x0 and w[0] < x1 and w[3] > z0 and w[1] < z1:
+            n += 1
+            if w[0] < x0 - 0.01: out.append([w[0], w[1], x0, w[3]] + w[4:])
+            if w[2] > x1 + 0.01: out.append([x1, w[1], w[2], w[3]] + w[4:])
+        else: out.append(w)
+    L[key] = out; print('cut', key, part, y, [x0, z0, x1, z1], n)
+#  - floor ridges: scraps of the storey below's roof standing 35 cm proud of the floor above, inside its rooms (every storey flooded
+#    from its rooms' tags; these were the walkable ones): the Home Economics Classroom's and Resource Room's (Level 01)
+drop_rect('nb1', 0.0, 'roof', [-48.289, -129.561, -47.689, -128.761])
+cut_rects('nb1', 4.15, 'roof', -54.2, -50.3, -111.32, -111.1)
 open(P, 'w').write(s[:i] + json.dumps(S, separators=(',', ':')) + s[j:])

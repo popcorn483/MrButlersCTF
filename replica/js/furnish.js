@@ -137,10 +137,27 @@
       var ex = [Math.cos(ang), -Math.sin(ang)], ez = [Math.sin(ang), Math.cos(ang)];
       function med(dx, dz) { var v = []; [-1.2, -0.6, 0, 0.6, 1.2].forEach(function (o) { v.push(ray(x - dz * o, z + dx * o, y, dx, dz)); }); v.sort(function (a, b) { return a - b; }); return v[2]; }
       var r1 = med(ex[0], ex[1]), r2 = med(-ex[0], -ex[1]), r3 = med(ez[0], ez[1]), r4 = med(-ez[0], -ez[1]);
-      var wX = r1 + r2, wZ = r3 + r4; if (wX < 1.6 || wZ < 1.6 || wX > 40 || wZ > 40) return;
+      var wX = r1 + r2, wZ = r3 + r4; var DROP = function (why) { (BC.__fdrop = BC.__fdrop || []).push([name, +x.toFixed(2), +z.toFixed(2), y, why, +wX.toFixed(1), +wZ.toFixed(1), area]); };
+      // (where the rays fail - a desk or a jamb close to the tag, a doorway they slip out of - the room is found by flooding its floor from
+      //  the tag up to its walls and doors, square to its wing, and its extent taken from that)
+      var flood = function () { var G2 = 0.2, seenF = {}, q = [[0, 0]], n = 0, bb = [0, 0, 0, 0], lim = Math.round((area > 4 ? area * 1.7 : 30) / (G2 * G2)), DLf = (info.doors && info.doors.list) || [];
+        var free = function (u, v) { var px = x + ex[0] * u * G2 + ez[0] * v * G2, pz = z + ex[1] * u * G2 + ez[1] * v * G2;
+          if (!cols.near(px, pz).some(function (c) { if (c.kind !== 3 && c.kind !== 5) return false; if (Math.abs(c.y1 - y) > 0.12) return false; var l = cols.local(c, px, pz); return Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd; })) return false;
+          if (cols.near(px, pz).some(function (c) { if ((c.kind !== 1 && c.kind !== 2) || c.y0 > y + 1.6 || c.y1 < y + 0.4) return false; var l = cols.local(c, px, pz); return Math.abs(l[0]) <= c.hw + 0.1 && Math.abs(l[1]) <= c.hd + 0.1; })) return false;
+          return !DLf.some(function (d) { if (Math.abs(d.y - y) > 0.6) return false; var dx = px - d.x, dz = pz - d.z, al = dx * Math.cos(d.a) - dz * Math.sin(d.a), ac = dx * Math.sin(d.a) + dz * Math.cos(d.a); return Math.abs(al) < d.len / 2 + 0.05 && Math.abs(ac) < 0.2; }); };
+        var s0 = null; for (var R = 0; R < 6 && !s0; R++) for (var a1 = -R; a1 <= R && !s0; a1++) for (var b1 = -R; b1 <= R && !s0; b1++) if (Math.max(Math.abs(a1), Math.abs(b1)) === R && free(a1, b1)) s0 = [a1, b1];
+        if (!s0) return null; q = [s0]; seenF[s0[0] + ',' + s0[1]] = 1; bb = [s0[0], s0[1], s0[0], s0[1]];
+        for (var h = 0; h < q.length; h++) { var pq = q[h]; n++; if (n > lim) return null; bb = [Math.min(bb[0], pq[0]), Math.min(bb[1], pq[1]), Math.max(bb[2], pq[0]), Math.max(bb[3], pq[1])];
+          [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var u = pq[0] + d[0], v = pq[1] + d[1], k = u + ',' + v; if (seenF[k]) return; seenF[k] = 1; if (free(u, v)) q.push([u, v]); }); }
+        var A2 = n * G2 * G2; if (area > 4 && (A2 < area * 0.45 || A2 > area * 1.6)) return null;
+        return [(bb[2] + 0.5) * G2 + 0.1, (-bb[0] + 0.5) * G2 + 0.1, (bb[3] + 0.5) * G2 + 0.1, (-bb[1] + 0.5) * G2 + 0.1]; };
+      var useFlood = function () { var fl = flood(); if (!fl) return false; r1 = fl[0]; r2 = fl[1]; r3 = fl[2]; r4 = fl[3]; wX = r1 + r2; wZ = r3 + r4; (BC.__fflood = BC.__fflood || []).push([name, +x.toFixed(2), +z.toFixed(2), y, +wX.toFixed(1), +wZ.toFixed(1), area]); return true; };
+      if (wX < 1.6 || wZ < 1.6 || wX > 40 || wZ > 40) { if (!useFlood()) { DROP('size'); return; } }
       // (the rays slip out through doorways and open sides: a room found much bigger than the area the plans give it is not furnished,
       //  and a room already furnished from another label is not done twice)
       var area = +lab[5] || 0;
+      var srA = (S.rooms || []).filter(function (r) { return Math.abs(r[2] - y) < 0.5 && Math.hypot(r[0] - x, r[1] - z) < 3 && +r[5] > 0; }).sort(function (a, b) { return Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z); })[0];
+      if (srA) area = +srA[5];   // (the room schedule's area: the sheet's own tag text is often garbled - '67m2 10 - 2100' read as 10)
       if (!area) { var sr = (S.rooms || []).filter(function (r) { return Math.abs(r[2] - y) < 0.5 && Math.hypot(r[0] - x, r[1] - z) < 3; })
           .sort(function (a, b) { return Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z); })[0]; if (sr) area = +sr[5] || 0; }   // (the schedule's area where the sheet's tag lost it: else a small room's rays run out along the corridor and it is furnished there)
       // (where a ray slipped out through a doorway or an open side, the room comes out too long that way: the longer ray of the pair
@@ -149,9 +166,9 @@
         if (ax) { if (r1 >= r2) r1 = Math.max(0.8, tgt - r2); else r2 = Math.max(0.8, tgt - r1); wX = r1 + r2; }
         else { if (r3 >= r4) r3 = Math.max(0.8, tgt - r4); else r4 = Math.max(0.8, tgt - r3); wZ = r3 + r4; } return true; }
       if ((area > 4 && wX * wZ > area * 1.35 + 3) || (!area && Math.max(wX, wZ) > 14)) trim();
-      if ((area > 4 && wX * wZ > area * 1.6 + 4) || (!area && Math.max(wX, wZ) > 14)) return;
+      if ((area > 4 && wX * wZ > area * 1.6 + 4) || (!area && Math.max(wX, wZ) > 14)) { if (!useFlood() || (area > 4 && wX * wZ > area * 1.9 + 4)) { DROP('too big'); return; } }
       var cxl = (r1 - r2) / 2, czl = (r3 - r4) / 2, cx = x + ex[0] * cxl + ez[0] * czl, cz = z + ex[1] * cxl + ez[1] * czl;
-      if (seen.some(function (q) { return Math.abs(q[2] - y) < 0.5 && Math.hypot(q[0] - cx, q[1] - cz) < 1.5; })) return; seen.push([cx, cz, y]);
+      if (seen.some(function (q) { return Math.abs(q[2] - y) < 0.5 && Math.hypot(q[0] - cx, q[1] - cz) < 1.5; })) { DROP('seen'); return; } seen.push([cx, cz, y]);
       // the front: for teaching rooms the fit-out's own front wall (display and teacher's desk) if it found this room; else the end of
       // the long axis with less glazing
       var RM = (info.rooms || []).filter(function (r) { return Math.abs(r.y - y) < 0.5 && Math.hypot(r.x - cx, r.z - cz) < 1.5; })[0];
@@ -676,7 +693,9 @@
         // (tables and their chairs that no room's frame took - a study area tagged with no extent, the 6th Form Annex say: as drawn)
         var TT = [];
         var studyAt = function (x, z) { var best = null, bd = 6; (S.rooms || []).forEach(function (r) { if (Math.abs(r[2] - y) > 0.3) return; var d = Math.hypot(r[0] - x, r[1] - z); if (d < bd) { bd = d; best = r; } });
-          return best && /annex|study|common room/i.test(best[3]); };   // (only where the nearest room is a sixth-form study or common room)
+          if (best && /annex|study|common room|office|resource/i.test(best[3]) && !/general office|reprograph/i.test(best[3])) return true;   // (and the offices and resource rooms: a desk drawn in the part of the room its frame missed)
+          // (or a room the frame-finder could not size - its tag garbled, its outline odd: it takes the drawing's pieces as they stand)
+          return (BC.__fdrop || []).some(function (d) { return Math.abs(d[3] - y) < 0.3 && Math.hypot(d[1] - x, d[2] - z) < Math.max(4, Math.sqrt(+d[7] || 10)) && !/wc|cloak/i.test(d[0]); }); };
         L.forEach(function (t) { if (t.__u || (t[0] !== 't' && t[0] !== 'b')) return; if (!onFloor(t[1], t[2]) || inCirc(t[1], t[2]) || !studyAt(t[1], t[2])) return;
           var a = Math.atan2(-Math.sin(t[5]), Math.cos(t[5]));
           if (pieceInDoor(t[1], t[2], y, a, t[3], t[4]) || solid(t[1], t[2], y, true)) return;

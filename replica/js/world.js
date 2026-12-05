@@ -968,7 +968,8 @@
           return ok >= 0.7 * (n + 1); }
         cutRects(L.roof || [], roofHoles).forEach(function (r0) { zsplit(r0, 0).forEach(function (pc) { var r = pc[0], top = pc[1]; if (underLanding(r, top)) return;
           if (Math.abs(top - (L.y + L.h)) < 0.06 && upperCovers(r, top)) return;
-          if (Math.abs(top - (L.y + L.h)) < 0.06 && Math.min(r[2] - r[0], r[3] - r[1]) < 0.4 && gapInUpper(r, top)) {   // a gap between the floors above: floor, flush
+          var smallTouch = (r[2] - r[0]) * (r[3] - r[1]) < 3 && (function () { for (var a3 = 0; a3 <= 3; a3++) for (var b3 = 0; b3 <= 3; b3++) { if (coveredAt(W(r[0] + (r[2] - r[0]) * (0.05 + 0.3 * a3), r[1] + (r[3] - r[1]) * (0.05 + 0.3 * b3)), top)) return true; } return false; })();
+          if (Math.abs(top - (L.y + L.h)) < 0.06 && ((Math.min(r[2] - r[0], r[3] - r[1]) < 0.4 && gapInUpper(r, top)) || smallTouch)) {   // a gap between the floors above (or a scrap of roof inside a room above): floor, flush
             box(B, r[0], r[1], r[2], r[3], top - 0.25, top, fm[1], fm[0], true, 3, PRIMS.top); return; }
           if (atGround(r, top)) {   // a roof at ground level: paving where it covers rooms below (the ground is not drawn over them), else nothing
             if (!overFloor(r)) return;

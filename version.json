@@ -1,7 +1,10 @@
 {
- "version": "mbctf-v160",
+ "version": "mbctf-v161",
  "date": "2026-12-05",
  "notes": [
+  "📋 Room-by-room audit of all 279 rooms: the floor you can stand on behind each room's walls and doors measured against the drawn area, the floor checked level, its doors found and its furniture counted against the drawing",
+  "📚 Rooms that had been left empty are furnished as drawn: the History Classroom and the other 67 m² Level 01 classroom (their labels had been misread as 10 m²), the Science Resource Room and Head of Science's Office, and the drawn desks in the Learning Support, English Resource and Head of Art's offices",
+  "🍳 The Home Economics Classroom and Resource Room floors are level - scraps of the roof below stood 35 cm proud in them",
   "📚 The 6th Form Annex (Level 01, beside Computer Graphics) is furnished as the drawing shows it: its study tables with chairs - it had stood empty",
   "🖥️ The ICT teachers' desks are proper battle stations: three monitors on one arm (code, a terminal and a network dashboard), an RGB keyboard, a glowing desk edge, headphones on a stand, a glass-sided tower, a debugging duck and a gaming chair",
   "🎨 Art department (Level 01): the corridor's floor is level all the way (7 m of it had the roof below showing through, a step up and down); the Kiln Room, Clay Store, 3D Store and the two riser cupboards are locked like every other store",
