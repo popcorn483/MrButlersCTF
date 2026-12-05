@@ -2150,7 +2150,7 @@
         if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; var rdg = roadNear(x, z); if (rdg && rdg[0] < rdg[2].hw + 0.25) continue; var k = (j * RES + i) * 4; d[k + 2] = c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : 255; }
       info.grassMask = { data: d, res: RES, box: [X0, Z0, SZ] }; })(); info.forest = FOREST;
     info.cols = cols; info.groundAt = groundAt; info.inGP = inGP;
-    info.waterDist = waterDist; info.inFoot = inFoot; info.clsAt = clsAt; info.lough = LOUGH;   // (for the game: malware keeps to dry, open ground)
+    info.waterDist = waterDist; info.inFoot = inFoot; info.clsAt = clsAt; info.lough = LOUGH; info.fineAt = fineAt; info.roadNear = roadNear;   // (for the game: malware keeps to dry, open ground)
     return info;
   }
   // stacks of thin strips lying one against the next - the plans' curved walls, read off the drawings as raster rows

@@ -1178,7 +1178,7 @@
       '<div class="gt-lv">' + L.levels.map(function (k) { return '<button data-l="' + k + '" class="' + (k === selLevel ? 'on' : '') + '"><b>' + L[k].name + '</b><span>' + esc(L[k].spec) + '</span></button>'; }).join('') + '</div>' +
       '<div class="gt-go">' + (started ? '<button class="pri" id="gtRes">▶ Resume</button>' : '') + (sv && !started ? '<button class="pri" id="gtCont">▶ Continue · ' + esc(L[sv.level].name) + ' · Level ' + (Math.floor(Math.sqrt(sv.xp / 60)) + 1) + '</button>' : '') +
       '<button class="' + (sv || started ? 'sec' : 'pri') + '" id="gtNew">' + (sv || started ? '↺ New game at ' : '▶ Play at ') + '<span id="gtLv">' + L[selLevel].name + '</span></button>' +
-      '<button class="sec" id="gtTour">🚁 Drone tour only - no NPCs or tasks</button></div>' +
+      (started && BC.cine ? '<button class="sec" id="gtFilm">🎬 Watch the opening film</button>' : '') + '<button class="sec" id="gtTour">🚁 Drone tour only - no NPCs or tasks</button></div>' +
       '' +
       '<p style="font-size:12px;color:#9fb3c8;margin-top:14px">WASD / arrows to move · drag to look · Shift to run · Space to jump · E to talk or interact · click or K to attack · 1-6 weapons · B armoury · J journal · V first / third person · F drone</p><p style="font-size:12px;margin:0"><a style="color:#9fb3c8" href="../game/classic.html">The original Byte City</a> · <a style="color:#9fb3c8" href="../index.html">Mr B’s CTF</a></p></div>';
     UI.title.querySelectorAll('.gt-lv button').forEach(function (b) { b.onclick = function () { selLevel = b.getAttribute('data-l'); UI.title.querySelectorAll('.gt-lv button').forEach(function (x) { x.classList.toggle('on', x === b); }); $('gtLv').textContent = L[selLevel].name; armed = false; }; });
@@ -1188,6 +1188,7 @@
     $('gtNew').onclick = function () { if ((sv || started) && !armed) { armed = true; this.innerHTML = 'Start over at ' + L[selLevel].name + '? Tap again'; return; } begin(fresh(selLevel)); };
     if ($('gtCont')) $('gtCont').onclick = function () { begin(sv); };
     if ($('gtRes')) $('gtRes').onclick = function () { closeTitle(); };
+    if ($('gtFilm')) $('gtFilm').onclick = function () { closeTitle(); var b0 = [me.x, me.y, me.z, me.yaw, me.pitch]; BC.cine.intro(function () { me.x = b0[0]; me.y = b0[1]; me.z = b0[2]; me.yaw = b0[3]; me.pitch = b0[4]; me.vy = 0; }); };
     $('gtTour').onclick = function () { closeTitle(); if (started) { save(); } started = false; setGame(false); RP.setFly(true); toast('🚁 Drone tour: fly anywhere. NPCs, tasks and scaffolding are switched off. <b>🎮 Menu</b> to play.'); };
   }
   function closeTitle() { titleOpen = false; UI.title.hidden = true; }
@@ -1202,7 +1203,13 @@
     SHARDS.forEach(function (s) { s.t = s.i % bank().topics.length; });
     if (G.pos) { me.x = G.pos[0]; me.y = G.pos[1]; me.z = G.pos[2]; me.yaw = G.pos[3]; } else { me.x = SPAWN[0]; me.y = SPAWN[1]; me.z = SPAWN[2]; me.yaw = SPAWN[3]; }
     me.pitch = 0.05; me.vy = 0; setGame(true); RP.setFly(false);
-    if (!G.q.p_arrive) setTimeout(function () { banner('The Glitch Protocol · Prologue', 'Walk up to the glazed visitor entrance and find Mr Butler at reception'); startNewQuests(); }, 400);
+    if (!G.q.p_arrive) {
+      // (a new game opens with the film - the drive in through the Portora Gates and up the hill, THE GLITCH's takeover - and starts
+      //  you at the glazed visitor entrance, where it ends: js/cine.js)
+      var go = function (film) { var e = BC.cine && BC.cine.entrance; if (e && film) { me.x = e[0]; me.z = e[1]; me.y = RP.floorUnder(e[0], e[1], 3, 0.3); me.yaw = 0; me.pitch = 0.05; me.vy = 0; }
+        banner('The Glitch Protocol · Prologue', 'Walk up to the glazed visitor entrance and find Mr Butler at reception'); startNewQuests(); save(); };
+      if (BC.cine && !(G.flags && G.flags.introSeen)) { G.flags.introSeen = true; setTimeout(function () { BC.cine.intro(function () { go(true); }); }, 150); } else setTimeout(function () { go(false); }, 400);
+    }
     if (BC.Combat) BC.Combat.reset();
     save();
   }
@@ -1211,6 +1218,7 @@
   var hudT = 0, saveT = 0, passT = 0, labelPool = [], PIX = { x: 0, y: 0, z: 0 };
   function update(m, dt, t) {
     T = t; if (!started) return;
+    if (BC.cine && BC.cine.on) return;   // (a film or a cut scene: the game stands still - js/cine.js)
     if (gameOn) {
       if (!BC.uiBusy()) G.integ = Math.min(100, G.integ + dt * 3);
       // data shards
@@ -1545,7 +1553,7 @@
   function combatUpdate(dt) {
     if (!cbtOn || !G || !started) return;
     var hw = document.getElementById('gCbt'); if (hw) { var showC = gameOn && !me.fly; if (hw._s !== showC) { hw._s = showC; hw.style.display = showC ? 'flex' : 'none'; } }
-    if (gameOn && !me.fly) BC.Combat.update(dt);
+    if (gameOn && !me.fly && !(BC.cine && BC.cine.on)) BC.Combat.update(dt);
     for (var i = FXP.length - 1; i >= 0; i--) { var p = FXP[i]; p.age += dt; if (p.age > p.life) { FXP.splice(i, 1); continue; } p.vy -= (p.g || 0) * dt; p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt; p.z += (p.vz || 0) * dt; }
     BC.Combat.overlay();
   }
