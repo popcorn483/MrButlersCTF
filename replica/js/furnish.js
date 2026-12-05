@@ -671,9 +671,32 @@
     //  and clear of walls, panes and the furniture already there
     (function () { var LEFT = 0;
       [['L00', 0], ['L01', 4.15]].forEach(function (LV) { var y = LV[1], L = BC.FURN_PLAN && BC.FURN_PLAN[LV[0]]; if (!L) return;
+        var onFloor = function (x, z) { return cols.near(x, z).some(function (c) { if (c.kind !== 3 || Math.abs(c.y1 - y) > 0.08) return false; var l = cols.local(c, x, z); return Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd; }); };
+        var inCirc = function (x, z) { return (S.rooms || []).some(function (r) { var b = r[4]; return b && Math.abs(r[2] - y) < 0.3 && x > b[0] && x < b[2] && z > b[1] && z < b[3] && /corridor|circulation|lobby|stair|street/i.test(r[3]); }); };
+        // (tables and their chairs that no room's frame took - a study area tagged with no extent, the 6th Form Annex say: as drawn)
+        var TT = [];
+        var studyAt = function (x, z) { var best = null, bd = 6; (S.rooms || []).forEach(function (r) { if (Math.abs(r[2] - y) > 0.3) return; var d = Math.hypot(r[0] - x, r[1] - z); if (d < bd) { bd = d; best = r; } });
+          return best && /annex|study|common room/i.test(best[3]); };   // (only where the nearest room is a sixth-form study or common room)
+        L.forEach(function (t) { if (t.__u || (t[0] !== 't' && t[0] !== 'b')) return; if (!onFloor(t[1], t[2]) || inCirc(t[1], t[2]) || !studyAt(t[1], t[2])) return;
+          var a = Math.atan2(-Math.sin(t[5]), Math.cos(t[5]));
+          if (pieceInDoor(t[1], t[2], y, a, t[3], t[4]) || solid(t[1], t[2], y, true)) return;
+          bx(t[1], t[2], y + 0.68, y + 0.72, a, t[3], t[4], WOOD, MT.wood);
+          [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { var u = e[0] * (t[3] / 2 - 0.06), v = e[1] * (t[4] / 2 - 0.06); bx(t[1] + u * Math.cos(a) + v * Math.sin(a), t[2] - u * Math.sin(a) + v * Math.cos(a), y, y + 0.68, a, 0.04, 0.04, LEG, MT.metal); });
+          cols.add(t[1], t[2], Math.max(0.12, t[3] / 2 - 0.1), Math.max(0.12, t[4] / 2 - 0.1), a, y, y + 0.72, 7); t.__u = 1; TT.push(t); LEFT++; (BC.__leftT = BC.__leftT || []).push([t[1], t[2], y]); });
+        L.forEach(function (t) { if (t.__u || t[0] !== 'c') return; var nb = null, nd = 1.0;
+          TT.forEach(function (q) { var dd = Math.hypot(q[1] - t[1], q[2] - t[2]) - Math.min(q[3], q[4]) / 2; if (dd < nd) { nd = dd; nb = q; } });
+          if (!nb || !onFloor(t[1], t[2]) || solid(t[1], t[2], y, true)) return;
+          var ca2 = Math.cos(nb[5]), sa2 = Math.sin(nb[5]), dx = t[1] - nb[1], dz = t[2] - nb[2], uu = Math.max(-nb[3] / 2, Math.min(nb[3] / 2, dx * ca2 + dz * sa2)), vv = Math.max(-nb[4] / 2, Math.min(nb[4] / 2, -dx * sa2 + dz * ca2));
+          var px = nb[1] + uu * ca2 - vv * sa2, pz = nb[2] + uu * sa2 + vv * ca2, fx = px - t[1], fz = pz - t[2];
+          chairAt(t[1], t[2], y, Math.atan2(-fz, fx)); t.__u = 1; t.__ch = 1; nb.__ch = 1; LEFT++; });
+        TT.forEach(function (q) { if (q.__ch) return;   // (a table drawn without its chairs: chairs down both long sides, facing it)
+          var ca2 = Math.cos(q[5]), sa2 = Math.sin(q[5]), n2 = Math.max(1, Math.floor(q[3] / 0.6));
+          [-1, 1].forEach(function (e) { for (var k2 = 0; k2 < n2; k2++) { var uu = (k2 - (n2 - 1) / 2) * (q[3] / n2), vv = e * (q[4] / 2 + 0.32);
+            var px = q[1] + uu * ca2 - vv * sa2, pz = q[2] + uu * sa2 + vv * ca2; if (!onFloor(px, pz) || solid(px, pz, y, true)) continue;
+            chairAt(px, pz, y, Math.atan2(-(q[2] - pz), q[1] - px)); LEFT++; } }); });
         L.forEach(function (t) { if (t.__u || (t[0] !== 'u' && t[0] !== 'm')) return;
-          var inRoom = (S.rooms || []).some(function (r) { var b = r[4]; return b && Math.abs(r[2] - y) < 0.3 && t[1] > b[0] && t[1] < b[2] && t[2] > b[1] && t[2] < b[3] && !/corridor|circulation|lobby|stair/i.test(r[3]); });
-          if (!inRoom) return;
+          var inRoom = (S.rooms || []).some(function (r) { var b = r[4]; return Math.abs(r[2] - y) < 0.3 && (b ? (t[1] > b[0] && t[1] < b[2] && t[2] > b[1] && t[2] < b[3]) : Math.hypot(t[1] - r[0], t[2] - r[1]) < Math.sqrt(r[5] || 10) + 1.5) && !/corridor|circulation|lobby|stair/i.test(r[3]); });
+          if (!inRoom || !onFloor(t[1], t[2])) return;
           var a = Math.atan2(-Math.sin(t[5]), Math.cos(t[5])), ca = Math.cos(t[5]), sa = Math.sin(t[5]), clear = true;
           [-0.45, 0, 0.45].forEach(function (e) { [-0.3, 0.3].forEach(function (g) { var px = t[1] + ca * e * t[3] - sa * g * t[4], pz = t[2] + sa * e * t[3] + ca * g * t[4]; if (solid(px, pz, y, true)) clear = false; }); });
           if (pieceInDoor(t[1], t[2], y, a, t[3], Math.min(0.75, t[4]))) clear = false;   // (never across a doorway)
