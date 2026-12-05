@@ -65,30 +65,64 @@
             cols.add(cx, cz, L / n / 2 + 0.01, th / 2, ry, g + s2[0], g + s2[1], 1); });
         }
       }
-      function flanker(c, r, h0, h1, seed, gapFrom, gapTo) {   // a round flanker: hollow, its top ruined, gun loops; an open arc if asked
-        var n = 22;
-        for (var i = 0; i < n; i++) { var th = i / n * 6.2832; if (gapFrom !== undefined && th > gapFrom && th < gapTo) continue;
-          var px = c[0] + Math.cos(th) * r, pz = c[1] + Math.sin(th) * r, g = ground(px, pz), h = h0 + (h1 - h0) * wav(i * 0.8, seed);
-          B.add(PR.topSides, M4.trs(px, g - 0.6 + (h + 0.6) / 2, pz, -th + Math.PI / 2, 1.0, h + 0.6, 0.95), ST[(seed + (i >> 2)) % 4], MT.rock);
-          cols.add(px, pz, 0.5, 0.48, -th + Math.PI / 2, g - 0.6, g + h, 1);
-          if (i % 4 === 1 && h > 2.2) B.add(PR.topSides, M4.trs(c[0] + Math.cos(th) * (r + 0.49), g + 1.4, c[1] + Math.sin(th) * (r + 0.49), -th + Math.PI / 2, 0.16, 0.55, 0.06), hex('#1b1a18'), MT.paint); }
-        B.add(P.cyl(16, 1, 1, false), M4.trs(c[0], ground(c[0], c[1]) + 0.02, c[1], 0, r * 2 - 0.9, 0.06, r * 2 - 0.9), GRAV, MT.sand);   // (its floor)
+      // a round flanker (photographs; Pynnar's survey of 1619; the Department for Communities' notes): rubble drums with walls over a
+      //  metre thick round a room about 3 m across; splayed gun loops low down (a slit outside, a wide splay inside); in the two tall
+      //  ones that were part of the house (north and west, 30 ft - the house's own height) a window to each upper floor and a
+      //  doorway from the house; the south one, at the bawn's corner, lower, its doorway from the courtyard
+      function flanker(c, r, h0, h1, seed, doorTo, wins) {
+        var n = 28, TH = 1.2, rm = r - TH / 2, da = doorTo !== undefined ? Math.atan2(doorTo[1] - c[1], doorTo[0] - c[0]) : null;
+        for (var i = 0; i < n; i++) { var th = i / n * 6.2832, px = c[0] + Math.cos(th) * rm, pz = c[1] + Math.sin(th) * rm, g = ground(px, pz), h = h0 + (h1 - h0) * wav(i * 0.8, seed), ry = -th + Math.PI / 2;
+          var dA = da === null ? 9 : Math.abs(Math.atan2(Math.sin(th - da), Math.cos(th - da))), segs = [[-0.6, h]];
+          if (dA < 0.2) segs = [[2.3, h]];                                                                  // the doorway, its head
+          (wins || []).forEach(function (w) { var wA = Math.abs(Math.atan2(Math.sin(th - w[0]), Math.cos(th - w[0]))); if (wA < 0.12 && h > w[2] + 0.4) { var nx = []; segs.forEach(function (s2) { if (w[1] > s2[0] && w[2] < s2[1]) nx.push([s2[0], w[1]], [w[2], s2[1]]); else nx.push(s2); }); segs = nx; } });
+          segs.forEach(function (s2) { if (s2[1] - s2[0] < 0.05) return; B.add(PR.topSides, M4.trs(px, g + (s2[0] + s2[1]) / 2, pz, ry, 2 * 3.1416 * r / n + 0.14, s2[1] - s2[0], TH), ST[(seed + (i >> 2)) % 4], MT.rock); });
+          cols.add(px, pz, 3.1416 * r / n + 0.05, TH / 2, ry, g + (dA < 0.2 ? 2.3 : -0.6), g + h, 1);
+          // gun loops: a slit in the outer face, the splay inside
+          if (i % 5 === 2 && dA > 0.6 && h > 2.2) { B.add(PR.topSides, M4.trs(c[0] + Math.cos(th) * (r + 0.005), g + 1.3, c[1] + Math.sin(th) * (r + 0.005), ry, 0.13, 0.62, 0.02), hex('#1b1a18'), MT.paint);
+            B.add(PR.topSides, M4.trs(c[0] + Math.cos(th) * (r - TH - 0.005), g + 1.3, c[1] + Math.sin(th) * (r - TH - 0.005), ry, 0.62, 0.78, 0.02), hex('#2b2925'), MT.paint); } }
+        // the window openings' dressed stone heads and sills (pale sandstone)
+        (wins || []).forEach(function (w) { var px = c[0] + Math.cos(w[0]) * r, pz = c[1] + Math.sin(w[0]) * r, g = ground(px, pz), ry = -w[0] + Math.PI / 2;
+          B.add(P.box(), M4.trs(px, g + w[1] - 0.06, pz, ry, 0.9, 0.12, 0.3), hex('#b9ad94'), MT.rock); B.add(P.box(), M4.trs(px, g + w[2] + 0.08, pz, ry, 0.9, 0.16, 0.3), hex('#b9ad94'), MT.rock); });
+        B.add(P.cyl(16, 1, 1, false), M4.trs(c[0], ground(c[0], c[1]) + 0.02, c[1], 0, (r - TH) * 2 + 0.1, 0.06, (r - TH) * 2 + 0.1), GRAV, MT.sand);   // (its floor)
       }
-      // the house: its outer wall to the north-west, the courtyard wall, the two gables; three storeys of windows, the tops broken
+      // the house: three storeys, 30 ft, across the bawn's north-west end - its outer wall and the two gables standing, the courtyard
+      //  wall mostly fallen (the gunpowder of 1859 and the storm of 1894); a window to each floor; fireplaces in the gables
       var W = C.W, N = C.N, Hn = C.Hn, Hw = C.Hw, E = C.E, S = C.S;
-      var win = []; [[1.2, 2.6], [4.6, 6.2], [7.8, 9.2]].forEach(function (r, k) { for (var u = 3.0 + (k % 2) * 0.8; u < 23; u += 4.6) win.push([u, 1.0, r[0], r[1]]); });
-      seg(W, N, function (u, L) { return 9.6 - wav(u, 3) * 2.2 - (u > L - 5 ? (u - (L - 5)) * 0.9 : 0); }, win, 3);   // outer wall, falling away towards the river
-      seg(Hw, Hn, function (u, L) { var b = u < 6 ? 9.0 : u < 9 ? 9.0 - (u - 6) * 2.0 : 3.0 + wav(u, 7) * 1.6; return b - wav(u, 9) * 0.8; }, win.concat([[9.6, 1.6, -1.2, 2.4]]), 7);   // courtyard front: its door; most of it fallen
-      seg(W, Hw, function (u, L) { return 9.2 + Math.max(0, L / 2 - Math.abs(u - L / 2)) * 0.6 - wav(u, 13) * 0.6; }, [[3.4, 1.1, 5.2, 6.8]], 11);   // the south-west gable, a window in it
-      seg(N, Hn, function (u, L) { return 4.6 - wav(u, 21) * 2.0; }, [], 13);                                               // the north-east gable, largely fallen
-      // a chimney stack on the south-west gable, the fireplaces inside the house
-      (function () { var m = [W[0] + (Hw[0] - W[0]) * 0.5, W[1] + (Hw[1] - W[1]) * 0.5], g = ground(m[0], m[1]); B.add(PR.topSides, M4.trs(m[0], g + 11.4, m[1], Math.atan2(-(Hw[1] - W[1]), Hw[0] - W[0]), 1.3, 1.8, 1.4), ST[0], MT.rock); cols.add(m[0], m[1], 0.65, 0.7, Math.atan2(-(Hw[1] - W[1]), Hw[0] - W[0]), g + 10.5, g + 12.3, 1); })();
-      // the courtyard's own walls: low, broken; a gap through the river side
+      var win = []; [[1.2, 2.5], [4.2, 5.7], [7.2, 8.4]].forEach(function (r, k) { for (var u = 3.4 + (k % 2) * 0.6; u < 24; u += 4.4) win.push([u, 1.0, r[0], r[1]]); });
+      seg(W, N, function (u, L) { return 9.4 - wav(u, 3) * 1.4 - (u > L - 3 ? (u - (L - 3)) * 0.5 : 0); }, win, 3, 1.2);   // outer wall, its top ragged
+      seg(Hw, Hn, function (u, L) { var b = u < 5 ? 9.0 : u < 8 ? 9.0 - (u - 5) * 1.9 : 3.2 + wav(u, 7) * 1.6; return b - wav(u, 9) * 0.8; }, win.concat([[9.6, 1.6, -1.2, 2.4]]), 7, 1.0);   // courtyard front: its door; most of it fallen
+      seg(W, Hw, function (u, L) { return 9.2 + Math.max(0, L / 2 - Math.abs(u - L / 2)) * 0.55 - wav(u, 13) * 0.5; }, [[1.6, 1.0, 4.4, 5.8], [5.6, 1.0, 1.4, 2.6]], 11, 1.2);   // the south-west gable
+      seg(N, Hn, function (u, L) { return 8.2 - wav(u, 21) * 1.8 - (u > L - 2.5 ? (u - (L - 2.5)) * 1.2 : 0); }, [[5.8, 1.0, 4.4, 5.8]], 13, 1.2);   // the north-east gable, its courtyard end fallen
+      // fireplaces, one to each floor, in the middle of each gable's inner face - a dark hearth in a dressed sandstone surround;
+      //  the chimney stack over the south-west gable; a row of joist sockets along the outer wall at each upper floor
+      function inner(p0, p1, toward) { var dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L; if ((toward[0] - p0[0]) * nx + (toward[1] - p0[1]) * nz < 0) { nx = -nx; nz = -nz; } return [nx, nz, L, dx / L, dz / L]; }
+      var CC = [(Hw[0] + Hn[0] + W[0] + N[0]) / 4, (Hw[1] + Hn[1] + W[1] + N[1]) / 4], SAND = hex('#b9ad94');
+      [[W, Hw], [N, Hn]].forEach(function (gb, gi) { var f = inner(gb[0], gb[1], CC), m = [(gb[0][0] + gb[1][0]) / 2 + f[0] * 0.61, (gb[0][1] + gb[1][1]) / 2 + f[1] * 0.61], g = ground(m[0], m[1]), ry = Math.atan2(-f[4], f[3]);
+        [0.0, 3.0, 6.0].forEach(function (fy, k) { if (gi === 1 && k === 2) return;   // (the north-east gable's top floor fallen)
+          B.add(P.box(), M4.trs(m[0], g + fy + 0.75, m[1], ry, 1.3, 1.1, 0.04), hex('#1d1b18'), MT.paint);                     // the hearth's opening
+          B.add(P.box(), M4.trs(m[0] + f[0] * 0.05, g + fy + 1.4, m[1] + f[1] * 0.05, ry, 1.8, 0.24, 0.12), SAND, MT.rock);    // its lintel
+          B.add(P.box(), M4.trs(m[0] + f[0] * 0.05 - f[3] * 0.78, g + fy + 0.7, m[1] + f[1] * 0.05 - f[4] * 0.78, ry, 0.22, 1.4, 0.12), SAND, MT.rock);   // the jambs
+          B.add(P.box(), M4.trs(m[0] + f[0] * 0.05 + f[3] * 0.78, g + fy + 0.7, m[1] + f[1] * 0.05 + f[4] * 0.78, ry, 0.22, 1.4, 0.12), SAND, MT.rock); }); });
+      (function () { var f = inner(W, N, CC); for (var u = 1.2; u < f[2] - 1.5; u += 0.9) [3.0, 6.0].forEach(function (fy) { var x = W[0] + f[3] * u + f[0] * 0.61, z = W[1] + f[4] * u + f[1] * 0.61;
+        if (win.some(function (w) { return Math.abs(w[0] - u) < 0.8; })) return; B.add(P.box(), M4.trs(x, ground(x, z) + fy - 0.15, z, Math.atan2(-f[4], f[3]), 0.22, 0.26, 0.03), hex('#24221e'), MT.paint); }); })();
+      (function () { var m = [W[0] + (Hw[0] - W[0]) * 0.5, W[1] + (Hw[1] - W[1]) * 0.5], g = ground(m[0], m[1]), a = Math.atan2(-(Hw[1] - W[1]), Hw[0] - W[0]); B.add(PR.topSides, M4.trs(m[0], g + 12.2, m[1], a, 1.4, 1.8, 1.4), ST[0], MT.rock); cols.add(m[0], m[1], 0.7, 0.7, a, g + 11.3, g + 13.1, 1); })();
+      // the bawn's walls - lime and stone, about 4 m (Pynnar), broken down: the river side (its east flanker lost to the 1950s dredging)
+      //  low with a gap; the south-east side with the bawn's gateway (a round-headed arch in dressed stone); the south-west side, by the
+      //  field, with the break the path comes in through
       seg(Hn, E, function (u, L) { return 2.4 + wav(u, 31) * 1.4; }, [[6.0, 2.6, -1.2, 9]], 17);
-      seg(E, S, function (u, L) { return 2.0 + wav(u, 37) * 1.4; }, [], 19);
-      seg(S, Hw, function (u, L) { return 3.4 + wav(u, 41) * 1.6; }, [[4.4, 1.0, 1.4, 2.6], [8.6, 2.4, -1.2, 9], [12.6, 0.9, 1.4, 2.6]], 23);   // (the way in: the gateway where the path from the field arrives)
-      // the flankers
-      flanker(C.fW, 2.7, 4.6, 5.8, 5); flanker(C.fS, 2.8, 4.2, 5.4, 9); flanker(C.fN, 2.5, 0.8, 2.2, 15, 3.6, 5.6);
+      var GW = 7.6;   // (the gateway, along E -> S)
+      seg(E, S, function (u, L) { return 3.3 + wav(u, 37) * 0.9; }, [[GW - 1.3, 2.6, -1.2, 2.9]], 19);
+      (function () { var dx = S[0] - E[0], dz = S[1] - E[1], L = Math.hypot(dx, dz), tx = dx / L, tz = dz / L, ry = Math.atan2(-tz, tx);
+        for (var k = 0; k <= 8; k++) { var a = k / 8 * Math.PI, ox = -Math.cos(a) * 1.3, oy = 1.75 + Math.sin(a) * 1.15, x = E[0] + tx * (GW + ox), z = E[1] + tz * (GW + ox), g = ground(x, z);   // the arch's voussoirs
+          B.add(P.box(), M4.trs(x, g + oy, z, ry - (a - Math.PI / 2) * 0, 0.42, 0.42, 1.16), hex('#b9ad94'), MT.rock); }
+        [-1.42, 1.42].forEach(function (o) { var x = E[0] + tx * (GW + o), z = E[1] + tz * (GW + o), g = ground(x, z); B.add(P.box(), M4.trs(x, g + 0.85, z, ry, 0.3, 1.8, 1.16), hex('#b9ad94'), MT.rock); }); })();
+      seg(S, Hw, function (u, L) { return 3.6 + wav(u, 41) * 0.9; }, [[4.4, 1.0, 1.4, 2.6], [8.6, 2.4, -1.2, 9], [12.6, 0.9, 1.4, 2.6]], 23);
+      // the flankers: west and north tall with the house (doorways from it, a window to each upper floor), south lower
+      var HC = [(Hw[0] + Hn[0] + W[0] + N[0]) / 4, (Hw[1] + Hn[1] + W[1] + N[1]) / 4], BC2 = [(Hw[0] + Hn[0] + E[0] + S[0]) / 4, (Hw[1] + Hn[1] + E[1] + S[1]) / 4];
+      function away(c, from) { return Math.atan2(c[1] - from[1], c[0] - from[0]); }
+      flanker(C.fW, 3.0, 8.4, 9.4, 5, HC, [[away(C.fW, HC), 3.9, 5.2], [away(C.fW, HC) - 1.2, 6.9, 8.0]]);
+      flanker(C.fN, 3.0, 8.2, 9.2, 15, HC, [[away(C.fN, HC), 3.9, 5.2], [away(C.fN, HC) + 1.2, 6.9, 8.0]]);
+      flanker(C.fS, 2.8, 4.4, 5.6, 9, BC2);
       // the courtyard gravelled; a gravel path round the outside of the south-west and south-east walls and the path in from the field
       (function () { var P4 = [Hw, Hn, E, S], cx = (Hw[0] + Hn[0] + E[0] + S[0]) / 4, cz = (Hw[1] + Hn[1] + E[1] + S[1]) / 4;
         for (var k = 0; k < 4; k++) { var p = P4[k], q = P4[(k + 1) % 4], g = ground(cx, cz);

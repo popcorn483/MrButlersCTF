@@ -79,7 +79,7 @@
   canvas.addEventListener('mousedown', function (e) {
     if (BC.gameOn && e.button === 0 && !coarse && !plOn() && !(BC.uiBusy && BC.uiBusy()) && canvas.requestPointerLock) {
       try { var pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(function () {}); } catch (x) {} BC.plJust = true;
-      if (!plTold && BC.game && BC.game.toast) { plTold = true; BC.game.toast('🖱️ Mouse captured: move it to look round, click to attack. <b>Esc</b> frees the pointer.', 4200); } return; }
+      if (!plTold && BC.game && BC.game.toast) { plTold = true; BC.game.toast('🖱️ Mouse captured: move it to look round, click to attack. The keys are in the card bottom left (<b>H</b> hides it) - <b>V</b> 1st/3rd person, <b>F</b> drone, <b>M</b> map. <b>Esc</b> frees the pointer.', 6000); } return; }
     drag = { x: e.clientX, y: e.clientY }; });
   addEventListener('mouseup', function () { drag = null; });
   addEventListener('mousemove', function (e) {
@@ -89,6 +89,36 @@
   (function () { var ch = document.createElement('div'); ch.id = 'xhair'; ch.style.cssText = 'position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;z-index:5;pointer-events:none;display:none;background:radial-gradient(circle,#fff 0 2px,transparent 2.5px),linear-gradient(#fff,#fff) 50% 0/2px 7px no-repeat,linear-gradient(#fff,#fff) 50% 100%/2px 7px no-repeat,linear-gradient(#fff,#fff) 0 50%/7px 2px no-repeat,linear-gradient(#fff,#fff) 100% 50%/7px 2px no-repeat;filter:drop-shadow(0 0 2px rgba(0,0,0,.9))';
     document.body.appendChild(ch); var st = document.createElement('style'); st.textContent = 'body.plock #xhair{display:block!important} body.game canvas{cursor:crosshair}'; document.head.appendChild(st); })();
   BC.freePointer = function () { if (plOn() && document.exitPointerLock) document.exitPointerLock(); };
+  // (with the pointer captured the buttons can't be clicked: each says its key, and a card of the keys shows while it's captured -
+  //  H hides or shows the card)
+  (function () {
+    var KB = [['run', 'Shift'], ['view', 'V'], ['mode', 'F']];
+    KB.forEach(function (k) { var b = document.getElementById(k[0]); if (b) { b.setAttribute('data-k', k[1]); b.title = (b.title ? b.title + ' ' : '') + '(' + k[1] + ')'; } });
+    var st = document.createElement('style');
+    st.textContent = '#top button[data-k]::after{content:attr(data-k);margin-left:6px;font:600 10px/1 system-ui,sans-serif;padding:2px 4px;border:1px solid currentColor;border-radius:4px;opacity:.7;vertical-align:1px}' +
+      '#keys{position:fixed;left:12px;bottom:12px;z-index:6;pointer-events:none;display:none;background:rgba(10,16,24,.72);color:#e8eef5;border-radius:10px;padding:8px 10px;font:12px/1.55 system-ui,sans-serif;max-width:300px;box-shadow:0 2px 10px rgba(0,0,0,.35)}' +
+      '#keys b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7fd6ff;margin-bottom:2px}#keys kbd{display:inline-block;min-width:16px;text-align:center;font:600 11px/1 system-ui,sans-serif;padding:2px 4px;margin-right:3px;border:1px solid #9fb3c8;border-bottom-width:2px;border-radius:4px;background:#1c2733;color:#fff}' +
+      '#keys .r{display:flex;gap:10px}#keys .r span{flex:1;white-space:nowrap}#keys i{font-style:normal;color:#9fb3c8;font-size:11px}' +
+      'body.plock #keys{display:block} body.plock.nokeys #keys{display:none} body.in-cine #keys{display:none!important} @media (pointer: coarse){#keys{display:none!important}}';
+    document.head.appendChild(st);
+    var el = document.createElement('div'); el.id = 'keys';
+    function r(a, b) { return '<div class="r"><span>' + a + '</span><span>' + (b || '') + '</span></div>'; }
+    el.innerHTML = '<b>Keys</b>' +
+      r('<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move', '<kbd>Shift</kbd> run') +
+      r('<kbd>Space</kbd> jump', '🖱️ look · click attack') +
+      r('<kbd>E</kbd> talk / use', '<kbd>Q</kbd> / <kbd>K</kbd> attack') +
+      r('<kbd>1</kbd>–<kbd>6</kbd> weapon', '<kbd>Tab</kbd> next weapon') +
+      r('<kbd>B</kbd> armoury', '<kbd>J</kbd> journal') +
+      r('<kbd>M</kbd> map', '<kbd>C</kbd> coordinates') +
+      r('<kbd>V</kbd> 1st / 3rd person', '<kbd>F</kbd> drone') +
+      r('<kbd>PgUp</kbd> <kbd>PgDn</kbd> lift', '') +
+      r('<kbd>Esc</kbd> free the mouse', '<kbd>H</kbd> hide this') +
+      '<i>In the drone: Space or E up, Q down, F to land</i>';
+    document.body.appendChild(el);
+    try { if (localStorage.getItem('replica.keys') === 'off') document.body.classList.add('nokeys'); } catch (x) {}
+    window.addEventListener('keydown', function (e) { if (e.code !== 'KeyH' || e.repeat || /input|textarea|select/i.test((e.target && e.target.tagName) || '')) return;
+      var off = document.body.classList.toggle('nokeys'); try { localStorage.setItem('replica.keys', off ? 'off' : 'on'); } catch (x) {} });
+  })();
   var stickEl = document.getElementById('stick'), knob = document.getElementById('knob');
   function touchStart(e) {
     for (var i = 0; i < e.changedTouches.length; i++) {

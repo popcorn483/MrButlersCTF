@@ -936,7 +936,9 @@
           if (f[6] !== 'fix') return;   // (only the fixed counters read off the drawings by eye: the rooms' furniture is js/furnish.js)
           var c = W(f[0], f[1]), a = ang - f[4], w = f[2] - 0.05, d = f[3] - 0.05, sh = (k * 0.618) % 1, y = zoneY(f[0], f[1]);
           // (nothing drawn standing in a doorway's way is put there: the plans' furniture sometimes overlaps a door swing)
-          var fa = Math.cos(a), fb = Math.sin(a); if ([[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(function (e) { var u = e[0] * (w / 2 - 0.08), v = e[1] * (d / 2 - 0.08);
+          var fa = Math.cos(a), fb = Math.sin(a), smp = [];   // (sampled all over it, every 25 cm: a long counter's middle can stand in a doorway with its ends clear)
+          for (var su = -1; su <= 1.0001; su += Math.min(1, 0.5 / Math.max(0.25, w / 2))) for (var sv = -1; sv <= 1.0001; sv += Math.min(1, 0.5 / Math.max(0.25, d / 2))) smp.push([su, sv]);
+          if (smp.some(function (e) { var u = e[0] * (w / 2 - 0.08), v = e[1] * (d / 2 - 0.08);
             return inGP(c[0] + u * fa + v * fb, c[1] - u * fb + v * fa, L.y); })) return;
           if (f[5] === 'chair') {
             var cc = [hex('#2f5d8a'), hex('#3a3f46'), hex('#b4413a'), hex('#2f7a55')][(part.kind === 'nb' ? k : 1) % 4];

@@ -482,6 +482,30 @@
     if (r.corrupt && !r.corrupt.dead) { toast('📡 The <b>' + esc(r.name) + '</b> relay is jammed by <b>' + esc(r.corrupt.name) + '</b>, a glitch bot. Walk there and debug it to fast travel again.', 5200); return; }
     me.x = r.x + 1.6; me.z = r.z + 1.6; me.y = r.y + 0.05; me.vy = 0; me.yaw = Math.atan2(1.6, 1.6); save(); toast('⚡ Fast travel · <b>' + esc(r.name) + '</b>');
   }
+  // ---------------- every collectable checked where it ended up (v171): a data packet is never inside a desk or a bench, in a
+  //  doorway, in a store or a cupboard; a station never inside a wall or a pane; nothing below the ground or under the water ----------------
+  var STOREISH = /\b(stores?|storage|st\.?|clnr|cleaners?'?|equip\.?|cupboard|cpd|riser|plant|switch room|boiler|tank room|comms|server room|data|elec|meter|bin store|duct|void|darkroom|kiln)\b/i;
+  function blockedAt(x, z, y, r, kinds) { var Ls = RP.nearAll(x, z, r + 0.2);
+    for (var i = 0; i < Ls.length; i++) { var c = Ls[i]; if (c.off || c.kind === 3 || c.kind === 4 || c.game || c.y1 <= y + 0.1 || c.y0 >= y + 1.8) continue; if (kinds && kinds.indexOf(c.kind) < 0) continue;
+      var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + r && Math.abs(l[1]) <= c.hd + r) return true; }
+    return false; }
+  function inDoorway(x, z, y) { var DL = (W.doors && W.doors.list) || []; for (var q = 0; q < DL.length; q++) { var d = DL[q]; if (Math.abs(d.y - y) > 1) continue; var dx = x - d.x, dz = z - d.z, ca = Math.cos(d.a), sa = Math.sin(d.a);
+    if (Math.abs(dx * ca - dz * sa) < d.len / 2 + 0.3 && Math.abs(dx * sa + dz * ca) < 1.2) return true; } return false; }
+  function settle() {
+    var moved = 0, dropped = 0;
+    var keepS = SHARDS.filter(function (s) { var fy = s.y - 1.1, room = BC.roomAt ? BC.roomAt(s.x, fy + 0.3, s.z) : null;
+      if (room && STOREISH.test(room)) { dropped++; return false; }
+      var g = floorAt(s.x, s.z, fy + 0.3), wet = W.lough !== undefined && g < W.lough - 0.05 && W.groundAt(s.x, s.z) < W.lough;
+      if (!wet && Math.abs(g - fy) < 0.3 && !blockedAt(s.x, s.z, fy, 0.3) && !inDoorway(s.x, s.z, fy)) return true;
+      var y0 = wet ? W.lough + 0.2 : fy, p = spotNear(s.x, s.z, y0, s.x, s.z, room, 6, 0.3);
+      if (!p) { dropped++; return false; }
+      s.x = p[0]; s.y = p[1] + 1.1; s.z = p[2]; moved++; return true; });
+    SHARDS.length = 0; keepS.forEach(function (s) { SHARDS.push(s); });   // (the same array: the HUD and the save hold it)
+    STATIONS.forEach(function (st) { if (!blockedAt(st.x, st.z, st.y, 0.2, [1, 2])) return; var p = spotNear(st.x, st.z, st.y, st.x, st.z, null, 3, 0.35); if (p) { st.x = p[0]; st.y = p[1]; st.z = p[2]; moved++; } });
+    EGGS.forEach(function (e) { var gr = W.groundAt(e.x, e.z); if (e.y > gr - 0.5 && !(W.lough !== undefined && e.y < W.lough - 0.05)) return;
+      var p = spotNear(e.x, e.z, Math.max(gr, W.lough || gr) + 0.05, e.x, e.z, null, 12, 0.4); if (p) { e.x = p[0]; e.y = p[1]; e.z = p[2]; moved++; } });
+    if (window.console) console.log('game: settled', moved, 'moved,', dropped, 'dropped');
+  }
   function placeTrials() {
     TRIALS.push(
       { id: 'boat', name: 'The Boat Club', x: 136.06, z: 57.68, hint: 'Go down to the Enniskillen Royal Boat Club on the river bank below the school.' },
@@ -503,6 +527,7 @@
       for (var a = 0; a < 8; a++) for (var r = 1.5; r <= 4.5; r += 1.5) { var px = x + Math.cos(a * 0.785) * r, pz = z + Math.sin(a * 0.785) * r, g = W.groundAt(px, pz); lo = Math.min(lo, g); hi = Math.max(hi, g);
         if (W.clsAt && W.clsAt(px, pz) > 2 && W.clsAt(px, pz) !== 7) return false; if (W.inFoot && W.inFoot(px, pz)) return false; }
       if (hi - lo > 1.0) return false;
+      if (W.forest && W.forest.list && W.forest.list.some(function (t) { var tx = t.x !== undefined ? t.x : t[0], tz = t.z !== undefined ? t.z : t[2]; var rr = (t.r || 3) + 3.6; return Math.abs(tx - x) < rr && Math.abs(tz - z) < rr && Math.hypot(tx - x, tz - z) < rr; })) return false;   // (clear of every tree's canopy)
       return !RP.nearAll(x, z, 5.5).some(function (c) { var l = W.cols.local(c, x, z); return Math.abs(l[0]) < c.hw + 4.5 && Math.abs(l[1]) < c.hd + 4.5 && c.y1 > g0 - 0.5; });
     }
     SITES.forEach(function (st) {
@@ -512,9 +537,14 @@
       function tube(x, z, y0, y1) { B.add(CYL, M4.trs(cx + x, gy + (y0 + y1) / 2, cz + z, 0, 0.06, y1 - y0, 0.06), STEEL, MT.metal); }
       function col(x, z, hw, hd, y0, y1, kind) { var c = W.cols.add(cx + x, cz + z, hw, hd, 0, gy + y0, gy + y1, kind); c.game = true; return c; }
       // nine boards spiralling up round a tower, 0.7 m apart - a jump each - and the railed top deck at 7 m
-      for (var i = 0; i < 9; i++) { var an = i * 1.4 + st[2] * 0.01, px = Math.cos(an) * 2.6, pz = Math.sin(an) * 2.6, h = 0.7 * (i + 1);
+      var BDS = [], MV = { 3: 1, 6: 2 };   // (boards 4 and 7 move: one slides out and back from the tower, one rides up and down)
+      for (var i = 0; i < 9; i++) { var an = i * 1.4 + st[2] * 0.01; BDS.push([Math.cos(an) * 2.6, Math.sin(an) * 2.6, 0.7 * (i + 1), 0.85, an]); }
+      var FIXG = BDS.filter(function (b, i) { return !MV[i]; });
+      BDS.forEach(function (b, i) { var px = b[0], pz = b[1], h = b[2];
+        if (MV[i] === 1) { addMover(cx + px, gy + h, cz + pz, 1.7, 1.7, Math.cos(b[4]), 0, Math.sin(b[4]), 0.8, 3.4, i); return; }
+        if (MV[i] === 2) { addMover(cx + px, gy + h, cz + pz, 1.7, 1.7, 0, 1, 0, 0.45, 4.0, i); return; }
         bx(px, h - 0.04, pz, 1.7, 0.08, 1.7, BOARD, MT.wood); col(px, pz, 0.85, 0.85, h - 0.1, h, 3); bx(px, h + 0.02, pz, 1.3, 0.005, 0.1, TOE, MT.paint);
-        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (o) { tube(px + o[0] * 0.8, pz + o[1] * 0.8, 0, h); }); }
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (o) { var tx = px + o[0] * 0.8, tz = pz + o[1] * 0.8; tube(tx, tz, poleBase(tx, tz, h, FIXG), h - 0.08); }); });
       var D = 7.0; bx(0, D - 0.08, 0, 2.6, 0.16, 2.6, BOARD, MT.wood); col(0, 0, 1.3, 1.3, D - 0.16, D, 3);
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (o) { tube(o[0] * 1.25, o[1] * 1.25, 0, D + 1.1); });
       [[0, -1.27, 2.6, 0.06], [0, 1.27, 2.6, 0.06], [-1.27, 0, 0.06, 2.6]].forEach(function (rl) { bx(rl[0], D + 1.05, rl[1], rl[2], 0.06, rl[3], RAIL, MT.metal); bx(rl[0], D + 0.55, rl[1], rl[2], 0.05, rl[3], RAIL, MT.metal); col(rl[0], rl[1], rl[2] / 2 + 0.03, rl[3] / 2 + 0.03, D, D + 1.1, 8); });
@@ -531,6 +561,29 @@
     var n = SCAFS.filter(function (o) { return G.flags['scaf_' + o.id]; }).length;
     banner('Scaffold climb: ' + q.name, '📦 Data cache opened · +60 XP · +40 bits<small>' + n + ' of ' + SCAFS.length + ' scaffold climbs done</small>'); checkPassive(); save();
   }
+  // ---------------- moving boards (v171): in every scaffold climb some boards slide to and fro, or ride up and down like a hoist -
+  //  a board you stand on carries you with it. Drawn each frame; their colliders follow them (registered over the whole of the way
+  //  they travel, so the grid always finds them) ----------------
+  var MOVERS = [];
+  function addMover(x, y, z, w, d, ax, ay, az, amp, per, ph) {
+    var ex = Math.abs(ax) * amp, ez = Math.abs(az) * amp;
+    var c = W.cols.add(x, z, w / 2 + ex, d / 2 + ez, 0, y - 0.1 - Math.abs(ay) * amp, y + Math.abs(ay) * amp, 3); c.game = true;   // (registered over its whole run)
+    c.hw = w / 2; c.hd = d / 2; c.y0 = y - 0.1; c.y1 = y;
+    var m = { c: c, x0: x, y0: y, z0: z, w: w, d: d, ax: ax, ay: ay, az: az, amp: amp, per: per, ph: ph }; MOVERS.push(m); return m; }
+  function moversUpdate(me, dt, t) {
+    MOVERS.forEach(function (m) { var c = m.c, k = Math.sin(t * 6.2832 / m.per + m.ph);
+      var nx = m.x0 + m.ax * m.amp * k, ny = m.y0 + m.ay * m.amp * k, nz = m.z0 + m.az * m.amp * k, dx = nx - c.cx, dy = ny - c.y1, dz = nz - c.cz;
+      if (gameOn && !me.fly && Math.abs(me.y - c.y1) < 0.12 && Math.abs(me.x - c.cx) < m.w / 2 + 0.15 && Math.abs(me.z - c.cz) < m.d / 2 + 0.15) { me.x += dx; me.z += dz; me.y += dy; }   // (it carries you)
+      c.cx = nx; c.cz = nz; c.y1 = ny; c.y0 = ny - 0.1; });
+  }
+  function moversDraw() { var mc = R.meshCache; if (!mc.box) return;
+    MOVERS.forEach(function (m) { var c = m.c;
+      R.draw(mc.box, M4.trs(c.cx, c.y1 - 0.05, c.cz, 0, m.w, 0.1, m.d), [0.62, 0.48, 0.3], 0);
+      [-1, 1].forEach(function (s) { R.draw(mc.box, M4.trs(c.cx + s * (m.w / 2 - 0.03), c.y1 - 0.12, c.cz, 0, 0.06, 0.14, m.d), [0.98, 0.78, 0.1], 0); R.draw(mc.box, M4.trs(c.cx, c.y1 - 0.12, c.cz + s * (m.d / 2 - 0.03), 0, m.w, 0.14, 0.06), [0.98, 0.78, 0.1], 0); });
+      R.draw(mc.box, M4.trs(c.cx, c.y1 + 0.01, c.cz, 0, m.w - 0.4, 0.01, 0.12), [0.95, 0.75, 0.15], 0.6); });   // (yellow edges: a board that moves)
+  }
+  // a pole from a board's corner down to whatever is under it - the board below, or the ground - never through another board
+  function poleBase(x, z, top, boards) { var b = 0; boards.forEach(function (q) { if (q[2] >= top - 0.05 || q[2] <= b) return; if (Math.abs(x - q[0]) <= q[3] + 0.05 && Math.abs(z - q[1]) <= q[3] + 0.05) b = q[2]; }); return b; }
   // ---------------- Portora Castle: scaffolding up to the boss arena (game only) ----------------
   var PLAT = [[-6, 8.5, 0.7], [-6, 6, 1.4], [-3.6, 4.6, 2.1], [-1, 5.8, 2.8], [1.5, 7.4, 3.5], [4, 6, 4.2], [6, 3.8, 4.9], [6, 1.2, 5.6], [3.8, -0.4, 6.3], [1.2, 0.8, 7.0], [-1.4, -0.4, 7.7], [-3.9, 0.9, 8.4], [-6.2, -0.6, 9.1], [-6.2, -3.1, 9.8], [-3.6, -3.25, 10.5]];
   var DECK = 11.2;
@@ -542,14 +595,18 @@
     function bx(x, y, z, w, h, d, col, mat) { B.add(BOX, M4.trs(S.x + x, gy + y, S.z + z, 0, w, h, d), col, mat); }
     function tube(x, z, y0, y1) { B.add(CYL, M4.trs(S.x + x, gy + (y0 + y1) / 2, S.z + z, 0, 0.06, y1 - y0, 0.06), STEEL, MT.metal); }
     function col(x, z, hw, hd, y0, y1, kind) { var c = W.cols.add(S.x + x, S.z + z, hw, hd, 0, gy + y0, gy + y1, kind); c.game = true; return c; }
+    // (every fourth board moves - it slides along the way on, or rides up and down - and is drawn each frame; the rest stand on
+    //  poles that come down to the board beneath them or to the ground, never through another board or across a jump)
+    var MOVE = { 3: [1, 0, 0, 0.9, 3.6], 7: [0, 1, 0, 0.6, 4.2], 11: [0, 0, 1, 0.9, 3.8] }, FIXB = [];
+    PLAT.forEach(function (p, i) { if (!MOVE[i]) FIXB.push([p[0], p[1], p[2], 0.95]); });
     PLAT.forEach(function (p, i) {
       var S2 = 1.9, H2 = S2 / 2;   // (boards 1.9 m square: a forgiving landing)
+      if (MOVE[i]) { var mv = MOVE[i]; addMover(S.x + p[0], gy + p[2], S.z + p[1], S2, S2, mv[0], mv[1], mv[2], mv[3], mv[4], i); return; }
       bx(p[0], p[2] - 0.04, p[1], S2, 0.08, S2, BOARD, MT.wood); col(p[0], p[1], H2, H2, p[2] - 0.1, p[2], 3);
-      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (o) { tube(p[0] + o[0] * (H2 - 0.05), p[1] + o[1] * (H2 - 0.05), 0, p[2]); });
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (o) { var tx = p[0] + o[0] * (H2 - 0.05), tz = p[1] + o[1] * (H2 - 0.05), b0 = poleBase(tx, tz, p[2], FIXB); tube(tx, tz, b0, p[2] - 0.08); });
       bx(p[0], p[2] - 0.2, p[1] - H2 + 0.02, S2, 0.06, 0.06, STEEL, MT.metal); bx(p[0], p[2] - 0.2, p[1] + H2 - 0.02, S2, 0.06, 0.06, STEEL, MT.metal);
       bx(p[0] - H2 + 0.02, p[2] - 0.2, p[1], 0.06, 0.06, S2, STEEL, MT.metal); bx(p[0] + H2 - 0.02, p[2] - 0.2, p[1], 0.06, 0.06, S2, STEEL, MT.metal);
       bx(p[0], p[2] + 0.02, p[1], S2 - 0.4, 0.005, 0.12, TOE, MT.paint);   // a yellow line: the way on
-      for (var h = 2; h < p[2] - 0.3; h += 2) { bx(p[0], h, p[1] - H2 + 0.05, S2 - 0.1, 0.05, 0.05, STEEL, MT.metal); bx(p[0] - H2 + 0.05, h, p[1], 0.05, 0.05, S2 - 0.1, STEEL, MT.metal); }
     });
     // the arena: a boarded deck across the tops of the ruined house's walls, railed, open where the scaffold arrives
     var X0 = -9.4, X1 = 9.4, Z0 = -12.0, Z1 = -4.4;
@@ -746,7 +803,11 @@
   function srName(x, y, z) {   // the room schedule's name for the room a point is in (its label nearest, among the rooms whose extent holds it)
     var best = null, bd = 1e9; SR.forEach(function (r) { var b = r[4]; if (!b || Math.abs(r[2] - y) > 1.2 || x < b[0] || x > b[2] || z < b[1] || z > b[3]) return; var d = Math.hypot(r[0] - x, r[1] - z); if (d < bd) { bd = d; best = r[3]; } }); return best; }
   function roomsNamed(name, y) { return SR.filter(function (r) { return r[3] === name && (y == null || Math.abs(r[2] - y) < 0.5); }); }
-  function fitRoomNear(x, y, z) { var best = null, bd = 5; (W.rooms || []).forEach(function (r) { var d = Math.hypot(r.x - x, r.z - z); if (r.front && Math.abs(r.y - y) < 0.5 && d < bd) { bd = d; best = r; } }); return best; }
+  function fitRoomNear(x, y, z, name) { var best = null, bd = 5;
+    // (the fitted room of that name first - a room's label can stand well away from the middle of a big room, so up to 14 m)
+    if (name) { var bn = 14; (W.rooms || []).forEach(function (r) { var d = Math.hypot(r.x - x, r.z - z); if (r.front && r.desk && r.name === name && Math.abs(r.y - y) < 0.5 && d < bn && !USED_FIT[r.x + ',' + r.z]) { bn = d; best = r; } }); if (best) { USED_FIT[best.x + ',' + best.z] = 1; return best; } }
+    (W.rooms || []).forEach(function (r) { var d = Math.hypot(r.x - x, r.z - z); if (r.front && Math.abs(r.y - y) < 0.5 && d < bd) { bd = d; best = r; } }); return best; }
+  var USED_FIT = {};
   // (every teacher in a classroom of their own subject, at the teacher's desk. The drawings have no Geography classroom - only its
   //  resource room - so the three geographers teach in the humanities' History classrooms beside it; Mr Johnston teaches Technology in
   //  Systems and Design, Mr Glass Digital Technology in the ground-floor ICT Classroom, Mr Gallagher Economics in the Classroom)
@@ -758,9 +819,10 @@
   function roomSpot(name, y, alt, off) {   // a free spot in the named room (the next of that name not yet used by a teacher)
     var list = roomsNamed(name, y); if (!list.length && alt) list = roomsNamed(alt, y); if (!list.length) return null;
     var r = list.filter(function (q) { return !USED_ROOM[q.join()]; })[0] || list[0]; USED_ROOM[r.join()] = 1;
-    var fr = fitRoomNear(r[0], r[2], r[1]), room = BC.roomAt ? BC.roomAt(r[0], r[2], r[1]) : null, p = null, ry = 0;
+    var fr = fitRoomNear(r[0], r[2], r[1], off ? null : name), room = BC.roomAt ? BC.roomAt(r[0], r[2], r[1]) : null, p = null, ry = 0;
     if (fr && fr.desk && !off) { var il = Math.hypot(fr.inn[0], fr.inn[1]) || 1, ix = fr.inn[0] / il, iz = fr.inn[1] / il;   // (at the teacher's desk: in the chair's place behind it, facing the class)
-      p = spotNear(fr.desk[0] - ix * 0.8, fr.desk[1] - iz * 0.8, r[2], r[0], r[1], room, 1.4, 0.25); ry = Math.atan2(ix, iz); }
+      var bx = fr.desk[0] - ix * 0.8, bz = fr.desk[1] - iz * 0.8, droom = BC.roomAt ? BC.roomAt(bx, r[2], bz) : room;   // (seen from the desk's own room - the label can stand behind a screen)
+      p = spotNear(bx, bz, r[2], fr.desk[0] + ix * 0.6, fr.desk[1] + iz * 0.6, droom || room, 1.4, 0.25); ry = Math.atan2(ix, iz); }
     if (!p && fr && !off) { var fx0 = fr.front[0] + fr.inn[0] * 1.25 + fr.side[0] * 1.5, fz0 = fr.front[1] + fr.inn[1] * 1.25 + fr.side[1] * 1.5; p = spotNear(fx0, fz0, r[2], r[0], r[1], room, 4.5); ry = Math.atan2(fr.inn[0], fr.inn[1]); }
     if (!p) { var ox = off ? Math.sin(off) * 2.2 : 0, oz = off ? Math.cos(off) * 2.2 : 0; p = spotNear(r[0] + ox, r[1] + oz, r[2], r[0], r[1], room, 6); if (p) ry = Math.atan2(r[0] - p[0], r[1] - p[2]); }
     if (!p) p = [r[0], floorAt(r[0], r[1], r[2] + 0.3), r[1]];
@@ -1366,6 +1428,7 @@
     if (!gameOn) return; shapes();
     if (SCAF) R.draw(SCAF, M4.ident());
     if (SCAF2) R.draw(SCAF2, M4.ident());
+    moversDraw();
     chars(R, false);
     var e = R.camEye;
     SCAFS.forEach(function (q) { if (G.flags['scaf_' + q.id] || Math.hypot(q.x - e[0], q.z - e[2]) > 90) return; R.draw(MESH.oct, M4.trs(q.x, q.y + 0.75 + 0.1 * Math.sin(T * 2.4), q.z, T * 1.6, 0.32, 0.45, 0.32), [0.35, 1, 0.6, 1], 1.8); });
@@ -1415,7 +1478,7 @@
     if (BC.Char) BC.Char.init(R);
     BUTLER0 = null;
     placeRacks(); placeStaff(); placeExtras();   // (no un-named office staff: only the story's named teachers)
-    placeBots(); placePupils(); placeShards(); placeTrials(); placeRelays(); buildCastle(); buildScaffolds(); placeStory();
+    placeBots(); placePupils(); placeShards(); placeTrials(); placeRelays(); buildCastle(); buildScaffolds(); placeStory(); settle();
     // (the school's people and robots a little smaller than life: the rooms read as roomy, not full)
     NPCS.concat(BOTS).forEach(function (n) { if (!n.look || n.id === 'glitch' || n.kind === 'boss') return; n.look = Object.assign({}, n.look, { scale: (n.look.scale || 1) * 0.69 }); });   // (about three quarters of a door's height)
     var gl = npc('glitch'); if (gl && BOSS) { gl.look = BOSS.look; gl.role = 'NullSec’s worm, wearing ADA'; }
@@ -1489,6 +1552,6 @@
   function combatDraw(R2) { if (!cbtOn || !G || !started || !gameOn || me.fly) return; BC.Combat.draw(false);
     var bx = R.meshCache.box; FXP.forEach(function (p) { var k = 1 - p.age / p.life, sz = p.size * (1 + (p.grow || 0) * (1 - k)); R.draw(bx, M4.trs(p.x, p.y, p.z, 0, sz, sz, sz), p.col || [1, 1, 1], 1); }); }
   function combatAlpha() { if (!cbtOn || !G || !started || !gameOn || me.fly) return; if (BC.Combat.drawAlpha) BC.Combat.drawAlpha(); }
-  BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });
+  BC.hooks = BC.hooks || []; BC.hooks.push({ ready: ready, update: function (m, dt, t) { moversUpdate(m, dt, t); update(m, dt, t); combatUpdate(dt); }, draw: function (R2, c, t) { draw(R2, c, t); combatDraw(R2); }, alpha: combatAlpha, shadow: shadow, fly: fly, key: key });
   BC.game = { toast: function (h, ms) { toast(h, ms); }, zone: function () { return zoneHere(); }, objective: function () { var Qt = G && tracked(); return Qt ? { title: Qt.title, hint: hintOf(Qt) } : (G && G.done ? { title: 'Free roam', hint: hintOf(null) } : null); }, relays: RELAYS, travel: travel, state: function () { return G; }, npcs: NPCS, bots: BOTS, shards: SHARDS, trials: TRIALS, boss: function () { return BOSS; }, castle: function () { return CASTLE; }, journal: journal, begin: function (l) { begin(fresh(l)); }, interact: interact, spots: SPOT, stations: STATIONS, eggs: EGGS, racks: RACKS };
 })(window.BC = window.BC || {});

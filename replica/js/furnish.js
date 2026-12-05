@@ -259,7 +259,7 @@
           if (!ok) return; var oq = { x: t[1], z: t[2], f: fd, s: sd, a: Math.atan2(-sd[1], sd[0]) };
           cabinet(oq, 0, 0, t[3], Math.min(0.7, t[4]), y, 0.9, kind === 'lab' ? hex('#dcdad3') : WHITE, kind === 'lab' ? hex('#2f3337') : hex('#9aa0a6')); });
         mine.filter(function (t) { return t[0] === 'm'; }).forEach(function (t) {   // the machines drawn - copiers, printers: a grey body, a dark lid
-          var sa3 = Math.atan2(-Math.sin(t[5]), Math.cos(t[5])); if (solid(t[1], t[2], y, false)) return;
+          var sa3 = Math.atan2(-Math.sin(t[5]), Math.cos(t[5])); if (solid(t[1], t[2], y, false) || pieceInDoor(t[1], t[2], y, sa3, Math.max(0.5, t[3]), Math.max(0.5, t[4]))) return;
           bx(t[1], t[2], y, y + 0.95, sa3, Math.max(0.5, t[3]), Math.max(0.5, t[4]), hex('#d9dadc'), MT.paint); bx(t[1], t[2], y + 0.95, y + 1.0, sa3, Math.max(0.5, t[3]) - 0.04, Math.max(0.5, t[4]) - 0.04, DARK, MT.paint);
           cols.add(t[1], t[2], Math.max(0.25, t[3] / 2), Math.max(0.25, t[4] / 2), sa3, y, y + 1.0, 7); });
         psink.forEach(function (t) {   // the sinks drawn in the benches and worktops: a steel bowl let into the top, a swan-neck tap behind it
@@ -518,6 +518,7 @@
           var vb = -c * (Wd / 2 - 0.28), nB = 0, b0 = null, b1 = null;
           for (var ub = uA + 0.4; ub + 0.4 <= uB + 0.01 && nB < 8; ub += 0.8) {
             if (!clearAt(ub, -c * (Wd / 2 - 0.65)) || !clearAt(ub - 0.35, -c * (Wd / 2 - 0.65)) || !clearAt(ub + 0.35, -c * (Wd / 2 - 0.65))) continue;
+            var bqd = at(o, ub, vb); if (pieceInDoor(bqd[0], bqd[1], y, o.a, 0.8, 0.56)) continue;   // (never in the door's way)
             var bq = at(o, ub, vb); bx(bq[0], bq[1], y + 0.8, y + 0.87, o.a, 0.4, 0.46, PAN, MT.tile); var tq = at(o, ub, -c * (Wd / 2 - 0.08)); bx(tq[0], tq[1], y + 0.87, y + 1.0, o.a, 0.04, 0.04, TAP, MT.metal);
             b0 = b0 === null ? ub - 0.4 : Math.min(b0, ub - 0.4); b1 = b1 === null ? ub + 0.4 : Math.max(b1, ub + 0.4); nB++;
           }
@@ -528,7 +529,7 @@
           var pq2 = at(o, uE, c * (Wd / 2 - 0.5)); bx(pq2[0], pq2[1], y, y + 0.45, o.a, 0.6, 0.38, PAN, MT.tile); cols.add(pq2[0], pq2[1], 0.3, 0.19, o.a, y, y + 0.45, 7);
           var cq = at(o, uE + ue * -0.2 * 0 + 0.0, c * (Wd / 2 - 0.1)); bx(cq[0], cq[1], y, y + 1.0, o.a, 0.2, 0.5, VAN, MT.paint);
           var rq = at(o, uE, c * (Wd / 2 - 0.04)); bx(rq[0], rq[1], y + 0.75, y + 0.79, o.a, 0.04, 0.8, TAP, MT.metal);
-          var bq2 = at(o, uE + ue * 0.95, c * (Wd / 2 - 0.28)); if (clearAt(uE + ue * 0.95, c * (Wd / 2 - 0.6))) { bx(bq2[0], bq2[1], y + 0.8, y + 0.87, o.a, 0.4, 0.46, PAN, MT.tile); bx(bq2[0], bq2[1], y + 0.6, y + 0.8, o.a, 0.1, 0.1, PAN, MT.tile);
+          var bq2 = at(o, uE + ue * 0.95, c * (Wd / 2 - 0.28)); if (clearAt(uE + ue * 0.95, c * (Wd / 2 - 0.6)) && !pieceInDoor(bq2[0], bq2[1], y, o.a, 0.46, 0.4)) {   // (never in the door's way) bx(bq2[0], bq2[1], y + 0.8, y + 0.87, o.a, 0.4, 0.46, PAN, MT.tile); bx(bq2[0], bq2[1], y + 0.6, y + 0.8, o.a, 0.1, 0.1, PAN, MT.tile);
             var mq2 = at(o, uE + ue * 0.95, c * (Wd / 2 - 0.015)); bx(mq2[0], mq2[1], y + 1.05, y + 1.75, o.a, 0.01, 0.5, MIR, MT.metal); }
         }
       } else if (kind === 'mac') {

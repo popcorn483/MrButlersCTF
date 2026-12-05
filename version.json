@@ -1,16 +1,14 @@
 {
- "version": "mbctf-v170",
+ "version": "mbctf-v171",
  "date": "2026-12-05",
  "notes": [
-  "🏛️ Steele Hall inside as it is: the famous timber arches - eight elliptical ribs carrying a boarded barrel vault, purlins and ridge - plaster gables, the gallery with its balustrade, the stage with curtains and pelmet, honour boards on the walls",
-  "🛗 Lifts are fully enclosed: a car with walls, ceiling and light, and the doors open on the same side on every floor - you get in and out the way you came",
-  "💻 ICT hubs stand out: glass doors with an ICT HUB sign, green status lights and a cyan floor strip - and the hubs' server racks are relays you can find in the game",
-  "🧭 Wayfinding boards in the corridors: which rooms are which way, and which way is up or down a floor. The random plants in the corridors are gone; room signs sit flat on the wall clear of the door frames",
-  "🥚 Easter eggs moved somewhere sensible, with some new ones to find - a duck, a biscuit tin, a jammed printer, odd socks and a Wi-Fi password",
-  "🚪 Doors checked against the architects' sheets: a single door with a glazed side panel is one leaf and a pane (not a pair across both) - Level 01 (16.98, -99.04) and 10 others; doors cut back where a nib of wall stands beside them; 'doors' where the sheets have none (in the dining room floor, a corridor, an alcove, a solid wall) taken out; the B1 PE Office's two internal windows glazed; a Level 01 store's bi-fold doors open onto the corridor again",
-  "🧱 Broken walls: 194 stray specks of wall and glass (door-swing arcs and text read off the plans) cleared from rooms and corridors; Level B1's External Equipment Store walls rebuilt square, its doors hung; the stair door at (-79.94, -82.06) is a door; Level 01's east lobby wall built with its doors",
-  "🏗️ Grounds Maintenance (-76.1, -50.4) has steel roller shutters, not glass; the Steele Hall's floor no longer covers the hall at gallery level",
-  "🌳 The crest wall by the front drive stands on the ground (it floated); shrubs kept off the paths",
-  "🛡️ Still sealed: the containment test walks every floor - nobody gets out except through a door"
+  "⌨️ While the mouse is captured, a keys card sits bottom left: move, run, jump, talk, attack, weapons, journal, map, V for 1st/3rd person, F for the drone, Esc to free the mouse. H hides it. The buttons at the top show their keys too",
+  "🏰 Portora Castle reworked from the records: the 1613 house three storeys high (30 ft) across the bawn's north-west end, its outer wall and gables standing with a window to each floor, fireplaces in the gables, joist sockets, the chimney stack; the two tall round flankers (north and west) as high as the house, with gun loops, upper windows and doorways from the house; the lower south flanker; the bawn walls about 4 m with the gateway arch on the south-east side; the east flanker gone (lost to the 1950s dredging)",
+  "🪟 Level 00 (-33.10, -92.88): the broken corner by the stepped terrace rebuilt - the wing's glazed side wall built straight; the staircase of glass crumbs, the glass 'wall' across the terrace and the terrace's 'windows' gone",
+  "🚪 Every door checked (all 417): classroom displays and whiteboards only on solid wall and never across a door (15 doors cleared), WC basins, copiers and long counters kept out of doorways",
+  "🔒 Every door into a store, cleaners' cupboard, plant room, riser, kiln room or similar is a locked store door - 8 more locked (chair and desk stores off the hall, the instrument store, general stores, the clay store)",
+  "💎 Every collectable checked: 51 data packets moved out of desks, benches and doorways onto clear floor in the same room, 2 taken out of stores; the Boat Club egg brought up out of the river; a station moved out of a pane of glass",
+  "🏗️ Scaffolding: poles come down to the board beneath or the ground - never through a board or across a jump - and no bars across the climbs; moving boards are back (yellow edges): in every climb one slides out and back and one rides up and down, and three move on the castle climb - stand on one and it carries you. The climbs stand clear of the trees",
+  "👩‍🏫 25 named teachers sit at their own desks from the start (Mr Butler meets you at reception, then goes back to his)"
  ]
 }
