@@ -1,7 +1,8 @@
 # v176: walls and panes standing where the sheets draw nothing at all (the wall check's "phantoms" on blank paper, checked on the
 #  sheets one by one - tools/fixes/blank_v176.json lists them): most are pieces of the envelope pass (tools/vec/envelope.py) glazing
 #  a floor's edge in the open - in mid-room, across a doorway on Level 01 by the hall, outside the east facade - and a few raster
-#  crumbs. Taken out. The external Bin Store on Level B1 (-83.7, -102.4) had been closed in a glass box: it is a walled yard.
+#  crumbs; and, in the Level 00 and 01 classrooms along the corridors, the deep storage units the sheets draw along the walls (white
+#  strips on little feet) read as full-height walls standing a few centimetres off the real wall. Taken out. The external Bin Store on Level B1 (-83.7, -102.4) had been closed in a glass box: it is a walled yard.
 import json
 P = '/home/claude/mrbutlersctf/replica/data/school.js'
 s = open(P).read(); i = s.index('BC.SCHOOL = ') + 12; j = s.rindex('; })'); S = json.loads(s[i:j])

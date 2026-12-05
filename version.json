@@ -1,11 +1,9 @@
 {
- "version": "mbctf-v176",
+ "version": "mbctf-v177",
  "date": "2026-12-05",
  "notes": [
-  "📐 Every wall checked against the architects' sheets (all eleven floor sheets: the main block, the wing, Steele Hall, Portora House) - the game's walls, glazing and doors laid over each sheet's walls and glazing on a 2 cm grid:",
-  "🧱 Walls the sheets draw that were missing, built: the Multi-Purpose Hall's east wall (17 m of it - the hall stood open to the corridor), an alcove's back wall, a corridor wall on Level 00, the Level 01 WC block's corridor wall, the B1 staircore's south wall, a Level 01 window",
-  "🪟 Staircases of glass and wall crumbs straightened (the main block's sheets draw the turned wing too, and its raster reading had stood in for the wing's missing walls as little squares): the B1 changing rooms' glazed front (six bays), walls by the B1 east stair, glazing on Levels B1 and 00",
-  "🚫 82 pieces standing where the sheets draw nothing taken out - panes in the middle of rooms, across two doorways on Level 01 by the hall, outside the east front, in a stairwell; the B1 Bin Store is a walled yard, not a glass box; a hole in the Level 01 ICT room's floor (it had been boxed in glass) floored and its window wall finished",
-  "🛡️ Still sealed: every floor passes the containment test"
+  "📐 More from the wall check: where the wing meets the main block (by the curved stair round the lift, and on Levels 00 and 01 beside it) the wing's sheets had stood in for the main block's walls as staircases of crumbs - copies taken out, the missing stretches built straight",
+  "🗄️ The deep storage units along the classroom walls on Levels 00 and 01 (the sheets' white strips on little feet) had been built as full-height walls standing a few centimetres off the real wall - taken out (9 classrooms); two stray panes outside the east front gone",
+  "🛡️ Every floor still passes the containment test"
  ]
 }
