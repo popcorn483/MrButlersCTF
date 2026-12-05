@@ -1164,8 +1164,9 @@
           for (var g = 0; g < nLeg && !st.walled; g++) {   // (st.walled: both legs run against walls - nothing to guard)
             var ya1 = y0 + (g + 1) * rh2, yb1 = y1 - g * rh2;   // (the +z leg climbs from x0; the -z leg comes back down to x0)
             var xg0 = st.x0 + g * leg / nLeg, xg1 = st.x0 + (g + 1) * leg / nLeg;
-            if (g > 0) seg(xg0, c[1] + ro + 0.03, xg1, c[1] + ro + 0.03, ya1, ya1 + 1.0, 0.04, COL.glass, MT.glass, 1);
-            seg(xg0, c[1] + ro + 0.03, xg1, c[1] + ro + 0.03, ya1 + 0.96, ya1 + 1.02, 0.06, COL.rail, MT.metal, 8);
+            if (!(st.openFoot && g < st.openFoot)) {   // (st.openFoot: the first treads stand open to the floor beside them - the way on at the foot)
+              if (g > 0) seg(xg0, c[1] + ro + 0.03, xg1, c[1] + ro + 0.03, ya1, ya1 + 1.0, 0.04, COL.glass, MT.glass, 1);
+              seg(xg0, c[1] + ro + 0.03, xg1, c[1] + ro + 0.03, ya1 + 0.96, ya1 + 1.02, 0.06, COL.rail, MT.metal, 8); }
             var yq = yb1;   // (the -z leg: the quarter from xg0 to xg1 sits at the top of the stair, highest at x0)
             seg(xg0, c[1] - ro - 0.03, xg1, c[1] - ro - 0.03, yq, yq + 1.0, 0.04, COL.glass, MT.glass, 1);
             seg(xg0, c[1] - ro - 0.03, xg1, c[1] - ro - 0.03, yq + 0.96, yq + 1.02, 0.06, COL.rail, MT.metal, 8);

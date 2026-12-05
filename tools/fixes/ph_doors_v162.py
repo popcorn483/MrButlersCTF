@@ -44,6 +44,8 @@ for L in PH['levels']:
     L['lintels'] = []
     for d in L['doors']:
         if min(d[2] - d[0], d[3] - d[1]) > 0.8: continue
+        # (none over a door that stands over a stair's first treads - the east stair's foot: it would take the stair's headroom)
+        if any(st['part'] == 'ph' and st.get('r') and abs(st['y0'] - L['y']) < 0.05 and d[0] < st['r'][2] and d[2] > st['r'][0] and d[1] < st['r'][3] and d[3] > st['r'][1] for st in S['stairs']): continue
         horiz = (d[2] - d[0]) >= (d[3] - d[1]); c0, c1 = (d[1], d[3]) if horiz else (d[0], d[2]); a0, a1 = (d[0], d[2]) if horiz else (d[1], d[3])
         for w in L['walls']:
             w0, w1 = (w[0], w[2]) if horiz else (w[1], w[3]); v0, v1 = (w[1], w[3]) if horiz else (w[0], w[2])

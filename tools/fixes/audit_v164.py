@@ -35,4 +35,8 @@ Lp = lev('nb1', 0.0); dp = [d for d in Lp['doors'] if abs(d[0] - 4.33) < 0.01 an
 if dp: dp[0][:4] = [4.33, -124.409, 5.232, -124.104]; print('door moved', dp[0])
 for part, r in (('nb0', [18.15, -36.75, 18.42, -35.55]), ('nb1', [4.33, -124.409, 5.232, -124.104]), ('nb1', [-66.35, -107.12, -65.15, -106.85]), ('nb1', [-64.75, -128.9, -64.45, -127.4])):
     add_lintel(part, 0.0, r)
+#  - Staircore 6, Level B1: the curved stair from the floors above is carried down to B1 (kept so that it joins up), but its foot
+#    came down against the B1 Circulation's west wall, its first leg walled from the room by its balustrade - B1 could not reach it.
+#    Its first two treads stand open to the Circulation beside them (the balustrade starts above them), so B1 walks onto the stair
+st6 = [st for st in S['stairs'] if st['type'] == 'ucurve' and st['part'] == 'nb1' and abs(st['y0'] + 4.15) < 0.01][0]; st6['openFoot'] = 2; print('Staircore 6 B1: foot open')
 open(P, 'w').write(s[:i] + json.dumps(S, separators=(',', ':')) + s[j:])
