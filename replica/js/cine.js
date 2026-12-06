@@ -8,7 +8,7 @@
    The camera is set each frame after the game's own (BC.replica.cam); the game's clock and the malware stand still meanwhile. */
 (function (BC) {
   'use strict';
-  var M4 = BC.M4, HID = [], on = false, T = 0, SH = null, cur = -1, t0s = 0, RENDER = false, VIDEO = null, FILM_SRC = 'media/intro.mp4?v=217', onEnd = null, ui = null, car = null, RP = null, W = null, R = null, gateAnim = null, fireFlash = 0;
+  var M4 = BC.M4, HID = [], on = false, T = 0, SH = null, cur = -1, t0s = 0, RENDER = false, VIDEO = null, FILM_SRC = 'media/intro.mp4?v=220', onEnd = null, ui = null, car = null, RP = null, W = null, R = null, gateAnim = null, fireFlash = 0;
   function sm(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function g(x, z) { return W.groundAt(x, z); }
@@ -29,7 +29,7 @@
   // the car's speed along the road: a gentle start, slowing for the gate, up the hill, easing to a stop
   // (v217: the shots' lengths - the narration's pauses and the jokes' beats made the film longer; the car's drive below is written for
   //  the old shots (0, 7, 12.5, 20.5, 26.5, 30.5 s) and each moment of a new shot is mapped onto the same moment of the old one)
-  var SHOT_D = [7.0, 5.32, 10.93, 9.19, 4.59, 9.87, 10.55, 9.22, 10.19, 7.49], OLD_B = [0, 7, 12.5, 20.5, 26.5, 30.5];
+  var SHOT_D = [7.0, 5.32, 10.93, 9.19, 4.59, 9.87, 10.55, 9.22, 11.25, 7.49], OLD_B = [0, 7, 12.5, 20.5, 26.5, 30.5];
   function oldT(t) { var nb = 0; for (var i = 0; i < 5; i++) { var nd = SHOT_D[i], od = OLD_B[i + 1] - OLD_B[i]; if (t <= nb + nd) return OLD_B[i] + (t - nb) / nd * od; nb += nd; } return OLD_B[5] + (t - nb); }
   function carS(t) {   // t: seconds since the film began
     t = oldT(t);
@@ -69,7 +69,7 @@
         cam: function (u) { if (!this.c) { this.c = pack(lawn) || mw; this.focus = this.c; } var c = this.c, a = 0.4 + u * 0.8, r = 6.5 - u * 1.2, gy = g(c[0], c[1]); return { eye: [c[0] + Math.sin(a) * r, gy + 1.5, c[1] + Math.cos(a) * r], tgt: [c[0], gy + 0.7, c[1]], fov: 1.05 }; } },
       bot ? { d: SHOT_D[7], vo: 7, cap: 'Its bots have taken the classrooms. One of them is covering Year 9. Nobody has noticed.', say: 'Its bots have taken the classrooms. One of them is covering Year 9. Nobody has noticed.', focus: [bot.x, bot.z], fy: bot.y, wait: true,
         cam: function (u) { var a = (bot.ry || 0) + 0.6 + u * 0.5, r = 3.2 - u * 0.6; return { eye: [bot.x + Math.sin(a) * r, bot.y + 1.6, bot.z + Math.cos(a) * r], tgt: [bot.x, bot.y + 1.1, bot.z], fov: 1.1 }; } } : null,
-      CS ? { d: SHOT_D[8], vo: 8, cap: 'And from the old castle at Portora, it is watching. Of all the places to hide: the one with no Wi-Fi.', say: 'And from the old castle at Port-orah, it is watching. Of all the places to hide... the one with no Wi-Fi.', focus: [CS.x, CS.z], wait: true,
+      CS ? { d: SHOT_D[8], vo: 8, cap: 'And from the old castle at Portora, it is watching. Of all the places to hide: the one with the worst phone signal in the town.', say: 'And from the old castle at Portora, it is watching. Of all the places to hide... the one with the worst phone signal in the town.', focus: [CS.x, CS.z], wait: true,
         cam: function (u) { var a = 2.3 + u * 0.7, r = 34 - u * 8; return { eye: [CS.x + Math.sin(a) * r, cg + 4 + u * 12, CS.z + Math.cos(a) * r], tgt: [CS.x, cg + 9 + u * 3, CS.z - 6], fov: 0.95 }; } } : null,
       { d: SHOT_D[9], vo: 9, cap: 'Let’s ask Mr Butler. He’s the IT geek who knows how to fix things.', say: 'Let’s ask Mister Butler. He’s the IT geek who knows how to fix things.', focus: ent, end: true, wait: true,
         cam: function (u) { var e0 = [ent[0] - 0.8, g(ent[0] - 0.8, ent[1] + 14) + 6.0, ent[1] + 14], e1 = [ent[0] - 0.2, g(ent[0], ent[1] + 5.5) + 1.7, ent[1] + 5.5]; return { eye: lerp(e0, e1, sm(u)), tgt: lerp([ent[0], 1.6, ent[1] - 3], [ent[0], 1.9, ent[1] - 4.4], sm(u)), fov: 0.95 }; } }   // (straight in to the glazed doors, centred on them)
@@ -117,6 +117,7 @@
     var best = null, bs = -1; vs.forEach(function (v) { var k = sc(v); if (k > bs) { bs = k; best = v; } }); return bs >= 0 ? best : null; }
   // (some browsers - Safari on an iPad - speak only once a tap has started it: the first tap or key anywhere starts it, silently)
   function unlock() { window.removeEventListener('pointerdown', unlock, true); window.removeEventListener('keydown', unlock, true);
+    if (VOCTX && VOCTX.state === 'suspended') try { VOCTX.resume(); } catch (e) {}
     try { if (!VOEL) VOEL = new Audio(); VOEL.src = SILENT; var up = VOEL.play(); if (up && up.catch) up.catch(function () {}); } catch (e) {}
     if (SS && !on) try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; SS.speak(u); } catch (e) {} }
   window.addEventListener('pointerdown', unlock, true); window.addEventListener('keydown', unlock, true);
@@ -127,19 +128,37 @@
       if (!VOICE) return;   // (no natural voice: subtitles only)
       var u = new SpeechSynthesisUtterance(txt); u.voice = VOICE; u.lang = VOICE.lang;
       u.rate = 0.94; u.pitch = 0.96; u.volume = 1; talking = true; u.onend = u.onerror = function () { talking = SS.speaking; }; SS.speak(u); } catch (e) { talking = false; } }
-  function hush() { talking = false; if (SS) try { SS.cancel(); } catch (e) {} if (VOEL) try { VOEL.pause(); } catch (e) {} voPlaying = false; voNext = 0; }
+  function hush() { talking = false; if (SS) try { SS.cancel(); } catch (e) {} if (VOEL) try { VOEL.pause(); } catch (e) {} VOSRC.forEach(function (q) { try { q.onended = null; q.stop(); } catch (e) {} }); VOSRC = []; voPlaying = false; voNext = 0; }
   // ---- a recorded narration (v210): media/voice/voice.json lists the takes, one per numbered line ({"lines": ["line1.mp3", ...]});
   //  where a take exists it is played, in time with its subtitle, instead of the device's voice - so everyone hears the same narrator.
   //  One audio element, unlocked by the first tap or key, is reused for every line (phones only play sound a gesture has started) ----
   var VO = null, VOEL = null, voPlaying = false, SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
   function voInit() { if (VO !== null) return; VO = false;
-    try { fetch('media/voice/voice.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.lines && j.lines.length) { VO = j; j.lines.forEach(function (f) { if (f) fetch('media/voice/' + f + (/\?/.test(f) ? '' : '?v=219')).catch(function () {}); }); } }).catch(function () {}); } catch (e) {} }
+    try { fetch('media/voice/voice.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.lines && j.lines.length) { VO = j; voDecode(); } }).catch(function () {}); } catch (e) {} }
   var voNext = 0;
-  function voStart(n) { try { if (!VOEL) VOEL = new Audio(); VOEL.src = 'media/voice/' + VO.lines[n - 1] + (/\?/.test(VO.lines[n - 1]) ? '' : '?v=219');   /* (v217: the takes' own version, kept with the film's - a cached older take never plays over the new film) */ VOEL.volume = 1; voPlaying = true;
+  // (v220: each take fetched and decoded ahead into a sound buffer, and started on the film's own clock - the one audio element,
+  //  loading each take only as its shot began, started it late; the lateness carried on, and the next take cut the last one off.
+  //  A take now starts at its shot's moment - joined part-way if the film is already past it - and runs to its end, overlapping
+  //  nothing, as the shots are cut to the takes' lengths. The audio element stays as the fallback)
+  var VOBUF = {}, VOSRC = [], VOCTX = null;
+  function voURL(f) { return 'media/voice/' + f + (/\?/.test(f) ? '' : '?v=220'); }
+  function voCtx() { if (VOCTX) return VOCTX; try { VOCTX = (BC.Audio && BC.Audio.unlock && BC.Audio.unlock()) || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { VOCTX = null; } return VOCTX; }
+  function voDecode() { var c = voCtx(); if (!c || !VO || !VO.lines) return;
+    VO.lines.forEach(function (f, i) { if (!f || VOBUF[i + 1]) return; VOBUF[i + 1] = 'loading';
+      fetch(voURL(f)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then(function (ab) { return new Promise(function (res, rej) { var p = c.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); }); })
+        .then(function (buf) { VOBUF[i + 1] = buf; }).catch(function () { VOBUF[i + 1] = null; }); }); }
+  function voBuf(n, skew) { var c = VOCTX, b = VOBUF[n]; if (!c || !b || b === 'loading') return false;
+    try { if (c.state === 'suspended') c.resume(); skew = Math.max(0, skew || 0); if (skew >= b.duration - 0.05) return true;
+      var src = c.createBufferSource(), g = c.createGain(); src.buffer = b; g.gain.value = 1; src.connect(g); g.connect(c.destination);
+      src.onended = function () { VOSRC = VOSRC.filter(function (q) { return q !== src; }); if (!VOSRC.length) { voPlaying = false; if (BC.Music) BC.Music.duck(false); } };
+      src.start(0, skew); VOSRC.push(src); voPlaying = true; if (BC.Music) BC.Music.duck(true); return true; } catch (e) { return false; } }
+  function voStart(n) { try { if (!VOEL) VOEL = new Audio(); VOEL.src = voURL(VO.lines[n - 1]);   /* (v217: the takes' own version, kept with the film's - a cached older take never plays over the new film) */ VOEL.volume = 1; voPlaying = true;
       if (BC.Music) BC.Music.duck(true);
       VOEL.onended = function () { if (voNext) { var k = voNext; voNext = 0; voStart(k); } else { voPlaying = false; if (BC.Music) BC.Music.duck(false); } }; VOEL.onerror = function () { voPlaying = false; voNext = 0; if (BC.Music) BC.Music.duck(false); };
       var pr = VOEL.play(); if (pr && pr.catch) pr.catch(function () { voPlaying = false; }); return true; } catch (e) { voPlaying = false; return false; } }
-  function voPlay(n) { if (!VO || !VO.lines || !VO.lines[n - 1]) return false;
+  function voPlay(n, skew) { if (!VO || !VO.lines || !VO.lines[n - 1]) return false;
+    if (voBuf(n, skew)) return true;   // (the decoded take, on the film's clock)
     // (a line still finishing - under a second to go - is let finish, and the next follows straight on)
     if (voPlaying && VOEL && !VOEL.paused && isFinite(VOEL.duration) && VOEL.duration - VOEL.currentTime < 1.0) { voNext = n; return true; }
     voNext = 0; return voStart(n); }
@@ -171,7 +190,7 @@
     if (RP._tpWas && RP.setView) RP.setView(true);
     var cb = onEnd; onEnd = null; SH = null; if (cb) cb();
   }
-  function enter(s) { if (s.end && ui && !RENDER) setTimeout(function () { if (on && SH && SH[cur] === s) ui.cineFade.className = 'out'; }, Math.max(0, s.d - 1.3) * 1000); caption(s.cap || ''); if (s.cap || s.say) { if (!(s.vo && !RENDER && voPlay(s.vo))) say(s.say || s.cap); } if (s.gate === 'open') gateAnim = [T, 0, 1, 2.2]; if (s.gate === 'shut') gateAnim = [T, 1, 0, 1.6]; }
+  function enter(s) { if (s.end && ui && !RENDER) setTimeout(function () { if (on && SH && SH[cur] === s) ui.cineFade.className = 'out'; }, Math.max(0, s.d - 1.3) * 1000); caption(s.cap || ''); if (s.cap || s.say) { if (!(s.vo && !RENDER && voPlay(s.vo, T - t0s))) say(s.say || s.cap); } if (s.gate === 'open') gateAnim = [T, 0, 1, 2.2]; if (s.gate === 'shut') gateAnim = [T, 1, 0, 1.6]; }
   function update(me, dt) {
     if (!on || !SH || VIDEO) return; if (!RENDER) T += dt;
     // (each shot runs its length; one marked 'wait' runs on - up to 5 s more - until the narrator has finished its line)
@@ -220,7 +239,7 @@
   // (v215: fetched while the title screen is up - by the time Start is pressed the film's opening is already here and it plays at
   //  once, instead of sitting on a black screen buffering)
   var PRE = null;
-  function preloadFilm() { if (PRE || RENDER || VIDEO) return; try { var v = document.createElement('video'); if (!v.canPlayType || !v.canPlayType('video/mp4')) return;
+  function preloadFilm() { voInit(); if (PRE || RENDER || VIDEO) return; try { var v = document.createElement('video'); if (!v.canPlayType || !v.canPlayType('video/mp4')) return;
     v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.src = FILM_SRC; v.__src = FILM_SRC; v.load(); PRE = v; } catch (e) { PRE = null; } }
   function introVideo(cb) {
     var title = 'THE GLITCH PROTOCOL<small>ENNISKILLEN ROYAL GRAMMAR SCHOOL</small>';

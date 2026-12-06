@@ -135,13 +135,18 @@
       busy++; UI.dlg.hidden = false;
       UI.dlg.innerHTML = '<div class="who">' + esc(who.name) + (who.role ? '<small>' + esc(who.role) + '</small>' : '') + '</div><div class="txt">' + text + '</div><div class="ch">' +
         (choices || ['Next ▸']).map(function (c, i) { return '<button data-i="' + i + '" class="' + (i === 0 ? 'pri' : '') + '">' + esc(c) + '</button>'; }).join('') + '</div>';
-      function fin(i) { document.removeEventListener('keydown', kd, true); UI.dlg.hidden = true; busy--; res(i); }
+      if (BC.Babble) try { BC.Babble.speak(text, voiceWho(who)); } catch (e) {}   // (v220: the speaker's squeaky chatter - js/babble.js)
+      function fin(i) { if (BC.Babble) BC.Babble.stop(); document.removeEventListener('keydown', kd, true); UI.dlg.hidden = true; busy--; res(i); }
       function kd(e) { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); fin(0); } else if (choices && /^Digit[1-9]$/.test(e.code) && +e.code.slice(5) <= choices.length) { e.preventDefault(); fin(+e.code.slice(5) - 1); } }
       UI.dlg.querySelectorAll('button').forEach(function (b) { b.onclick = function () { fin(+b.getAttribute('data-i')); }; });
       document.addEventListener('keydown', kd, true);
     });
   }
   async function say(who, lines) { for (var i = 0; i < lines.length; i++) await talkBox(who, esc(lines[i])); }
+  function voiceWho(who) {   // (who is talking, for their voice: the person of that name, their kind and whether a she)
+    if (!who) return {}; var n = who.id && who.id !== 'me' && who.id !== 'pix' ? npc(who.id) : null;
+    if (!n && who.name && who.name !== 'You') n = NPCS.filter(function (q) { return q.name === who.name; })[0];
+    return { id: who.id || (n && n.id) || who.name, name: who.name, role: who.role, kind: n ? n.kind : who.kind, fem: n && n.look ? (n.look.skirt ? true : /^(Mrs|Miss|Ms)\b/.test(n.name || '') ? true : null) : null }; }
 
   // ---------------- the world's people ----------------
   function storyLook(id) { var S = BC.Story && BC.Story.NPCS, n = S && S.filter(function (x) { return x.id === id; })[0]; return n ? { name: n.name, role: n.role, look: n.look, idle: n.idle || [] } : null; }
@@ -817,9 +822,9 @@
   // ---------------- dialogue with speakers (the story's lines: [speaker, html]; 'fx' lines are effects) ----------------
   function speaker(id) {
     if (id && typeof id === 'object') return { name: id.name, role: id.role || 'Pupil' };
-    if (id === 'me') return { name: 'You', role: 'Cyber Cadet' };
-    if (id === 'pix') return { name: 'PIXEL', role: 'Your drone companion' };
-    var n = npc(id); if (n) return { name: n.name, role: n.role };
+    if (id === 'me') return { name: 'You', role: 'Cyber Cadet', id: 'me' };
+    if (id === 'pix') return { name: 'PIXEL', role: 'Your drone companion', id: 'pix' };
+    var n = npc(id); if (n) return { name: n.name, role: n.role, id: n.id };
     var d = (S.NPCS || []).filter(function (x) { return x.id === id; })[0]; return d ? { name: d.name, role: d.role } : { name: String(id), role: '' };
   }
   function fx(kind) {
@@ -973,7 +978,7 @@
 
   // ---------------- talking ----------------
   async function talkTo(n) {
-    n.talking = true; var who = { name: n.name, role: n.role };
+    n.talking = true; var who = { name: n.name, role: n.role, id: n.id };
     try {
       var Q = pendingFor(n.id);
       if (Q) {
@@ -1373,9 +1378,59 @@
 
   // ---------------- per frame ----------------
   var hudT = 0, saveT = 0, passT = 0, labelPool = [], PIX = { x: 0, y: 0, z: 0 };
+  // ---------------- people about (v220): staff and pupils walk about their own rooms - a few steps to a clear spot, a pause, on again -
+  //  never through a desk, a wall or another person, never out of the room; they stop and turn to you when you come up to them ----
+  function wanders(n) { return !n.object && !n.sit && n.kind !== 'robot' && n.kind !== 'office' && n.kind !== 'boss' && !/^(glitch|ada|hubbot)$/.test(n.id) && (n.kind === 'staff' || n.kind === 'pupil' || n.kind === 'story'); }
+  function clearAt(x, z, y, r, self) {   // (room to stand: the floor level, nothing solid within r from the knees to the head, nobody else there)
+    if (Math.abs(floorAt(x, z, y + 0.3) - y) > 0.25) return false;
+    var Ls = RP.nearAll(x, z, r + 0.1);
+    for (var i = 0; i < Ls.length; i++) { var c = Ls[i]; if (c.kind === 3 || c.kind === 4 || c.game || c.y1 <= y + 0.15 || c.y0 >= y + 1.8) continue;
+      var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + r && Math.abs(l[1]) <= c.hd + r) return false; }
+    for (var k = 0; k < NPCS.length; k++) { var o = NPCS[k]; if (o === self || Math.abs(o.y - y) > 1) continue; var ox = o.wd && o.wd.tgt ? o.wd.tgt[0] : o.x, oz = o.wd && o.wd.tgt ? o.wd.tgt[1] : o.z;
+      if (Math.hypot(o.x - x, o.z - z) < 0.85 || Math.hypot(ox - x, oz - z) < 0.85) return false; }
+    return true; }
+  function pathClear(x0, z0, x1, z1, y, self) { var L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(L / 0.3));
+    for (var i = 1; i <= n; i++) { var u = i / n, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u, Ls = RP.nearAll(x, z, 0.4);
+      for (var k = 0; k < Ls.length; k++) { var c = Ls[k]; if (c.kind === 3 || c.kind === 4 || c.game || c.y1 <= y + 0.15 || c.y0 >= y + 1.8) continue;
+        var l = W.cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw + 0.26 && Math.abs(l[1]) <= c.hd + 0.26) return false; } }
+    return !wallBetween(x0, z0, x1, z1, y + 1.0); }
+  function wanderPick(n) { var w = n.wd;
+    for (var k = 0; k < 7; k++) { var a = Math.random() * 6.283, r = 0.8 + Math.random() * w.R, x = w.h[0] + Math.sin(a) * r, z = w.h[2] + Math.cos(a) * r;
+      if (Math.hypot(x - n.x, z - n.z) < 0.9) continue;
+      if (w.room && BC.roomAt && BC.roomAt(x, w.h[1], z) !== w.room) continue;
+      if (!clearAt(x, z, w.h[1], 0.3, n) || !pathClear(n.x, n.z, x, z, w.h[1], n)) continue;
+      return [x, z]; }
+    return null; }
+  function wanderUpdate(dt) {
+    if (!me || !W) return;
+    for (var i = 0; i < NPCS.length; i++) { var n = NPCS[i];
+      if (n.wd === undefined) { n.wd = wanders(n) ? { st: 0, t: 1 + Math.random() * 7, tgt: null, h: [n.x, n.y, n.z, n.ry0], sp: n.kind === 'pupil' ? 0.95 + Math.random() * 0.2 : 0.75 + Math.random() * 0.15,
+        R: n.kind === 'pupil' ? 4.5 : 3.2, room: BC.roomAt ? BC.roomAt(n.x, n.y, n.z) : null, at: [n.x, n.z], wk: 0 } : null; }
+      var w = n.wd; if (!w) continue;
+      if (Math.hypot(n.x - w.at[0], n.z - w.at[1]) > 0.4 || Math.abs(n.y - w.h[1]) > 0.5) {   // (moved by the story - a new post: wander from there)
+        w.h = [n.x, n.y, n.z, n.ry0]; w.room = BC.roomAt ? BC.roomAt(n.x, n.y, n.z) : null; w.st = 0; w.tgt = null; w.t = 2; }
+      var dme = Math.hypot(n.x - me.x, n.z - me.z), near = dme < 3.2 && Math.abs(n.y - me.y) < 1.5;
+      if (dme > 45 || Math.abs(n.y - me.y) > 8 || !npcVisible(n)) { w.at = [n.x, n.z]; continue; }   // (out of sight: left where they are)
+      if (n.talking || near) { w.wk += (0 - w.wk) * Math.min(1, dt * 6); n.walk = w.wk; w.at = [n.x, n.z]; if (w.st === 1) w.t = 0.5; continue; }   // (stop for you)
+      if (w.st === 0) { w.t -= dt; w.wk += (0 - w.wk) * Math.min(1, dt * 6);
+        if (w.t <= 0) { var tg = wanderPick(n); if (tg) { w.tgt = tg; w.st = 1; w.stuck = 0; } else w.t = 1.5 + Math.random() * 3; } }
+      else { var dx = w.tgt[0] - n.x, dz = w.tgt[1] - n.z, d = Math.hypot(dx, dz);
+        if (d < 0.08) { w.st = 0; w.tgt = null; w.t = 2.5 + Math.random() * (n.kind === 'pupil' ? 6 : 9);
+          if (Math.random() < 0.5) n.ry0 = w.h[3];   // (half the time turned back to the front, as they were; else facing on)
+        } else {
+          var blocked = Math.hypot(me.x - (n.x + dx / d * 0.6), me.z - (n.z + dz / d * 0.6)) < 0.75;
+          for (var k = 0; k < NPCS.length && !blocked; k++) { var o = NPCS[k]; if (o === n || Math.abs(o.y - n.y) > 1) continue; if (Math.hypot(o.x - (n.x + dx / d * 0.5), o.z - (n.z + dz / d * 0.5)) < 0.6) blocked = true; }
+          if (blocked) { w.stuck += dt; w.wk += (0 - w.wk) * Math.min(1, dt * 6); if (w.stuck > 1.2) { w.st = 0; w.tgt = null; w.t = 0.5 + Math.random(); } }
+          else { var hd = Math.atan2(dx, dz), turn = (((hd - n.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+            n.ry0 = hd; w.wk += (0.55 - w.wk) * Math.min(1, dt * 5);
+            var sp = w.sp * Math.max(0.25, 1 - Math.abs(turn) / 1.6) * Math.min(1, d / 0.4 + 0.3), st = Math.min(d, sp * dt);
+            n.x += dx / d * st; n.z += dz / d * st; } } }
+      n.walk = w.wk; w.at = [n.x, n.z]; }
+  }
   function update(m, dt, t) {
     T = t; if (!started) return;
     if (BC.cine && BC.cine.on) return;   // (a film or a cut scene: the game stands still - js/cine.js)
+    wanderUpdate(dt);
     if (gameOn) {
       achTick(dt);
       if (!BC.uiBusy()) G.integ = Math.min(100, G.integ + dt * 3);
@@ -1598,7 +1653,7 @@
       if (n.object) { objectModel(R, n); return; }
       var face = !n.sit && (n.talking || Math.hypot(n.x - me.x, n.z - me.z) < 3.5); var ry = face ? Math.atan2(me.x - n.x, me.z - n.z) : n.ry0;   // (seated at a desk: stays facing it)
       n.ry += (((ry - n.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 0.15;
-      BC.Char.draw(R, n.look, { t: T + n.seed, walk: 0, seed: n.seed, sit: !!n.sit, talk: !!n.talking, wave: !n.talking && d < 5 && G && pendingFor(n.id) ? 1 : 0, lookX: 0 }, n.x, n.y - (n.sit && !(n.look && n.look.human) ? 0.2 : 0) + (n.id === 'glitch' ? 0.3 * Math.sin(T * 1.7) : 0), n.z, n.ry); });   // (seated: down on the chair)
+      BC.Char.draw(R, n.look, { t: T + n.seed, walk: n.walk || 0, seed: n.seed, sit: !!n.sit, talk: !!n.talking, wave: !n.talking && d < 5 && G && pendingFor(n.id) ? 1 : 0, lookX: 0 }, n.x, n.y - (n.sit && !(n.look && n.look.human) ? 0.2 : 0) + (n.id === 'glitch' ? 0.3 * Math.sin(T * 1.7) : 0), n.z, n.ry); });   // (seated: down on the chair)
     BOTS.forEach(function (b) { if (b.dead || onRoad(b)) return; var d = Math.hypot(b.x - e[0], b.z - e[2]); if (d > (shadow ? 30 : 70) || !R.inView(b.x, b.y + 1, b.z, 1.5)) return;
       BC.Char.draw(R, b.look, { t: T + b.seed, walk: b.walk || 0, seed: b.seed, talk: !!b.fight }, b.x, b.y + 0.05 * Math.sin(T * 3 + b.seed), b.z, b.ry); });
     if (G.flags && G.flags.pixel && !shadow && R.meshCache.rbox) {   // PIXEL, your drone companion, at your shoulder

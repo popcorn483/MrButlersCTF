@@ -16,8 +16,8 @@ LINES = [
     [0.25, ('s5a', 0.45), ('s5b', 0.8), ('s5c', 0.45), ('s5d', 1.1)],         # ('And yes.' ... 'We tried turning it off and on again.')
     [0.25, ('s6a', 0.8), ('s6b', 1.3)],                                       # (the Dunnes Stores voucher)
     [0.25, ('s7a', 0.6), ('s7b', 0.85), ('s7c', 1.1)],                        # (Year 9 ... 'Nobody has noticed.')
-    [0.25, ('s8a', 0.76), ('s8b', 0.55), ('s8c', 1.2)],                       # (the one with no Wi-Fi; v219: Portora said Port-orah - the
-                                                                              #  pause after it set so the shot keeps its length, 10.19 s)
+    [0.25, ('s8a', 0.8), ('s8b', 0.55), ('s8c', 1.3)],                        # (v220: Portora as one word, pɔːtˈɔːɹə; '...the one with the
+                                                                              #  worst phone signal in the town')
     [0.25, ('s9a', 0.5), ('s9b', 1.6)],
 ]
 def load(name):

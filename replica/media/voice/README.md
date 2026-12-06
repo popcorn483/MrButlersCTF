@@ -21,7 +21,7 @@ before each punchline. If the timing changes, the shot lengths (`SHOT_D` in js/c
 | 5 | 0:37.0 | 9.87 s | ADA is gone. THE GLITCH has locked us in. And yes, we tried turning it off and on again. |
 | 6 | 0:46.9 | 10.55 s | Its malware is loose in the grounds. The adware has already congratulated you on winning a free gift voucher for Dunnes Stores. |
 | 7 | 0:57.5 | 9.22 s | Its bots have taken the classrooms. One of them is covering Year 9. Nobody has noticed. |
-| 8 | 1:06.7 | 10.19 s | And from the old castle at Portora, it is watching. Of all the places to hide: the one with no Wi-Fi. |
-| 9 | 1:16.9 | 7.49 s | Let’s ask Mr Butler. He’s the IT geek who knows how to fix things. |
+| 8 | 1:06.7 | 11.25 s | And from the old castle at Portora, it is watching. Of all the places to hide: the one with the worst phone signal in the town. |
+| 9 | 1:17.9 | 7.49 s | Let’s ask Mr Butler. He’s the IT geek who knows how to fix things. |
 
 Until `voice.json` exists the film uses a natural-sounding device voice if there is one, otherwise subtitles only.

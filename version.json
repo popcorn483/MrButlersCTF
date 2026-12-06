@@ -1,8 +1,10 @@
 {
- "version": "mbctf-v219",
+ "version": "mbctf-v220",
  "date": "2026-12-06",
  "notes": [
-  "🗣️ In the opening film the narrator now says Portora as Port-orah",
-  "🎬 (from v217) The opening film is re-paced so the jokes land, and the adware has congratulated you on winning a free gift voucher for Dunnes Stores"
+  "🗣️ The opening film's narration no longer cuts off or goes missing: each line is loaded before the film starts and plays on the film's own clock, start to finish",
+  "🏰 The castle line now ends \"...the one with the worst phone signal in the town\", and Portora is said as one word",
+  "🐛 Characters chatter in squeaky gibberish when they talk to you, like the worms in Worms - each with a voice of their own",
+  "🚶 Staff and pupils walk about their rooms now instead of standing still - they stop and turn to you when you come up to them"
  ]
 }
