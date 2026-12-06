@@ -507,27 +507,35 @@
     //   and the drive passes the far pair. The gates' leaves are drawn each frame (js/cine.js) so they can swing - open for the
     //   arrival, shut by THE GLITCH's lockdown)
     (function () {
-      var S = SITES.gates, F = frame(S), a = S.a, gy = ground(S.x, S.z), STN = hex('#a29e95'), CAP = hex('#b3aea3'), IRON = hex('#16181a');
+      var S = SITES.gates, F = frame(S), a = S.a, gy = ground(S.x, S.z), STN = hex('#a29e95'), CAP = hex('#b3aea3'), IRON = hex('#16181a'), SH = hex('#97948c');   // (the columns and entablatures are smooth dressed stone, not coursed - the photograph)
       function column(lx) { var c = F(lx, 0);
         B.add(PR.topSides, M4.trs(c[0], gy + 0.4, c[1], a, 1.0, 0.8, 1.0), STN, MT.ashlar);                       // plinth
         B.add(P.cyl(14, 1, 1, false), M4.trs(c[0], gy + 0.95, c[1], 0, 0.84, 0.3, 0.84), CAP, MT.ashlar);         // base mouldings
-        B.add(P.cyl(14, 0.88, 1, false), M4.trs(c[0], gy + 3.85, c[1], 0, 0.66, 5.5, 0.66), STN, MT.ashlar);       // shaft, slightly tapered
-        for (var q = 0; q < 3; q++) B.add(P.cyl(12, 1.12, 1, false), M4.trs(c[0], gy + 6.85 + q * 0.28, c[1], q * 0.4, 0.66 + q * 0.12, 0.3, 0.66 + q * 0.12), CAP, MT.ashlar);   // Corinthian capital (acanthus tiers)
-        B.add(PR.topSides, M4.trs(c[0], gy + 7.75, c[1], a, 0.98, 0.12, 0.98), CAP, MT.ashlar);
-        cols.add(c[0], c[1], 0.5, 0.5, a, gy, gy + 7.8, 1); }
-      [[-4.68, -3.38], [3.38, 4.68]].forEach(function (pr) {   // two pairs, each under its entablature (pair centres 8.05 m apart)
+        B.add(P.cyl(14, 0.88, 1, false), M4.trs(c[0], gy + 3.1, c[1], 0, 0.8, 4.0, 0.8), SH, MT.render);       // shaft, slightly tapered (v181: stouter and shorter, as the photograph shows them against the gates)
+        for (var q = 0; q < 3; q++) B.add(P.cyl(12, 1.12, 1, false), M4.trs(c[0], gy + 5.35 + q * 0.28, c[1], q * 0.4, 0.8 + q * 0.14, 0.3, 0.8 + q * 0.14), CAP, MT.render);   // Corinthian capital (acanthus tiers)
+        B.add(PR.topSides, M4.trs(c[0], gy + 6.25, c[1], a, 1.14, 0.12, 1.14), CAP, MT.render);
+        cols.add(c[0], c[1], 0.5, 0.5, a, gy, gy + 6.3, 1); }
+      [[-5.58, -3.38], [3.38, 5.58]].forEach(function (pr) {   // two pairs, each under its entablature (v181, from the photograph: the pair's columns wider apart - a pedestrian way between)
         column(pr[0]); column(pr[1]); var m = (pr[0] + pr[1]) / 2;
-        box(F, a, m, 0, 2.5, 1.05, gy + 7.81, gy + 8.45, STN, MT.ashlar); box(F, a, m, 0, 2.75, 1.25, gy + 8.45, gy + 8.75, CAP, MT.ashlar); });
+        box(F, a, m, 0, 3.45, 1.15, gy + 6.31, gy + 6.95, SH, MT.render); box(F, a, m, 0, 3.7, 1.35, gy + 6.95, gy + 7.25, CAP, MT.render);
+        // (between the pair, a tall iron panel - the left one the pedestrian gate - with the gilded band of ovals the carriage gates have)
+        var sd0 = m < 0 ? -1 : 1, la = sd0 * 3.72, lb = sd0 * 5.24, GILT = hex('#a8842f');
+        for (var b2 = 0; b2 <= 8; b2++) box(F, a, la + (lb - la) * b2 / 8, 0, 0.03, 0.03, gy + 0.08, gy + 4.45, IRON, MT.metal);
+        [0.25, 3.45, 4.25].forEach(function (hh) { box(F, a, (la + lb) / 2, 0, Math.abs(lb - la), 0.05, gy + hh, gy + hh + 0.05, IRON, MT.metal); });
+        for (var o2 = 0; o2 < 4; o2++) { var oc = F(la + (lb - la) * (o2 + 0.5) / 4, 0); B.add(P.torus(14, 0.12), M4.trs(oc[0], gy + 3.85, oc[1], a, 0.3, 0.05, 0.62, Math.PI / 2), GILT, MT.metal); }
+        cols.add(F((la + lb) / 2, 0)[0], F((la + lb) / 2, 0)[1], Math.abs(lb - la) / 2, 0.08, a, gy - 0.5, gy + 4.5, 1); });
+      // a granite-sett apron in front of the gates, out to the road (the photograph)
+      (function () { var ap = F(0, 3.6), ag = ground(ap[0], ap[1]); B.add(P.box(), M4.trs(ap[0], ag + 0.005, ap[1], a, 7.2, 0.03, 6.4), hex('#67645f'), MT.paving); })();
       // the carriage gates: two leaves hung on the inner columns, 2.9 m each (drawn and made solid in js/cine.js)
       BC.PORTORA_GATE = { x: S.x, z: S.z, a: a, gy: gy, hinge: 3.05, leaf: 2.95, open: 0 };
       // the short railing on its low wall from the first pair to the end pier, where the roadside wall takes over (js/boundary.js)
       //  - on both sides (v181: the east side had none, and you could walk round the gates); from each end pier the site plan's existing
       //  wall (west) and hedge (east) run on to the roadside boundary (data/boundary.js)
       [-1, 1].forEach(function (sd) {
-        box(F, a, sd * 6.05, 0, 2.2, 0.5, gy - 0.5, gy + 0.6, STN, MT.ashlar, 1);
-        for (var b = 0; b < 12; b++) box(F, a, sd * (5.0 + b * 0.19), 0, 0.03, 0.03, gy + 0.6, gy + 2.3, IRON, MT.metal);
-        box(F, a, sd * 6.05, 0, 2.2, 0.04, gy + 2.15, gy + 2.2, IRON, MT.metal); cols.add(F(sd * 6.05, 0)[0], F(sd * 6.05, 0)[1], 1.1, 0.12, a, gy - 0.5, gy + 2.3, 1);
-        box(F, a, sd * 7.9, 0, 1.2, 1.2, gy - 0.5, gy + 2.6, hex('#c7c1b2'), MT.ashlar, 1); box(F, a, sd * 7.9, 0, 1.35, 1.35, gy + 2.6, gy + 2.8, CAP, MT.ashlar); });
+        box(F, a, sd * 6.86, 0, 1.5, 0.5, gy - 0.5, gy + 0.45, STN, MT.ashlar, 1);   // (v181: the railings beside the gates as tall as the gates, on a low plinth - the photograph)
+        for (var b = 0; b < 8; b++) box(F, a, sd * (6.2 + b * 0.19), 0, 0.03, 0.03, gy + 0.45, gy + 2.95, IRON, MT.metal);
+        [0.62, 2.55, 2.9].forEach(function (hh) { box(F, a, sd * 6.86, 0, 1.5, 0.04, gy + hh, gy + hh + 0.05, IRON, MT.metal); }); cols.add(F(sd * 6.86, 0)[0], F(sd * 6.86, 0)[1], 0.75, 0.12, a, gy - 0.5, gy + 3.0, 1);
+        box(F, a, sd * 8.2, 0, 1.2, 1.2, gy - 0.5, gy + 2.6, hex('#c7c1b2'), MT.ashlar, 1); box(F, a, sd * 8.2, 0, 1.35, 1.35, gy + 2.6, gy + 2.8, CAP, MT.ashlar); });
       // the school's sign board behind the roadside railings beyond the pier (navy, white lettering), on two posts
       var sb = F(-11.2, 0.35), sg = ground(sb[0], sb[1]);   // (in front of the wall, facing the road)
       box(F, a, -11.2, 0.35, 2.4, 0.08, sg + 1.2, sg + 2.7, hex('#1f2f5c'), MT.paint, 1);

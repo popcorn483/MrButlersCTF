@@ -50,7 +50,7 @@
     BC.BOUNDARY_LOCKS = LOCKS;
     // the Portora Gates' leaves: solid while shut
     var PG = BC.PORTORA_GATE; if (PG) { var c = Math.cos(PG.a), s = Math.sin(PG.a);
-      PG.col = cols.add(PG.x, PG.z, PG.hinge, 0.12, PG.a, PG.gy - 0.5, PG.gy + 4.7, 1); PG.col.off = PG.open > 0.05; }
+      PG.col = cols.add(PG.x, PG.z, PG.hinge, 0.12, PG.a, PG.gy - 0.5, PG.gy + 4.9, 1); PG.col.off = PG.open > 0.05; }
   };
   function mergeLocks(L) {   // the 1 m pieces of each crossing joined into one barrier, end to end
     var out = [];
@@ -68,12 +68,13 @@
       [-1, 1].forEach(function (sd) {   // each leaf hung on its inner column, swinging in (away from the road: local -z)
         var th = PG.open * 1.75, dlx = -sd * Math.cos(th), dlz = -Math.sin(th);   // the leaf's direction from its hinge, gate frame
         var wx = dlx * c + dlz * s, wz = -dlx * s + dlz * c, ry = Math.atan2(-wz, wx), hx = sd * PG.hinge;
-        for (var b = 0; b < 15; b++) { var u = 0.1 + b * 0.19, p = W(hx + dlx * u, dlz * u), top = 4.0 + 0.45 * Math.sin(u / PG.leaf * Math.PI / 2);
+        for (var b = 0; b < 15; b++) { var u = 0.1 + b * 0.19, p = W(hx + dlx * u, dlz * u), top = 4.45 + 0.3 * Math.sin(u / PG.leaf * Math.PI / 2);
           R.draw(box, M4.trs(p[0], PG.gy + top / 2 + 0.05, p[1], ry, 0.035, top, 0.035), IRON, 0, 9);
           R.draw(box, M4.trs(p[0], PG.gy + top + 0.12, p[1], ry + 0.785, 0.07, 0.09, 0.07), GILT, 0, 9); }
         var m = W(hx + dlx * PG.leaf / 2, dlz * PG.leaf / 2);
-        [0.35, 2.0, 3.85].forEach(function (hh) { R.draw(box, M4.trs(m[0], PG.gy + hh, m[1], ry, PG.leaf, 0.06, 0.05), IRON, 0, 9); });
-        R.draw(box, M4.trs(m[0], PG.gy + 2.95, m[1], ry, PG.leaf * 0.8, 0.5, 0.03), IRON, 0, 9);   // (the scrollwork band)
+        [0.35, 2.2, 3.55, 4.2].forEach(function (hh) { R.draw(box, M4.trs(m[0], PG.gy + hh, m[1], ry, PG.leaf, 0.06, 0.05), IRON, 0, 9); });
+        var tor = R.prim('gateOval', BC.P.torus(14, 0.12));   // (the band of gilded ovals under the top rail - the photograph)
+        for (var k = 0; k < 7; k++) { var u2 = (k + 0.5) / 7 * PG.leaf, q = W(hx + dlx * u2, dlz * u2); R.draw(tor, M4.trs(q[0], PG.gy + 3.88, q[1], ry, 0.3, 0.05, 0.6, Math.PI / 2), GILT, 0, 9); }
       });
     },
     alpha: function (R, cam, t) {
