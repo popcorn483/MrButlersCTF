@@ -10,19 +10,19 @@
   // ---------------- data ----------------
   var TYPES = {
     virus: { name: 'Virus', hp: 40, dmg: 8, spd: 4.2, range: 1.9, cd: 1.1, xp: 10, size: 1, col: '#2ecc71', col2: '#ff3b3b', fly: 0,
-      fact: 'A virus attaches itself to a host file or program. It only spreads when someone runs that file, e.g. opening an infected email attachment.' },
-    worm: { name: 'Worm', hp: 30, dmg: 6, spd: 6.2, range: 1.7, cd: 0.9, xp: 9, size: 0.85, col: '#8fe04a', col2: '#2b8c66', fly: 0, group: 2,
-      fact: 'A worm is standalone malware that copies itself across a network on its own, with no host file and no user action. It can eat up bandwidth very quickly.' },
+      fact: 'A virus attaches itself to a host file or program. It only spreads when someone runs that file, e.g. opening an infected email attachment. SPECIAL: its bite infects you - you keep losing health for a few seconds. A security patch cures it.' },
+    worm: { name: 'Worm', hp: 14, dmg: 4, spd: 6.4, range: 1.7, cd: 0.9, xp: 9, size: 0.85, col: '#8fe04a', col2: '#2b8c66', fly: 0, group: 2,
+      fact: 'A worm is standalone malware that copies itself across a network on its own, with no host file and no user action. It can eat up bandwidth very quickly. SPECIAL: weak, but it copies itself every few seconds - and every time it bites you. Stamp them out fast.' },
     trojan: { name: 'Trojan', hp: 80, dmg: 14, spd: 3.7, range: 2.2, cd: 1.4, xp: 18, size: 1.2, col: '#c0392b', col2: '#feca57', fly: 0,
-      fact: 'A Trojan horse pretends to be something useful or fun, like a free game, so you install it yourself. It then opens a backdoor to your computer.' },
+      fact: 'A Trojan horse pretends to be something useful or fun, like a free game, so you install it yourself. It then opens a backdoor to your computer. SPECIAL: disguised as a free gift; get close and it bursts open and lets out the viruses hidden inside.' },
     spyware: { name: 'Spyware', hp: 35, dmg: 7, spd: 5, range: 12, cd: 1.6, xp: 14, size: 0.9, col: '#222f3e', col2: '#48dbfb', fly: 3, ranged: 1,
-      fact: 'Spyware secretly monitors you. Keyloggers record every key you press to steal usernames, passwords and bank details.' },
+      fact: 'Spyware secretly monitors you. Keyloggers record every key you press to steal usernames, passwords and bank details. SPECIAL: when it spots you it tells all the malware nearby where you are, and every hit steals your bits - then it runs off with them.' },
     adware: { name: 'Adware', hp: 30, dmg: 5, spd: 4.5, range: 11, cd: 1.8, xp: 10, size: 1, col: '#ff9ff3', col2: '#feca57', fly: 2, ranged: 1,
-      fact: 'Adware floods you with unwanted pop-up adverts. Some adverts link to fake websites, so never click on them. Close them with the ✕ instead.' },
+      fact: 'Adware floods you with unwanted pop-up adverts. Some adverts link to fake websites, so never click on them. Close them with the ✕ instead. SPECIAL: fires volleys of pop-ups; every one that lands opens an advert on your screen until you close it.' },
     ransomware: { name: 'Ransomware', hp: 220, dmg: 22, spd: 3.1, range: 2.8, cd: 2.0, xp: 45, size: 1.8, col: '#6d1b2a', col2: '#feca57', fly: 0, brute: 1,
-      fact: 'Ransomware encrypts your files and demands payment for the key. The defence is regular, off-site backups. Paying does not guarantee you will get your files back.' },
+      fact: 'Ransomware encrypts your files and demands payment for the key. The defence is regular, off-site backups. Paying does not guarantee you will get your files back. SPECIAL: every hit encrypts the weapon in your hand - switch to another until it unlocks.' },
     rootkit: { name: 'Rootkit', hp: 60, dmg: 12, spd: 5.2, range: 2, cd: 1.2, xp: 24, size: 1, col: '#5f27cd', col2: '#00d2d3', fly: 0, stealth: 1,
-      fact: 'A rootkit hides deep in the operating system so antivirus software struggles to find it. It gives an attacker admin-level (root) control.' },
+      fact: 'A rootkit hides deep in the operating system so antivirus software struggles to find it. It gives an attacker admin-level (root) control. SPECIAL: invisible until you are close, and it cloaks the malware round it too.' },
     botnet: { name: 'Botnet C&C', hp: 150, dmg: 9, spd: 0, range: 15, cd: 2.2, xp: 40, size: 1.5, col: '#576574', col2: '#ff3b3b', fly: 0, ranged: 1, node: 1,
       fact: 'A botnet is a network of infected “zombie” computers (bots) controlled by a command-and-control (C&C) server. It is often used for DDoS attacks. Take out the server and the bots stop.' },
     bot: { name: 'Zombie Bot', hp: 12, dmg: 4, spd: 7.5, range: 1.5, cd: 0.8, xp: 3, size: 0.5, col: '#8395a7', col2: '#ff3b3b', fly: 2.2, minion: 1,
@@ -119,6 +119,16 @@
     if (t.fly) e.y = A.W.groundAt(x, z) + t.fly;
     enemies.push(e); return e;
   }
+  // (v195) the worm's special: it copies itself - every few seconds while it is after you, and whenever it bites - up to a limit
+  function copyWorm(e) {
+    var near = 0, all = 0; enemies.forEach(function (o) { if (!o.alive || o.type !== 'worm') return; all++; if (Math.hypot(o.x - e.x, o.z - e.z) < 30) near++; });
+    if (near >= 9 || all >= 32) return null;
+    var a = Math.random() * 6.283, c = make('worm', e.lvl, e.x + Math.cos(a) * 1.2, e.z + Math.sin(a) * 1.2, e.zone); c.copy = true; c.state = 'chase'; c.vx = Math.cos(a) * 4; c.vz = Math.sin(a) * 4;
+    floater(e.x, e.y + 1.5, e.z, 'Ctrl+C Ctrl+V!', '#8fe04a', 0.9); A.Audio.play('click');
+    for (var i = 0; i < 12; i++) { var b = Math.random() * 6.283, v = rnd(1.5, 4); A.FX.spawn({ x: e.x, y: e.y + 0.5, z: e.z, vx: Math.cos(b) * v, vy: rnd(1, 4), vz: Math.sin(b) * v, g: 8, life: rnd(0.3, 0.6), size: rnd(0.12, 0.25), a: 0.9, col: [0.55, 0.9, 0.3], glow: 1, drag: 2 }); }
+    if (!atk.wormTold) { atk.wormTold = 1; A.toast('🪱 The worm <b>copied itself</b>! Worms spread on their own across a network. Delete them before they multiply.'); }
+    return c;
+  }
   function spawnIn(zone, type) {
     var p = zonePoint(zone); if (!p) return;
     var lvl = zone.lvl + Math.floor(Math.random() * 3) - 1; lvl = Math.max(1, lvl);
@@ -192,6 +202,7 @@
   function kill(e) {
     e.alive = false; e.deadT = 0; var g = G();
     var xp = Math.round(e.t.xp * (0.6 + e.lvl * 0.35)), bits = Math.round((e.t.minion ? 1 : 3) * e.lvl * 0.8 + rnd(0, 4));
+    if (e.copy) { xp = Math.max(1, Math.round(xp * 0.3)); bits = 0; }   // (a worm's copies or a Trojan's payload: little reward, no farming)
     if (e.t.boss) bits = 400;
     g.xp += xp; g.bits += bits; g.kills = (g.kills || 0) + 1;
     var first = !g.dex[e.type]; g.dex[e.type] = (g.dex[e.type] || 0) + 1;
@@ -271,9 +282,12 @@
     dmg = Math.round(dmg); g.hp -= dmg; atk.inv = 0.45; atk.regenT = 0; atk.hurt = 1;
     floater(A.player.x, A.player.y + 2.4, A.player.z, '-' + dmg, '#ff5252', 1.1);
     A.Audio.play('bad'); A.shake(0.15);
-    if (src && src.type === 'ransomware' && Math.random() < 0.2) { atk.lock = 3.5; atk.lockW = g.wpn; A.toast('🔒 Ransomware encrypted your ' + WBY[g.wpn].name + '! Switch weapons. Real defence: keep backups!'); }
-    if (src && src.type === 'adware' && Math.random() < 0.25) popupAd();
-    if (src && src.type === 'spyware' && g.bits > 0 && Math.random() < 0.35) { var st = Math.min(g.bits, 5 + Math.floor(Math.random() * 6)); g.bits -= st; src.loot = (src.loot || 0) + st; A.toast('👁️ Spyware keylogged you and stole <b>' + st + ' bits</b> - delete it to get them back. Real defence: anti-spyware software and 2FA.'); }
+    if (src && src.type === 'ransomware') { var fresh = atk.lock <= 0 || atk.lockW !== g.wpn; atk.lock = 5; atk.lockW = g.wpn; if (fresh) A.toast('🔒 Ransomware <b>encrypted</b> your ' + WBY[g.wpn].name + '! Switch weapons until it unlocks. Real defence: keep backups!'); }
+    if (src && src.type === 'adware') popupAd();
+    if (src && src.type === 'virus') { if ((atk.infect || 0) <= 0 && !atk.virTold) { atk.virTold = 1; A.toast('☣️ The virus <b>infected</b> you - you will keep losing health for a few seconds. Grab a 🩹 security patch to cure it.'); } atk.infect = 4.5; }
+    if (src && src.type === 'worm' && Math.random() < 0.5) copyWorm(src);
+    if (src && src.type === 'spyware') src.flee = 5;
+    if (src && src.type === 'spyware' && g.bits > 0) { var st = Math.min(g.bits, 5 + Math.floor(Math.random() * 6)); g.bits -= st; src.loot = (src.loot || 0) + st; A.toast('👁️ Spyware keylogged you and stole <b>' + st + ' bits</b> - delete it to get them back. Real defence: anti-spyware software and 2FA.'); }
     if (g.hp <= 0) die();
     updateBar();
   }
@@ -293,7 +307,7 @@
   var popN = 0;
   var ADS = ['🎉 CONGRATULATIONS! You are visitor 1,000,000! Click to claim your FREE phone!', '⚠️ Your PC has 37 viruses! Download SuperCleaner NOW!', '💰 Earn £5000 a day from home with this ONE trick!', '🎮 FREE V-Bucks generator, just enter your password!', '📦 Your parcel is waiting. Pay £1.99 delivery here.'];
   function popupAd() {
-    if (popN >= 1) return; popN++;
+    if (popN >= 3) return; popN++;
     var d = document.createElement('div'); d.className = 'adpop';
     d.style.left = rnd(15, 60) + '%'; d.style.top = rnd(15, 55) + '%';
     d.innerHTML = '<div class="adbar"><span>Special Offer!!!</span><button aria-label="Close">✕</button></div><p>' + pick(ADS) + '</p><div class="adfake">CLICK HERE</div>';
@@ -309,6 +323,7 @@
     var g = G(); if (!g) return; ensure();
     if (A.malware() === 'off') { enemies.length = 0; shots.length = 0; }
     var playing = A.mode() === 'play', p = A.player;
+    if ((atk.infect = Math.max(0, (atk.infect || 0) - dt)) > 0 && playing && atk.dead <= 0) { atk.infT = (atk.infT || 0) + dt; if (atk.infT >= 1) { atk.infT = 0; var ih = Math.max(1, Math.round(maxHp() * 0.02)); if (g.hp > ih + 1) { g.hp -= ih; floater(p.x, p.y + 2.2, p.z, '-' + ih + ' ☣️', '#7bed6f', 0.9); updateBar(); } } }
     atk.cd = Math.max(0, atk.cd - dt); atk.swing = Math.max(0, atk.swing - dt); atk.inv = Math.max(0, atk.inv - dt); atk.lock = Math.max(0, atk.lock - dt); atk.hurt = Math.max(0, atk.hurt - dt * 2.5);
     if (atk.dead > 0) { atk.dead -= dt; if (atk.dead <= 0) respawn(); updateBar(); return; }
     // regen when out of combat
@@ -323,13 +338,14 @@
       else if (w.kind === 'shot') attack();
     }
     // patches
-    for (var pi = pops.length - 1; pi >= 0; pi--) { var pk = pops[pi]; pk.t += dt; if (pk.t > 40) { pops.splice(pi, 1); continue; } if (Math.hypot(pk.x - p.x, pk.z - p.z) < 1.4 && Math.abs(pk.y - p.y) < 2.5) { g.hp = Math.min(maxHp(), g.hp + maxHp() * 0.35); floater(p.x, p.y + 2.3, p.z, '+ Security patch', '#39ff9e', 1); A.Audio.play('good'); pops.splice(pi, 1); } }
+    for (var pi = pops.length - 1; pi >= 0; pi--) { var pk = pops[pi]; pk.t += dt; if (pk.t > 40) { pops.splice(pi, 1); continue; } if (Math.hypot(pk.x - p.x, pk.z - p.z) < 1.4 && Math.abs(pk.y - p.y) < 2.5) { g.hp = Math.min(maxHp(), g.hp + maxHp() * 0.35); atk.infect = 0; floater(p.x, p.y + 2.3, p.z, '+ Security patch', '#39ff9e', 1); A.Audio.play('good'); pops.splice(pi, 1); } }
     // enemies
     var bossNear = null, playerSafe = inTown(p.x, p.z, 6) || nearPeople(p.x, p.z, SAFE_NPC - 4);
     for (var i = 0; i < enemies.length; i++) {
       var e = enemies[i];
       if (!e.alive) { e.deadT += dt; continue; }
       e.flash = Math.max(0, e.flash - dt); e.reveal = Math.max(0, e.reveal - dt); e.stun = Math.max(0, e.stun - dt);
+      e.cloakT = Math.max(0, (e.cloakT || 0) - dt); e.hidden = !!e.t.stealth || e.cloakT > 0; e.flee = Math.max(0, (e.flee || 0) - dt);
       var dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz);
       if (d > 95) continue;
       if (!playing) continue;
@@ -339,7 +355,13 @@
       var home = Math.hypot(e.x - e.hx, e.z - e.hz);
       var aggro = 8 + (e.t.ranged ? 3 : 0) + (e.t.boss ? 12 : 0);
       if (e.disguised) aggro = 4.5;
-      if (e.state === 'idle' && d < aggro && !safe) { e.state = 'chase'; if (e.disguised) { e.disguised = false; A.toast('🎁➡️🐴 That free gift was a <b>Trojan</b>! Never install “free” things from unknown sources.'); e.vy = 8; A.Audio.play('glitch'); } }
+      if (e.state === 'idle' && d < aggro && !safe) { e.state = 'chase'; if (e.disguised) { e.disguised = false; for (var pv = 0; pv < 2; pv++) { var pa2 = e.ry + (pv ? 1.2 : -1.2), pvv = make('virus', e.lvl, e.x + Math.sin(pa2) * 1.6, e.z + Math.cos(pa2) * 1.6, e.zone); pvv.copy = true; pvv.state = 'chase'; pvv.vy = 6; } floater(e.x, e.y + 2.2, e.z, 'BACKDOOR OPEN!', '#feca57', 1.1); A.toast('🎁➡️🐴 That free gift was a <b>Trojan</b>! Never install “free” things from unknown sources.'); e.vy = 8; A.Audio.play('glitch'); } }
+      if (e.state === 'chase' && !safe) {
+        if (e.type === 'spyware' && !e.told) { e.told = 1; var nAl = 0; enemies.forEach(function (o) { if (o.alive && o !== e && o.state === 'idle' && !o.disguised && Math.hypot(o.x - e.x, o.z - e.z) < 28) { o.state = 'chase'; nAl++; } });
+          floater(e.x, e.y + 1.8, e.z, '📡 TARGET SPOTTED', '#48dbfb', 1); if (nAl) A.toast('👁️ Spyware <b>reported your location</b> - ' + nAl + ' more malware ' + (nAl === 1 ? 'is' : 'are') + ' coming for you!'); }
+        if (e.type === 'worm' && (e.rep = (e.rep || rnd(3, 6)) - dt) <= 0) { e.rep = rnd(5, 8); copyWorm(e); }
+        if (e.type === 'rootkit' && (e.clk = (e.clk || 0) - dt) <= 0) { e.clk = 1; enemies.forEach(function (o) { if (o.alive && o !== e && !o.t.boss && !o.t.node && Math.hypot(o.x - e.x, o.z - e.z) < 9) o.cloakT = 1.6; }); }
+      }
       if (e.state === 'chase' && (safe || home > 22 || d > 26)) e.state = 'return';
       if (e.state === 'return' && home < 2) { e.state = 'idle'; e.hp = Math.min(e.max, e.hp + e.max * 0.5); }
       e.cd -= dt;
@@ -359,11 +381,12 @@
       else if (e.state === 'chase') {
         if (e.t.ranged) {
           var want = e.t.node ? 0 : 9; if (d > want + 2) { mvx = dx; mvz = dz; } else if (d < want - 2) { mvx = -dx; mvz = -dz; } else { mvx = -dz; mvz = dx; spd *= 0.5; }
-          if (e.cd <= 0 && d < e.t.range + 4 && e.stun <= 0) {
+          if (e.flee > 0) { mvx = -dx; mvz = -dz; spd *= 1.35; }   // (spyware off with what it stole)
+          if (e.cd <= 0 && d < e.t.range + 4 && e.stun <= 0 && !(e.flee > 0)) {
             e.cd = e.t.cd * rnd(0.8, 1.2);
             var sy = e.y + 0.8 * e.t.size, ty = p.y + 1, l = Math.hypot(dx, ty - sy, dz), c = hx(e.t.col2);
             if (e.t.node) { for (var v = -1; v <= 1; v++) { var ca = Math.cos(v * 0.25), sa = Math.sin(v * 0.25), rx = dx * ca - dz * sa, rz = dx * sa + dz * ca; shoot('e', e.x, sy + 1.5, e.z, rx / l, (ty - sy) / l, rz / l, 14, e.dmg, { col: c, r: 0.3, src: e }); } }
-            else if (e.type === 'adware') shoot('e', e.x, sy, e.z, dx / d * 0.7, 0, dz / d * 0.7, 1, e.dmg, { vx: dx / d * d / 1.1, vz: dz / d * d / 1.1, vy: 0.5 * 18 * 1.1 + (p.y - sy) / 1.1, g: 18, col: c, r: 0.35, src: e, ad: 1, life: 3 });
+            else if (e.type === 'adware') { for (var av = -1; av <= 1; av++) { var aca = Math.cos(av * 0.22), asa = Math.sin(av * 0.22), adx = dx * aca - dz * asa, adz = dx * asa + dz * aca, tf = 1.1 + av * 0.12; shoot('e', e.x, sy, e.z, adx / d * 0.7, 0, adz / d * 0.7, 1, e.dmg * 0.6, { vx: adx / tf, vz: adz / tf, vy: 0.5 * 18 * tf + (p.y - sy) / tf, g: 18, col: c, r: 0.35, src: e, ad: 1, life: 3 }); } }
             else shoot('e', e.x, sy, e.z, dx / l, (ty - sy) / l, dz / l, 17, e.dmg, { col: c, r: 0.25, src: e });
           }
         } else {
@@ -659,7 +682,9 @@
       ED(box, M4.trs(pk.x, py, pk.z, t * 2, 0.15, 0.5, 0.8), [0.2, 0.9, 0.4, 1], 1);
     });
     // projectiles
-    shots.forEach(function (s) { var r = s.r; ED(s.from === 'p' ? oct : sph, M4.trs(s.x, s.y, s.z, t * 12, r, r * (s.from === 'p' ? 1.4 : 1), r), [s.col[0], s.col[1], s.col[2], 1], 1); });
+    shots.forEach(function (s) { var r = s.r;
+      if (s.ad) { var sw = t * 3 + s.x; ED(box, M4.trs(s.x, s.y, s.z, sw, 0.9, 0.62, 0.06), [0.93, 0.94, 0.97, 1], 0.3); ED(box, M4.trs(s.x, s.y + 0.25, s.z, sw, 0.92, 0.13, 0.08), [0.22, 0.38, 0.9, 1], 0.5); ED(box, M4.trs(s.x + Math.cos(sw) * 0.36, s.y + 0.25, s.z - Math.sin(sw) * 0.36, sw, 0.1, 0.1, 0.1), [1, 0.25, 0.25, 1], 0.8); ED(box, M4.trs(s.x, s.y - 0.06, s.z, sw, 0.7, 0.2, 0.08), [1, 0.85, 0.2, 1], 1); return; }   // (a pop-up window, flying)
+      ED(s.from === 'p' ? oct : sph, M4.trs(s.x, s.y, s.z, t * 12, r, r * (s.from === 'p' ? 1.4 : 1), r), [s.col[0], s.col[1], s.col[2], 1], 1); });
   }
   function drawWeapon(p, g, t) {
     var R = A.R, M4 = BC.M4, mc = R.meshCache, box = mc.box, cyl = mc.cyl, sph = mc.sphere, tor = mc.torus, rb = mc.rbox || box;

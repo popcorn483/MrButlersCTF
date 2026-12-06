@@ -1,10 +1,14 @@
 {
- "version": "mbctf-v194",
+ "version": "mbctf-v195",
  "date": "2026-12-06",
  "notes": [
-  "🔤 All lettering in the school - room signs, door labels, display boards and posters, menu boards - is now set in a real typeface instead of chunky pixel blocks",
-  "🦠 Every malware redesigned to match the new worm: the virus is a glossy capsid with pulsing light-tipped spikes, a scowl and fangs, data bits in orbit; the spyware a quadcopter with a camera lens that watches you and a blinking REC light; the adware a pop-up window come to life, grinning over a flashing banner and waving its cursor, pop-ups orbiting it",
-  "🐴 The Trojan, once revealed, is a real Trojan horse - a wooden horse of planks on wheels, a hatch in its flank leaking green light",
-  "🔒 Ransomware is a hulking armoured enforcer: dark steel plates with gold trim, a glowing visor, chains round its arms and a glowing gold padlock on its chest"
+  "🪱 Worms are weak now but MULTIPLY - each one copies itself every few seconds while it chases you, and every time it bites (copies give little XP, so stamp them out fast)",
+  "📢 Adware fires volleys of three flying pop-up windows; every one that lands opens an advert on your screen (up to three at once) until you close it with the ✕",
+  "☣️ A virus bite infects you - you keep losing health for a few seconds; a security patch cures it",
+  "🎁 Get close to a Trojan's 'free gift' and it bursts open: BACKDOOR OPEN - two viruses jump out",
+  "👁️ Spyware reports your location the moment it spots you - all the malware nearby comes for you - and every hit steals bits, then it flies off with them",
+  "🔒 Every ransomware hit encrypts the weapon in your hand for five seconds - switch to another",
+  "🕶️ Rootkits cloak the malware round them as well as themselves",
+  "📖 Each malware's special is listed in the Malware-dex"
  ]
 }
