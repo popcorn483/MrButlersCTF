@@ -2174,6 +2174,7 @@
     GR.trees.filter(function (t) { return !inLane(t[0], t[1]) && !inRiverWoods(t[0], t[1]); }).concat(LT ? LT.trees : []).concat(RT ? RT.trees : []).forEach(function (t, k) {
       var x = t[0], z = t[1], s = t[2] || 2, h = groundAt(x, z); if (h < LOUGH + 0.2) return;
       if (BC.BOAT_STEPS && polylineDist(x, z, BC.BOAT_STEPS.line) < BC.BOAT_STEPS.width / 2 + 0.6 + 0.08 * s) return;   // (v196: none on the boat club steps)
+      if (BC.BOAT_COMPOUND && BC.BOAT_COMPOUND.inside(x, z)) return;   // (v202: none in the boat compound)
       if (t[3] === 'y') { var rdy = roadNear(x, z); if (rdy && rdy[0] < rdy[2].hw + 0.8) return; if (waterDist(x, z) < 0.5) return;   // (the understorey: a young tree)
         FOREST.add(x, h, z, 'young', s, 7000 + k); cols.add(x, z, 0.1 * s, 0.1 * s, 0, h - 1, h + 3, 6); return; }
       if (UNDER[Math.floor(x) + ',' + Math.floor(z)]) return;
@@ -2203,7 +2204,7 @@
     if (FC) (function () { var RES = 1280, X0 = -320, Z0 = -720, SZ = 1000, d = new Uint8Array(RES * RES * 4), q = SZ / RES;
       for (var j = 0; j < RES; j++) for (var i = 0; i < RES; i++) { var x = X0 + (i + 0.5) * q, z = Z0 + (j + 0.5) * q, c = fineAt(x, z);
         if (c === -1 && z < -300) c = fieldCls(x, z);
-        if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; if (BC.BOAT_STEPS && polylineDist(x, z, BC.BOAT_STEPS.line) < BC.BOAT_STEPS.width / 2 + 0.35) continue;   /* (v196: no grass through the steps) */ var rdg = roadNear(x, z); if (rdg && rdg[0] < rdg[2].hw + 0.25) continue; var k = (j * RES + i) * 4, wd = woodF(x, z) > 0.4; d[k + 2] = wd ? 70 : c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : wd ? 190 : 255; }   // (in the woods: sparse tufts)
+        if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; if (BC.BOAT_STEPS && polylineDist(x, z, BC.BOAT_STEPS.line) < BC.BOAT_STEPS.width / 2 + 0.35) continue; if (BC.BOAT_COMPOUND && BC.BOAT_COMPOUND.inside(x, z)) continue;   /* (v196: no grass through the steps) */ var rdg = roadNear(x, z); if (rdg && rdg[0] < rdg[2].hw + 0.25) continue; var k = (j * RES + i) * 4, wd = woodF(x, z) > 0.4; d[k + 2] = wd ? 70 : c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : wd ? 190 : 255; }   // (in the woods: sparse tufts)
       info.grassMask = { data: d, res: RES, box: [X0, Z0, SZ] }; })(); info.forest = FOREST;
     info.cols = cols; info.groundAt = groundAt; info.inGP = inGP;
     info.canopyF = canopyF; info.vcol = vcol; info.waterDist = waterDist; info.inFoot = inFoot; info.clsAt = clsAt; info.lough = LOUGH; info.fineAt = fineAt; info.roadNear = roadNear;   // (for the game: malware keeps to dry, open ground)

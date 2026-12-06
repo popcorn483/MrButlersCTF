@@ -79,6 +79,10 @@
     var step = t * 10.5, sw = Math.sin(step) * walk, bob = Math.abs(Math.cos(step)) * 0.07 * walk + Math.sin(t * 2.1) * 0.018 * (1 - walk);
     var squash = pose.squash || 0, sy = 1 + squash, sxz = 1 - squash * 0.5;
     var breathe = 1 + Math.sin(t * 2.1) * 0.012 * (1 - walk);
+    // (v202) idle life when standing: every few seconds a gesture - a look round, a hand to the chin, a weight shift, a stretch - each
+    //  robot on its own clock; talking, the hands move with the words
+    var idl = walk > 0.05 || air ? 0 : 1, cyc = (t + (pose.seed || 0) * 3.7) % 11, gk = Math.floor((t + (pose.seed || 0) * 3.7) / 11 + (pose.seed || 0)) % 4,
+      gest = idl * Math.max(0, Math.min(1, Math.min(cyc - 6.5, 9.8 - cyc) * 1.6)), lookR = gk === 0 ? gest * 0.75 * (Math.floor(t / 11) % 2 ? 1 : -1) : 0;
     function add(mesh, m, c, g, mat) { L.push([mesh, m, c, g || 0, mat === undefined ? 0 : mat]); }
     function mul(a, b) { return M4.mul(a, b); }
     // limb from a pivot: hangs down (-y), swung by rx (forward/back) and rz (out to the side)
@@ -164,6 +168,12 @@
       [-1, 1].forEach(function (s) {
         var waving = wave && s > 0, hold = pose.hold && s > 0;
         var rx = hold ? pose.hold[0] + 0.3 : waving ? -2.6 : (s < 0 ? -sw : sw) * 0.9 - air * 0.6, rz = hold ? pose.hold[1] : waving ? -(0.35 + Math.sin(t * 9) * 0.35) * s : (0.16 + air * 0.9) * -s;
+        if (!hold && !waving) {   // (v202: gestures)
+          rx += idl * Math.sin(t * 0.9 + s * 1.3) * 0.05;
+          if (pose.talk) { rx += (s > 0 ? -0.75 - 0.35 * Math.sin(t * 3.1) : -0.25 - 0.15 * Math.sin(t * 2.3 + 1)); rz += -s * 0.1 * Math.sin(t * 2.7); }
+          else if (gk === 1 && s > 0) { rx -= gest * 1.9; rz += gest * 0.55; }   // (a hand to the chin, thinking)
+          else if (gk === 2) { rz += -s * gest * 0.25; rx -= gest * 0.15; }   // (hands out a little: a shrug)
+          else if (gk === 3) { rx -= gest * (s > 0 ? 2.9 : 0.2); rz += -s * gest * 0.2; } }   // (a stretch, one arm up)
         add('sph', T(s * shX, shY, 0, 0.25, 0.25, 0.25), JOINT, 0, 9);
         if (detail) { add('sph', T(s * (shX + 0.02), shY + 0.07, 0, 0.36, 0.24, 0.36, 0, 0, -s * 0.3), BZ, 0, 0);   // (the pauldron, an edge of light round it)
           led(T(s * (shX + 0.1), shY + 0.02, 0, 0.012, 0.02, 0.3, 0, 0, -s * 0.3)); }
@@ -280,7 +290,7 @@
       if (!UNI) add('sph', T(0, 1.62 + y0, 0.1, 0.56, 0.38, 0.38), c2, 0, 0);
       if (detail && !UNI) { led(T(0, 1.5 + y0, 0.285, 0.3, 0.018, 0.012)); seams(0, 1.58 + y0, 0, 0.8, 0.5, 0.54, true); }
       add('cyl', T(0, 1.9 + y0, 0, 0.13, 0.14, 0.13), METAL, 0, 9);
-      FM = M4.trs(0, 0, 0, Math.sin(t * 1.1) * 0.15);
+      FM = M4.trs(0, 0, 0, Math.sin(t * 1.1) * 0.15 + lookR, 1, 1, 1, gk === 1 ? gest * 0.12 : 0);
       add('sph', mul(FM, T(0, 2.16 + y0, 0, 0.56, 0.5, 0.54)), c1, 0, 0);
       visor(0, 2.15 + y0, 0.08, 0.5, 0.26, 0.46);
       [-1, 1].forEach(function (s) { add('cyl', mul(FM, T(s * 0.28, 2.16 + y0, 0, 0.13, 0.08, 0.13, 0, 0, Math.PI / 2)), c3, 0, 9);
@@ -311,7 +321,7 @@
         if (look.back === 'none' || !look.back) { add('rboxP', T(0, 1.08 + y0, -0.34, 0.46, 0.46, 0.16), DARK, 0, 9); add('box', T(0, 1.22 + y0, -0.42, 0.26, 0.022, 0.01), LED, 1); } }
       add('cyl', T(0, 1.48 + y0, 0, 0.2, 0.16, 0.2), METAL, 0, 9);
       if (fine) [-1, 1].forEach(function (k) { add('cyl', T(k * 0.07, 1.48 + y0, -0.06, 0.035, 0.2, 0.035, 0, 0, k * 0.15), DARK, 0, 9); });   // (cables up the neck)
-      FM = M4.trs(0, 0, 0, Math.sin(t * 1.1) * 0.12);
+      FM = M4.trs(0, 0, 0, Math.sin(t * 1.1) * 0.12 + lookR, 1, 1, 1, gk === 1 ? gest * 0.12 : 0);
       add('sph', mul(FM, T(0, 1.8 + y0, 0, 0.84, 0.7, 0.78)), c1, 0, 0);
       if (detail) add('sph', mul(FM, T(0, 1.9 + y0, -0.04, 0.66, 0.44, 0.62)), shade(c1, 0.86), 0, 0);   // (the crown)
       visor(0, 1.78 + y0, 0.1, 0.74, 0.5, 0.62);

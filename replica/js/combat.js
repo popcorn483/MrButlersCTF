@@ -319,8 +319,38 @@
   }
 
   // ---------------- AI ----------------
+  // (v202) the malware's own effects, given off near the player: spores from a virus, a glowing slime trail behind a worm, light
+  //  leaking from the Trojan's hatch and dust from its wheels, a red scanning ring under spyware, scraps of adverts flaking off adware,
+  //  sparks and steam from the ransomware enforcer, smoke rising off a rootkit, signal pulses from a botnet tower; and a column of
+  //  pixels as each one materialises
+  function ambientFX(e, dt) {
+    var p = A.player; if (!p || Math.abs(e.x - p.x) > 34 || Math.abs(e.z - p.z) > 34) return;
+    e.age = (e.age || 0) + dt; var FX = A.FX, c = hx(e.t.col), c2 = hx(e.t.col2), s = e.t.size, R2 = Math.random;
+    if (e.age < 0.9) { for (var m = 0; m < 3; m++) { var ma = R2() * 6.283, mr = R2() * 0.7 * s; FX.spawn({ x: e.x + Math.cos(ma) * mr, y: e.y + R2() * 0.3, z: e.z + Math.sin(ma) * mr, vx: 0, vy: 2.5 + R2() * 3, vz: 0, drag: 1.5, life: 0.5 + R2() * 0.4, size: 0.07 + R2() * 0.08, col: R2() < 0.5 ? c : [0.75, 1, 0.98], glow: 1 }); } }
+    if (e.hidden && e.reveal <= 0 && e.type !== 'rootkit') return;
+    e.fxT = (e.fxT || 0) - dt; if (e.fxT > 0) return; var mv = Math.hypot(e.vx || 0, e.vz || 0) > 0.4 || e.state === 'chase';
+    switch (e.type) {
+      case 'virus': e.fxT = 0.12; FX.spawn({ x: e.x + (R2() - 0.5) * 0.9, y: e.y + 0.95 + (R2() - 0.5) * 0.9, z: e.z + (R2() - 0.5) * 0.9, vx: (R2() - 0.5) * 0.6, vy: 0.4 + R2() * 0.5, vz: (R2() - 0.5) * 0.6, drag: 0.8, life: 1.4 + R2(), size: 0.05 + R2() * 0.05, sh: 'sph', col: [c[0] * 0.8 + 0.15, c[1] * 0.9 + 0.1, c[2] * 0.6], glow: 0.8 }); break;
+      case 'worm': if (!mv) { e.fxT = 0.4; break; } e.fxT = 0.08; FX.spawn({ x: e.x - Math.sin(e.ry) * 0.5 + (R2() - 0.5) * 0.3, y: e.y + 0.03, z: e.z - Math.cos(e.ry) * 0.5 + (R2() - 0.5) * 0.3, vx: 0, vy: 0, vz: 0, life: 2.2, size: 0.16 + R2() * 0.1, sy: 0.15, sh: 'sph', col: [c[0] * 0.3, c[1] * 0.55, c[2] * 0.2], glow: 0.55 });
+        if (e.state === 'chase' && R2() < 0.5) FX.dust(e.x + Math.sin(e.ry) * 0.4, e.y, e.z + Math.cos(e.ry) * 0.4, 1); break;
+      case 'trojan': e.fxT = 0.15; if (e.disguised) { FX.spawn({ x: e.x + (R2() - 0.5) * 1.4, y: e.y + 0.3 + R2() * 1.2, z: e.z + (R2() - 0.5) * 1.4, vx: 0, vy: 0.3, vz: 0, life: 0.6, size: 0.06, spin: 6, col: [1, 0.9, 0.4], glow: 1 }); break; }
+        var rx = Math.cos(e.ry), rz = -Math.sin(e.ry); FX.spawn({ x: e.x + rx * 0.5, y: e.y + 1.25 + (R2() - 0.5) * 0.3, z: e.z + rz * 0.5, vx: rx * 0.6, vy: 0.3, vz: rz * 0.6, drag: 1, life: 0.8, size: 0.05, sh: 'sph', col: [0.3, 1, 0.45], glow: 1 });
+        if (mv && R2() < 0.6) FX.dust(e.x - Math.sin(e.ry) * 0.8, e.y, e.z - Math.cos(e.ry) * 0.8, 1); break;
+      case 'spyware': e.fxT = 1.3; var gy = A.W.groundAt(e.x, e.z) + 0.06; for (var k = 0; k < 18; k++) { var a = k / 18 * 6.283; FX.spawn({ x: e.x + Math.cos(a) * 0.4, y: gy, z: e.z + Math.sin(a) * 0.4, vx: Math.cos(a) * 3.2, vy: 0, vz: Math.sin(a) * 3.2, drag: 1.2, life: 0.9, size: 0.07, sy: 0.4, col: [1, 0.15, 0.15], glow: 1 }); } break;
+      case 'adware': e.fxT = 0.18; var AC = [[1, 0.9, 0.2], [1, 0.3, 0.75], [0.25, 0.95, 1], [0.5, 1, 0.3], [1, 1, 1]][Math.floor(R2() * 5)];
+        FX.spawn({ x: e.x + (R2() - 0.5) * 1.6, y: e.y + 0.9 + (R2() - 0.5) * 1.0, z: e.z + (R2() - 0.5) * 1.6, vx: (R2() - 0.5) * 1.5, vy: -0.4 - R2() * 0.6, vz: (R2() - 0.5) * 1.5, drag: 1.2, life: 1.0, size: 0.09, sy: 0.6, spin: 8, col: AC, glow: 0.9 }); break;
+      case 'ransomware': case 'megaware': e.fxT = 0.22; var sc = s / 1.8;
+        FX.spawn({ x: e.x - Math.sin(e.ry) * 0.7 * sc + (R2() - 0.5) * 0.6, y: e.y + 3.0 * sc, z: e.z - Math.cos(e.ry) * 0.7 * sc + (R2() - 0.5) * 0.6, vx: (R2() - 0.5) * 0.3, vy: 1.1, vz: (R2() - 0.5) * 0.3, drag: 0.6, life: 1.6, size: 0.18, grow: 2.2, sh: 'sph', col: [0.42, 0.42, 0.44], glow: 0 });   // (steam from its back)
+        if (mv || R2() < 0.3) for (var sk = 0; sk < 3; sk++) { var sd = R2() < 0.5 ? -1 : 1, rr = Math.cos(e.ry), rzz = -Math.sin(e.ry); FX.spawn({ x: e.x + rr * sd * 1.3 * sc, y: e.y + 0.9 * sc, z: e.z + rzz * sd * 1.3 * sc, vx: (R2() - 0.5) * 4, vy: 1 + R2() * 3, vz: (R2() - 0.5) * 4, g: 12, life: 0.4, size: 0.035, col: [1, 0.7, 0.25], glow: 1 }); } break;
+      case 'rootkit': e.fxT = 0.14; FX.spawn({ x: e.x + (R2() - 0.5) * 1.0, y: e.y + 0.2 + R2() * 0.5, z: e.z + (R2() - 0.5) * 1.0, vx: 0, vy: 0.7 + R2() * 0.4, vz: 0, drag: 0.4, life: 1.5, size: 0.12, grow: 1.6, sh: 'sph', col: R2() < 0.15 ? [0.2, 1, 0.95] : [0.12, 0.06, 0.2], glow: R2() < 0.15 ? 1 : 0 }); break;
+      case 'botnet': e.fxT = 0.9; for (var b2 = 0; b2 < 14; b2++) { var a2 = b2 / 14 * 6.283; FX.spawn({ x: e.x + Math.cos(a2) * 0.6, y: e.y + 4.0, z: e.z + Math.sin(a2) * 0.6, vx: Math.cos(a2) * 2.5, vy: 0.4, vz: Math.sin(a2) * 2.5, drag: 0.8, life: 1.1, size: 0.06, col: [1, 0.3, 0.3], glow: 1 }); } break;
+      case 'bot': e.fxT = 0.25; FX.spawn({ x: e.x + (R2() - 0.5) * 0.3, y: e.y + 0.1, z: e.z + (R2() - 0.5) * 0.3, vx: (R2() - 0.5) * 1.5, vy: -0.6, vz: (R2() - 0.5) * 1.5, drag: 2, life: 0.4, size: 0.05, col: [0.8, 0.85, 0.9], glow: 0.3 }); break;
+      default: e.fxT = 1;
+    }
+  }
   function update(dt) {
     var g = G(); if (!g) return; ensure();
+    if (A.FX && A.mode() !== 'off') for (var fi = 0; fi < enemies.length; fi++) if (enemies[fi].alive) ambientFX(enemies[fi], dt);
     if (A.malware() === 'off') { enemies.length = 0; shots.length = 0; }
     var playing = A.mode() === 'play', p = A.player;
     if ((atk.infect = Math.max(0, (atk.infect || 0) - dt)) > 0 && playing && atk.dead <= 0) { atk.infT = (atk.infT || 0) + dt; if (atk.infT >= 1) { atk.infT = 0; var ih = Math.max(1, Math.round(maxHp() * 0.02)); if (g.hp > ih + 1) { g.hp -= ih; floater(p.x, p.y + 2.2, p.z, '-' + ih + ' ☣️', '#7bed6f', 0.9); updateBar(); } } }

@@ -73,7 +73,7 @@
     //  read off the plan overlap, the first; each car square in its bay, centred, nose in or reversed in)
     var PARKED = [], ASPH = [3, 4, 5, 9];
     (GD.bays || []).forEach(function (b) {
-      var x = b[0], z = b[1], ry = b[2], bw = b[3] || 2.4, bl = b[4] || 4.8; if (c.inFoot(x, z)) return;
+      var x = b[0], z = b[1], ry = b[2], bw = b[3] || 2.4, bl = b[4] || 4.8; if (c.inFoot(x, z)) return; if (BC.BOAT_COMPOUND && BC.BOAT_COMPOUND.inside(x, z)) return;   // (v202: the boat compound holds boats)
       var whole = [[0, 0], [-0.4, -0.42], [0.4, -0.42], [-0.4, 0.42], [0.4, 0.42]].every(function (q) { var p = at(x, z, ry, q[0] * bw, q[1] * bl); return ASPH.indexOf(clsAt(p[0], p[1])) >= 0 && !c.inFoot(p[0], p[1]); });
       if (!whole || PARKED.some(function (p) { return Math.hypot(p[0] - x, p[1] - z) < 2.1; })) return;
       if (!GD.bays.some(function (o) { var d = Math.hypot(o[0] - x, o[1] - z); return d > 1.5 && d < 3.2; })) return;   // (a bay alone, in no row: a misread)

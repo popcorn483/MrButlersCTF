@@ -315,6 +315,66 @@
       BC.BOAT_STEPS = { line: LINE, width: WID };   // (for the trees: none on the flight - js/trees.js)
     })();
 
+    // ---------- the boat compound (v202): where the old swimming pool stood, inside Portora Gates - the Old Swimming Pool car park runs
+    //  on into a steel-fenced compound where the club keeps its boats (OpenStreetMap: parking way 255709086 'Old Swimming Pool car park',
+    //  fence way 255709091, fence_type=metal; the aerial for what is in it). Galvanised palisade 2.1 m high on posts, the double gates
+    //  standing open where the car park comes in, the ground paved; racks of upturned rowing shells along the fence, a boat trailer
+    //  loaded with three more, single sculls on trestles, a coach's launch on its trailer ----------
+    (function () {
+      var POLY = [[40.48, 175.85], [88.83, 148.43], [79.52, 131.68], [77.96, 128.63], [45.88, 145.96], [44.28, 143.29], [28.78, 152.98], [32.76, 161.34]], GATE = 7;   // (edge 7: back to the first point - the car park side)
+      var GALV = hex('#8d959c'), GALVD = hex('#6c747b'), PAVE = hex('#7d7b76'), HULL = hex('#f1f0ea'), HULL2 = hex('#e8d27a'), KEEL = hex('#2f3336'), RACK = hex('#5b6268'), TYRE = hex('#16181a');
+      var Fid = function (x, z) { return [x, z]; };
+      function inside(x, z) { var c = false; for (var i = 0, j = POLY.length - 1; i < POLY.length; j = i++) { var a = POLY[i], b = POLY[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+      // the paving: 2 m slabs, each at the highest ground under it
+      var U = [0.8698, -0.4933], V = [-0.4933, -0.8698], O = POLY[0], ang0 = Math.atan2(-U[1], U[0]);
+      for (var gu = -2; gu < 60; gu += 2) for (var gv = -6; gv < 30; gv += 2) { var cx = O[0] + U[0] * (gu + 1) + V[0] * (gv + 1), cz = O[1] + U[1] * (gu + 1) + V[1] * (gv + 1);
+        if (!inside(cx, cz)) continue; var gm = -1e9; [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].forEach(function (o) { gm = Math.max(gm, ground(cx + U[0] * o[0] + V[0] * o[1], cz + U[1] * o[0] + V[1] * o[1])); });
+        box(Fid, ang0, cx, cz, 2.02, 2.02, gm - 0.5, gm + 0.13, PAVE, MT.concrete); }   // (over the tarmac and its lines)
+      function at(u, v) { var x = O[0] + U[0] * u + V[0] * v, z = O[1] + U[1] * u + V[1] * v; return [x, z, ground(x, z) + 0.13]; }
+      // the fence: posts every 2.5 m, top and bottom rails, pales every 0.2 m with split tops; the gates open on the car park side
+      for (var e = 0; e < POLY.length; e++) { var a = POLY[e], b = POLY[(e + 1) % POLY.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, ya = Math.atan2(-dz, dx);
+        var gate = e === GATE, g0 = gate ? L * 0.5 - 3.0 : 1e9, g1 = gate ? L * 0.5 + 3.0 : -1e9;
+        var np = Math.max(1, Math.round(L / 2.5));
+        for (var k = 0; k <= np; k++) { var u = k / np * L; if (u > g0 + 0.1 && u < g1 - 0.1) continue; var px = a[0] + dx * u, pz = a[1] + dz * u, gy = ground(px, pz); box(Fid, ya, px, pz, 0.08, 0.08, gy - 0.4, gy + 2.25, GALVD, MT.metal); }
+        [0.25, 1.85].forEach(function (h) { for (var u0 = 0; u0 < L; u0 += 2.5) { var u1 = Math.min(L, u0 + 2.5), um = (u0 + u1) / 2; if (um > g0 && um < g1) continue; var mx = a[0] + dx * um, mz = a[1] + dz * um, gy = (ground(a[0] + dx * u0, a[1] + dz * u0) + ground(a[0] + dx * u1, a[1] + dz * u1)) / 2;
+          box(Fid, ya, mx, mz, u1 - u0, 0.05, gy + h, gy + h + 0.06, GALV, MT.metal); } });
+        for (var u2 = 0.1; u2 < L; u2 += 0.2) { if (u2 > g0 && u2 < g1) continue; var qx = a[0] + dx * u2, qz = a[1] + dz * u2, qy = ground(qx, qz); B.add(P.box(), M4.trs(qx, qy + 1.06, qz + 0, ya, 0.07, 2.12, 0.025), GALV, MT.metal); }
+        for (var u3 = 0; u3 < L; u3 += 0.5) { var u4 = Math.min(L, u3 + 0.5), cm = (u3 + u4) / 2; if (cm > g0 && cm < g1) continue; var ccx = a[0] + dx * cm, ccz = a[1] + dz * cm, cg = ground(ccx, ccz); cols.add(ccx, ccz, (u4 - u3) / 2 + 0.02, 0.06, ya, cg - 0.4, cg + 2.2, 8); }
+        if (gate) [[g0, 1], [g1, -1]].forEach(function (gg) {   // (the gateposts, and each leaf swung open back along the inside of the fence)
+          var hx = a[0] + dx * gg[0], hz = a[1] + dz * gg[0], hy = ground(hx, hz); box(Fid, ya, hx, hz, 0.14, 0.14, hy - 0.5, hy + 2.35, GALVD, MT.metal);
+          var nx = -dz * -1, nz = dx * -1;   // (into the compound)
+          var ix = V[0], iz = V[1], lx = hx + ix * 1.5 - dx * gg[1] * 0.12, lz = hz + iz * 1.5 - dz * gg[1] * 0.12, la = Math.atan2(-iz, ix);
+          box(Fid, la, lx, lz, 3.0, 0.05, hy + 0.15, hy + 0.2, GALV, MT.metal); box(Fid, la, lx, lz, 3.0, 0.05, hy + 1.95, hy + 2.0, GALV, MT.metal);
+          for (var pl = 0; pl < 15; pl++) { var f = (pl + 0.5) / 15 * 3.0 - 1.5; B.add(P.box(), M4.trs(lx + ix * f, hy + 1.08, lz + iz * f, la, 0.07, 2.05, 0.025), GALV, MT.metal); }
+          cols.add(lx, lz, 1.5, 0.08, la, hy, hy + 2.1, 8); });
+      }
+      // a rowing shell: a long, slim hull, upturned (keel up) as they are stored, its riggers off
+      function shell(u, v, y, len, beam, col, up) { var c = at(u, v), x = c[0], z = c[1], yy = (y == null ? c[2] + 0.9 : y);
+        B.add(P.sphere(12), M4.trs(x, yy, z, ang0 + Math.PI / 2, beam, 0.32, len), col, MT.paint);
+        B.add(P.box(), M4.trs(x, yy + (up ? 0.15 : -0.15), z, ang0 + Math.PI / 2, 0.03, 0.03, len * 0.94), KEEL, MT.metal); }
+      // the racks along the far fence: steel uprights with three tiers of arms, a shell on each
+      for (var r = 0; r < 6; r++) { var ru = 9 + r * 6.0, rv = 1.6; [0, 1].forEach(function (end) { var c2 = at(ru + end * 5.0, rv); box(Fid, ang0, c2[0], c2[1], 0.1, 0.1, c2[2] - 0.3, c2[2] + 2.3, RACK, MT.metal, 4);
+          [0.7, 1.4, 2.1].forEach(function (ty) { B.add(P.box(), M4.trs(c2[0] + V[0] * 0.45, c2[2] + ty, c2[1] + V[1] * 0.45, Math.atan2(-V[1], V[0]), 0.9, 0.05, 0.05), RACK, MT.metal); }); });
+        [0.78, 1.48, 2.18].forEach(function (ty, ti) { var c3 = at(ru + 2.5, rv + 0.45); if ((r + ti) % 4 !== 3) shell(ru + 2.5, rv + 0.45, c3[2] + ty + 0.1, 7.6 + ((r + ti) % 3) * 1.6, 0.42, (r * 3 + ti) % 5 ? HULL : HULL2, true); }); }
+      // a boat trailer: a long A-frame on two wheels, loaded with three shells
+      (function () { var u0 = 26, v0 = 11, c0 = at(u0, v0), L2 = 12;
+        box(Fid, ang0, c0[0], c0[1], L2, 0.12, c0[2] + 0.45, c0[2] + 0.55, RACK, MT.metal, 4);
+        [-1, 1].forEach(function (sd) { var cw = at(u0, v0 + sd * 0.7); B.add(P.cyl(14), M4.trs(cw[0], cw[2] + 0.3, cw[1], ang0, 0.6, 0.2, 0.6, 0, Math.PI / 2), TYRE, MT.paint); });
+        [-4.5, -1.5, 1.5, 4.5].forEach(function (f) { var cb = at(u0 + f, v0); B.add(P.box(), M4.trs(cb[0], c0[2] + 0.62, cb[1], Math.atan2(-V[1], V[0]), 1.6, 0.06, 0.06), RACK, MT.metal);
+          B.add(P.box(), M4.trs(cb[0], c0[2] + 1.3, cb[1], 0, 0.06, 1.4, 0.06), RACK, MT.metal); B.add(P.box(), M4.trs(cb[0], c0[2] + 2.0, cb[1], Math.atan2(-V[1], V[0]), 1.6, 0.06, 0.06), RACK, MT.metal); });
+        shell(u0, v0 - 0.4, c0[2] + 0.85, 11.5, 0.5, HULL, true); shell(u0, v0 + 0.4, c0[2] + 0.85, 11.5, 0.5, HULL, true); shell(u0, v0, c0[2] + 2.2, 8.2, 0.44, HULL2, true);
+        var cg = at(u0 - L2 / 2 - 0.6, v0); B.add(P.box(), M4.trs(cg[0], c0[2] + 0.5, cg[1], ang0, 1.4, 0.08, 0.08), RACK, MT.metal); })();
+      // single sculls on trestles near the gate, and the coach's launch on its trailer
+      [[12, 13], [16.5, 14.5]].forEach(function (q, qi) { var ct = at(q[0], q[1]); [-2, 2].forEach(function (f) { var c4 = at(q[0] + f, q[1]); B.add(P.box(), M4.trs(c4[0], c4[2] + 0.4, c4[1], Math.atan2(-V[1], V[0]), 0.7, 0.8, 0.05), RACK, MT.metal); });
+        shell(q[0], q[1], ct[2] + 0.92, 7.2, 0.32, qi ? HULL2 : HULL, true); });
+      (function () { var c5 = at(44, 13); B.add(P.sphere(12), M4.trs(c5[0], c5[2] + 0.95, c5[1], ang0 + Math.PI / 2, 1.7, 0.7, 4.6), hex('#d9dde0'), MT.paint);
+        B.add(P.box(), M4.trs(c5[0], c5[2] + 1.25, c5[1], ang0, 4.2, 0.08, 1.7), hex('#bfc5ca'), MT.paint);
+        var cm = at(46.2, 13); B.add(P.box(), M4.trs(cm[0], c5[2] + 1.35, cm[1], ang0, 0.4, 0.55, 0.35), hex('#1d1f22'), MT.paint);   // (the outboard)
+        [-1, 1].forEach(function (sd) { var cw = at(44, 13 + sd * 0.9); B.add(P.cyl(14), M4.trs(cw[0], cw[2] + 0.28, cw[1], ang0, 0.56, 0.18, 0.56, 0, Math.PI / 2), TYRE, MT.paint); });
+        cols.add(c5[0], c5[1], 2.4, 0.95, ang0, c5[2], c5[2] + 1.4, 7); })();
+      BC.BOAT_COMPOUND = { poly: POLY, inside: inside };   // (no trees or grass in it - js/world.js)
+    })();
+
     // ---------- Portora Boat Club (Enniskillen Royal Boat Club since 2016): the boathouse on the bank below the school ----------
     //  from photographs of it from the river: the big boat shed - dark green profiled steel cladding over a pale block plinth, a
     //  shallow pitched roof with its ridge along the river, ENNISKILLEN ROYAL BOAT CLUB in gold letters along its river side with a
