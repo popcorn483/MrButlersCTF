@@ -1,10 +1,8 @@
 {
- "version": "mbctf-v220",
+ "version": "mbctf-v221",
  "date": "2026-12-06",
  "notes": [
-  "🗣️ The opening film's narration no longer cuts off or goes missing: each line is loaded before the film starts and plays on the film's own clock, start to finish",
-  "🏰 The castle line now ends \"...the one with the worst phone signal in the town\", and Portora is said as one word",
-  "🐛 Characters chatter in squeaky gibberish when they talk to you, like the worms in Worms - each with a voice of their own",
-  "🚶 Staff and pupils walk about their rooms now instead of standing still - they stop and turn to you when you come up to them"
+  "🎮 Byte City: The Glitch Protocol has moved to its own site: popcorn483.github.io/GlitchProtocol - the links here, and old bookmarks, take you straight there",
+  "🗣️ (v220) The opening film's narration no longer cuts off; characters chatter in squeaky voices; staff and pupils walk about"
  ]
 }

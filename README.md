@@ -5,7 +5,7 @@ Practice capture-the-flag challenges for pupils getting ready for a ZeroDays / C
 These are original practice challenges, not the real competition tasks.
 
 ## Features
-- **🎮 Byte City** (`game/`) — an open-world 3D learning game (no downloads, runs on C2k). Create a character, explore 8 districts and follow a 7-chapter story with 40 quests and 30+ minigames covering CCEA GCSE Digital Technology Unit 1 (digital data, hardware, software, networks, cloud, cyber security, legislation, ethics) and Unit 4 (algorithms, data types, trace tables, testing, searching & sorting). Codex revision notes, a spec map, Pixel Studio for bitmaps, 50 collectable packets, rooftop parkour, 3 save slots and save codes to move between PCs.
+- **🎮 Byte City: The Glitch Protocol** — the 3D learning game in a replica of the new ERGS school now lives in its own repo, [popcorn483/GlitchProtocol](https://github.com/popcorn483/GlitchProtocol), played at https://popcorn483.github.io/GlitchProtocol/ (the old `replica/`, `game/` and `bytecity/` addresses here redirect to it). Its game password is still set on this site's Teacher tab.
 - Challenge board by category, with seven difficulty tiers (Beginner → Unreal)
 - **🏆 Competition Grade** — 100 Elite challenges (500–600 pts) modelled on real competition tasks; no hints or walkthroughs; unlocks after 5 Hard/Expert solves
 - **🌌 Unreal** — 52 multi-stage challenges (1,000 pts) with decoys and no help at all; unlocks after 3 Competition Grade solves
