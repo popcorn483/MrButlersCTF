@@ -54,7 +54,7 @@
       { d: 8.0, cap: 'She opened the gates. She rang the bells. She knew every door, every screen… and every password on a sticky note.', say: 'She opened the gates. She rang the bells. She knew every door, every screen... and every password on a sticky note.', car: true,
         cam: function (u, t) { var c = carAt(t), hx = Math.sin(c[2]), hz = Math.cos(c[2]), rx = hz, rz = -hx, f = 6.5 - u * 1.5, sd = 2.6 + u * 0.6;   // (a tracking shot: ahead of the car on its near side, low, it coming on up the drive)
           var ex = c[0] + hx * f - rx * sd, ez = c[1] + hz * f - rz * sd; return { eye: [ex, Math.max(c[3], g(ex, ez)) + 0.9, ez], tgt: [c[0] + hx * 0.6, c[3] + 0.8, c[1] + hz * 0.6], fov: 0.85 }; } },
-      { d: 6.0, cap: 'Last night, a crew called NullSec got a worm inside. One click. There’s always one click.', say: 'Last night, a crew called Null Sec got a worm inside. One click. There is always one click.', car: true,
+      { d: 6.0, cap: 'Last night, a crew called NullSec got a worm inside. One click. There’s always one click.', say: 'Last night, a crew called Null Sec got a worm inside. One click. There’s always one click.', car: true,
         cam: function (u, t) { var c = carAt(t), hx = Math.sin(c[2]), hz = Math.cos(c[2]); return { eye: [c[0] - hx * 9, c[3] + 3.2, c[1] - hz * 9], tgt: [c[0] + hx * 6, c[3] + 1, c[1] + hz * 6], fov: 1.0 }; } },
       { d: 4.0, cap: 'Someone is getting a strongly worded email.', say: 'Someone is getting a strongly worded email.', car: true,
         cam: function (u, t) { var c = carAt(t); return { eye: [-38, g(-38, 15) + 1.8, 15], tgt: [c[0], c[3] + 0.9, c[1]], fov: 0.9 }; } },
