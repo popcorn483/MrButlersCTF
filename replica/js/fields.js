@@ -45,10 +45,22 @@
     // the river woods' undergrowth: holly, hazel and bramble under the canopy (not on the path, not in the water)
     var nU = 0;
     if (RT) RT.trees.forEach(function (t, i) { if (t[3] !== 'm') return;
-      for (var k = 0; k < 2; k++) { var sd = 9000 + i * 7 + k, an = rnd(sd) * 6.283, r = 1.5 + rnd(sd + 1) * (t[2] * 0.9), x = t[0] + Math.cos(an) * r, z = t[1] + Math.sin(an) * r;
+      for (var k = 0; k < 3; k++) { var sd = 9000 + i * 7 + k, an = rnd(sd) * 6.283, r = 1.5 + rnd(sd + 1) * (t[2] * 0.9), x = t[0] + Math.cos(an) * r, z = t[1] + Math.sin(an) * r;
         var rd = roadNear(x, z); if (rd && rd[0] < rd[2].hw + 1.2) continue; if (waterDist(x, z) < 1.0) continue;
         var g = ground(x, z), h = 0.9 + rnd(sd + 2) * 1.4, w = 1.3 + rnd(sd + 3) * 1.4;
         SH.push([x, g - 0.1, z, 0.9 + rnd(sd + 2) * 1.0]); nU++; } });
-    if (window.console) console.log('fields: hedgerow bushes', nB, 'undergrowth', nU, 'hedge lines', edges.length);
+    // (v181) reeds along the water's edge, from the boat club to the castle: clumps of tall blades - green, olive and last year's straw -
+    //  wherever the bank meets the river, but not on the towpath, at the lock and the sluice, or at the boat club's pontoons
+    var IDR = BC.M4.ident(), nR = 0, RMAT = MT.blade !== undefined ? MT.blade : MT.leaf, RC = [hex('#4f6b2a'), hex('#5e7431'), hex('#7a7a3c'), hex('#9b8c55'), hex('#41592a')];
+    for (var zz = -620; zz < 80; zz += 1.1) for (var xx = 40; xx < 235; xx += 1.1) {
+      var jx = xx + (rnd(zz * 3.1 + xx) - 0.5) * 0.9, jz = zz + (rnd(zz + xx * 2.7) - 0.5) * 0.9, wd = waterDist(jx, jz);
+      if (wd < 0.15 || wd > 1.4) continue; if (jx > 70 && jx < 150 && jz > -640 && jz < -575) continue; if (jx > 115 && jz > 10) continue;
+      var rq = roadNear(jx, jz); if (rq && rq[0] < rq[2].hw + 1.2) continue; if (inFoot(jx, jz)) continue; if (rnd(jx * 1.7 + jz) < 0.35) continue;
+      var gy = ground(jx, jz); nR++;
+      for (var bl = 0; bl < 9; bl++) { var sd2 = jx * 13.1 + jz * 7.3 + bl, a2 = rnd(sd2) * 6.283, rr2 = rnd(sd2 + 1) * 0.35, bx = jx + Math.cos(a2) * rr2, bz = jz + Math.sin(a2) * rr2, hh = 1.0 + rnd(sd2 + 2) * 0.9;
+        var lean = 0.12 + rnd(sd2 + 3) * 0.25, la = rnd(sd2 + 4) * 6.283, tx = bx + Math.cos(la) * lean * hh, tz = bz + Math.sin(la) * lean * hh, w = 0.035, px = -Math.sin(a2) * w, pz = Math.cos(a2) * w, col = RC[Math.floor(rnd(sd2 + 5) * RC.length)];
+        var A = [bx - px, gy - 0.05, bz - pz], Bq = [bx + px, gy - 0.05, bz + pz], Tp = [tx, gy + hh, tz], nn = [Math.cos(a2), 0.25, Math.sin(a2)];
+        B.add({ p: [A, Bq, Tp, Bq, A, Tp], n: [nn, nn, nn, [-nn[0], 0.25, -nn[2]], [-nn[0], 0.25, -nn[2]], [-nn[0], 0.25, -nn[2]]] }, IDR, col, RMAT); } }
+    if (window.console) console.log('fields: hedgerow bushes', nB, 'undergrowth', nU, 'hedge lines', edges.length, 'reed clumps', nR);
   };
 })(window.BC = window.BC || {});

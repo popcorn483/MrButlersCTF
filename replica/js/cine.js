@@ -101,10 +101,10 @@
   window.addEventListener('pointerdown', unlock, true); window.addEventListener('keydown', unlock, true);
   if (SS) { VOICE = pickVoice(); try { SS.addEventListener('voiceschanged', function () { VOICE = pickVoice(); }); } catch (e) {} }
   function say(txt) { if (!SS || !txt || RENDER) return; try { if (!VOICE) VOICE = pickVoice();
-      // (a sentence at a time - each its own utterance, the browser leaving a natural breath between them - at an ordinary pace and pitch)
-      var parts = txt.replace(/([.!?…])\s+/g, '$1|').split('|').map(function (q) { return q.trim(); }).filter(Boolean);
-      talking = true; parts.forEach(function (q, i) { var u = new SpeechSynthesisUtterance(q); if (VOICE) { u.voice = VOICE; u.lang = VOICE.lang; } else u.lang = 'en-GB';
-        u.rate = 1.04; u.pitch = 1.0; u.volume = 1; if (i === parts.length - 1) u.onend = u.onerror = function () { talking = SS.speaking; }; SS.speak(u); }); } catch (e) { talking = false; } }
+      // (the whole line as one utterance - split into sentences, some voices paused between them and broke the jokes' timing; the
+      //  punctuation gives the pauses)
+      var u = new SpeechSynthesisUtterance(txt); if (VOICE) { u.voice = VOICE; u.lang = VOICE.lang; } else u.lang = 'en-GB';
+      u.rate = 1.02; u.pitch = 1.0; u.volume = 1; talking = true; u.onend = u.onerror = function () { talking = SS.speaking; }; SS.speak(u); } catch (e) { talking = false; } }
   function hush() { talking = false; if (SS) try { SS.cancel(); } catch (e) {} }
   // ---- running ----
   function start(list, cb, title) {
@@ -114,7 +114,7 @@
     var cv = document.querySelector('canvas'); HID = [];
     Array.prototype.forEach.call(document.body.children, function (el) { if ((cv && el.contains(cv)) || /^cine/.test(el.id || '') || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return; HID.push([el, el.style.visibility]); el.style.visibility = 'hidden'; });
     if (BC.freePointer) BC.freePointer(); RP.setFly(false); var tpw = false; try { tpw = localStorage.getItem('replica.view') === 'third'; } catch (e) {} RP._tpWas = tpw; if (RP.setView) RP.setView(false);
-    if (title) { ui.cineTitle.innerHTML = title; setTimeout(function () { if (on) ui.cineTitle.className = 'on'; }, 300); setTimeout(function () { if (ui) ui.cineTitle.className = ''; }, 4200); }
+    if (title) setTimeout(function () { if (on) pixelTitle([['THE GLITCH PROTOCOL', 0.62, 0], ['ENNISKILLEN ROYAL GRAMMAR SCHOOL', 0.44, 0.9]], 4.8); }, 300);   // (the pixel title)
   }
   function finish() {
     if (!on) return; on = false; hush(); hide(); if (R) R.env.cine = 0; BC.cineQ = false; if (VIDEO) { try { VIDEO.pause(); VIDEO.remove(); } catch (e) {} VIDEO = null; BC.__noRender = false; } if (BC.game && BC.game.pillarsReset) BC.game.pillarsReset(); document.body.classList.remove('in-cine'); car = null; caption('');
@@ -189,6 +189,43 @@
       var s2 = SH[cur] || SH[0], u2 = (T - t0s) / s2.d; if (ui) ui.cineRed.style.opacity = s2.fire ? (0.35 + 0.35 * Math.sin(T * 9)) * sm(u2 * 3) : 0;
       requestAnimationFrame(tick); })();
   }
+  // ---- a pixel-art title (v181): chunky 8-bit letters (a 5 x 7 font) built out of square pixels that fly in from all over the screen
+  //  and snap into place, left to right, in a rolling rainbow; a glow behind them, now and then a glitch - a band of rows torn sideways
+  //  with the colours split - and at the end the pixels drop away. lines: [[text, size (fraction of the screen's width the big line
+  //  fills), delay s]], dur: seconds it stays ----
+  var PF = { A: '01110100011000111111100011000110001', B: '11110100011000111110100011000111110', C: '01110100011000010000100001000101110', D: '11110100011000110001100011000111110',
+    E: '11111100001000011110100001000011111', F: '11111100001000011110100001000010000', G: '01110100011000010111100011000101111', H: '10001100011000111111100011000110001',
+    I: '01110001000010000100001000010001110', J: '00111000100001000010000101001001100', K: '10001100101010011000101001001010001', L: '10000100001000010000100001000011111',
+    M: '10001110111010110101100011000110001', N: '10001100011100110101100111000110001', O: '01110100011000110001100011000101110', P: '11110100011000111110100001000010000',
+    Q: '01110100011000110001101011001001101', R: '11110100011000111110101001001010001', S: '01111100001000001110000010000111110', T: '11111001000010000100001000010000100',
+    U: '10001100011000110001100011000101110', V: '10001100011000110001100010101000100', W: '10001100011000110101101011101110001', X: '10001100010101000100010101000110001',
+    Y: '10001100010101000100001000010000100', Z: '11111000010001000100010001000011111', ' ': '00000000000000000000000000000000000' };
+  function pixelTitle(lines, dur) {
+    var cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:41;pointer-events:none'; document.body.appendChild(cv);
+    var c = cv.getContext('2d'), W = 0, H = 0, P = [], t0 = performance.now(), raf = 0;
+    function layout() { W = cv.width = innerWidth; H = cv.height = innerHeight; P = []; var y = H * 0.36;
+      lines.forEach(function (L, li) { var txt = L[0].toUpperCase(), cols = txt.length * 6 - 1, ps = Math.max(2, Math.floor(W * L[1] / cols)), x0 = Math.round((W - cols * ps) / 2), y0 = Math.round(y);
+        for (var k = 0; k < txt.length; k++) { var g = PF[txt[k]] || PF[' ']; for (var r = 0; r < 7; r++) for (var q = 0; q < 5; q++) if (g[r * 5 + q] === '1') {
+          var col = k * 6 + q, a = Math.random() * 6.283, d = (0.6 + Math.random() * 0.6) * Math.max(W, H);
+          P.push({ x: x0 + col * ps, y: y0 + r * ps, s: ps, sx: W / 2 + Math.cos(a) * d, sy: H / 2 + Math.sin(a) * d, del: (L[2] || 0) + col / cols * 0.9 + Math.random() * 0.25, hue: col / cols * 320, li: li, row: r, vy: 0, vx: (Math.random() - 0.5) * 6, fall: Math.random() * 0.6 }); } }
+        y += ps * 7 + Math.max(14, ps * 2.6); }); }
+    layout(); window.addEventListener('resize', layout);
+    function ease(t) { t = Math.max(0, Math.min(1, t)); var k = 1.7; t -= 1; return 1 + t * t * ((k + 1) * t + k); }
+    (function frame() { var t = (performance.now() - t0) / 1000; c.clearRect(0, 0, W, H);
+      var out = t > dur - 1.1 ? (t - (dur - 1.1)) : 0, gl = Math.floor(t * 1.6) !== Math.floor((t - 0.016) * 1.6) || (Math.sin(t * 23) > 0.985), band = Math.floor(Math.random() * 7), tear = gl ? (Math.random() - 0.5) * 30 : 0;
+      for (var pass = 0; pass < 2; pass++) for (var i = 0; i < P.length; i++) { var p = P[i], u = (t - p.del) / 0.9; if (u <= 0) continue;
+        var e = ease(u), x = p.sx + (p.x - p.sx) * e, y = p.sy + (p.y - p.sy) * e;
+        if (out > 0) { var o = Math.max(0, out - p.fall * 0.5); x += p.vx * o * 60; y += o * o * 900 * (0.6 + p.fall); }
+        if (gl && p.row === band && p.li === 0) x += tear;
+        var hue = (p.hue + t * 90) % 360, al = out > 0 ? Math.max(0, 1 - out / 1.1) : Math.min(1, u * 2);
+        if (pass === 0) { c.globalAlpha = al * 0.35; c.fillStyle = 'hsl(' + hue + ',100%,60%)'; c.fillRect(x - p.s * 0.35, y - p.s * 0.35, p.s * 1.7, p.s * 1.7); continue; }   // (the glow)
+        c.globalAlpha = al; if (gl && p.row === band) { c.fillStyle = 'rgba(255,40,90,.8)'; c.fillRect(x - 3, y, p.s - 1, p.s - 1); c.fillStyle = 'rgba(40,220,255,.8)'; c.fillRect(x + 3, y, p.s - 1, p.s - 1); }
+        c.fillStyle = 'hsl(' + hue + ',95%,' + (p.li ? 82 : 62) + '%)'; c.fillRect(x, y, p.s - Math.max(1, p.s * 0.08), p.s - Math.max(1, p.s * 0.08));
+        c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x, y, p.s * 0.35, p.s * 0.18); }   // (a highlight on each pixel)
+      c.globalAlpha = 1;
+      if (t < dur) raf = requestAnimationFrame(frame); else { window.removeEventListener('resize', layout); cv.remove(); } })();
+    return { stop: function () { cancelAnimationFrame(raf); window.removeEventListener('resize', layout); cv.remove(); } };
+  }
   // ---- the title (after the first quest, as the big games do): the camera rises from the front lawns into a wide sweep over the
   //  school and down to Lough Erne, and BYTE CITY draws itself together across the screen over a swelling synth chord ----
   function titleCard(cb) {
@@ -198,9 +235,7 @@
     start([{ d: 10.5, cap: '', focus: [-25, 20],
       cam: function (u) { var k = sm(u), e = lerp(e0, e1, k); e[1] = Math.max(e[1], g(e[0], e[2]) + 2); return { eye: e, tgt: lerp(t0, t1, sm(Math.min(1, u * 1.2))), fov: 1.0 - 0.15 * k }; } }],
       function () { me.x = back[0]; me.y = back[1]; me.z = back[2]; me.yaw = back[3]; me.pitch = back[4]; if (cb) cb(); });
-    ui.cineBig.innerHTML = 'BYTE CITY<small>THE GLITCH PROTOCOL</small>';
-    setTimeout(function () { if (on && ui) ui.cineBig.className = 'on'; }, 3300);
-    setTimeout(function () { if (ui) ui.cineBig.className = ''; }, 9300);
+    setTimeout(function () { if (on) pixelTitle([['BYTE CITY', 0.72, 0], ['THE GLITCH PROTOCOL', 0.36, 1.1]], 6.6); }, 2900);
     if (BC.Audio) BC.Audio.play('title');
   }
   // ---- an area cleared: the camera circles its network node coming back online ----
@@ -218,7 +253,7 @@
     renderAt: function (t) { frameAt(t); },
     renderEnd: function () { RENDER = false; finish(); if (BC.stepOff) BC.stepOff(); },
     shotTimes: function () { var a = 0; return (SH || shots()).map(function (q) { var r = [a, q.d, q.cap || '', q.say || q.cap || '']; a += q.d; return r; }); },
-    zoneCleared: zoneCleared, titleCard: titleCard, skip: finish,   // (for the tests; there is no skip in the game)
+    zoneCleared: zoneCleared, titleCard: titleCard, pixelTitle: pixelTitle, skip: finish,   // (for the tests; there is no skip in the game)
     seek: function (t) { if (!on || !SH) return; hush(); var a = 0, k = 0; while (k < SH.length - 1 && t >= a + SH[k].d) { a += SH[k].d; k++; } T = t; t0s = a; cur = k; enter(SH[k]); if (gateAnim) gateAnim[0] = a; },   // (for the tests: the shots at their own lengths)
     entrance: [-40.06, -30.6],
     route: function (d) { return routeAt(d); }, routeLen: function () { routeInit(); return RLEN; }   // (for the tests: the car's road clear of every post and wall)

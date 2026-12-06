@@ -1900,11 +1900,24 @@
     // per-vertex surface colours blended over the neighbouring 1 m cells of the site plan (soft edges, no stair-stepping); hard surfaces
     //  are drawn crisply over the grass, or as the roads' ribbons - never as blocky colour in the ground
     var VC = {};
+    // (v181) where the trees stand thick enough to be woodland: every planted tree's crown stamped on a 2 m grid; where two or more
+    //  overlap (not under a lone tree on a lawn) the floor is leaf litter and the grass only sparse tufts
+    var CAN = null;
+    function canopyF(x, z) {
+      if (!CAN) { CAN = { x0: -420, z0: -720, w: 470, h: 570, a: new Uint8Array(470 * 570) };
+        GR.trees.filter(function (t) { return !inLane(t[0], t[1]) && !inRiverWoods(t[0], t[1]); }).concat(BC.LANE_TREES ? BC.LANE_TREES.trees : []).concat(BC.RIVER_TREES ? BC.RIVER_TREES.trees : []).forEach(function (t) {
+          var r = (t[2] || 3) * 0.85, i0 = Math.floor((t[0] - r - CAN.x0) / 2), i1 = Math.floor((t[0] + r - CAN.x0) / 2), j0 = Math.floor((t[1] - r - CAN.z0) / 2), j1 = Math.floor((t[1] + r - CAN.z0) / 2);
+          for (var j = Math.max(0, j0); j <= Math.min(CAN.h - 1, j1); j++) for (var i = Math.max(0, i0); i <= Math.min(CAN.w - 1, i1); i++) {
+            var cx = CAN.x0 + i * 2 + 1, cz = CAN.z0 + j * 2 + 1; if ((cx - t[0]) * (cx - t[0]) + (cz - t[1]) * (cz - t[1]) <= r * r) { var k = j * CAN.w + i; if (CAN.a[k] < 255) CAN.a[k]++; } } }); }
+      var i = Math.floor((x - CAN.x0) / 2), j = Math.floor((z - CAN.z0) / 2), sum = 0;
+      for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) { var ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < CAN.w && jj < CAN.h) sum += CAN.a[jj * CAN.w + ii]; }
+      return Math.max(0, Math.min(1, (sum / 9 - 1.0) / 1.3)); }
     function vcol(x, z) {
       var k = x + ',' + z; if (VC[k]) return VC[k];
       var r = 0, g = 0, b = 0, n = 0;
       for (var dz = -1.5; dz <= 1.5; dz += 1) for (var dx = -1.5; dx <= 1.5; dx += 1) { var cq = clsAt(x + dx, z + dz), c = (SURF[cq > 2 && cq !== 7 ? 0 : cq] || SURF[0])[0]; r += c[0]; g += c[1]; b += c[2]; n++; }
       var v = 0.95 + hash(x * 0.37, z * 0.37) * 0.08;
+      var cf = canopyF(x, z); if (cf > 0) { var wf = cf * (0.62 + 0.18 * hash(x * 0.11, z * 0.13)); r = r * (1 - wf) + 0.2 * n * wf; g = g * (1 - wf) + 0.215 * n * wf; b = b * (1 - wf) + 0.12 * n * wf; }   // (v181: under woodland - where the trees' crowns overlap - leaf litter and moss, not lawn)
       return (VC[k] = [r / n * v, g / n * v, b / n * v]);
     }
     // the ground meets every building and the entrance court flush: near a footprint it is drawn in 0.25 m pieces; a corner well
@@ -2081,7 +2094,7 @@
     // the roads themselves: asphalt on the graded ground, the Lough Shore Road with white edge lines and a dashed centre line and a
     //  footway on its school side behind a kerb; Castle Lane plain, narrower (OpenStreetMap traces)
     roadsInit();
-    (ROADS || []).forEach(function (R) { var P = R.p, hw = R.hw, ASPH = hex(R.kind === 'path' ? '#a79e88' : '#4b4c50'), LINE = hex('#e9e7e1'), FOOT = hex('#9d9a93'), KERB = hex('#b9b5ad');
+    (ROADS || []).forEach(function (R) { var P = R.p, hw = R.hw, ASPH = hex(R.kind === 'path' ? '#8f7f66' : '#4b4c50'), LINE = hex('#e9e7e1'), FOOT = hex('#9d9a93'), KERB = hex('#b9b5ad');
       function nrm(i) { var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; }
       function strip(o0, o1, lift, col, mat, every) {   // a band from offset o0 to o1 across the road (metres from its centreline), all along it
         for (var i = 0; i < P.length - 1; i++) { if (every && !every(i)) continue; var na = nrm(i), nb = nrm(i + 1), a = P[i], b = P[i + 1];
@@ -2148,7 +2161,7 @@
     if (FC) (function () { var RES = 1280, X0 = -320, Z0 = -720, SZ = 1000, d = new Uint8Array(RES * RES * 4), q = SZ / RES;
       for (var j = 0; j < RES; j++) for (var i = 0; i < RES; i++) { var x = X0 + (i + 0.5) * q, z = Z0 + (j + 0.5) * q, c = fineAt(x, z);
         if (c === -1 && z < -300) c = fieldCls(x, z);
-        if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; var rdg = roadNear(x, z); if (rdg && rdg[0] < rdg[2].hw + 0.25) continue; var k = (j * RES + i) * 4; d[k + 2] = c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : 255; }
+        if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; var rdg = roadNear(x, z); if (rdg && rdg[0] < rdg[2].hw + 0.25) continue; var k = (j * RES + i) * 4, wd = canopyF(x, z) > 0.4; d[k + 2] = wd ? 70 : c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : wd ? 190 : 255; }   // (in the woods: sparse tufts)
       info.grassMask = { data: d, res: RES, box: [X0, Z0, SZ] }; })(); info.forest = FOREST;
     info.cols = cols; info.groundAt = groundAt; info.inGP = inGP;
     info.waterDist = waterDist; info.inFoot = inFoot; info.clsAt = clsAt; info.lough = LOUGH; info.fineAt = fineAt; info.roadNear = roadNear;   // (for the game: malware keeps to dry, open ground)

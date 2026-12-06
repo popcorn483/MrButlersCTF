@@ -1,9 +1,9 @@
 {
- "version": "mbctf-v183",
+ "version": "mbctf-v184",
  "date": "2026-12-06",
  "notes": [
-  "🤖 Characters and malware get a proper cartoon finish: glossy toy shells with clean light-and-shade, a bright rim of light, a fine ink outline and richer colour - in any art style",
-  "🏙️ After your first quest, a title sequence: the camera rises from the front lawns into a sweep over the whole school as BYTE CITY draws itself together across the screen",
-  "🐛 Fixed: the opening film could start again after it ended"
+  "🎙️ The narrator reads each line in one go now - no more breaks in the middle of the jokes",
+  "🌈 Pixel-art titles: BYTE CITY (after your first quest) and THE GLITCH PROTOCOL (in the opening film) build themselves out of flying rainbow pixels, glitch now and then, and fall away",
+  "🌿 The riverside: a gravel towpath, leaf litter and moss under the woods instead of lawn (wherever the trees stand thick), sparse tufts of grass under the trees, more undergrowth, and reed beds all along the water's edge from the boat club to the castle"
  ]
 }
