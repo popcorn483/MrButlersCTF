@@ -643,6 +643,14 @@
   // stations, pupils helped, Easter eggs, teachers' subject links, real CTF flags, paintings). Where Byte City's world had
   // something the real school has not (sky islands, rooftop beacons, gem trails) those side quests are left out.
   var S = BC.Story || { Q: {}, NPCS: [], CODEX: {}, SUBJECT_LINKS: {}, STATIONS: [] };
+  // (v181: the real school has no bell tower - Byte City's does. In the replica the signal that flashes a strange message on its own
+  //  is the big screen in the visitor foyer; Mrs Donald teaches Modern Languages. The story's text is changed here, not in Byte City)
+  (function fixBellTower(o, seen) { if (!o || typeof o !== 'object' || seen.indexOf(o) >= 0) return; seen.push(o);
+    Object.keys(o).forEach(function (k) { var v = o[k];
+      if (typeof v === 'string') o[k] = v.replace(/Modern Languages · Bell tower/g, 'Modern Languages').replace(/up at the bell tower says it keeps/g, 'says the big screen in the foyer keeps')
+        .replace(/The Bell tower Signal/g, 'The Foyer Screen Signal').replace(/the bell tower signal/gi, 'the foyer screen signal').replace(/the bell tower message/gi, 'the foyer screen message')
+        .replace(/Bell Tower Scaffold/g, 'Castle Scaffold').replace(/bell tower/gi, 'foyer screen');
+      else if (typeof v === 'object') fixBellTower(v, seen); }); })(S, []);
   // (in the replica the finale starts out on the estate: before the castle, break THE GLITCH's firewall at its three outposts - the
   //  Boat Club on the river, the rugby pavilion by the pitches and the Portora Gates - so the grounds are part of the main story)
   if (S.Q && S.Q.f_climb && !S.Q.f_trials) {

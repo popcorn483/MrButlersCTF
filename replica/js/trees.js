@@ -87,7 +87,7 @@
   }
 
   // ---- leaves on the skeleton, at a level of detail ----
-  var GREENS = ['#66763d', '#5b6c37', '#6f7e42', '#556533', '#738346', '#607039'].map(hx);
+  var GREENS = ['#4f6d33', '#46622f', '#5a7838', '#3f5b2b', '#5f7d3c', '#4b6830'].map(hx);   // (v181: deeper, richer greens - the aerial photograph's woods are far less yellow than the old olive set)
   function build(sp, seed, lod) {
     var S = skeleton(sp, seed), R = rng(seed * 7 + lod), M = new Mesh(), H = S.H;
     var bark = hx(sp.bark), sides = [7, 5, 4][lod];
@@ -99,7 +99,7 @@
     //  ball (bright on top and towards the sun, darker underneath and deep inside the crown), its edge broken up by a shell of
     //  leaf cards lying over its surface - one green for the whole tree, so the crown reads as one clean shape, not a scatter
     var CS = [sp.card, sp.card * 1.8, sp.card * 3.2][lod], LC = [1, 1 / 3.24, 1 / 10.24][lod], lev = lod;
-    var sunTop = hx('#a4a65f'), g0 = GREENS[(seed * 7) % GREENS.length];
+    var sunTop = hx('#8fa35a'), g0 = GREENS[(seed * 7) % GREENS.length];
     if (sp.H <= 3) blob(M, S.C, S.CRX * 0.8, mul(g0, 0.78), lod === 2 ? 5 : 7, lod === 2 ? 3 : 4);
     S.clusters.forEach(function (cl) {
       if (lod > 0 && cl[2] >= 3) return;
@@ -179,7 +179,7 @@
     var sp = SPECIES[KINDS[t.v][0]], H = sp.H * t.s, cy = t.cy, rx = H * sp.rx * 1.08, ry = H * sp.ry * 1.12, rT = sp.rT * H;
     var R = rng(t.x * 7.1 + t.z * 3.3), g = GREENS[Math.floor(R() * GREENS.length)], tn = t.tint, bark = hx(sp.bark);
     limb(M, [t.x, t.y - 0.4, t.z], [t.x, cy - ry * 0.35, t.z], rT * 1.1, rT * 0.8, bark, 4);
-    var top = mix(g, hx('#a4a65f'), 0.22), low = mul(g, 0.55);
+    var top = mix(g, hx('#8fa35a'), 0.22), low = mul(g, 0.55);
     function card(o, ax, ay, ux, uy, nz, horiz) {   // centre o; half-extent vectors ax (u) and ay (v); facing nz
       var P = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
       P.forEach(function (q) {

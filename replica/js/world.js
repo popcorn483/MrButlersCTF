@@ -1911,13 +1911,16 @@
             var cx = CAN.x0 + i * 2 + 1, cz = CAN.z0 + j * 2 + 1; if ((cx - t[0]) * (cx - t[0]) + (cz - t[1]) * (cz - t[1]) <= r * r) { var k = j * CAN.w + i; if (CAN.a[k] < 255) CAN.a[k]++; } } }); }
       var i = Math.floor((x - CAN.x0) / 2), j = Math.floor((z - CAN.z0) / 2), sum = 0;
       for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) { var ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < CAN.w && jj < CAN.h) sum += CAN.a[jj * CAN.w + ii]; }
-      return Math.max(0, Math.min(1, (sum / 9 - 1.0) / 1.3)); }
+      return Math.max(0, Math.min(1, (sum / 9 - 0.5) / 0.8)); }   // (continuous canopy - every cell round about under a crown - counts; a lone tree on a lawn does not)
+    // (the woods: the traced riverside woods - where the aerial photograph shows a continuous canopy - or the planted trees thick enough)
+    function woodF(x, z) { return Math.max(canopyF(x, z), x > 20 && z < 60 && inRiverWoods(x, z) ? 0.85 : 0); }
+    function woodCol(c, x, z) { var w = woodF(x, z); if (!w) return c; w *= 0.62 + 0.18 * hash(x * 0.11, z * 0.13); return [c[0] * (1 - w) + 0.2 * w, c[1] * (1 - w) + 0.215 * w, c[2] * (1 - w) + 0.12 * w, c[3] || 0]; }
     function vcol(x, z) {
       var k = x + ',' + z; if (VC[k]) return VC[k];
       var r = 0, g = 0, b = 0, n = 0;
       for (var dz = -1.5; dz <= 1.5; dz += 1) for (var dx = -1.5; dx <= 1.5; dx += 1) { var cq = clsAt(x + dx, z + dz), c = (SURF[cq > 2 && cq !== 7 ? 0 : cq] || SURF[0])[0]; r += c[0]; g += c[1]; b += c[2]; n++; }
       var v = 0.95 + hash(x * 0.37, z * 0.37) * 0.08;
-      var cf = canopyF(x, z); if (cf > 0) { var wf = cf * (0.62 + 0.18 * hash(x * 0.11, z * 0.13)); r = r * (1 - wf) + 0.2 * n * wf; g = g * (1 - wf) + 0.215 * n * wf; b = b * (1 - wf) + 0.12 * n * wf; }   // (v181: under woodland - where the trees' crowns overlap - leaf litter and moss, not lawn)
+      var cf = woodF(x, z); if (cf > 0) { var wf = cf * (0.62 + 0.18 * hash(x * 0.11, z * 0.13)); r = r * (1 - wf) + 0.2 * n * wf; g = g * (1 - wf) + 0.215 * n * wf; b = b * (1 - wf) + 0.12 * n * wf; }   // (v181: under woodland - where the trees' crowns overlap - leaf litter and moss, not lawn)
       return (VC[k] = [r / n * v, g / n * v, b / n * v]);
     }
     // the ground meets every building and the entrance court flush: near a footprint it is drawn in 0.25 m pieces; a corner well
@@ -2086,10 +2089,10 @@
       if (farSub(x2, z2)) {   // (by a road or a street, or at the water: in 2 m pieces, so the graded verges, the streets and the shore lie true)
         for (var sz2 = 0; sz2 < 8; sz2 += 2) for (var sx2 = 0; sx2 < 8; sx2 += 2) { var X0 = x2 + sx2, Z0 = z2 + sz2, e00 = terrain(X0, Z0), e10 = terrain(X0 + 2, Z0), e01 = terrain(X0, Z0 + 2), e11 = terrain(X0 + 2, Z0 + 2);
           var nn = BC.norm([e00 - e10 + e01 - e11, 4, e00 - e01 + e10 - e11]);
-          Tf.add({ p: [[X0, e00, Z0], [X0, e01, Z0 + 2], [X0 + 2, e11, Z0 + 2], [X0, e00, Z0], [X0 + 2, e11, Z0 + 2], [X0 + 2, e10, Z0]], n: [nn, nn, nn, nn, nn, nn] }, M4.ident(), sf2[0], sf2[1]); }
+          Tf.add({ p: [[X0, e00, Z0], [X0, e01, Z0 + 2], [X0 + 2, e11, Z0 + 2], [X0, e00, Z0], [X0 + 2, e11, Z0 + 2], [X0 + 2, e10, Z0]], n: [nn, nn, nn, nn, nn, nn] }, M4.ident(), sf2[1] === MT.land ? sf2[0] : woodCol(sf2[0], X0 + 1, Z0 + 1), sf2[1]); }
         continue; }
       var n2 = BC.norm([a00 - a10 + a01 - a11, 16, a00 - a01 + a10 - a11]);
-      Tf.add({ p: [[x2, a00, z2], [x2, a01, z2 + 8], [x2 + 8, a11, z2 + 8], [x2, a00, z2], [x2 + 8, a11, z2 + 8], [x2 + 8, a10, z2]], n: [n2, n2, n2, n2, n2, n2] }, M4.ident(), sf2[0], sf2[1]);
+      Tf.add({ p: [[x2, a00, z2], [x2, a01, z2 + 8], [x2 + 8, a11, z2 + 8], [x2, a00, z2], [x2 + 8, a11, z2 + 8], [x2 + 8, a10, z2]], n: [n2, n2, n2, n2, n2, n2] }, M4.ident(), sf2[1] === MT.land ? sf2[0] : woodCol(sf2[0], x2 + 4, z2 + 4), sf2[1]);
     }
     // the roads themselves: asphalt on the graded ground, the Lough Shore Road with white edge lines and a dashed centre line and a
     //  footway on its school side behind a kerb; Castle Lane plain, narrower (OpenStreetMap traces)
@@ -2161,10 +2164,10 @@
     if (FC) (function () { var RES = 1280, X0 = -320, Z0 = -720, SZ = 1000, d = new Uint8Array(RES * RES * 4), q = SZ / RES;
       for (var j = 0; j < RES; j++) for (var i = 0; i < RES; i++) { var x = X0 + (i + 0.5) * q, z = Z0 + (j + 0.5) * q, c = fineAt(x, z);
         if (c === -1 && z < -300) c = fieldCls(x, z);
-        if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; var rdg = roadNear(x, z); if (rdg && rdg[0] < rdg[2].hw + 0.25) continue; var k = (j * RES + i) * 4, wd = canopyF(x, z) > 0.4; d[k + 2] = wd ? 70 : c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : wd ? 190 : 255; }   // (in the woods: sparse tufts)
+        if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; var rdg = roadNear(x, z); if (rdg && rdg[0] < rdg[2].hw + 0.25) continue; var k = (j * RES + i) * 4, wd = woodF(x, z) > 0.4; d[k + 2] = wd ? 70 : c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : wd ? 190 : 255; }   // (in the woods: sparse tufts)
       info.grassMask = { data: d, res: RES, box: [X0, Z0, SZ] }; })(); info.forest = FOREST;
     info.cols = cols; info.groundAt = groundAt; info.inGP = inGP;
-    info.waterDist = waterDist; info.inFoot = inFoot; info.clsAt = clsAt; info.lough = LOUGH; info.fineAt = fineAt; info.roadNear = roadNear;   // (for the game: malware keeps to dry, open ground)
+    info.canopyF = canopyF; info.vcol = vcol; info.waterDist = waterDist; info.inFoot = inFoot; info.clsAt = clsAt; info.lough = LOUGH; info.fineAt = fineAt; info.roadNear = roadNear;   // (for the game: malware keeps to dry, open ground)
     return info;
   }
   // stacks of thin strips lying one against the next - the plans' curved walls, read off the drawings as raster rows
