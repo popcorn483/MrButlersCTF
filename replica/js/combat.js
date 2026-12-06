@@ -207,6 +207,10 @@
     g.xp += xp; g.bits += bits; g.kills = (g.kills || 0) + 1;
     var first = !g.dex[e.type]; g.dex[e.type] = (g.dex[e.type] || 0) + 1;
     floater(e.x, e.y + 2.2, e.z, '+' + xp + ' XP  +' + bits + ' 🪙', '#39ff9e', 1.1);
+    if (BC.wisecrack && !e.copy && Math.random() < 0.14) { var KQ = { virus: ['Quarantined. It can think about what it did.'], worm: ['One down. Several thousand copies to go. Probably.'], trojan: ['Never accept gifts from horses.'],
+        spyware: ['Stop watching me. Oh. You have.'], adware: ['Ad blocked. Best feeling in the world.', 'Skipped. Didn’t even have to wait five seconds.'], ransomware: ['Your files are mine now. That’s how that works, right?'],
+        rootkit: ['Found it. It was hiding in plain sight. Like my homework.'], botnet: ['Botnet down. Somewhere a server farm sighs with relief.'] }, kq = KQ[e.type] || ['Deleted. Not even the recycle bin.', 'Malware removed. No restart required.'];
+      BC.wisecrack(kq[Math.floor(Math.random() * kq.length)]); }
     var c = hx(e.t.col), c2 = hx(e.t.col2);
     for (var i = 0; i < (e.t.boss ? 120 : 26); i++) { var a = Math.random() * 6.28, v = rnd(2, 9); A.FX.spawn({ x: e.x, y: e.y + 0.8 * e.t.size, z: e.z, vx: Math.cos(a) * v, vy: rnd(2, 9), vz: Math.sin(a) * v, g: 14, life: rnd(0.5, 1.1), size: rnd(0.08, 0.2) * e.t.size, grow: -0.5, a: 1, col: i % 3 ? c : c2, glow: 1, drag: 1 }); }
     A.burst(e.x, e.y + 1, e.z, e.t.boss ? 120 : 18);

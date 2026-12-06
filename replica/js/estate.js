@@ -658,16 +658,47 @@
     //   arrival, shut by THE GLITCH's lockdown)
     (function () {
       var S = SITES.gates, F = frame(S), a = S.a, gy = ground(S.x, S.z), STN = hex('#a29e95'), CAP = hex('#b3aea3'), IRON = hex('#16181a'), SH = hex('#97948c');   // (the columns and entablatures are smooth dressed stone, not coursed - the photograph)
-      function column(lx) { var c = F(lx, 0);
-        B.add(PR.topSides, M4.trs(c[0], gy + 0.4, c[1], a, 1.0, 0.8, 1.0), STN, MT.ashlar);                       // plinth
-        B.add(P.cyl(14, 1, 1, false), M4.trs(c[0], gy + 0.95, c[1], 0, 0.84, 0.3, 0.84), CAP, MT.ashlar);         // base mouldings
-        B.add(P.cyl(14, 0.88, 1, false), M4.trs(c[0], gy + 3.1, c[1], 0, 0.8, 4.0, 0.8), SH, MT.render);       // shaft, slightly tapered (v181: stouter and shorter, as the photograph shows them against the gates)
-        for (var q = 0; q < 3; q++) B.add(P.cyl(12, 1.12, 1, false), M4.trs(c[0], gy + 5.35 + q * 0.28, c[1], q * 0.4, 0.8 + q * 0.14, 0.3, 0.8 + q * 0.14), CAP, MT.render);   // Corinthian capital (acanthus tiers)
-        B.add(PR.topSides, M4.trs(c[0], gy + 6.25, c[1], a, 1.14, 0.12, 1.14), CAP, MT.render);
+      // (v207) each column as the photographs show them (the Irish Aesthete, Jan 2016; Street View): weathered grey limestone, the
+      //  shaft plain - not fluted - in five drums with their joints showing and a gentle entasis, on an Attic base (two tori and a
+      //  scotia) on a square plinth and pedestal block; a Corinthian capital - a bell wrapped in two rows of acanthus leaves curling
+      //  out at their tips, volutes springing to the corners, a concave-sided abacus with a fleuron on each face; the stone stained
+      //  darker low down and in the shadowed mouldings. (They came from the bow-fronted portico of Innismore Hall, c.1840)
+      function stone(k, d) { var r = 0.5 + 0.5 * Math.sin(k * 12.9898 + 78.233), v = (r - 0.5) * 0.09 - (d || 0) * 1.4; return [0.53 + v, 0.53 + v * 0.98, 0.505 + v * 0.95]; }   // (weathered grey limestone, no two stones quite alike)
+      function column(lx, ci) { var c = F(lx, 0), x = c[0], z = c[1], y = gy;
+        B.add(PR.topSides, M4.trs(x, y + 0.2, z, a, 1.06, 0.5, 1.06), stone(ci, 0.07), MT.concrete);                 // pedestal block, darkened by the splash
+        B.add(PR.topSides, M4.trs(x, y + 0.535, z, a, 0.98, 0.17, 0.98), stone(ci + 1, 0.04), MT.concrete);        // plinth
+        B.add(P.torus(20, 0.16), M4.trs(x, y + 0.67, z, 0, 0.86, 0.86, 0.86), stone(ci + 2, 0.03), MT.render);    // lower torus
+        B.add(P.cyl(20, 1, 1, false), M4.trs(x, y + 0.76, z, 0, 0.74, 0.1, 0.74), stone(ci + 3, 0.08), MT.render);  // scotia, in shadow
+        B.add(P.torus(20, 0.14), M4.trs(x, y + 0.83, z, 0, 0.8, 0.8, 0.8), stone(ci + 4, 0.02), MT.render);        // upper torus
+        var D = 5, y0 = 0.88, y1 = 5.3, dh = (y1 - y0) / D;
+        function dia(t) { return t < 0.33 ? 0.76 : 0.76 - 0.1 * Math.pow((t - 0.33) / 0.67, 1.4); }   // (entasis: straight for a third, then tapering)
+        for (var d = 0; d < D; d++) { var t0 = d / D, t1 = (d + 1) / D, r0 = dia(t0), r1 = dia(t1);
+          B.add(P.cyl(28, r1 / r0, 1, false), M4.trs(x, y + y0 + dh * (d + 0.5), z, d * 0.7, r0, dh - 0.012, r0), stone(ci * 7 + d, d === 0 ? 0.03 : 0), MT.render);
+          if (d > 0) B.add(P.cyl(28, 1, 1, false), M4.trs(x, y + y0 + dh * d, z, 0, r0 - 0.008, 0.016, r0 - 0.008), [0.42, 0.41, 0.39], MT.render); }   // (the drum joints)
+        for (var sk = 0; sk < 7; sk++) { var sa2 = (sk * 2.4 + ci * 1.3), sl2 = 0.8 + ((sk * 37 + ci * 11) % 10) / 10 * 2.6, sy2 = y + 5.2 - sl2 / 2 - ((sk * 13) % 5) * 0.2, sr = dia((sy2 - y - y0) / (y1 - y0)) / 2 + 0.002;
+          B.add(P.box(), M4.trs(x + Math.sin(sa2) * sr, sy2, z + Math.cos(sa2) * sr, sa2, 0.05 + (sk % 3) * 0.03, sl2, 0.004), [0.4, 0.4, 0.37], MT.render); }   // (rain streaks)
+        B.add(P.torus(24, 0.12), M4.trs(x, y + 5.33, z, 0, 0.72, 0.72, 0.72), stone(ci + 5), MT.render);           // astragal
+        B.add(P.cyl(24, 1.24, 1, false), M4.trs(x, y + 5.74, z, 0, 0.68, 0.8, 0.68), stone(ci + 6, 0.05), MT.render);   // the bell
+        for (var row = 0; row < 2; row++) for (var k = 0; k < 8; k++) {   // two rows of acanthus leaves, the upper set between the lower
+          var an = (k + (row ? 0.5 : 0)) / 8 * Math.PI * 2, rr = row ? 0.4 : 0.37, ly = y + 5.36 + row * 0.27, lx2 = x + Math.sin(an) * rr, lz2 = z + Math.cos(an) * rr, hh = row ? 0.46 : 0.4;
+          B.add(P.sphere(10), M4.trs(lx2, ly + hh * 0.42, lz2, an, 0.17, hh, 0.07, 0.12), stone(ci + 9 + k, 0.02), MT.render);
+          B.add(P.sphere(8), M4.trs(x + Math.sin(an) * (rr + 0.08), ly + hh * 0.88, z + Math.cos(an) * (rr + 0.08), an, 0.15, 0.1, 0.12, 0.9), stone(ci + 3 + k, 0.06), MT.render); }   // (each leaf's tip curling out)
+        for (var v = 0; v < 4; v++) { var va = a + Math.PI / 4 + v * Math.PI / 2, vx = x + Math.sin(va) * 0.5, vz = z + Math.cos(va) * 0.5;   // the corner volutes, and their stalks
+          B.add(P.torus(14, 0.3), M4.trs(vx, y + 6.0, vz, va, 0.16, 0.16, 0.16, Math.PI / 2), stone(ci + 20 + v, 0.04), MT.render);
+          B.add(P.cyl(10, 0.6, 1, false), M4.trs(x + Math.sin(va) * 0.38, y + 5.86, z + Math.cos(va) * 0.38, va, 0.07, 0.3, 0.07, 0.6), stone(ci + 24 + v, 0.03), MT.render); }
+        B.add(PR.topSides, M4.trs(x, y + 6.17, z, a, 1.02, 0.1, 1.02), stone(ci + 30), MT.render);                 // abacus
+        B.add(PR.topSides, M4.trs(x, y + 6.245, z, a, 0.96, 0.05, 0.96), stone(ci + 31, 0.03), MT.render);
+        for (var f2 = 0; f2 < 4; f2++) { var fa = a + f2 * Math.PI / 2, fx = x + Math.sin(fa) * 0.52, fz = z + Math.cos(fa) * 0.52; B.add(P.sphere(8), M4.trs(fx, y + 6.17, fz, fa, 0.09, 0.09, 0.05), stone(ci + 33 + f2, 0.05), MT.render); }   // (fleurons)
         cols.add(c[0], c[1], 0.5, 0.5, a, gy, gy + 6.3, 1); }
+      var CN = 0;
       [[-5.58, -3.38], [3.38, 5.58]].forEach(function (pr) {   // two pairs, each under its entablature (v181, from the photograph: the pair's columns wider apart - a pedestrian way between)
-        column(pr[0]); column(pr[1]); var m = (pr[0] + pr[1]) / 2;
-        box(F, a, m, 0, 3.45, 1.15, gy + 6.31, gy + 6.95, SH, MT.render); box(F, a, m, 0, 3.7, 1.35, gy + 6.95, gy + 7.25, CAP, MT.render);
+        column(pr[0], CN++); column(pr[1], CN++); var m = (pr[0] + pr[1]) / 2, EW = Math.abs(pr[1] - pr[0]) + 1.24;
+        // the entablature over the pair: an architrave of two fascias and a fillet, a plain frieze, then the cornice - bed mould, the
+        //  deep overhanging corona with its shadowed soffit, and a moulded top
+        [[6.27, 6.44, 0.9, 0, 0.02], [6.44, 6.6, 0.95, 0.03, 0], [6.6, 6.65, 1.0, 0.05, 0.03], [6.65, 6.93, 0.92, 0, 0.01], [6.93, 7.01, 1.06, 0.08, 0.05],
+          [7.01, 7.17, 1.32, 0.22, 0.0], [7.17, 7.26, 1.22, 0.16, 0.02]].forEach(function (L2, li) {
+          box(F, a, m, 0, EW + L2[3] * 2, L2[2], gy + L2[0], gy + L2[1], stone(40 + li + pr[0], L2[4]), MT.render); });
+        box(F, a, m, 0, EW + 0.4, 1.28, gy + 7.0, gy + 7.015, [0.4, 0.39, 0.37], MT.render);   // (the corona's soffit, dark in its shadow)
         // (between the pair, a tall iron panel - the left one the pedestrian gate - with the gilded band of ovals the carriage gates have)
         var sd0 = m < 0 ? -1 : 1, la = sd0 * 3.72, lb = sd0 * 5.24, GILT = hex('#a8842f');
         for (var b2 = 0; b2 <= 8; b2++) box(F, a, la + (lb - la) * b2 / 8, 0, 0.03, 0.03, gy + 0.08, gy + 4.45, IRON, MT.metal);
