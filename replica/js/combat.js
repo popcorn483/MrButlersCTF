@@ -51,6 +51,19 @@
     { a: -0.49, name: 'Castle Lane Meadows', off: 0 }, { a: 0.52, name: 'South Lawns', off: 1 }, { a: 1.55, name: 'Lough Shore Woods', off: 3 },
     { a: 2.6, name: 'Astro Fields', off: 4 }, { a: -2.6, name: 'Castle Shore', off: 5 }, { a: -1.53, name: 'Eisenhower Fields', off: 2 }
   ];
+  // (v181) what the malware says when you are near - each kind in character, now and then, in a speech bubble
+  var QUIPS = {
+    virus: ['Achoo! Sorry. Not sorry.', 'Open me! I’m a birthday card!', 'I’m going viral!', '*cough* *cough* .exe'],
+    worm: ['Copy, paste, repeat!', 'Met my brothers? And THEIR brothers?', 'No attachments needed!', 'Wiggle wiggle, bandwidth!'],
+    trojan: ['Totally not a horse.', 'FREE GAME! Definitely safe!', 'Neigh-ver trust free stuff.', 'I’m a present! Let me in!'],
+    spyware: ['I saw that.', 'Nice password. “password123”? Classic.', 'Just taking a few notes…', 'Smile! You’re on keylogger.'],
+    adware: ['FREE HOVERBOARD!!!', 'Download more RAM!', 'You are the 1,000,000th visitor!', 'Hot new ringtones near you!', 'Click here! No, HERE!', 'Your PC is SLOW! Buy me!', 'Congratulations! You won… an advert!'],
+    ransomware: ['Pay 3 merit points or the homework gets it!', 'Your files are mine now!', 'No backups? Ha!', 'Cash, cards or Year 7 homework.'],
+    rootkit: ['You can’t see me…', 'I’m basically admin now.', 'Shhh. I live here now.', 'Root access? Don’t mind if I do.'],
+    botnet: ['Zombies, assemble!', 'DDoS o’clock!', 'All bots to the canteen!'],
+    bot: ['Braaains… I mean, bandwidth.', 'Must… send… spam…', 'beep boop (evil)'],
+    megaware: ['I AM ALL THE MALWARE!', 'Have you tried turning ME off and on again? Don’t.', 'Resistance is futile. And unpatched.']
+  };
   function typesFor(l) { return l <= 4 ? ['virus', 'adware', 'worm'] : l <= 8 ? ['worm', 'trojan', 'spyware', 'virus'] : l <= 12 ? ['trojan', 'spyware', 'botnet', 'rootkit'] : ['ransomware', 'rootkit', 'botnet', 'spyware']; }
   var A = null;   // API from game.js
   var enemies = [], shots = [], floaters = [], pops = [];
@@ -514,10 +527,11 @@
           break;
         case 'adware':
           var ay = y + 0.9 + Math.abs(Math.sin(t * 3 + e.seed)) * 0.5, wob = Math.sin(t * 5 + e.seed) * 0.15;
-          R.draw(rb, M4.trs(x, ay, z, ry + wob, 1.7, 1.15, 0.16), C, gl, 0);
+          var adC = [[1, 0.9, 0.2, 1], [1, 0.3, 0.75, 1], [0.25, 0.95, 1, 1], [0.5, 1, 0.3, 1]][Math.floor(t * 3 + e.seed) % 4];   // (the advert flashing through its colours)
+          R.draw(rb, M4.trs(x, ay, z, ry + wob, 1.7, 1.15, 0.16), fl ? C : [0.96, 0.96, 0.98, 1], gl, 0);
           R.draw(box, M4.trs(x, ay + 0.48, z, ry + wob, 1.72, 0.22, 0.2), [0.3, 0.45, 0.95, 1], 0.2);
           R.draw(box, M4.trs(x + Math.cos(ry + wob) * 0.7 + fx * 0.06, ay + 0.48, z - Math.sin(ry + wob) * 0.7 + fz * 0.06, ry + wob, 0.16, 0.16, 0.22), [1, 0.25, 0.25, 1], 0.6);
-          R.draw(box, M4.trs(x + fx * 0.09, ay - 0.2, z + fz * 0.09, ry + wob, 1.0, 0.3, 0.05), [c2[0], c2[1], c2[2], 1], 0.9);
+          R.draw(box, M4.trs(x + fx * 0.09, ay - 0.2, z + fz * 0.09, ry + wob, 1.2, 0.42, 0.05), adC, 1.0);
           y = ay - 1.0; eye(-0.3, 1.1, 0.1, 0.16); eye(0.3, 1.1, 0.1, 0.16);
           break;
         case 'ransomware': case 'megaware':
@@ -695,6 +709,13 @@
       if (e.t.boss && bossOn === e) return;
       var show = d < 11 || e.state === 'chase' || e.hp < e.max; if (!show) return;
       var s = R.project(e.x, e.y + 1.75 * e.t.size + 0.5 + (e.type === 'botnet' ? 3 : 0), e.z); if (!s) return;
+      var nowQ = performance.now(), Q = QUIPS[e.type];
+      if (Q && !(e.quip && e.quip[1] > nowQ) && d < 16 && Math.random() < 0.006 && enemies.filter(function (o) { return o.quip && o.quip[1] > nowQ; }).length < 2) e.quip = [Q[Math.floor(Math.random() * Q.length)], nowQ + 2600];
+      if (e.quip && e.quip[1] > nowQ) {   // (the speech bubble, over its name)
+        c.font = '700 12px Atkinson Hyperlegible, system-ui, sans-serif'; var qt = e.quip[0], qw = c.measureText(qt).width + 16, qx = s[0] - qw / 2, qy = s[1] - 52, qa = Math.min(1, (e.quip[1] - nowQ) / 300);
+        c.globalAlpha = qa * (d > 26 ? (34 - d) / 8 : 1); rr(c, qx, qy, qw, 22, 8); c.fillStyle = e.type === 'adware' ? '#fff36b' : '#ffffff'; c.fill(); c.strokeStyle = 'rgba(8,12,24,.7)'; c.lineWidth = 1.5; c.stroke();
+        c.beginPath(); c.moveTo(s[0] - 6, qy + 22); c.lineTo(s[0], qy + 30); c.lineTo(s[0] + 6, qy + 22); c.closePath(); c.fill();
+        c.fillStyle = '#141a2b'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(qt, s[0], qy + 11.5); c.globalAlpha = 1; }
       var fade = d > 26 ? (34 - d) / 8 : 1, wdt = e.t.minion ? 46 : e.t.brute ? 96 : 72, x = s[0] - wdt / 2, y = s[1];
       c.globalAlpha = fade;
       var diff = e.lvl - mylv, lc = diff >= 5 ? '#ff4d4d' : diff >= 2 ? '#ff9f43' : diff >= -2 ? '#feca57' : diff >= -6 ? '#39ff9e' : '#9aa4b8';

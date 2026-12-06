@@ -28,9 +28,9 @@
     T.forEach(function (a, i) { var gx = Math.floor(a[0] / CSZ), gz = Math.floor(a[1] / CSZ), nb = [];
       for (var dx = -1; dx <= 1; dx++) for (var dz = -1; dz <= 1; dz++) (G[(gx + dx) + ',' + (gz + dz)] || []).forEach(function (j) { if (j === i) return; var b = T[j], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d > 1.2 && d < 8) nb.push([d, j]); });
       nb.sort(function (p, q) { return p[0] - q[0]; }).slice(0, 2).forEach(function (e) { var j = e[1], key = Math.min(i, j) + ',' + Math.max(i, j); if (seen[key]) return; seen[key] = 1; edges.push([i, j]); }); });
-    // lay the hedge along each edge, a bush every 1.3 m; a run is broken by a gate gap every 26 m of hedge laid
+    // lay the hedge along each edge, a bush every 1.9 m (v181: fewer, fuller bushes - the load was slow with three every 1.3 m); a run is broken by a gate gap every 26 m of hedge laid
     var laid = 0, nB = 0;
-    edges.forEach(function (e, ei) { var a = T[e[0]], b = T[e[1]], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 1.3)), ry = Math.atan2(-dz, dx);
+    edges.forEach(function (e, ei) { var a = T[e[0]], b = T[e[1]], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 1.9)), ry = Math.atan2(-dz, dx);
       // (the whole edge must be on open ground)
       for (var q = 0; q <= 4; q++) if (!ok(a[0] + dx * q / 4, a[1] + dz * q / 4)) return;
       for (var k = 0; k < n; k++) { laid += L / n; if (laid % 26 < 3.5) continue;   // (a gap: a field gate or a gap in the hedge)
@@ -38,9 +38,8 @@
         var h = 2.0 + 1.0 * rnd(sd), w = 1.8 + 0.7 * rnd(sd + 3), l = L / n;
         // (a hedgerow's mass: bushes of leaf cards - the planting beds' shrubs, js/trees.js - two or three abreast at different
         //  heights, crowded along the line: its top ragged, its sides bulging)
-        SH.push([x + nx * (rnd(sd + 1) - 0.5) * 0.6, g - 0.15, z + nz * (rnd(sd + 1) - 0.5) * 0.6, h / 1.1 * (0.85 + 0.2 * rnd(sd + 2))]);
-        SH.push([x + ux * (rnd(sd + 4) - 0.5) * l + nx * w * 0.3, g - 0.1, z + uz * (rnd(sd + 4) - 0.5) * l + nz * w * 0.3, 1.2 + 0.6 * rnd(sd + 5)]);
-        if (rnd(sd + 6) > 0.35) SH.push([x - nx * w * 0.3, g - 0.1, z - nz * w * 0.3, 1.1 + 0.7 * rnd(sd + 7)]);
+        SH.push([x + nx * (rnd(sd + 1) - 0.5) * 0.6, g - 0.15, z + nz * (rnd(sd + 1) - 0.5) * 0.6, h / 1.1 * (0.95 + 0.25 * rnd(sd + 2))]);
+        var sdS = k % 2 ? 1 : -1; SH.push([x + ux * (rnd(sd + 4) - 0.5) * l * 0.6 + sdS * nx * w * 0.32, g - 0.1, z + uz * (rnd(sd + 4) - 0.5) * l * 0.6 + sdS * nz * w * 0.32, 1.5 + 0.6 * rnd(sd + 5)]);
         var cx = x, cz = z;
         cols.add(cx, cz, l / 2, w * 0.4, ry, g - 0.5, g + h * 0.85, 6); nB++; } });
     // the river woods' undergrowth: holly, hazel and bramble under the canopy (not on the path, not in the water)

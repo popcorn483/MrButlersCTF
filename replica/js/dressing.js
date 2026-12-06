@@ -34,30 +34,10 @@
       return (CABC[k] = o);
     }
     function car(x, z, ry, bayL) {
-      var y = gA(x, z), col = CARC[Math.floor(rnd() * CARC.length)], L = Math.min(4.2 + rnd() * 0.5, (bayL || 9) - 0.35), Wd = 1.78, hb = 0.62 + rnd() * 0.12, cab = 0.5;
-      function part(lx, ly, lz, sx, sy, sz, cl, mt) { var p = at(x, z, ry, lx, lz); B.add(P.box(), M4.trs(p[0], y + ly, p[1], ry, sx, sy, sz), cl, mt); }
-      // (a modern hatchback or saloon: a body with a sloping bonnet and boot, a glasshouse raked front and back under a flat roof,
-      //  bumpers, wheel arches, a pair of headlamps and tail lamps, number plates, mirrors, door shut lines, alloy wheels)
-      var DKP = hex('#22262b'), TRIM = hex('#3a3f45'), CHR = hex('#c9ced3'), hatch = rnd() < 0.55;
-      function rpart(lx, ly, lz, sx, sy, sz, cl, mt, r) { var p = at(x, z, ry, lx, lz); B.add(P.rbox(r || 0.2), M4.trs(p[0], y + ly, p[1], ry, sx, sy, sz), cl, mt); }
-      rpart(0, 0.3 + hb / 2, 0, Wd, hb, L - 0.1, col, MT.gloss, 0.22);                         // body: pressed panels, every edge rounded
-      rpart(0, 0.3 + hb - 0.04, L / 2 - 0.6, Wd - 0.08, 0.1, 0.95, col, MT.gloss, 0.4);        // (the bonnet's rounded nose)
-      var cl0 = hatch ? -0.4 : -0.15, cL = hatch ? L * 0.62 : L * 0.52, rf = 0.3, rb = hatch ? 0.1 : 0.26, CABP = cabin(rf, rb);
-      var cq = at(x, z, ry, 0, cl0); B.add(CABP, M4.trs(cq[0], y + 0.3 + hb, cq[1], ry, Wd - 0.1, cab, cL), GLS, MT.glass);   // the glasshouse: screens raked, sides tucked in
-      var rq = at(x, z, ry, 0, cl0 + cL * (rb - rf) / 2); B.add(P.rbox(0.35), M4.trs(rq[0], y + 0.3 + hb + cab + 0.02, rq[1], ry, (Wd - 0.1) * 0.84 + 0.04, 0.07, cL * (1 - rf - rb) + 0.08), col, MT.gloss);   // roof
-      [-1, 1].forEach(function (e) {   // bumpers, lamps, plates
-        rpart(0, 0.42, e * (L / 2 - 0.02), Wd - 0.04, 0.22, 0.16, DKP, MT.paint, 0.35);
-        part(0, 0.43, e * (L / 2 + 0.045), 0.52, 0.11, 0.01, e > 0 ? hex('#f4f4f0') : hex('#f2c21a'), MT.paint);
-        [-1, 1].forEach(function (k) { part(k * (Wd / 2 - 0.25), 0.66, e * (L / 2 - 0.05), 0.34, 0.1, 0.1, e > 0 ? hex('#eef2f5') : hex('#b31217'), e > 0 ? MT.glass : MT.paint); });
-        part(e * (Wd / 2 + 0.06), 0.3 + hb + 0.06, cl0 + cL * 0.36, 0.12, 0.09, 0.18, col, MT.gloss);   // mirrors
-        part(e * (Wd / 2 + 0.002), 0.55, 0.0, 0.01, 0.38, L - 0.6, TRIM, MT.paint);                     // rubbing strip / sills
-        part(e * (Wd / 2 + 0.003), 0.3 + hb * 0.55, cl0 + 0.05, 0.01, hb * 0.6, 0.02, DKP, MT.paint);   // door shut line
-      });
-      [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (w) { var p = at(x, z, ry, w[0] * (Wd / 2 - 0.12), w[1] * (L / 2 - 0.78));
-        B.add(WHEELM, M4.trs(p[0], y + 0.32, p[1], ry, 0.64, 0.22, 0.64, 0, Math.PI / 2), TYRE, MT.paint);
-        var h2 = at(x, z, ry, w[0] * (Wd / 2 - 0.005), w[1] * (L / 2 - 0.78)); B.add(WHEELM, M4.trs(h2[0], y + 0.32, h2[1], ry, 0.42, 0.02, 0.42, 0, Math.PI / 2), CHR, MT.metal);   // alloy
-        var a2 = at(x, z, ry, w[0] * (Wd / 2 - 0.02), w[1] * (L / 2 - 0.78)); B.add(P.box(), M4.trs(a2[0], y + 0.68, a2[1], ry, 0.06, 0.08, 0.86), DKP, MT.paint); });   // arch lip
-      cols.add(x, z, Wd / 2, L / 2, ry, y, y + 0.3 + hb + cab, 7);
+      // (v181: the lofted car of js/cars.js - one continuous body, glasshouse, arches with the wheels in them, bumpers, lamps and plates)
+      var y = gA(x, z), col = CARC[Math.floor(rnd() * CARC.length)], L0 = rnd(), hb0 = rnd(), hatch = rnd() < 0.55;
+      var C = BC.addCar ? BC.addCar(B, M4, P, MT, hex, x, y, z, ry, col, hatch ? 'hatch' : 'saloon') : null;
+      cols.add(x, z, 0.9, C ? C.L / 2 : 2.1, ry, y, y + (C ? C.H : 1.4), 7);
     }
     // a row of bays: bay centres from (x0,z0) along u for n bays at 2.5 m; each bay 4.8 m deep across it, a car in most
     function bays(O, u, d, t0, t1, cls) {

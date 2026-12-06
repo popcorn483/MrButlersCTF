@@ -2,7 +2,7 @@
    Stale-while-revalidate: serve fast from cache, refresh in the background.
    A new deploy = a new CACHE/VERSION; the new worker WAITS so the page can offer
    "Update now" (with patch notes), and activates when it receives SKIP_WAITING. */
-var VERSION = 'mbctf-v181';
+var VERSION = 'mbctf-v182';
 var CACHE = VERSION;
 var CORE = [
   './', 'index.html', 'teacher.html', 'manifest.webmanifest',
@@ -38,6 +38,8 @@ self.addEventListener('message', function (e) {
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // (video: straight to the network - a cached whole file cannot answer the byte-range requests a <video> makes, and Safari will not play it)
+  if (req.headers.has('range') || /\.(mp4|webm)$/i.test(new URL(req.url).pathname)) return;
   // version.json network-first, so update checks see fresh patch notes
   if (/version\.json$/.test(new URL(req.url).pathname)) {
     e.respondWith(fetch(req).then(function (res) { var c = res.clone(); caches.open(CACHE).then(function (ch) { ch.put(req, c); }); return res; }).catch(function () { return caches.match(req); }));

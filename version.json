@@ -1,10 +1,14 @@
 {
- "version": "mbctf-v181",
- "date": "2026-12-05",
+ "version": "mbctf-v182",
+ "date": "2026-12-06",
  "notes": [
-  "👾 THE GLITCH is at Portora Castle from the start: a broken hive of pixels hanging over the arena deck - flickering, tearing, shedding pixels, a red eye in a black core, wrapped in a dark violet mist. It comes further apart as you wear it down in the finale. It is in the opening film too",
-  "📌 The visitor foyer's notice boards hang on its wall now (the CTF board between two school boards), with the wardrobe mirror and the data kiosk against the same wall",
-  "⚡ Faster loading: the castle stone's pattern is much lighter for the graphics card to prepare",
-  "🎬 The film's last shot comes straight in to the glazed entrance doors"
+  "🎬 The opening film has a new, funnier script (the last line is the same), and the narrator picks the most natural voice your browser has and speaks a sentence at a time",
+  "🚗 Nobody stands in the car's way in the film any more, and the main gates are just 'the main gates' everywhere",
+  "🚙 New cars everywhere - one smooth body with a proper windscreen, wheel arches with the wheels in them, bumpers, lamps and number plates - no more gaps",
+  "🏰 Portora Castle as it stands today, from photographs: a lower ruin, the two tall flankers broken open, the squat south tower, low bawn walls and a lawn inside with a path round it. THE GLITCH's arena deck now stands on its own scaffold frame",
+  "😂 The malware talks: speech bubbles in character (the adware will try to sell you things). The adware now looks like a proper pop-up window",
+  "⚡ Faster loading: the world builds about 30% quicker",
+  "🎨 A little more colour",
+  "🐛 Fixed: THE GLITCH could not be talked to for the final fight"
  ]
 }

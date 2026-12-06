@@ -21,7 +21,7 @@
     var g = state(), box = R.meshCache.box; if (!g || !box) return; var e = cam.eye;
     if (Math.hypot(g.x - e[0], g.z - e[2]) > 260 || !R.inView(g.x, g.y + 3, g.z, 5)) return;
     if (!PX) init();
-    var now = (performance.now() - T0) / 1000, C = centre(g, now), hurt = g.max ? 1 - g.hp / g.max : 0, fl = Math.floor(now * 24), ts = Math.floor(now * 3.3);
+    var now = (BC.cineClock ? BC.cineClock() : performance.now()) / 1000, C = centre(g, now), hurt = g.max ? 1 - g.hp / g.max : 0, fl = Math.floor(now * 24), ts = Math.floor(now * 3.3);
     var tearOn = rnd(ts + 9.1) < 0.6 + hurt * 0.3, band = rnd(ts * 1.7) * 2 - 1, tearDx = (rnd(ts * 2.3 + 3) - 0.5) * (1.2 + hurt), gapW = 0.8 + hurt * 1.6;
     for (var i = 0; i < N; i++) { var p = PX[i];
       if (rnd(p.k * 1000 + fl) < 0.12 + hurt * 0.25) continue;   // (flickering out)
@@ -48,7 +48,7 @@
   function mist(R, cam) {
     var g = state(); if (!g) return; var e = cam.eye; if (Math.hypot(g.x - e[0], g.z - e[2]) > 260 || !R.inView(g.x, g.y + 3, g.z, 7)) return;
     var sph = R.meshCache.sph || R.meshCache.box; if (!sph) return;
-    var now = (performance.now() - T0) / 1000, C = centre(g, now);
+    var now = (BC.cineClock ? BC.cineClock() : performance.now()) / 1000, C = centre(g, now);
     for (var k = 0; k < 9; k++) { var a = now * (0.08 + 0.05 * rnd(k)) + k * 0.7, r = 1.2 + 1.6 * rnd(k * 4.1), h = (rnd(k * 2.3) - 0.5) * 3.2;
       var sx = 2.2 + 1.6 * rnd(k * 1.3), sy = 1.4 + 1.2 * rnd(k * 5.7);
       R.draw(sph, M4.trs(C[0] + Math.cos(a) * r, C[1] + h, C[2] + Math.sin(a) * r, a, sx, sy, sx), [0.28, 0.08, 0.36, 0.07 + 0.04 * Math.sin(now * 0.9 + k)], 0.25); }

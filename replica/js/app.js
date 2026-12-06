@@ -254,8 +254,9 @@
 
   // ---------- loop ----------
   function frame(now) {
+    if (BC.stepMode && !BC.__stepping) return;   // (the film renderer steps the frames itself, one at a time: tools/film/render.py)
     if (BC.__noRender) { requestAnimationFrame(frame); return; }   // (the checks switch the world's drawing off while they test the panels)
-    var dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+    var dt = BC.__stepping ? BC.fixedDt : Math.min(0.05, (now - last) / 1000); last = now; T += dt;
     var frozen = BC.uiBusy && BC.uiBusy(); if (frozen) { keys = {}; stick.x = stick.y = 0; }
     if (plOn() && (frozen || !BC.gameOn)) BC.freePointer();
     var fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
@@ -342,7 +343,7 @@
     // blades of grass round you on the lawns and meadows (not up in the air, not indoors), the heights under them re-laid every 14 m
     if (GF !== false && W.grassMask && R.setupGrass) { var gy0 = W.groundAt(me.x, me.z);
       if (me.y - gy0 < 18 && !(W.inFoot && W.inFoot(me.x, me.z) && me.y < gy0 + 6)) { grassTick(me.x, me.z);
-        if (GF) R.drawGrass([me.x, gy0, me.z], R.maxPix < 0.9e6 ? 10 : 14, 1); } } if (GF && GP && !GP.done && !GJ && gridWork(GP, 3)) GP.done = true; W.forest.draw(eye, false); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null); if (BC.drawScreen) BC.drawScreen(R, T);
+        if (GF) R.drawGrass([me.x, gy0, me.z], BC.cineQ ? 20 : R.maxPix < 0.9e6 ? 10 : 14, 1); } } if (GF && GP && !GP.done && !GJ && gridWork(GP, 3)) GP.done = true; W.forest.draw(eye, false); if (BC.drawDoors) BC.drawDoors(R, W.doors, me, dt, third ? eye : null); if (BC.drawScreen) BC.drawScreen(R, T);
     if (droneSeen) drawDrone(R, vw[0], vw[1], vw[2], me.yaw);
     // (in the game the right arm holds the current weapon - posed by js/combat.js - and the weapon is drawn in that hand, in its frame)
     AV.scale = 0.69; me.handW = null; me.handMW = null; me.ry = avRy;
@@ -360,15 +361,18 @@
     perfT += dt;
     // (it settles: it steps down after two slow checks running, and back up only after five quick ones - and after stepping down
     // twice it stays put - so the picture does not keep changing sharpness, which reads as a judder)
-    if (perfT > 1.2) { perfT = 0;
+    if (perfT > 1.2 && !BC.stepMode) { perfT = 0;
       if (ftA > 1 / 40) { slowN++; fastN = 0; } else if (ftA < 1 / 57) { fastN++; slowN = 0; } else { slowN = fastN = 0; }
       if (slowN >= 2 && R.pcf !== 0) { slowN = 0; R.pcf = 0; }   // (first the shadows' softening drops to four taps - unseen at a glance)
       else if (slowN >= 2 && R.maxPix > 0.32e6) { slowN = 0; downs++; R.maxPix = Math.max(0.32e6, R.maxPix * 0.75); if (R.maxPix < 0.9e6 && R.shadowSize > 1024) R.setShadowSize(1024); }
       else if (fastN >= 5 && downs < 2 && R.maxPix < PIX0) { fastN = 0; R.maxPix = Math.min(PIX0, R.maxPix * 1.15); } }
     if ((T * 4 | 0) !== ((T - dt) * 4 | 0) && !BC.gameOn) where();
     window.__state = { x: me.x, y: me.y, z: me.z, yaw: me.yaw, fly: me.fly, t: T, cd: camD, eye: eye, third: third };
-    requestAnimationFrame(frame);
+    if (!BC.__stepping) requestAnimationFrame(frame);
   }
+  // (one frame, now, dt seconds on from the last - for the film renderer; BC.stepMode stops the browser's own frames meanwhile)
+  BC.step = function (dt) { BC.__stepping = true; BC.fixedDt = dt; try { frame(last + dt * 1000); } finally { BC.__stepping = false; } };
+  BC.stepOff = function () { BC.stepMode = false; requestAnimationFrame(frame); };
   var GF = null;   // (the grass field: null until first laid, false where it cannot be drawn)
   function grassLay(x, z) { var N = 256, cell = 0.3, x0 = Math.round((x - N * cell / 2) / 3) * 3, z0 = Math.round((z - N * cell / 2) / 3) * 3, d = new Uint8Array(N * N * 4);
     for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) { var h = W.groundAt(x0 + i * cell, z0 + j * cell), v = Math.max(0, Math.min(65535, Math.round((h + 64) / 128 * 65535))), k = (j * N + i) * 4; d[k] = v >> 8; d[k + 1] = v & 255; d[k + 3] = 255; }
@@ -395,7 +399,7 @@
       if (GF && GP && GP.done && Math.hypot(x - GP.cx, z - GP.cz) < 12) { gridUse(GP); GP = null; return; }   // (one made ready beforehand - the film's next shot)
       grassLay(x, z); return; }
     if (!GJ && dd > 6) GJ = gridJob(x + (x - GF.cx) * 0.9, z + (z - GF.cz) * 0.9);   // (centred ahead, the way you are going)
-    if (GJ && gridWork(GJ, dd > 14 ? 10 : 3)) { gridUse(GJ); GJ = null; }
+    if (GJ && gridWork(GJ, BC.stepMode ? 1000 : dd > 14 ? 10 : 3)) { gridUse(GJ); GJ = null; }
   }
   // (a field made ready, a few rows a frame, for somewhere you are about to be - the film's next shot: js/cine.js)
   BC.grassAhead = function (x, z) { if (GF === false) return; if (GP && Math.hypot(GP.cx - x, GP.cz - z) < 6) return; if (GF && Math.hypot(GF.cx - x, GF.cz - z) < 10) { GP = null; return; } GP = gridJob(x, z); };

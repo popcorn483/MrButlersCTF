@@ -566,7 +566,7 @@
     ' c += (texture2D(uT, vU + uDir*1.384).rgb + texture2D(uT, vU - uDir*1.384).rgb)*0.316;',
     ' c += (texture2D(uT, vU + uDir*3.230).rgb + texture2D(uT, vU - uDir*3.230).rgb)*0.070;',
     ' gl_FragColor = vec4(c, 1.0); }'].join('\n');
-  var FSC = HP + ['varying vec2 vU; uniform sampler2D uT; uniform sampler2D uB; uniform vec2 uPx; uniform float uBloom; uniform float uVig; uniform float uSat; uniform float uTime; uniform float uInk;',
+  var FSC = HP + ['varying vec2 vU; uniform sampler2D uT; uniform sampler2D uB; uniform vec2 uPx; uniform float uBloom; uniform float uVig; uniform float uSat; uniform float uTime; uniform float uInk; uniform float uCine;',
     'const vec3 LU = vec3(0.299, 0.587, 0.114);',
     'vec3 fxaa(vec2 uv){',
     '  vec3 nw = texture2D(uT, uv + vec2(-1.0,-1.0)*uPx).rgb, ne = texture2D(uT, uv + vec2(1.0,-1.0)*uPx).rgb;',
@@ -594,6 +594,11 @@
     '  float l = dot(c, LU); c = mix(vec3(l), c, uSat);',   // saturation
     '  c = c*c*(3.0-2.0*c)*0.35 + c*0.65;',                  // gentle S-curve contrast
     '  vec2 q = vU - 0.5; c *= 1.0 - dot(q, q) * uVig;',      // vignette
+    '  if (uCine > 0.0) {',   // the films: a filmic shoulder on the highlights, a touch less saturation, warmer, fine moving grain, a deeper vignette
+    '    vec3 fc = (c*(2.51*c + 0.03))/(c*(2.43*c + 0.59) + 0.14); c = mix(c, fc, 0.45*uCine);',
+    '    float lg = dot(c, LU); c = mix(vec3(lg), c, 1.0 - 0.07*uCine) * mix(vec3(1.0), vec3(1.025, 1.0, 0.965), uCine);',
+    '    c += (fract(sin(dot(vU*vec2(91.7, 37.3) + fract(uTime*7.13), vec2(12.9898,78.233))) * 43758.5453) - 0.5) * 0.03 * uCine;',
+    '    vec2 q2 = vU - 0.5; c *= 1.0 - dot(q2, q2) * 0.3 * uCine; }',
     '  c += (fract(sin(dot(vU*vec2(12.9898,78.233), vec2(1.0))) * 43758.5453) - 0.5) * 0.008;',   // fine dither (stops banding; fixed, so nothing crawls)
     '  gl_FragColor = vec4(c, 1.0);',
     '}'].join('\n');
@@ -648,7 +653,7 @@
     try {
       this.pBright = compile(gl, VSQ, FSB, ['aQ'], ['uT', 'uPx', 'uTh']);
       this.pBlur = compile(gl, VSQ, FSBL, ['aQ'], ['uT', 'uDir']);
-      this.pComp = compile(gl, VSQ, FSC, ['aQ'], ['uT', 'uB', 'uPx', 'uBloom', 'uVig', 'uSat', 'uTime', 'uInk']);
+      this.pComp = compile(gl, VSQ, FSC, ['aQ'], ['uT', 'uB', 'uPx', 'uBloom', 'uVig', 'uSat', 'uTime', 'uInk', 'uCine']);
       this.postOn = true;
     } catch (e) { this.postOn = false; }
     try {   // grass blades need texture reads in the vertex shader (almost every device has them)
@@ -681,7 +686,7 @@
       sky: [0.42, 0.56, 0.82], sunCol: [1.6, 1.48, 1.26], zenith: [0.16, 0.42, 0.92], fog: [0.72, 0.84, 0.98], haze: [140, 1250] }];
   // the default from v147 (Dec 2026): real light and real materials - the textures of grass, stone, bark and brick kept, deep shade
   //  and clear contrast, a natural (not toy) colour range and a soft haze into the distance
-  BC.STYLES.push({ id: 8, name: 'Natural daylight', d: 'Real light and materials: textured grass, stone and bark, deeper shade, natural colour, a soft haze', toon: 0.03, flat: 0.05, rim: 0.04, ink: 0, sat: 1.06, bloom: 0.32, vig: 0.42, cool: 0.35, paint: 0,
+  BC.STYLES.push({ id: 8, name: 'Natural daylight', d: 'Real light and materials: textured grass, stone and bark, deeper shade, natural colour, a soft haze', toon: 0.03, flat: 0.05, rim: 0.05, ink: 0, sat: 1.16, bloom: 0.36, vig: 0.42, cool: 0.35, paint: 0,
     sky: [0.29, 0.38, 0.55], sunCol: [1.92, 1.74, 1.5], zenith: [0.2, 0.41, 0.78], fog: [0.7, 0.78, 0.88], haze: [230, 1900] });
   BC.STYLE_DEFAULT = 8;
   Renderer.prototype.setStyle = function (n) { var st = BC.STYLES.filter(function (q) { return q.id === n; })[0] || BC.STYLES[0], e = this.env;
@@ -701,18 +706,21 @@
   //  set of buffers, each tile with a bounding sphere, so a frame draws only the tiles in view (and, for things too small to see from
   //  afar, within maxD metres), and neighbouring visible tiles in a single call
   Renderer.prototype.uploadTiles = function (b, cell, maxD) {
-    var gl = this.gl, n = b.count, nt = (n / 3) | 0, P = b.p, key = new Float64Array(nt), idx = {}, buckets = [];
+    // (v181: a counting sort into typed arrays - the object of string keys and an array per tile took a couple of seconds at load)
+    var gl = this.gl, n = b.count, nt = (n / 3) | 0, P = b.p, BN = b.n, BCc = b.c, BM = b.m, tb = new Int32Array(nt), idx = new Map(), keys = [], cnt = [];
     for (var t = 0; t < nt; t++) { var o = t * 9, cx = (P[o] + P[o + 3] + P[o + 6]) / 3, cz = (P[o + 2] + P[o + 5] + P[o + 8]) / 3;
-      var ix = Math.floor(cx / cell), iz = Math.floor(cz / cell), k = (iz + 100000) * 200000 + (ix + 100000);
-      var bi = idx[k]; if (bi === undefined) { bi = idx[k] = buckets.length; buckets.push({ k: k, tri: [] }); } buckets[bi].tri.push(t); }
-    buckets.sort(function (u, v) { return u.k - v.k; });
+      var k = (Math.floor(cz / cell) + 100000) * 200000 + (Math.floor(cx / cell) + 100000), bi = idx.get(k);
+      if (bi === undefined) { bi = keys.length; idx.set(k, bi); keys.push(k); cnt.push(0); } tb[t] = bi; cnt[bi]++; }
+    var order = keys.map(function (k, i) { return i; }).sort(function (u, v) { return keys[u] - keys[v]; }), start = new Int32Array(keys.length), acc = 0;
+    order.forEach(function (bi) { start[bi] = acc; acc += cnt[bi]; });
+    var fill = start.slice(), list = new Int32Array(nt); for (t = 0; t < nt; t++) list[fill[tb[t]]++] = t;
     var p = new Float32Array(nt * 9), nn = new Float32Array(nt * 9), c = new Float32Array(nt * 12), m = new Float32Array(nt * 3), w = 0, tiles = [];
-    buckets.forEach(function (B) { var s = w, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, kz = Math.floor(B.k / 200000), kx = B.k - kz * 200000;
-      B.tri.forEach(function (t) { for (var v = 0; v < 3; v++) { var i = t * 3 + v;
-        var X = P[i * 3], Y = P[i * 3 + 1], Z = P[i * 3 + 2]; p[w * 3] = X; p[w * 3 + 1] = Y; p[w * 3 + 2] = Z;
-        if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; if (Z < z0) z0 = Z; if (Z > z1) z1 = Z;
-        nn[w * 3] = b.n[i * 3]; nn[w * 3 + 1] = b.n[i * 3 + 1]; nn[w * 3 + 2] = b.n[i * 3 + 2];
-        c[w * 4] = b.c[i * 4]; c[w * 4 + 1] = b.c[i * 4 + 1]; c[w * 4 + 2] = b.c[i * 4 + 2]; c[w * 4 + 3] = b.c[i * 4 + 3]; m[w] = b.m[i]; w++; } });
+    order.forEach(function (bi) { var s = w, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, K = keys[bi], kz = Math.floor(K / 200000), kx = K - kz * 200000, e = start[bi] + cnt[bi];
+      for (var q = start[bi]; q < e; q++) { var t3 = list[q] * 3;
+        for (var v = 0; v < 3; v++) { var i = t3 + v, X = P[i * 3], Y = P[i * 3 + 1], Z = P[i * 3 + 2]; p[w * 3] = X; p[w * 3 + 1] = Y; p[w * 3 + 2] = Z;
+          if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; if (Z < z0) z0 = Z; if (Z > z1) z1 = Z;
+          nn[w * 3] = BN[i * 3]; nn[w * 3 + 1] = BN[i * 3 + 1]; nn[w * 3 + 2] = BN[i * 3 + 2];
+          c[w * 4] = BCc[i * 4]; c[w * 4 + 1] = BCc[i * 4 + 1]; c[w * 4 + 2] = BCc[i * 4 + 2]; c[w * 4 + 3] = BCc[i * 4 + 3]; m[w] = BM[i]; w++; } }
       tiles.push({ s: s, n: w - s, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 0.01, gx: (kx - 100000 + 0.5) * cell, gz: (kz - 100000 + 0.5) * cell }); });
     var mesh = { n: w, bufs: [], tiles: tiles, maxD: maxD || 0 };
     [[p, 3, 'aP'], [nn, 3, 'aN'], [c, 4, 'aC'], [m, 1, 'aM']].forEach(function (x) {
@@ -927,7 +935,7 @@
     var C = this.pComp; this.use(C);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.tex); gl.uniform1i(C.u.uT, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.uniform1i(C.u.uB, 1);
-    gl.uniform2f(C.u.uPx, 1 / S.w, 1 / S.h); gl.uniform1f(C.u.uBloom, e.bloom + (e.night || 0) * 0.5); gl.uniform1f(C.u.uVig, e.vig); gl.uniform1f(C.u.uSat, e.sat); gl.uniform1f(C.u.uInk, e.ink || 0); gl.uniform1f(C.u.uTime, (this.t || 0) % 10);
+    gl.uniform2f(C.u.uPx, 1 / S.w, 1 / S.h); gl.uniform1f(C.u.uBloom, e.bloom + (e.night || 0) * 0.5); gl.uniform1f(C.u.uVig, e.vig); gl.uniform1f(C.u.uSat, e.sat); gl.uniform1f(C.u.uInk, e.ink || 0); gl.uniform1f(C.u.uCine, e.cine || 0); gl.uniform1f(C.u.uTime, (this.t || 0) % 10);
     this.quad(C);
     gl.activeTexture(gl.TEXTURE0);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true);

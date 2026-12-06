@@ -1,5 +1,5 @@
 /* The opening film and the cut scenes (v179), shot in the game's own world:
-   - the arrival: along Lough Shore Road, in through the Portora Gates (they swing open for you), up the drive and the front hill to
+   - the arrival: along Lough Shore Road, in through the main gates (they swing open for you), up the drive and the front hill to
      the visitors' parking; then the gates swing shut behind you and THE GLITCH's firewall flares across them; the malware loose on
      the Front Lawns, a glitch bot at work inside, THE GLITCH's banner over the scaffolding at Portora Castle; and down to the glazed
      visitor entrance, where the game begins. Letterboxed and narrated (the browser's own voice, a British one where there is one),
@@ -8,7 +8,7 @@
    The camera is set each frame after the game's own (BC.replica.cam); the game's clock and the malware stand still meanwhile. */
 (function (BC) {
   'use strict';
-  var M4 = BC.M4, HID = [], on = false, T = 0, SH = null, cur = -1, t0s = 0, onEnd = null, ui = null, car = null, RP = null, W = null, R = null, gateAnim = null, fireFlash = 0;
+  var M4 = BC.M4, HID = [], on = false, T = 0, SH = null, cur = -1, t0s = 0, RENDER = false, VIDEO = null, FILM_SRC = 'media/intro.mp4', onEnd = null, ui = null, car = null, RP = null, W = null, R = null, gateAnim = null, fireFlash = 0;
   function sm(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function g(x, z) { return W.groundAt(x, z); }
@@ -47,24 +47,24 @@
       return [near.reduce(function (a, o) { return a + o.x; }, 0) / near.length, near.reduce(function (a, o) { return a + o.z; }, 0) / near.length]; }
     function carAt(t) { var r = routeAt(carS(t)); return r; }
     return [
-      { d: 6.0, cap: 'Monday morning, Enniskillen. Your first day at the new Royal Grammar School.', car: true,
+      { d: 7.0, cap: 'Monday morning, Enniskillen. Your first day at the new school… and you’ve already forgotten your PE kit.', say: 'Monday morning, Enniskillen. Your first day at the new school… and you’ve already forgotten your P.E. kit.', car: true,
         cam: function (u, t) { var c = carAt(t); return { eye: lerp([40, c[3] + 40, 300], [-5, c[3] + 14, 240], sm(u)), tgt: [c[0], c[3] + 1, c[1]], fov: 0.9 }; } },
-      { d: 5.0, cap: 'The Portora Gates swing open to let you in.', car: true, gate: 'open',
+      { d: 5.5, cap: 'The gates swing open. Fancy. They never do that for the teachers.', car: true, gate: 'open',
         cam: function (u, t) { var c = carAt(t); return { eye: [PG.x - 6, g(PG.x - 6, PG.z - 18) + 1.7, PG.z - 18], tgt: [c[0], c[3] + 1.0, c[1]], fov: 1.0 }; } },
-      { d: 8.0, cap: 'Every door, light and screen here is run by ADA, the school’s own AI.', say: 'Every door, light and screen here is run by Ada, the school’s own A.I.', car: true,
+      { d: 8.0, cap: 'Everything here runs on ADA, the school’s own AI. Doors, lights, bells… even the toasters.', say: 'Everything here runs on Ada, the school’s own A.I. Doors, lights, bells… even the toasters.', car: true,
         cam: function (u, t) { var c = carAt(t), hx = Math.sin(c[2]), hz = Math.cos(c[2]), rx = hz, rz = -hx, f = 6.5 - u * 1.5, sd = 2.6 + u * 0.6;   // (a tracking shot: ahead of the car on its near side, low, it coming on up the drive)
           var ex = c[0] + hx * f - rx * sd, ez = c[1] + hz * f - rz * sd; return { eye: [ex, Math.max(c[3], g(ex, ez)) + 0.9, ez], tgt: [c[0] + hx * 0.6, c[3] + 0.8, c[1] + hz * 0.6], fov: 0.85 }; } },
-      { d: 6.0, cap: 'But last night, a worm from the hacker gang NullSec got in…', say: 'But last night, a worm from the hacker gang, Null Sec, got in.', car: true,
+      { d: 6.0, cap: 'But last night, a hacker gang called NullSec slipped a worm into the system.', say: 'But last night, a hacker gang called Null Sec slipped a worm into the system.', car: true,
         cam: function (u, t) { var c = carAt(t), hx = Math.sin(c[2]), hz = Math.cos(c[2]); return { eye: [c[0] - hx * 9, c[3] + 3.2, c[1] - hz * 9], tgt: [c[0] + hx * 6, c[3] + 1, c[1] + hz * 6], fov: 1.0 }; } },
-      { d: 4.0, cap: '', car: true,
+      { d: 4.0, cap: 'A worm. In a school. The cheek of it.', car: true,
         cam: function (u, t) { var c = carAt(t); return { eye: [-38, g(-38, 15) + 1.8, 15], tgt: [c[0], c[3] + 0.9, c[1]], fov: 0.9 }; } },
-      { d: 5.0, cap: '…and ADA became THE GLITCH. The school is locked down.', say: 'And Ada became… the Glitch. The school is locked down.', gate: 'shut', fire: true, wait: true,
+      { d: 6.0, cap: 'And ADA became… THE GLITCH. The whole school’s on lockdown. Even the vending machines.', say: 'And Ada became… the Glitch. The whole school’s on lockdown. Even the vending machines.', gate: 'shut', fire: true, wait: true,
         cam: function (u) { var e = lerp([PG.x - 14, 0, PG.z - 22], [PG.x - 8, 0, PG.z - 14], sm(u)); e[1] = g(e[0], e[2]) + 2.4; return { eye: e, tgt: [PG.x, PG.gy + 1.6, PG.z + 2], fov: 1.0 }; } },
-      { d: 5.5, cap: 'Its malware is loose in the grounds,', focus: mw, wait: true,
+      { d: 6.5, cap: 'Its malware’s loose in the grounds. The adware’s already tried to sell you a hoverboard. Twice.', focus: mw, wait: true,
         cam: function (u) { if (!this.c) { this.c = pack(lawn) || mw; this.focus = this.c; } var c = this.c, a = 0.4 + u * 0.8, r = 6.5 - u * 1.2, gy = g(c[0], c[1]); return { eye: [c[0] + Math.sin(a) * r, gy + 1.5, c[1] + Math.cos(a) * r], tgt: [c[0], gy + 0.7, c[1]], fov: 1.05 }; } },
-      bot ? { d: 5.0, cap: 'its glitch bots have taken over the classrooms,', focus: [bot.x, bot.z], fy: bot.y, wait: true,
+      bot ? { d: 6.0, cap: 'Its glitch bots have taken over the classrooms. One of them is marking homework. Badly.', focus: [bot.x, bot.z], fy: bot.y, wait: true,
         cam: function (u) { var a = (bot.ry || 0) + 0.6 + u * 0.5, r = 3.2 - u * 0.6; return { eye: [bot.x + Math.sin(a) * r, bot.y + 1.6, bot.z + Math.cos(a) * r], tgt: [bot.x, bot.y + 1.1, bot.z], fov: 1.1 }; } } : null,
-      CS ? { d: 6.5, cap: 'and THE GLITCH has walled itself up in Portora Castle.', say: 'and the Glitch has walled itself up in Portora Castle.', focus: [CS.x, CS.z], wait: true,
+      CS ? { d: 7.5, cap: 'And THE GLITCH itself is holed up in Portora Castle. Four hundred years old… and still no Wi-Fi.', say: 'And the Glitch itself is holed up in Portora Castle. Four hundred years old… and still no Wi-Fi.', focus: [CS.x, CS.z], wait: true,
         cam: function (u) { var a = 2.3 + u * 0.7, r = 34 - u * 8; return { eye: [CS.x + Math.sin(a) * r, cg + 4 + u * 12, CS.z + Math.cos(a) * r], tgt: [CS.x, cg + 9 + u * 3, CS.z - 6], fov: 0.95 }; } } : null,
       { d: 6.0, cap: 'Find Mr Butler at reception. He’ll know what to do.', focus: ent, end: true, wait: true,
         cam: function (u) { var e0 = [ent[0] - 0.8, g(ent[0] - 0.8, ent[1] + 14) + 6.0, ent[1] + 14], e1 = [ent[0] - 0.2, g(ent[0], ent[1] + 5.5) + 1.7, ent[1] + 5.5]; return { eye: lerp(e0, e1, sm(u)), tgt: lerp([ent[0], 1.6, ent[1] - 3], [ent[0], 1.9, ent[1] - 4.4], sm(u)), fov: 0.95 }; } }   // (straight in to the glazed doors, centred on them)
@@ -90,21 +90,24 @@
   function pickVoice() { if (!SS) return null; var vs = SS.getVoices() || []; if (!vs.length) return null;
     function sc(v) { var n = v.name || '', l = (v.lang || '').toLowerCase(), k = 0;
       if (/^en[-_]gb/.test(l)) k += 40; else if (/^en[-_](ie|au|nz)/.test(l)) k += 25; else if (/^en/.test(l)) k += 10; else return -1;
-      if (/natural|neural|online/i.test(n)) k += 30; if (/google uk english male/i.test(n)) k += 22; if (/google uk english/i.test(n)) k += 18;
-      if (/ryan|thomas|george|daniel|arthur|oliver|libby|sonia|maisie|hazel|serena|kate/i.test(n)) k += 8; if (/compact|espeak|novelty|whisper|bad news|bells|zarvox/i.test(n)) k -= 30; return k; }
+      if (/natural|neural|online|premium|enhanced|siri/i.test(n)) k += 45; if (/google uk english male/i.test(n)) k += 22; if (/google uk english/i.test(n)) k += 18;
+      if (/ryan|thomas|george|daniel|arthur|oliver|libby|sonia|maisie|hazel|serena|kate/i.test(n)) k += 8; if (/compact|espeak|novelty|whisper|bad news|bells|zarvox|desktop/i.test(n)) k -= 30; if (v.localService === false) k += 6; return k; }
     var best = null, bs = -1; vs.forEach(function (v) { var k = sc(v); if (k > bs) { bs = k; best = v; } }); return best; }
   // (some browsers - Safari on an iPad - speak only once a tap has started it: the first tap or key anywhere starts it, silently)
   function unlock() { window.removeEventListener('pointerdown', unlock, true); window.removeEventListener('keydown', unlock, true);
     if (SS && !on) try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; SS.speak(u); } catch (e) {} }
   window.addEventListener('pointerdown', unlock, true); window.addEventListener('keydown', unlock, true);
   if (SS) { VOICE = pickVoice(); try { SS.addEventListener('voiceschanged', function () { VOICE = pickVoice(); }); } catch (e) {} }
-  function say(txt) { if (!SS || !txt) return; try { if (!VOICE) VOICE = pickVoice(); var u = new SpeechSynthesisUtterance(txt); if (VOICE) { u.voice = VOICE; u.lang = VOICE.lang; } else u.lang = 'en-GB';
-      u.rate = 0.98; u.pitch = 0.92; u.volume = 1; talking = true; u.onend = u.onerror = function () { talking = SS.speaking; }; SS.speak(u); } catch (e) { talking = false; } }
+  function say(txt) { if (!SS || !txt || RENDER) return; try { if (!VOICE) VOICE = pickVoice();
+      // (a sentence at a time - each its own utterance, the browser leaving a natural breath between them - at an ordinary pace and pitch)
+      var parts = txt.replace(/([.!?…])\s+/g, '$1|').split('|').map(function (q) { return q.trim(); }).filter(Boolean);
+      talking = true; parts.forEach(function (q, i) { var u = new SpeechSynthesisUtterance(q); if (VOICE) { u.voice = VOICE; u.lang = VOICE.lang; } else u.lang = 'en-GB';
+        u.rate = 1.04; u.pitch = 1.0; u.volume = 1; if (i === parts.length - 1) u.onend = u.onerror = function () { talking = SS.speaking; }; SS.speak(u); }); } catch (e) { talking = false; } }
   function hush() { talking = false; if (SS) try { SS.cancel(); } catch (e) {} }
   // ---- running ----
   function start(list, cb, title) {
     if (!RP) { if (cb) cb(); return; }
-    SH = list; T = 0; cur = -1; t0s = 0; onEnd = cb; hush(); if (BC.game && BC.game.pillarsReset) BC.game.pillarsReset(); on = true; show(); document.body.classList.add('in-cine');
+    SH = list; T = 0; cur = -1; t0s = 0; onEnd = cb; hush(); if (R) { R.env.cine = 1; } BC.cineQ = true; if (BC.game && BC.game.pillarsReset) BC.game.pillarsReset(); on = true; show(); document.body.classList.add('in-cine');
     // (everything on the screen but the picture and the film's own bars and words is put away until it ends)
     var cv = document.querySelector('canvas'); HID = [];
     Array.prototype.forEach.call(document.body.children, function (el) { if ((cv && el.contains(cv)) || /^cine/.test(el.id || '') || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return; HID.push([el, el.style.visibility]); el.style.visibility = 'hidden'; });
@@ -112,7 +115,7 @@
     if (title) { ui.cineTitle.innerHTML = title; setTimeout(function () { if (on) ui.cineTitle.className = 'on'; }, 300); setTimeout(function () { if (ui) ui.cineTitle.className = ''; }, 4200); }
   }
   function finish() {
-    if (!on) return; on = false; hush(); hide(); if (BC.game && BC.game.pillarsReset) BC.game.pillarsReset(); document.body.classList.remove('in-cine'); car = null; caption('');
+    if (!on) return; on = false; hush(); hide(); if (R) R.env.cine = 0; BC.cineQ = false; if (VIDEO) { try { VIDEO.pause(); VIDEO.remove(); } catch (e) {} VIDEO = null; BC.__noRender = false; } if (BC.game && BC.game.pillarsReset) BC.game.pillarsReset(); document.body.classList.remove('in-cine'); car = null; caption('');
     HID.forEach(function (h) { h[0].style.visibility = h[1]; }); HID = [];
     if (BC.PORTORA_GATE) BC.PORTORA_GATE.open = 0; gateAnim = null; fireFlash = 0;
     if (RP._tpWas && RP.setView) RP.setView(true);
@@ -120,7 +123,7 @@
   }
   function enter(s) { caption(s.cap || ''); if (s.cap || s.say) say(s.say || s.cap); if (s.gate === 'open') gateAnim = [T, 0, 1, 2.2]; if (s.gate === 'shut') gateAnim = [T, 1, 0, 1.6]; }
   function update(me, dt) {
-    if (!on || !SH) return; T += dt;
+    if (!on || !SH || VIDEO) return; if (!RENDER) T += dt;
     // (each shot runs its length; one marked 'wait' runs on - up to 5 s more - until the narrator has finished its line)
     if (cur < 0) { cur = 0; t0s = 0; enter(SH[0]); }
     while (cur < SH.length) { var sc0 = SH[cur], el = T - t0s, spk = talking && SS && SS.speaking;
@@ -142,32 +145,9 @@
   }
   // ---- the car: a dark blue hatchback, its lights on - built once, the way the parked cars are (js/dressing.js): pressed panels with
   //  rounded edges, a raked glasshouse under a flat roof, bumpers, number plates (white front, yellow rear), mirrors, sills, alloys ----
-  var CARM = null, CARL = 4.25, CARW = 1.78, CARH = 0.66;
-  function carMesh(R2) {
-    if (CARM) return CARM; var P = BC.P, MT = BC.MAT, hex = BC.hex, B = new BC.Builder(), L = CARL, Wd = CARW, hb = CARH, cab = 0.52;
-    var col = hex('#17305e'), DKP = hex('#22262b'), TRIM = hex('#3a3f45'), CHR = hex('#c9ced3'), GLS = hex('#1a2028'), TYRE = hex('#1c1d1f'), WH = P.cyl(14);
-    function cabin(rf, rb) { var o = { p: [], n: [] }, A = [-0.5, 0, -0.5], Bq = [0.5, 0, -0.5], C = [0.5, 0, 0.5], D = [-0.5, 0, 0.5], a = [-0.42, 1, -0.5 + rb], b = [0.42, 1, -0.5 + rb], c = [0.42, 1, 0.5 - rf], d = [-0.42, 1, 0.5 - rf];
-      function q(p0, p1, p2, p3) { var u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], v = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(n[0], n[1], n[2]) || 1, m = [-n[0] / l, -n[1] / l, -n[2] / l];
-        n = [n[0] / l, n[1] / l, n[2] / l]; o.p.push(p0, p1, p2, p0, p2, p3, p0, p2, p1, p0, p3, p2); o.n.push(n, n, n, n, n, n, m, m, m, m, m, m); }
-      q(D, C, c, d); q(Bq, A, a, b); q(C, Bq, b, c); q(A, D, d, a); q(a, d, c, b); return o; }
-    function part(lx, ly, lz, sx, sy, sz, cl, mt) { B.add(P.box(), M4.trs(lx, ly, lz, 0, sx, sy, sz), cl, mt); }
-    function rpart(lx, ly, lz, sx, sy, sz, cl, mt, r) { B.add(P.rbox(r || 0.2), M4.trs(lx, ly, lz, 0, sx, sy, sz), cl, mt); }
-    rpart(0, 0.3 + hb / 2, 0, Wd, hb, L - 0.1, col, MT.gloss, 0.22);
-    rpart(0, 0.3 + hb - 0.04, L / 2 - 0.6, Wd - 0.08, 0.1, 0.95, col, MT.gloss, 0.4);
-    var cl0 = -0.4, cL = L * 0.62, rf = 0.3, rb = 0.1;
-    B.add(cabin(rf, rb), M4.trs(0, 0.3 + hb, cl0, 0, Wd - 0.1, cab, cL), GLS, MT.glass);
-    rpart(0, 0.3 + hb + cab + 0.02, cl0 + cL * (rb - rf) / 2, (Wd - 0.1) * 0.84 + 0.04, 0.07, cL * (1 - rf - rb) + 0.08, col, MT.gloss, 0.35);
-    [-1, 1].forEach(function (e) {
-      rpart(0, 0.42, e * (L / 2 - 0.02), Wd - 0.04, 0.22, 0.16, DKP, MT.paint, 0.35);
-      part(0, 0.43, e * (L / 2 + 0.045), 0.52, 0.11, 0.01, e > 0 ? hex('#f4f4f0') : hex('#f2c21a'), MT.paint);
-      part(e * (Wd / 2 + 0.06), 0.3 + hb + 0.06, cl0 + cL * 0.36, 0.12, 0.09, 0.18, col, MT.gloss);
-      part(e * (Wd / 2 + 0.002), 0.55, 0.0, 0.01, 0.38, L - 0.6, TRIM, MT.paint);
-      part(e * (Wd / 2 + 0.003), 0.3 + hb * 0.55, cl0 + 0.05, 0.01, hb * 0.6, 0.02, DKP, MT.paint); });
-    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (w) {
-      B.add(WH, M4.trs(w[0] * (Wd / 2 - 0.12), 0.32, w[1] * (L / 2 - 0.78), 0, 0.64, 0.22, 0.64, 0, Math.PI / 2), TYRE, MT.paint);
-      B.add(WH, M4.trs(w[0] * (Wd / 2 - 0.005), 0.32, w[1] * (L / 2 - 0.78), 0, 0.42, 0.02, 0.42, 0, Math.PI / 2), CHR, MT.metal);
-      part(w[0] * (Wd / 2 - 0.02), 0.68, w[1] * (L / 2 - 0.78), 0.06, 0.08, 0.86, DKP, MT.paint); });
-    CARM = R2.upload(B); return CARM; }
+  var CARM = null, CARL = 4.15, CARW = 1.78, CARH = 0.66;
+  function carMesh(R2) {   // (v181: the lofted car of js/cars.js, as in the car parks)
+    if (CARM) return CARM; var B = new BC.Builder(); BC.addCar(B, M4, BC.P, BC.MAT, BC.hex, 0, 0, 0, 0, BC.hex('#17305e'), 'hatch'); CARM = R2.upload(B); return CARM; }
   function drawCar(R2, shadow) {
     if (!on || !car) return; var mc = R2.meshCache; if (!mc.box || !BC.Builder) return;
     var x = car[0], z = car[1], y = car[3], hd = car[2], pit = car[4];
@@ -175,7 +155,36 @@
     if (shadow) return;
     function lamp(lx, ly, lz, sx, sy, col, glow) { var ca = Math.cos(hd), sa = Math.sin(hd), wx = x + sa * lz + ca * lx, wz = z + ca * lz - sa * lx, wy = y + ly + Math.sin(pit) * lz;
       R2.draw(mc.box, M4.trs(wx, wy, wz, hd, sx, sy, 0.03, -pit, 0), col, glow); }
-    [-1, 1].forEach(function (k) { lamp(k * (CARW / 2 - 0.25), 0.66, CARL / 2 - 0.02, 0.32, 0.09, [1, 0.97, 0.88], 1.0); lamp(k * (CARW / 2 - 0.25), 0.66, -CARL / 2 + 0.02, 0.3, 0.09, [0.95, 0.08, 0.06], 0.7); });
+    [-1, 1].forEach(function (k) { lamp(k * (CARW / 2 - 0.26), 0.7, CARL / 2 + 0.04, 0.34, 0.1, [1, 0.97, 0.88], 1.0); lamp(k * (CARW / 2 - 0.26), 0.78, -CARL / 2 - 0.04, 0.34, 0.1, [0.95, 0.08, 0.06], 0.7); });
+  }
+  // (the film's clock, for the things that move by it - the pillars, THE GLITCH - so a frame stepped by hand is at the right moment)
+  BC.cineNearRoute = function (x, z, r) { if (!on) return false; for (var i = 1; i < ROUTE.length; i++) { var a = ROUTE[i - 1], b = ROUTE[i], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2));
+      if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < r) return true; } return false; };
+  BC.cineClock = function () { return on ? T * 1000 : performance.now(); };
+  function frameAt(t) { if (!on || !SH) return; var a = 0, k = 0; while (k < SH.length - 1 && t >= a + SH[k].d) { a += SH[k].d; k++; }
+    T = t; if (k !== cur) { t0s = a; cur = k; enter(SH[k]); if (gateAnim) gateAnim[0] = a; } }
+  // ---- the opening film as a video (media/intro.mp4, rendered from the film itself by tools/film/render.py at film quality - motion
+  //  blur, extra smoothing, the filmic grade): played full screen with the narrator and the subtitles kept to its clock; the game's
+  //  own drawing rests meanwhile. If it cannot start within 6 s (no connection, a browser that will not play it), the film is played
+  //  live in the game instead ----
+  function introVideo(cb) {
+    var title = 'THE GLITCH PROTOCOL<small>ENNISKILLEN ROYAL GRAMMAR SCHOOL</small>';
+    var v = document.createElement('video'), started = false, failed = false, to = null;
+    function live() { if (failed) return; failed = true; clearTimeout(to); hush(); if (VIDEO === v) { VIDEO = null; BC.__noRender = false; } try { v.pause(); v.remove(); } catch (e) {} if (on) { on = false; hide(); HID.forEach(function (h) { h[0].style.visibility = h[1]; }); HID = []; } start(shots(), cb, title); }
+    try { if (!v.canPlayType || !v.canPlayType('video/mp4')) { start(shots(), cb, title); return; } } catch (e) { start(shots(), cb, title); return; }
+    v.src = FILM_SRC; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.id = 'cineVid';
+    v.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:38';
+    document.body.appendChild(v);
+    start(shots(), cb, title); VIDEO = v; BC.__noRender = true; T = 0; cur = -1;
+    v.addEventListener('error', live); v.addEventListener('playing', function () { started = true; clearTimeout(to); });
+    v.addEventListener('ended', function () { if (VIDEO === v) finish(); });
+    to = setTimeout(function () { if (!started) live(); }, 6000);
+    var p = v.play(); if (p && p.catch) p.catch(live);
+    (function tick() { if (VIDEO !== v || !on) return; T = v.currentTime || 0;
+      var a = 0, k = 0; while (k < SH.length - 1 && T >= a + SH[k].d) { a += SH[k].d; k++; }
+      if (k !== cur && started) { cur = k; t0s = a; enter(SH[k]); }
+      var s2 = SH[cur] || SH[0], u2 = (T - t0s) / s2.d; if (ui) ui.cineRed.style.opacity = s2.fire ? (0.35 + 0.35 * Math.sin(T * 9)) * sm(u2 * 3) : 0;
+      requestAnimationFrame(tick); })();
   }
   // ---- an area cleared: the camera circles its network node coming back online ----
   function zoneCleared(zn) {
@@ -186,7 +195,12 @@
   }
   BC.cine = {
     get on() { return on; }, get locked() { return on && SH && SH[cur] && (SH[cur].fire || cur > SH.indexOf(SH.filter(function (q) { return q.fire; })[0] || SH[SH.length - 1])) ? true : false; },
-    intro: function (cb) { routeInit(); start(shots(), cb, 'THE GLITCH PROTOCOL<small>ENNISKILLEN ROYAL GRAMMAR SCHOOL</small>'); },
+    intro: function (cb) { routeInit(); introVideo(cb); },
+    // (the film renderer, tools/film/render.py: the film shot by shot at any moment, the frames stepped by hand)
+    renderBegin: function () { routeInit(); RENDER = true; start(shots(), null, null); BC.stepMode = true; return SH.reduce(function (a, q) { return a + q.d; }, 0); },
+    renderAt: function (t) { frameAt(t); },
+    renderEnd: function () { RENDER = false; finish(); if (BC.stepOff) BC.stepOff(); },
+    shotTimes: function () { var a = 0; return (SH || shots()).map(function (q) { var r = [a, q.d, q.cap || '', q.say || q.cap || '']; a += q.d; return r; }); },
     zoneCleared: zoneCleared, skip: finish,   // (for the tests; there is no skip in the game)
     seek: function (t) { if (!on || !SH) return; hush(); var a = 0, k = 0; while (k < SH.length - 1 && t >= a + SH[k].d) { a += SH[k].d; k++; } T = t; t0s = a; cur = k; enter(SH[k]); if (gateAnim) gateAnim[0] = a; },   // (for the tests: the shots at their own lengths)
     entrance: [-40.06, -30.6],

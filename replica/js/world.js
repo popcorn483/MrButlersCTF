@@ -174,7 +174,8 @@
   //      foot and Castle Lane down to Portora Castle - their ground graded to a smooth running level across their width ----
   var ROADS = null, RIDX = null, RG = 20;
   // (Castle Lane 4.6 m wide, as the aerial photograph shows it; the towpath from the boathouse to the castle: data/grounds2.js)
-  function roadsInit() { if (ROADS) return; ROADS = []; RIDX = {}; var SI = BC.SITE; if (!SI) return;
+  function roadsInit() { if (ROADS) return; ROADS = []; RIDX = new Map();   // (numeric keys: a lookup per ground sample, millions at load)
+    var SI = BC.SITE; if (!SI) return;
     [[SI.a46, 3.7, 'a46'], [SI.castleLane, 2.3, 'lane'], [BC.GROUNDS2 && BC.GROUNDS2.towpath, 1.15, 'path']].forEach(function (r) { var P = r[0]; if (!P) return; var pts = [];
       for (var i = 0; i < P.length - 1; i++) { var a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 3));
         for (var k = 0; k < n; k++) pts.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
@@ -188,9 +189,9 @@
       pts.forEach(function (q, i) { if (onPlan(q)) { if (runs[runs.length - 1].length) runs.push([]); } else runs[runs.length - 1].push(i); });
       runs.filter(function (ix) { return ix.length >= 2; }).forEach(function (ix) { var R = { p: ix.map(function (i) { return pts[i]; }), h: ix.map(function (i) { return h[i]; }), hw: r[1], kind: r[2] }, ri = ROADS.length; ROADS.push(R);
       R.p.forEach(function (q, i) { var gx = Math.floor(q[0] / RG), gz = Math.floor(q[1] / RG);
-        for (var a2 = -2; a2 <= 2; a2++) for (var b2 = -2; b2 <= 2; b2++) { var k = (gx + a2) + ',' + (gz + b2); (RIDX[k] = RIDX[k] || []).push([ri, i]); } }); }); }); }
+        for (var a2 = -2; a2 <= 2; a2++) for (var b2 = -2; b2 <= 2; b2++) { var k = (gx + a2 + 100000) * 200000 + (gz + b2 + 100000), lk = RIDX.get(k); if (!lk) RIDX.set(k, lk = []); lk.push([ri, i]); } }); }); }); }
   function roadNear(x, z) {   // [distance, profile height, road] to the nearest road centreline within reach, or null
-    roadsInit(); var L = RIDX && RIDX[Math.floor(x / RG) + ',' + Math.floor(z / RG)]; if (!L) return null; var best = null;
+    roadsInit(); var L = RIDX && RIDX.get((Math.floor(x / RG) + 100000) * 200000 + (Math.floor(z / RG) + 100000)); if (!L) return null; var best = null;
     for (var q = 0; q < L.length; q++) { var R = ROADS[L[q][0]], i = L[q][1]; if (i >= R.p.length - 1) continue; var a = R.p[i], b = R.p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1;
       var t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
       if (!best || d < best[0]) best = [d, R.h[i] + (R.h[i + 1] - R.h[i]) * t, R]; }

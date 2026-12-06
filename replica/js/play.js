@@ -469,7 +469,7 @@
   }
   function jobOf(b) { var o = botTarget(b); return !o ? 'Corrupted by THE GLITCH' : b.tgt.kind === 'relay' ? 'jamming the ' + o.name + ' data relay' : 'corrupting the ' + o.name + ' cabinet'; }
   function placeRelays() {   // data relays: once found, fast travel between them from the journal
-    [['court', 'Visitor entrance', -33.5, -1.5], ['boat', 'Boat Club', 141.15, 51.74], ['gates', 'Portora Gates', -33.15, 187.43], ['field', 'Main sports field', 66, -205], ['rugby', 'Rugby pavilion', -55.39, -484.22], ['castle', 'Portora Castle', 0, 0]].forEach(function (r) {
+    [['court', 'Visitor entrance', -33.5, -1.5], ['boat', 'Boat Club', 141.15, 51.74], ['gates', 'Main Gates', -33.15, 187.43], ['field', 'Main sports field', 66, -205], ['rugby', 'Rugby pavilion', -55.39, -484.22], ['castle', 'Portora Castle', 0, 0]].forEach(function (r) {
       var x = r[2], z = r[3]; if (r[0] === 'castle') { var S = BC.ESTATE_SITES && BC.ESTATE_SITES.castle; if (!S) return; x = S.x - 4; z = S.z + 17; }
       RELAYS.push({ id: r[0], name: r[1], x: x, z: z, y: floorAt(x, z, W.groundAt(x, z) + 2) });
     });
@@ -509,7 +509,7 @@
   function placeTrials() {
     TRIALS.push(
       { id: 'boat', name: 'The Boat Club', x: 136.06, z: 57.68, hint: 'Go down to the Enniskillen Royal Boat Club on the river bank below the school.' },
-      { id: 'gates', name: 'The Portora Gates', x: -28.75, z: 194.51, hint: 'Walk down the drive to the Portora Gates.' },
+      { id: 'gates', name: 'The Main Gates', x: -28.75, z: 194.51, hint: 'Walk down the drive to the main gates.' },
       { id: 'rugby', name: 'The Rugby Pavilion', x: -52.09, z: -491.55, hint: 'Head up Castle Lane to the rugby pavilion by the pitches.' }
     );
     TRIALS.forEach(function (t) { t.y = W.groundAt(t.x, t.z); });
@@ -616,6 +616,20 @@
       bx(cx, DECK + 1.05, cz, w, 0.06, d, RAIL, MT.metal); bx(cx, DECK + 0.55, cz, w, 0.05, d, RAIL, MT.metal); col(cx, cz, w / 2 + 0.05, d / 2 + 0.05, DECK, DECK + 1.1, 8);
       var n = Math.max(1, Math.round(Math.max(w, d) / 2)); for (var i = 0; i <= n; i++) tube(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, DECK, DECK + 1.1); }
     rail(X0, Z0, X1, Z0); rail(X0, Z0, X0, Z1); rail(X1, Z0, X1, Z1); rail(X0, Z1, -4.6, Z1); rail(-2.4, Z1, X1, Z1);
+    // (v181: the ruin stands lower than the deck - about 5-7.5 m, from photographs - so the deck stands on a scaffold frame of its own:
+    //  standards every 2.35 m round its edge and down its middle, on the ground or the wall tops below, ledgers every 2 m, braces)
+    (function () { function under(lx, lz) { var wx = S.x + lx, wz = S.z + lz, b = W.groundAt(wx, wz) - gy;
+        RP.nearAll(wx, wz, 0.1).forEach(function (c) { if (c.kind !== 1 || c.game || c.y1 - gy > DECK - 0.6) return; var l = W.cols.local(c, wx, wz); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) b = Math.max(b, c.y1 - gy); });
+        return b; }
+      var xs = []; for (var x = X0; x <= X1 + 0.01; x += (X1 - X0) / 8) xs.push(x);
+      [Z0, (Z0 + Z1) / 2, Z1].forEach(function (z, zi) { var bases = xs.map(function (x) { return under(x, z); });
+        xs.forEach(function (x, k) { tube(x, z, bases[k], DECK - 0.22); });
+        for (var h = Math.ceil((Math.min.apply(null, bases) + 1.2) / 2) * 2; h < DECK - 0.6; h += 2) {   // ledgers along each line
+          xs.slice(0, -1).forEach(function (x, k) { if (h < Math.max(bases[k], bases[k + 1]) + 0.3) return; bx(x + (X1 - X0) / 16, h, z, (X1 - X0) / 8, 0.06, 0.06, STEEL, MT.metal); }); }
+        if (zi !== 1) xs.slice(0, -1).forEach(function (x, k) { if (k % 2) return; var y0 = Math.max(bases[k], bases[k + 1]) + 0.4, y1 = DECK - 0.5, dx2 = (X1 - X0) / 8, Lb = Math.hypot(dx2, y1 - y0);   // (a brace across every other bay)
+          if (y1 - y0 < 1) return; B.add(CYL, M4.trs(S.x + x + dx2 / 2, gy + (y0 + y1) / 2, S.z + z, 0, 0.05, Lb, 0.05, 0, -Math.atan2(dx2, y1 - y0)), STEEL, MT.metal); }); });
+      [X0, X1].forEach(function (x) { var b0 = under(x, Z0), b1 = under(x, Z1); for (var h = Math.ceil((Math.max(b0, b1) + 1.2) / 2) * 2; h < DECK - 0.6; h += 2) bx(x, h, (Z0 + Z1) / 2, 0.06, 0.06, Z1 - Z0, STEEL, MT.metal); });
+    })();
     // a flag of THE GLITCH, and floodlights on the arena
     tube(X1 - 0.4, Z0 + 0.4, DECK, DECK + 5); bx(X1 - 1.3, DECK + 4.4, Z0 + 0.4, 1.8, 1.0, 0.03, hex('#ff2d55'), MT.paint);
     SCAF = R.upload(B);
@@ -635,10 +649,10 @@
     S.Q.f_trials = { id: 'f_trials', title: 'Break the Firewall', ch: 7, main: true, spec: 'Finale · Firewall Trials', after: S.Q.f_climb.after,
       steps: [{ kind: 'talk', npc: 'mrb', hint: 'Talk to Mr Butler about THE GLITCH’s firewall.', say: [
           ['mrb', 'Cadet - THE GLITCH has walled itself up in Portora Castle behind a firewall, and it’s anchored at three outposts round the estate.'],
-          ['mrb', 'One at the Boat Club down on the river, one at the rugby pavilion beside the pitches, and one at the Portora Gates on Lough Shore Road.'],
+          ['mrb', 'One at the Boat Club down on the river, one at the rugby pavilion beside the pitches, and one at the main gates on Lough Shore Road.'],
           ['pix', 'Each one is a Firewall Trial: five questions, get four right and that part of the firewall comes down. I’ll mark them for you!'],
           ['mrb', 'Open the map (M) and look at the Grounds tab if you get lost. Off you go - and mind the malware in the grounds.']] },
-        { kind: 'trials', n: 3, hint: 'Pass the three Firewall Trials: the Boat Club, the rugby pavilion and the Portora Gates.' }],
+        { kind: 'trials', n: 3, hint: 'Pass the three Firewall Trials: the Boat Club, the rugby pavilion and the main gates.' }],
       reward: { bits: 80, xp: 120 } };
     S.Q.f_climb.after = 'f_trials';
   }
@@ -843,7 +857,7 @@
       servers: (function () { var k = RACKS.filter(function (q) { return Math.abs(q.y) < 1; })[1] || RACKS[0]; if (!k) return null; return { p: [k.front[0], k.front[1], k.front[2]], label: 'at the server cabinets in the ICT Hub (' + storey(k.y) + ')' }; })(),
       lab: rp('ICT Classroom', 4.15, 'in the ICT Classroom on Level 01'), library: rp('Sixth Form Annex', 4.15, 'in the Sixth Form Annex (the study library)'),
       solarfarm: { p: [-12, W.groundAt(-12, 38) + 0.1, 38], label: 'on the lawn in front of the school' }, pitches: { p: [-70.83, W.groundAt(-70.83, -472.91) + 0.1, -472.91], label: 'by the rugby pitches, beside the pavilion on Castle Lane' },
-      gate: { p: [-30.06, W.groundAt(-30.06, 181.47) + 0.1, 181.47], label: 'at the Portora Gates, at the end of the drive' },
+      gate: { p: [-30.06, W.groundAt(-30.06, 181.47) + 0.1, 181.47], label: 'at the main gates, at the end of the drive' },
       towerTop: CS && BOSS ? { p: [BOSS.x - 3, BOSS.y, BOSS.z], label: 'the top of Portora Castle' } : null };
     Object.keys(sp).forEach(function (k) { if (sp[k]) { SPOT[k] = sp[k].p; SPOTNAME[k] = sp[k].label; } });
     // the story's cast who are not teachers
@@ -1109,8 +1123,7 @@
   // what's in reach for E
   function nearest() {
     var best = null, bd = 1e9, HY = me.fly ? 3.5 : 0;   // (in the drone, a little more reach up and down)
-    NPCS.forEach(function (n) { if (!npcVisible(n) || n.id === 'glitch') return;   // (THE GLITCH itself is the pixel hive: js/glitch.js)
-      var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 3.4 && Math.abs(n.y - me.y) < 1.5 + HY && d < bd) { bd = d; var q = pendingFor(n.id);
+    NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - me.x, n.z - me.z); if (d < 3.4 && Math.abs(n.y - me.y) < 1.5 + HY && d < bd) { bd = d; var q = pendingFor(n.id);
       best = { k: 'npc', o: n, label: (n.object ? 'Use the ' : 'Talk to ') + n.name + (q ? ' · ' + (stepOf(q).kind === 'game' ? '🎮 ' : '💬 ') + q.title : n.kind === 'pupil' && !G.citizens[n.id] ? ' · ❓ a question' : '') }; } });
     SCAFS.forEach(function (q) { if (G.flags['scaf_' + q.id]) return; var d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 2.2 && Math.abs(q.y - me.y) < 1.4 && d < bd) { bd = d; best = { k: 'cache', o: q, label: '📦 Open the data cache · ' + q.name + ' scaffold climb' }; } });
     (BC.BOARDS || []).forEach(function (o) { var d = Math.hypot(o.x - me.x, o.z - me.z); if (d < 2.3 && Math.abs(o.y - me.y) < 1.5 + HY && d < bd) { bd = d; var k = boardKey(o);
@@ -1268,7 +1281,7 @@
   //  (outside: the named areas round the grounds, and the six where malware roams - its danger level and whether you have secured it;
   //   inside: the department whose rooms you are among, and the floor)
   var AREAS = [['Upper Courtyard', -11, -44, 18], ['Main Car Park', 52, -40, 30], ['West Car Park', -97, -25, 28], ['Bus Drop-off', -45, -190, 24], ['Lower Car Park', 40, 160, 24],
-    ['North Car Park', -120, -362, 22], ['Portora Gates', -28, 195, 16], ['Visitor Entrance', -40, -2, 12]];
+    ['North Car Park', -120, -362, 22], ['Main Gates', -28, 195, 16], ['Visitor Entrance', -40, -2, 12]];
   var DEPTS = [[/Biology|Chemistry|Physics|Science/, 'Science Wing'], [/English|Maths/, 'English & Maths'], [/Languages/, 'Modern Languages'], [/ICT|Business|Reprographics/, 'ICT & Business'],
     [/Manufacture|Systems and Design|2D|3D|Ceramics|Kiln|Clay|Darkroom|Special Materials|Technician|Computer Graphics/, 'Technology & Art'], [/Home Economics/, 'Home Economics'],
     [/Music|Ensemble|Keyboard|Instrument|Recording/, 'Music Suite'], [/Gymnasium|Sports Hall|PE |PE$|Changing|Fitness|Shower|Gym /, 'Sports Block'], [/Dining|Kitchen|Multi-Purpose Hall|Stage|Chair Store/, 'Dining Hall & Stage'],
@@ -1414,12 +1427,13 @@
   function chars(R, shadow) {
     if (!BC.Char) return; var e = R.camEye || [me.x, me.y, me.z];
     scenes(R, shadow, e);
-    NPCS.forEach(function (n) { if (!npcVisible(n)) return; var d = Math.hypot(n.x - e[0], n.z - e[2]); if (n.kind === 'pupil' && (shadow || d > 26 || Math.abs(n.y - e[1]) > 3.5)) return; if (d > (shadow ? 30 : n.id === 'glitch' ? 160 : 70) || !R.inView(n.x, n.y + 1, n.z, 1.5)) return;
+    var onRoad = BC.cine && BC.cine.on && BC.cineNearRoute ? function (o) { return BC.cineNearRoute(o.x, o.z, 3.2); } : function () { return false; };   // (nobody stands in the film car's way)
+    NPCS.forEach(function (n) { if (!npcVisible(n) || n.id === 'glitch' || onRoad(n)) return; var d = Math.hypot(n.x - e[0], n.z - e[2]);   // (THE GLITCH itself is drawn as the pixel hive: js/glitch.js) if (n.kind === 'pupil' && (shadow || d > 26 || Math.abs(n.y - e[1]) > 3.5)) return; if (d > (shadow ? 30 : n.id === 'glitch' ? 160 : 70) || !R.inView(n.x, n.y + 1, n.z, 1.5)) return;
       if (n.object) { objectModel(R, n); return; }
       var face = !n.sit && (n.talking || Math.hypot(n.x - me.x, n.z - me.z) < 3.5); var ry = face ? Math.atan2(me.x - n.x, me.z - n.z) : n.ry0;   // (seated at a desk: stays facing it)
       n.ry += (((ry - n.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 0.15;
       BC.Char.draw(R, n.look, { t: T + n.seed, walk: 0, seed: n.seed, talk: !!n.talking, wave: !n.talking && d < 5 && G && pendingFor(n.id) ? 1 : 0, lookX: 0 }, n.x, n.y - (n.sit ? 0.2 : 0) + (n.id === 'glitch' ? 0.3 * Math.sin(T * 1.7) : 0), n.z, n.ry); });   // (seated: down on the chair)
-    BOTS.forEach(function (b) { if (b.dead) return; var d = Math.hypot(b.x - e[0], b.z - e[2]); if (d > (shadow ? 30 : 70) || !R.inView(b.x, b.y + 1, b.z, 1.5)) return;
+    BOTS.forEach(function (b) { if (b.dead || onRoad(b)) return; var d = Math.hypot(b.x - e[0], b.z - e[2]); if (d > (shadow ? 30 : 70) || !R.inView(b.x, b.y + 1, b.z, 1.5)) return;
       BC.Char.draw(R, b.look, { t: T + b.seed, walk: b.walk || 0, seed: b.seed, talk: !!b.fight }, b.x, b.y + 0.05 * Math.sin(T * 3 + b.seed), b.z, b.ry); });
     if (G.flags && G.flags.pixel && !shadow && R.meshCache.rbox) {   // PIXEL, your drone companion, at your shoulder
       var pm = M4.trs(PIX.x, PIX.y, PIX.z, me.yaw + Math.PI, 0.5, 0.5, 0.5);
@@ -1464,7 +1478,7 @@
   function pillarCol(p) { if (p.col || !W.cols) return; p.col = W.cols.add(p.x, p.z, p.pk === 't' ? 0.3 : 0.45, p.pk === 't' ? 0.3 : 0.45, 0, p.y - 0.2, p.y + 2.8, 7); p.col.game = true; p.col.off = true; }
   function backOut(k) { var c = 2.2; k -= 1; return 1 + (c + 1) * k * k * k + c * k * k; }
   function pillarsDraw(e) {
-    var now = performance.now(), dt = Math.min(0.1, (now - (PIL_LAST || now)) / 1000); PIL_LAST = now;
+    var now = BC.cineClock ? BC.cineClock() : performance.now(), dt = Math.max(0, Math.min(0.1, (now - (PIL_LAST || now)) / 1000)); PIL_LAST = now;   // (on the film's clock while a film runs)
     var film = BC.cine && BC.cine.on, box = R.meshCache.box, disc = R.meshCache.disc || box, sph = R.meshCache.sph || box;
     pillarList().forEach(function (p) {
       if (Math.hypot(p.x - e[0], p.z - e[2]) > 200) return; pillarCol(p);

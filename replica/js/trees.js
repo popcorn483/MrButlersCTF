@@ -150,16 +150,19 @@
       var M = bake([build(SPECIES.shrub, 41, L[0]), build(SPECIES.shrub, 77, L[0])]); if (!M.count) return null;
       var me = self.R.uploadTiles(M, 24); me.band = [L[1], L[2]]; return me; });
     this.shrubMesh = this.shrubMeshes[0];
-    function bake(tmpl) { var M = new Mesh();
-    pts.forEach(function (q, k) {
-      var T = tmpl[k % 2], s = q[3] || 1, a = (k * 2.399) % 6.283, ca = Math.cos(a), sa = Math.sin(a), tint = 0.85 + ((k * 0.618) % 1) * 0.3;
-      for (var i = 0; i < T.count; i++) {
-        var x = T.p[i * 3], y = T.p[i * 3 + 1], z = T.p[i * 3 + 2], nx = T.n[i * 3], nz = T.n[i * 3 + 2];
-        M.p.push(q[0] + (x * ca + z * sa) * s, q[1] + y * s, q[2] + (-x * sa + z * ca) * s); M.n.push(nx * ca + nz * sa, T.n[i * 3 + 1], -nx * sa + nz * ca);
-        M.c.push(T.c[i * 4] * tint, T.c[i * 4 + 1] * tint, T.c[i * 4 + 2] * tint, T.c[i * 4 + 3]); M.m.push(T.m[i]); M.count++;
-      }
-    });
-    return M; }
+    function bake(tmpl) {   // (v181: into arrays sized once - pushing vertex by vertex into growing arrays took seconds at load)
+      var N = 0; pts.forEach(function (q, k) { N += tmpl[k % 2].count; });
+      var M = { p: new Float32Array(N * 3), n: new Float32Array(N * 3), c: new Float32Array(N * 4), m: new Float32Array(N), count: N }, w = 0;
+      pts.forEach(function (q, k) {
+        var T = tmpl[k % 2], s = q[3] || 1, a = (k * 2.399) % 6.283, ca = Math.cos(a), sa = Math.sin(a), tint = 0.85 + ((k * 0.618) % 1) * 0.3, Tp = T.p, Tn = T.n, Tc = T.c, Tm = T.m;
+        for (var i = 0; i < T.count; i++, w++) {
+          var x = Tp[i * 3], y = Tp[i * 3 + 1], z = Tp[i * 3 + 2], nx = Tn[i * 3], nz = Tn[i * 3 + 2];
+          M.p[w * 3] = q[0] + (x * ca + z * sa) * s; M.p[w * 3 + 1] = q[1] + y * s; M.p[w * 3 + 2] = q[2] + (-x * sa + z * ca) * s;
+          M.n[w * 3] = nx * ca + nz * sa; M.n[w * 3 + 1] = Tn[i * 3 + 1]; M.n[w * 3 + 2] = -nx * sa + nz * ca;
+          M.c[w * 4] = Tc[i * 4] * tint; M.c[w * 4 + 1] = Tc[i * 4 + 1] * tint; M.c[w * 4 + 2] = Tc[i * 4 + 2] * tint; M.c[w * 4 + 3] = Tc[i * 4 + 3]; M.m[w] = Tm[i];
+        }
+      });
+      return M; }
   };
   function rec(x, y, z, kind, s, k) {
     var ids = [], i; for (i = 0; i < KINDS.length; i++) if (KINDS[i][0] === kind || (kind === 'mature' && KINDS[i][0] !== 'young')) ids.push(i);
