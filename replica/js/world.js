@@ -1968,6 +1968,7 @@
     function quad(T, x, z, step, h00, h10, h01, h11) {
       var xb = x + step, zb = z + step, c = clsAt(x + step / 2, z + step / 2), sf = (c > 2 ? SURF[0] : SURF[c]) || SURF[0];   // (hard surfaces are drawn over it)
       if (Math.max(h00, h10, h01, h11) < LOUGH - 1.5) return;
+      var qcx = x + step / 2, qcz = z + step / 2; if (qcx > -77.6 && qcx < -42.5 && qcz > -113.0 && qcz < -93.15) return;   // (v202: no ground inside the sports hall - it sits a storey down, on its own timber floor; a band of the natural ground at Level 00 showed inside it, seen through the dining room's windows)
       var nrm = BC.norm([(h00 - h10 + h01 - h11) / step, 2, (h00 - h01 + h10 - h11) / step]);
       var V = [[x, h00, z], [x, h01, zb], [xb, h11, zb], [x, h00, z], [xb, h11, zb], [xb, h10, z]];
       for (var q = 0; q < 6; q++) { var p = V[q], cc = vcol(Math.round(p[0]), Math.round(p[2])); T.p.push(p[0], p[1], p[2]); T.n.push(nrm[0], nrm[1], nrm[2]); T.c.push(cc[0], cc[1], cc[2], 0); T.m.push(sf[1]); }
@@ -2032,7 +2033,14 @@
           CV2[j * (NW + 1) + i] = s2 / w2; }
         CV = CV2;
         function v3(x, z, up) { return [x, meshH(x, z) + g.dy + (up || 0), z]; }
-        function tri(a, b, c, col, mat, nn) { var n = nn;
+        // (v202: the plan's paving stops at the sports hall's north wall, cut along it - it ran on at Level 00 into the hall, seen from
+        //  the dining room's windows as a floor hanging over the court; the dining room's own floor by the glass is this paving)
+        function tri(a, b, c, col, mat, nn) { var tcx = (a[0] + b[0] + c[0]) / 3; if (tcx < -77.9 || tcx > -42.2 || (a[2] >= -93.25 && b[2] >= -93.25 && c[2] >= -93.25)) return tri0(a, b, c, col, mat, nn);
+          if (a[2] < -113.0 && b[2] < -113.0 && c[2] < -113.0) return tri0(a, b, c, col, mat, nn);
+          var P = [a, b, c], O = [], ZC = -93.25; for (var i = 0; i < 3; i++) { var p = P[i], q = P[(i + 1) % 3], pin = p[2] >= ZC, qin = q[2] >= ZC; if (pin) O.push(p);
+            if (pin !== qin) { var f = (ZC - p[2]) / (q[2] - p[2]); O.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, ZC]); } }
+          for (var k = 1; k + 1 < O.length; k++) tri0(O[0], O[k], O[k + 1], col, mat, nn); }
+        function tri0(a, b, c, col, mat, nn) { var n = nn;
           if (!n) { var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];   // (lit as the slope it lies on - flat-lit paving on the banks showed as loose shards)
             n = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx]; var ln = Math.hypot(n[0], n[1], n[2]) || 1; if (n[1] < 0) ln = -ln; n = [n[0] / ln, n[1] / ln, n[2] / ln]; if (!(n[1] > 0.2)) n = [0, 1, 0]; } T.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); for (var q = 0; q < 3; q++) { T.n.push(n[0], n[1], n[2]); T.c.push(col[0], col[1], col[2], 0); T.m.push(mat); } T.count += 3; }
         // (a whole 2 m square of the ground's own grid covered all over: two triangles on the ground's own two, not thirty-two)
