@@ -122,15 +122,21 @@
       if (!VOICE) return;   // (no natural voice: subtitles only)
       var u = new SpeechSynthesisUtterance(txt); u.voice = VOICE; u.lang = VOICE.lang;
       u.rate = 0.94; u.pitch = 0.96; u.volume = 1; talking = true; u.onend = u.onerror = function () { talking = SS.speaking; }; SS.speak(u); } catch (e) { talking = false; } }
-  function hush() { talking = false; if (SS) try { SS.cancel(); } catch (e) {} if (VOEL) try { VOEL.pause(); } catch (e) {} voPlaying = false; }
+  function hush() { talking = false; if (SS) try { SS.cancel(); } catch (e) {} if (VOEL) try { VOEL.pause(); } catch (e) {} voPlaying = false; voNext = 0; }
   // ---- a recorded narration (v210): media/voice/voice.json lists the takes, one per numbered line ({"lines": ["line1.mp3", ...]});
   //  where a take exists it is played, in time with its subtitle, instead of the device's voice - so everyone hears the same narrator.
   //  One audio element, unlocked by the first tap or key, is reused for every line (phones only play sound a gesture has started) ----
   var VO = null, VOEL = null, voPlaying = false, SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
   function voInit() { if (VO !== null) return; VO = false;
     try { fetch('media/voice/voice.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.lines && j.lines.length) { VO = j; j.lines.forEach(function (f) { if (f) fetch('media/voice/' + f).catch(function () {}); }); } }).catch(function () {}); } catch (e) {} }
-  function voPlay(n) { if (!VO || !VO.lines || !VO.lines[n - 1]) return false; try { if (!VOEL) VOEL = new Audio(); VOEL.src = 'media/voice/' + VO.lines[n - 1]; VOEL.volume = 1; voPlaying = true;
-      VOEL.onended = VOEL.onerror = function () { voPlaying = false; }; var pr = VOEL.play(); if (pr && pr.catch) pr.catch(function () { voPlaying = false; }); return true; } catch (e) { voPlaying = false; return false; } }
+  var voNext = 0;
+  function voStart(n) { try { if (!VOEL) VOEL = new Audio(); VOEL.src = 'media/voice/' + VO.lines[n - 1]; VOEL.volume = 1; voPlaying = true;
+      VOEL.onended = function () { if (voNext) { var k = voNext; voNext = 0; voStart(k); } else voPlaying = false; }; VOEL.onerror = function () { voPlaying = false; voNext = 0; };
+      var pr = VOEL.play(); if (pr && pr.catch) pr.catch(function () { voPlaying = false; }); return true; } catch (e) { voPlaying = false; return false; } }
+  function voPlay(n) { if (!VO || !VO.lines || !VO.lines[n - 1]) return false;
+    // (a line still finishing - under a second to go - is let finish, and the next follows straight on)
+    if (voPlaying && VOEL && !VOEL.paused && isFinite(VOEL.duration) && VOEL.duration - VOEL.currentTime < 1.0) { voNext = n; return true; }
+    voNext = 0; return voStart(n); }
   // ---- the film's look (v200): the opening is shot like a film, not the game - the natural-light style, an early-morning sun low in
   //  the sky (long shadows, warm light, cool shade), colour a touch muted, a soft morning haze; put back when it ends ----
   var LOOK0 = null;

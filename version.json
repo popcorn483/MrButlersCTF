@@ -1,7 +1,8 @@
 {
- "version": "mbctf-v210",
+ "version": "mbctf-v211",
  "date": "2026-12-06",
  "notes": [
-  "🎙️ The opening film can play a recorded narration: one take per line, in time with its subtitle, the same narrator on every device (media/voice) - until the takes are in, it uses a natural device voice or subtitles"
+  "🎙️ The opening film is narrated: a British voice reads all nine lines, each in time with its subtitle, on every device - no longer down to whatever voice the device has (it plays once you have tapped or pressed a key, as phones require)",
+  "⏱️ Each take is fitted to its shot, and a line still finishing is let finish before the next begins"
  ]
 }

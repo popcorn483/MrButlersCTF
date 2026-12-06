@@ -1,5 +1,5 @@
 {
- "voice": "Brian (British English), ttsMP3.com",
+ "voice": "Brian (British English, Amazon Polly via ttsMP3.com) - each take trimmed and fitted to its shot",
  "lines": [
   "line1.mp3",
   "line2.mp3",
