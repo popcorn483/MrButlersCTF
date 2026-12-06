@@ -530,8 +530,8 @@
           // (v192) one long armoured body that follows the ground it has crossed - eleven tapering segments in alternating bands, a
           //  glowing ring at every joint and data shards along its back - humping forward like an inchworm; a big head with glowing
           //  eyes under angry brows, a snapping jaw full of teeth and two antennae flashing like network lights; a tail spike
-          var tr = e.trail, NS = 11, pts = [], hurry = e.state === 'chase' ? 1 : 0.45, NEON = fl ? [1, 1, 1, 1] : [c[0] * 0.32, c[1] * 0.6, c[2] * 0.25, 1], DK = [c2[0] * 0.16 + 0.03, c2[1] * 0.16 + 0.03, c2[2] * 0.16 + 0.03, 1];
-          C = fl ? [1, 1, 1, 1] : [c[0] * 0.3 + 0.04, c[1] * 0.3 + 0.04, c[2] * 0.25 + 0.03, 1];   // (v198) dark wet chitin, a faint green glow in the joints
+          var tr = e.trail, NS = 11, pts = [], hurry = e.state === 'chase' ? 1 : 0.45, NEON = fl ? [1, 1, 1, 1] : [c[0] * 0.2, c[1] * 0.42, c[2] * 0.15, 1], DK = [c2[0] * 0.16 + 0.03, c2[1] * 0.16 + 0.03, c2[2] * 0.16 + 0.03, 1];
+          C = fl ? [1, 1, 1, 1] : [c[0] * 0.15 + 0.035, c[1] * 0.15 + 0.04, c[2] * 0.12 + 0.03, 1];   // (v198) dark wet chitin, a faint green glow in the joints
           for (var w = 0; w <= NS + 1; w++) { var q = tr[w * 2]; if (!q) { var bk = w * 0.2; q = [x - fx * bk, y, z - fz * bk]; } pts.push(q); }
           var hump = function (w) { return Math.max(0, Math.sin(t * 7 * (0.6 + hurry * 0.6) - w * 0.8)) * 0.24 * hurry + Math.sin(t * 2 + w) * 0.02; };
           var segY = function (w) { var r = 0.34 * (1 - w / (NS + 4)) + 0.07; return [r, pts[w][1] + r * 0.95 + hump(w)]; };

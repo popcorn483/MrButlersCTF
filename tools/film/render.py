@@ -10,8 +10,16 @@ from playwright.async_api import async_playwright
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
 F0 = int(sys.argv[2]) if len(sys.argv) > 2 else 0; F1 = int(sys.argv[3]) if len(sys.argv) > 3 else 10**9
 W, H = (int(sys.argv[4]), int(sys.argv[5])) if len(sys.argv) > 5 else (1280, 720)
-FPS, SUB = 24, 3
-JIT = [(-0.33, -0.25), (0.33, -0.1), (0.0, 0.35)]
+FPS, SUB = 24, int(os.environ.get('SUB', '1'))
+JIT = [(0.0, 0.0)] if SUB == 1 else [(-0.33, -0.25), (0.33, -0.1), (0.0, 0.35)]
+def grade(a, seed):   # (v200) the film grade: a gentle S-curve, cool shadows and warm highlights, a little less saturation, fine grain
+    x = a / 255.0
+    x = x + (x * x * (3 - 2 * x) - x) * 0.28
+    L = (x[..., 0] * 0.2126 + x[..., 1] * 0.7152 + x[..., 2] * 0.0722)[..., None]
+    x = L + (x - L) * 0.9
+    x = x + (1 - L) * np.array([-0.018, 0.004, 0.026]) * (1 - L) + L * L * np.array([0.03, 0.012, -0.024])
+    rng = np.random.default_rng(seed); x = x + rng.normal(0, 0.011, x.shape[:2])[..., None] * (1.1 - L * 0.6)
+    return np.clip(x * 255.0, 0, 255)
 HIDE = 'body > *:not(canvas):not(#gl):not(.gl){visibility:hidden!important} #cineBars,#cineCap,#cineTitle,#cineBig,#cineRed{display:none!important}'
 async def main():
     async with async_playwright() as p:
@@ -32,6 +40,12 @@ async def main():
         n = int(dur * FPS); print('duration', dur, 'frames', n, flush=True)
         # warm-up: step through the first moments so the grass and the shadows are settled
         await pg.evaluate('(t)=>{ for (var k = 0; k < 12; k++) { BC.cine.renderAt(t); BC.step(1/72); } }', F0 / FPS)
+        if os.environ.get('TEST'):
+            for tt in [float(q) for q in os.environ['TEST'].split(',')]:
+                for k in range(6): await pg.evaluate('(t)=>{ BC.cine.renderAt(t); BC.step(1/72); }', tt + k / 72)
+                png = await pg.screenshot(type='png'); a = np.asarray(Image.open(io.BytesIO(png)).convert('RGB'), dtype=np.float32)
+                Image.fromarray(grade(a, 1).astype(np.uint8)).save(os.path.join(OUT, 't%05.1f.png' % tt))
+            print('ERR', errs[:4]); await b.close(); return
         if os.environ.get('PROBE'):
             for k in range(4):
                 a = time.time(); await pg.evaluate('(t)=>{ BC.cine.renderAt(t); BC.step(1/72); }', 3 + k / 72); b2 = time.time()
@@ -49,7 +63,7 @@ async def main():
                 await pg.evaluate('(a)=>{ BC.replica.R.jitter = [a[1] * 2 / a[3], a[2] * 2 / a[4]]; BC.cine.renderAt(a[0]); BC.step(1/72); }', [t, j[0], j[1], W, H])
                 png = await pg.screenshot(type='png')
                 a = np.asarray(Image.open(io.BytesIO(png)).convert('RGB'), dtype=np.float32); acc = a if acc is None else acc + a
-            Image.fromarray(np.clip(acc / SUB + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, 'f%05d.png' % f))
+            Image.fromarray(np.clip(grade(acc / SUB, f) + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, 'f%05d.png' % f))
             if f % 24 == 0: print('frame', f, '/', n, '%.1fs/frame' % ((time.time() - t0) / max(1, f - F0 + 1)), flush=True)
         print('ERR', errs[:4]); await b.close()
 asyncio.run(main())
