@@ -25,7 +25,8 @@
   function text(B, s, p, ux, uz, nx, nz, y, px, col, MT) {   // block letters on a wall, centred at p, baseline y
     // (v192: big lettering - menu boards, wayfinding, names on buildings - set in a real typeface instead, crisp at any distance; the
     //  small signs keep the light block letters, which cost a fraction of the triangles)
-    if (px >= 0.045 && BC.fontText && typeof document !== 'undefined') { BC.fontText(B, String(s).toUpperCase(), p, ux, uz, nx, nz, y, px * 5, col, MT, { res: px >= 0.09 ? 36 : 26, font: 'bold ' + (px >= 0.09 ? 36 : 26) + 'px "Trebuchet MS", "Segoe UI", Arial, sans-serif' }); return; }
+    if (BC.fontText && typeof document !== 'undefined') { var rs = Math.round(Math.min(36, Math.max(16, px * 420)));   // (v193: every sign; the small ones set coarser)
+      BC.fontText(B, String(s).toUpperCase(), p, ux, uz, nx, nz, y, px * 5, col, MT, { res: rs, font: 'bold ' + rs + 'px "Trebuchet MS", "Segoe UI", Arial, sans-serif' }); return; }
     s = s.toUpperCase().replace(/[^A-Z0-9 .\-\/&=+!?:,'%()*<>^]/g, ''); var cw = 4 * px, x0 = -(s.length * cw - px) / 2;
     for (var i = 0; i < s.length; i++) { var g = F[s[i]] || F[' '];
       for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (g[r * 3 + c] === '1') {

@@ -71,6 +71,14 @@
       this.rect = function (x0, y0b, x1, y1b, col, layer) { var lf = 0.01 + 0.004 * (layer == null ? this.layer : layer), cx = (x0 + x1) / 2 - w / 2;
         quad([base[0] + ux * cx + nx * lf, base[1] + uz * cx + nz * lf], ux, uz, nx, nz, x1 - x0, y1b - y0b, y0 + y0b, typeof col === 'string' ? hex(col) : col, MT.paint); };
       this.text = function (str, cx, yb, px, col) { str = String(str).toUpperCase(); var cw = 4 * px, x0 = cx - (str.length * cw - px) / 2, me = this;
+        if (typeof document !== 'undefined' && str.trim()) {   // (v193) set in a real typeface, built as strips row by row, in the block letters' space
+          var RS = Math.round(Math.min(32, Math.max(14, px * 900))), cv = document.createElement('canvas'), cx2 = cv.getContext('2d'), FN = 'bold ' + RS + 'px "Trebuchet MS", "Segoe UI", Arial, sans-serif';
+          cx2.font = FN; var tw = Math.ceil(cx2.measureText(str).width) + 6, th = Math.ceil(RS * 1.2) + 4; cv.width = tw; cv.height = th; cx2.font = FN; cx2.fillStyle = '#fff'; var bl = th - 2 - Math.round(RS * 0.2); cx2.fillText(str, 3, bl);
+          var im = cx2.getImageData(0, 0, tw, th).data, m = 5 * px / (RS * 0.72), maxw = str.length * cw - px; if ((tw - 6) * m > maxw * 1.12) m = maxw * 1.12 / (tw - 6);
+          var left = cx - (tw - 6) * m / 2;
+          for (var rr = 0; rr < th; rr++) { var c1 = 0; while (c1 < tw) { if (im[(rr * tw + c1) * 4 + 1] < 110) { c1++; continue; } var cs = c1; while (c1 < tw && im[(rr * tw + c1) * 4 + 1] >= 110) c1++;
+            me.rect(left + (cs - 3) * m, yb + (bl - rr - 1) * m, left + (c1 - 3) * m, yb + (bl - rr) * m, col, 5); } }
+          return; }
         for (var i = 0; i < str.length; i++) { var g = F[str[i]]; if (!g) continue;
           for (var r = 0; r < 5; r++) { var c0 = -1; for (var cc = 0; cc <= 3; cc++) { var on = cc < 3 && g[r * 3 + cc] === '1';
             if (on && c0 < 0) c0 = cc; if (!on && c0 >= 0) { me.rect(x0 + i * cw + c0 * px, yb + (4 - r) * px, x0 + i * cw + cc * px, yb + (5 - r) * px, col, 5); c0 = -1; } } } } };
