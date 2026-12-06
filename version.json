@@ -1,9 +1,8 @@
 {
- "version": "mbctf-v217",
+ "version": "mbctf-v218",
  "date": "2026-12-06",
  "notes": [
-  "🎬 The opening film is re-paced: the narrator now pauses between sentences, takes a beat before each punchline and leaves a moment after it, so the jokes land - the film runs 84 seconds instead of 62, every shot re-rendered to the new timing",
-  "🎟️ The adware has now congratulated you on winning a free gift voucher for Dunnes Stores",
-  "⚡ (from v215) Byte City loads in about half the time it used to"
+  "🗣️ In the opening film the narrator now says Portora properly: Port-tor-rah",
+  "🎬 (from v217) The opening film is re-paced so the jokes land, and the adware has congratulated you on winning a free gift voucher for Dunnes Stores"
  ]
 }
