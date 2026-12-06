@@ -1,10 +1,10 @@
 {
- "version": "mbctf-v189",
+ "version": "mbctf-v190",
  "date": "2026-12-06",
  "notes": [
+  "🚣 The boat club rebuilt from close-up aerial photographs: the three buildings moved up to 7 m west onto their real spots and resized (the boat shed narrower, the small shed wider), the yard paved to its real outline, the floating pontoon along the quay with a gangway and the blue landing stage, and the woods west of the club filled in - the crew carry their boat down the new pontoon",
   "🎬 The opening film is now a proper video: rendered frame by frame at film quality - motion blur, smoother edges and the filmic grade - with the narrator and subtitles kept in time (if the video can't load, the live version plays instead)",
   "🏃 The Towpath Run timer sits below the directions bar so the two don't overlap",
-  "🌿 The 6,000 bushes in the hedgerows, woods and planting beds are now drawn from one shared model each instead of 14 million baked vertices: the game uses about three-quarters less graphics memory and loads faster - the towpath woods especially should feel much smoother",
-  "🚀 Much smoother everywhere, especially on the towpath: a bug was drawing every character in the school every frame, even from the far end of the towpath - now only the ones near you are drawn (about 70% fewer draw calls)"
+  "🌿 The 6,000 bushes in the hedgerows, woods and planting beds are now drawn from one shared model each instead of 14 million baked vertices: the game uses about three-quarters less graphics memory and loads faster - the towpath woods especially should feel much smoother"
  ]
 }

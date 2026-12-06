@@ -11,11 +11,16 @@
   // Portora Castle's outline in world metres, read off the aerial photograph (Dec 2026): the bawn's corners, the house's courtyard wall
   var CASTLE_PTS = { W: [41.91, -625.76], N: [67.67, -629.15], Hn: [66.70, -620.96], Hw: [44.79, -617.43], E: [65.02, -606.7], S: [49.79, -602.94],
     fW: [41.2, -626.6], fS: [49.2, -602.0], fN: [68.6, -630.3], path: [[-2.53, -615.31], [12.19, -616.54], [40.97, -612.61], [46.0, -612.0]], board: [38.5, -610.0] };
+  var YARD = { x: 146.0, z: 58.0, a: -0.10 };
+  var BOAT_YARD_POLY = [[136.81,19.39],[153.6,21.0],[154.0,29.8],[156.85,30.95],[150.37,95.62],[133.35,93.92],[136.1,66.55],[128.63,65.81],[132.03,31.98],[135.51,32.32]];   // (the paved ground round the club's three buildings, as the aerial has it)   // (the boat club's yard frame: x out to the river, the quay's edge at x = 8.1 - see SITES.boat)
   var SITES = {
     castle: { x: 58.0, z: -614.4, a: 0 },                     // (in the courtyard: the scaffolding to the boss arena stands in it, the arena's deck over the house)                      // on the south bank by Portora Lock (marker 40.3, -599.2), its river wall along the water
-    boat: [{ x: 141.77, z: 78.05, a: -0.1407, w: 14.7, l: 21.5, kind: 'shed' },     // the club's three buildings (traced footprints)
-           { x: 144.64, z: 39.37, a: -0.1647, w: 12.5, l: 13.4, kind: 'club' },
-           { x: 151.37, z: 24.44, a: -0.1217, w: 12.1, l: 10.3, kind: 'shed2' }],
+    // the club's three buildings, their walls (v190: measured on Bing's level-21 aerial photographs (Maxar), 0.053 m a pixel - the
+    //  roofs' unshadowed river and downstream edges, less the eaves; the boat shed's land side under the trees taken from its ridge,
+    //  6 m in from the river eave. The site plan's outlines had them up to 7 m east and the shed 4 m too wide)
+    boat: [{ x: 141.6, z: 79.0, a: -0.1374, w: 10.6, l: 19.3, kind: 'shed' },
+           { x: 139.0, z: 40.0, a: -0.106, w: 13.6, l: 11.9, kind: 'club' },
+           { x: 144.8, z: 26.4, a: -0.076, w: 15.4, l: 11.1, kind: 'shed2' }],
     // three pitches on one levelled field: their fields of play from OpenStreetMap's pitch outlines (try line to try line, touchline
     //  to touchline), which the aerial photograph confirms to a metre (the H posts stand on their ends: Bing/Maxar imagery, Dec 2026);
     //  levelled at the playing fields' height by the lough (EU-DEM spot heights round them 44-49 m AOD)
@@ -36,11 +41,11 @@
   SITES.pitches.forEach(function (p) { p.s = [p.X + 3, p.Z + p.G + 3]; });   // (the levelled slab: 3 m round the in-goals and touchlines)
   function prect(P, lx0, lz0, lx1, lz1) { var c = Math.cos(P.a), s = Math.sin(P.a); return [[lx0, lz0], [lx1, lz0], [lx1, lz1], [lx0, lz1]].map(function (q) { return [P.x + q[0] * c + q[1] * s, P.z - q[0] * s + q[1] * c]; }); }
   BC.ESTATE_PADS = [[[[34, -640], [74, -642], [75, -568], [62, -563], [44, -592]], -24.55, 14, 'over'],   // (the castle's bank and the lock's: two metres above the water, level with the lock's copings - kept so at the water's edge)
-     [rect(144.11, 54.79, 10, 40, -0.1347), -25.3, 6]]
+     [BOAT_YARD_POLY, -25.3, 6]]   // (the boat club's yard, v190: the paved ground round the three buildings as the aerial has it - YARD below)
     .concat(SITES.pitches.map(function (p) { return [rect(p.x, p.z, p.s[0] + 2, p.s[1] + 2, p.a), p.y, 16]; }))
     .concat([[prect(SITES.pavilion, -8, -30, 4.5, 16), SITES.pavilion.y, 6]])
     .concat(SITES.laneHouses.map(function (h) { h.a = -0.2847; return [prect(h, -9.5, -11, 11, 15), h.y, 5]; }));
-  BC.PITCHES = SITES.pitches;   // (for the game's achievements: try line to try line - js/play.js)
+  BC.PITCHES = SITES.pitches; BC.BOAT_YARD = YARD; BC.BOAT_YARD_POLY = BOAT_YARD_POLY;   // (for the game's achievements: try line to try line - js/play.js)
   BC.ESTATE_GRASS = SITES.pitches.map(function (p) { return rect(p.x, p.z, p.s[0] + 4, p.s[1] + 4, p.a); }).concat([[[36, -630], [73, -635], [70, -600], [45, -597]]]);
   BC.ESTATE_SITES = SITES;
 
@@ -282,7 +287,7 @@
     //  water, and a smaller pale shed with green doors
     (function () {
       var GRN = hex('#2f463a'), RIB = hex('#273c31'), PL = hex('#c2b9a4'), ROOF = hex('#4a4e53'), PALE = hex('#d9cdaa'), PALE2 = hex('#cbbd97'), GOLD = hex('#dcb85e', 0.15),
-        DOOR = hex('#5b6368'), LW = -26.65, y0 = ground(144.11, 54.79);
+        DOOR = hex('#5b6368'), LW = -26.65, y0 = ground(146.0, 58.0);
       SITES.boat.forEach(function (S) {
         var F = frame(S), a = S.a, y = ground(S.x, S.z), hw = S.w / 2, hl = S.l / 2;   // local +x faces the river
         box(F, a, 0, 0, S.w + 0.6, S.l + 0.6, y - 1.2, y + 0.1, hex('#9d9a92'), MT.concrete, 3);
@@ -322,14 +327,20 @@
         }
       });
       // the hard standing between the sheds and the water, the pontoon on the river and the gangway down to it
-      var Fy = frame({ x: 144.11, z: 54.79, a: -0.1347 }), A = -0.1347;   // (the yard: re-aligned with the plan, Dec 2026)
-      box(Fy, A, 12.5, 0, 9, 72, y0 - 1.2, y0 + 0.05, hex('#a9a69e'), MT.concrete, 3);
-      box(Fy, A, 21.5, 2, 3, 40, LW - 0.4, LW + 0.32, hex('#8a6a4a'), MT.wood, 3);
-      for (var p = 0; p < 9; p++) B.add(P.cyl(8, 1, 1, true), M4.trs(Fy(23.1, -17 + p * 4.75)[0], LW, Fy(23.1, -17 + p * 4.75)[1], 0, 0.22, 2.4, 0.22), hex('#5c4a38'), MT.wood);
-      for (var g = 0; g < 6; g++) box(Fy, A, 17.4 + g * 0.6, -10, 0.62, 1.4, LW - 0.2, y0 - g * (y0 - LW - 0.3) / 6, hex('#8a6a4a'), MT.wood, 3);
-      // boats on their racks on the hard standing: long, slim shells, two tiers
-      for (var r = 0; r < 6; r++) { var by = y0 + 0.8 + Math.floor(r / 3) * 0.55; box(Fy, A, 10.5 + (r % 3) * 1.4, 12, 0.45, 12.5, by, by + 0.28, [hex('#f0efe9'), hex('#e3c542'), hex('#2d5f9a')][r % 3], MT.paint); }
-      [6, 18].forEach(function (o) { box(Fy, A, 12, o, 4.6, 0.08, y0 + 0.75, y0 + 0.8, hex('#5a5f66'), MT.metal); box(Fy, A, 12, o, 0.08, 0.08, y0, y0 + 1.6, hex('#5a5f66'), MT.metal, 1); });
+      // (the yard, v190: its frame on the quay as the level-21 aerial shows it - local x out to the river, the quay's edge at x = 8.1,
+      //  the floating pontoon 2.7 m wide along it with the boats tied at its outer edge, a blue landing stage past its south end;
+      //  js/world.js keeps the water under the pontoon, js/play.js walks the crew along it)
+      var Fy = frame(YARD), A = YARD.a, CONC = hex('#a9a69e'), DECK = hex('#7d7a74');
+      box(Fy, A, 2.55, 3.5, 11.1, 63, y0 - 1.4, y0 + 0.05, CONC, MT.concrete, 3);   // the quay and the hard standing in front of the buildings
+      box(Fy, A, -9.5, -0.75, 13, 20.5, y0 - 1.2, y0 + 0.04, CONC, MT.concrete, 3);   // and back between the clubhouse and the boat shed
+      box(Fy, A, 9.45, 2, 2.7, 58, LW - 0.35, LW + 0.32, DECK, MT.concrete, 3);   // the pontoon
+      box(Fy, A, 10.75, 2, 0.12, 58, LW + 0.25, LW + 0.42, hex('#2b2b2b'), MT.metal);   // (its rubbing strip)
+      for (var p = 0; p < 10; p++) { var pq = Fy(10.95, -25 + p * 6); B.add(P.cyl(8, 1, 1, true), M4.trs(pq[0], LW + 0.3, pq[1], 0, 0.24, 3.0, 0.24), hex('#4d5257'), MT.metal); }
+      for (var g = 0; g < 6; g++) box(Fy, A, 9.45, -3 + g * 1.0, 2.2, 1.02, LW - 0.2, y0 - g * (y0 - LW - 0.3) / 6, hex('#8a6a4a'), MT.wood, 3);   // the gangway down onto it
+      box(Fy, A, 10.1, 33.75, 4.0, 4.5, LW - 0.3, LW + 0.3, hex('#2f6f9f'), MT.paint, 3);   // the blue landing stage
+      // boats on their racks on the hard standing between the clubhouse and the shed: long, slim shells, two tiers
+      for (var r = 0; r < 6; r++) { var by = y0 + 0.8 + Math.floor(r / 3) * 0.55; box(Fy, A, 3.0 + (r % 3) * 1.4, 0, 0.45, 12.5, by, by + 0.28, [hex('#f0efe9'), hex('#e3c542'), hex('#2d5f9a')][r % 3], MT.paint); }
+      [-6, 6].forEach(function (o) { box(Fy, A, 4.4, o, 4.6, 0.08, y0 + 0.75, y0 + 0.8, hex('#5a5f66'), MT.metal); box(Fy, A, 4.4, o, 0.08, 0.08, y0, y0 + 1.6, hex('#5a5f66'), MT.metal, 1); });
     })();
 
     // distance from Castle Lane's centreline (nothing solid within its 2.3 m half-width plus a margin)

@@ -44,6 +44,13 @@
   // the school grounds at 0.5 m from the landscape proposals (data/fine.js), the site plan's 1 m classes beyond
   var FN = BC.FINE, FC = null, F2O = [0, 1, 2, 3, 6, 8, 7, 9, 10];
   if (FN) { var rb = atob(FN.rle); FC = new Uint8Array(FN.w * FN.h); for (var ri = 0, rp = 0; ri < rb.length; ri += 2) { var rv = rb.charCodeAt(ri), rn = rb.charCodeAt(ri + 1); FC.fill(rv, rp, rp + rn); rp += rn; } }
+  // (v190) the boat club's yard as the aerial photograph has it: paved within its outline (js/estate.js BOAT_YARD_POLY), and the plan's
+  //  paving and bed round its own outline - drawn up to 7 m east of where the buildings stand - given back to the grass and the woods
+  if (FC && BC.BOAT_YARD_POLY) (function () { var P = BC.BOAT_YARD_POLY;
+    for (var j = Math.max(0, Math.floor((15 - FN.z0) / FN.res)); j < Math.min(FN.h, Math.ceil((100 - FN.z0) / FN.res)); j++) for (var i = Math.max(0, Math.floor((126.5 - FN.x0) / FN.res)); i < Math.min(FN.w, Math.ceil((160 - FN.x0) / FN.res)); i++) {
+      var x = FN.x0 + (i + 0.5) * FN.res, z = FN.z0 + (j + 0.5) * FN.res, k = j * FN.w + i, ins = false;
+      for (var q = 0, r = P.length - 1; q < P.length; r = q++) if ((P[q][1] > z) !== (P[r][1] > z) && x < (P[r][0] - P[q][0]) * (z - P[q][1]) / (P[r][1] - P[q][1]) + P[q][0]) ins = !ins;
+      if (ins) FC[k] = 4; else if (FC[k] === 4 || FC[k] === 2) FC[k] = 0; } })();
   function fineAt(x, z) { if (!FC) return -1; var i = Math.floor((x - FN.x0) / FN.res), j = Math.floor((z - FN.z0) / FN.res); if (i < 0 || j < 0 || i >= FN.w || j >= FN.h) return -1; var v = FC[j * FN.w + i]; return v === 255 ? -1 : v; }   // (255: beyond the works)
   // (the estate's pitches and the castle's ground are grass whatever the plan's raster says: its line-work read as hard surface)
   var EG = (BC.ESTATE_GRASS || []).map(function (P) { var b = [1e9, 1e9, -1e9, -1e9]; P.forEach(function (p) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); }); return { P: P, b: b }; });
@@ -55,10 +62,14 @@
   function inPolyR(x, z, P) { if (!P) return false; var ins = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; return ins; }
   function inRiverWoods(x, z) { return inPolyR(x, z, BC.RIVER_TREES && BC.RIVER_TREES.region); }
   function inLane(x, z) { if (!LTR0) return false; var P = LTR0, ins = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; return ins; }
-  function clsAt(x, z) { if (EG.length && inEG(x, z)) return 0; if (z < -330 && inLane(x, z)) return 0; var f = fineAt(x, z); if (f >= 0) return F2O[f]; var i = Math.floor(x - GR.x0), j = Math.floor(z - GR.z0); if (i < 0 || j < 0 || i >= GR.w || j >= GR.h) return 0; return CLS[j * GR.w + i]; }
+  function clsAt(x, z) { if (EG.length && inEG(x, z)) return 0;
+ if (z < -330 && inLane(x, z)) return 0; var f = fineAt(x, z); if (f >= 0) return F2O[f]; var i = Math.floor(x - GR.x0), j = Math.floor(z - GR.z0); if (i < 0 || j < 0 || i >= GR.w || j >= GR.h) return 0; return CLS[j * GR.w + i]; }
   function waterDist(x, z) {
     // (the river under Portora's sluice deck: the aerial's concrete deck had been read as a bar of land right across the Erne)
     if (x > 84 && x < 143 && z > -609 && z < -585) return -4;
+    //  (the boat club's pontoon floats in the river along the quay: the aerial's grey pontoon had been read as land - js/estate.js YARD)
+    if (x > 145 && x < 170 && z > 24 && z < 100) { var YD = BC.BOAT_YARD || { x: 146, z: 58, a: -0.1 }, yc = Math.cos(YD.a), ys = Math.sin(YD.a), ydx = x - YD.x, ydz = z - YD.z, ylx = ydx * yc - ydz * ys, ylz = ydx * ys + ydz * yc;
+      if (ylx > 8.1 && ylx < 14 && ylz > -29 && ylz < 38) return -0.4 - (ylx - 8.1); }
     //  (and the lock beside it: the chamber between the lock's river wall and the castle bank - js/estate.js)
     if (z > -621.6 && z < -573.4) { var wxL = 77.7 + (z + 621.1) * 0.1486; if (x > wxL - 7.7 && x < wxL + 4.5) return -4; }   // (and the river just outside the wall: the aerial's bright wall and its shadow had been read as land)
     var w = GR.water, fx = (x + w.ext) / w.cell - 0.5, fz = (z + w.ext) / w.cell - 0.5, n = w.n, i = Math.floor(fx), j = Math.floor(fz);

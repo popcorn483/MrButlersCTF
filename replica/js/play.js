@@ -1480,7 +1480,7 @@
   function scenePts() {
     var ES = BC.ESTATE_SITES || {}, out = {};
     var P3 = ES.pitches && ES.pitches[2]; if (P3) { var c = Math.cos(P3.a), s = Math.sin(P3.a); out.pitch = P3; out.pf = function (lx, lz) { return [P3.x + lx * c + lz * s, P3.z - lx * s + lz * c]; }; out.coach = out.pf(P3.X + 3.5, 4); }
-    var Y0 = { x: 144.11, z: 54.79, a: -0.1347 }, cy = Math.cos(Y0.a), sy = Math.sin(Y0.a); out.yf = function (lx, lz) { return [Y0.x + lx * cy + lz * sy, Y0.z - lx * sy + lz * cy]; }; out.pontoon = out.yf(15.5, 4);
+    var Y0 = BC.BOAT_YARD || { x: 146.0, z: 58.0, a: -0.10 }, cy = Math.cos(Y0.a), sy = Math.sin(Y0.a); out.yf = function (lx, lz) { return [Y0.x + lx * cy + lz * sy, Y0.z - lx * sy + lz * cy]; }; out.pontoon = out.yf(6.5, 2);
     return out;
   }
   var KIT = null, KIT1 = null, CREW = null, SCN = [];
@@ -1520,7 +1520,7 @@
     // the crew: out of the boat shed, down the hard standing and the gangway to the pontoon with the boat on their shoulders, the boat
     //  lowered to the water and lifted again, and back up to the shed (a 90 s round)
     if (SP.yf && Math.hypot(144 - e[0], 55 - e[2]) < 110) {
-      var PATH = [[9.5, 22], [12, 10], [16.2, -8], [19.5, -10], [21.4, -6], [21.4, 6]].map(function (q) { return SP.yf(q[0], q[1]); });
+      var PATH = [[5.0, 20], [6.0, 8], [7.0, -5], [9.45, -4.2], [9.45, 3.5], [9.45, 14]].map(function (q) { return SP.yf(q[0], q[1]); });   // (v190: the yard as the aerial has it - js/estate.js YARD)
       var LEN = [0]; for (var i = 1; i < PATH.length; i++) LEN.push(LEN[i - 1] + Math.hypot(PATH[i][0] - PATH[i - 1][0], PATH[i][1] - PATH[i - 1][1]));
       var TOT = LEN[LEN.length - 1];
       function at(sd) { sd = Math.max(0, Math.min(TOT, sd)); for (var i = 1; i < PATH.length; i++) if (sd <= LEN[i]) { var t = (sd - LEN[i - 1]) / (LEN[i] - LEN[i - 1] || 1), a = PATH[i - 1], b = PATH[i]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[0] - a[0], b[1] - a[1])]; } var q = PATH[PATH.length - 1]; return [q[0], q[1], 0]; }
@@ -1535,7 +1535,7 @@
       if (vis(cx[0], cy2, cx[1])) { BC.Char.draw(R, CREW[8], { t: T, walk: walking ? 0.55 : 0, seed: 49, talk: true }, cx[0], cy2, cx[1], back ? heading + Math.PI : heading); if (!shadow) scn(cx[0], cy2, cx[1], CREW_NAMES[8], 'Boat Club cox'); }
       if (!shadow && R.meshCache.rbox) {   // the boat, upside down on their shoulders (lowered to the water at the pontoon and lifted again)
         var by2 = floorAt(mid[0], mid[1], W.groundAt(mid[0], mid[1]) + 2) + 1.55, wx = mid[0], wz = mid[1];
-        if (low > 0) { var o2 = SP.yf(23.6, 0), o1 = SP.yf(21.4, 0); wx = mid[0] + (o2[0] - o1[0]) * low; wz = mid[1] + (o2[1] - o1[1]) * low; by2 = by2 + (-26.5 - by2) * low; }
+        if (low > 0) { var o2 = SP.yf(12.0, 0), o1 = SP.yf(9.45, 0); wx = mid[0] + (o2[0] - o1[0]) * low; wz = mid[1] + (o2[1] - o1[1]) * low; by2 = by2 + (-26.5 - by2) * low; }
         if (Math.hypot(wx - e[0], wz - e[2]) < 90) { R.draw(R.meshCache.rbox, M4.trs(wx, by2, wz, heading + Math.PI / 2, 12.4, 0.3, 0.46), [0.95, 0.95, 0.92], 0);
           R.draw(R.meshCache.rbox, M4.trs(wx, by2 + 0.16, wz, heading + Math.PI / 2, 12.2, 0.04, 0.12), [0.82, 0.12, 0.16], 0); } }
     }
