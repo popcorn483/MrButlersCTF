@@ -800,6 +800,18 @@
           zsplit(w0, 0.45).forEach(function (pc) { var w = pc[0], top = pc[1]; if (pc[2]) RAISED.push([w, pc[2]]);
           var f = w[4], yb = (ZN.length && nearZone(w, 0.6)) ? ylow : y;
           if (li === 0 || !builtBelow(w)) yb = Math.min(yb, tmin(w) - 0.15);   // (every wall with nothing built under it stands on the ground)
+          if (w[5] === 'fold') {   /* a folding partition, drawn closed (the hall's east side): its panels, 1.1 m, with a dark joint
+            between each, hung from a track at 3.0 m; plaster over the track to the ceiling */
+            var fAx = (w[2] - w[0]) >= (w[3] - w[1]), fLen = fAx ? w[2] - w[0] : w[3] - w[1], fN = Math.max(1, Math.round(fLen / 1.1)), fW = fLen / fN, fHd = Math.min(top, y + 3.0), fc = fAx ? (w[1] + w[3]) / 2 : (w[0] + w[2]) / 2;
+            var fPC = hex('#cdbfa6'), fJC = hex('#4a4640');
+            if (fAx) box(B, w[0], fc - 0.03, w[2], fc + 0.03, y, fHd - 0.1, fJC, MT.metal, false, 0, PRIMS.topSides); else box(B, fc - 0.03, w[1], fc + 0.03, w[3], y, fHd - 0.1, fJC, MT.metal, false, 0, PRIMS.topSides);
+            for (var fi = 0; fi < fN; fi++) { var fa0 = fi * fW + 0.012, fa1 = (fi + 1) * fW - 0.012;
+              if (fAx) box(B, w[0] + fa0, w[1], w[0] + fa1, w[3], y + 0.01, fHd - 0.1, fPC, MT.wood, false, 0, PRIMS.topSides);
+              else box(B, w[0], w[1] + fa0, w[2], w[1] + fa1, y + 0.01, fHd - 0.1, fPC, MT.wood, false, 0, PRIMS.topSides); }
+            box(B, w[0], w[1], w[2], w[3], fHd - 0.1, fHd, COL.frame, MT.metal, false, 0, PRIMS.topSides);
+            if (top - fHd > 0.05) box(B, w[0], w[1], w[2], w[3], fHd, top, COL.plaster, MT.plaster, false, 0, PRIMS.topSides);
+            cols.add.apply(cols, (function () { var c = W((w[0] + w[2]) / 2, (w[1] + w[3]) / 2); return [c[0], c[1], (w[2] - w[0]) / 2, (w[3] - w[1]) / 2, ang, y, top, 1]; })());
+            return; }
           // (Portora House and Steele Hall: each face of a wall judged by itself - a face with the building beyond it is plastered, a face
           //  with the outside beyond it (or a portico) is the stone, whatever the drawings' tag says. A short piece of the thick outer walls
           //  was taken for a wall running the other way and came out plaster both sides: white strips down the front and the east side)
@@ -961,6 +973,14 @@
           FL = cutRects(FL, [t.slice(0, 4)]);
         });
         var FS = []; FL.forEach(function (f0) { zsplit(f0, 0).forEach(function (pc) { FS.push([pc[0], y, !!pc[2]]); }); });
+        // (the sports hall's sprung timber floor - js/fitout.js - is the floor there: the slab under it is walked on but not drawn. Two
+        //  surfaces 2 cm apart fought in the depth buffer from any distance, and from the dining room's windows the plain slab won along
+        //  the hall's north side - "floors going into the gym" seen only from there)
+        var COURT = part.id === 'nb0' && Math.abs(y + 4.15) < 0.01 ? [-77.6, -113.0, -42.5, -93.1] : null;
+        if (COURT) { var FS2 = []; FS.forEach(function (e) { var f = e[0], q = [Math.max(f[0], COURT[0]), Math.max(f[1], COURT[1]), Math.min(f[2], COURT[2]), Math.min(f[3], COURT[3])];
+            if (q[2] - q[0] > 0.01 && q[3] - q[1] > 0.01) { var qc = W((q[0] + q[2]) / 2, (q[1] + q[3]) / 2); cols.add(qc[0], qc[1], (q[2] - q[0]) / 2, (q[3] - q[1]) / 2, ang, e[1] - 0.25, e[1], 3); }
+            cutRects([f], [COURT]).forEach(function (p2) { if (p2[2] - p2[0] > 0.01 && p2[3] - p2[1] > 0.01) FS2.push([p2.concat(f.slice(4)), e[1], e[2]]); }); });
+          FS = FS2; }
         FS.concat(FZ).forEach(function (e) {
           var f = e[0], fy = e[1], hall = !!e[2], step = ZN.length && fy > ylow + 0.01 && nearZone(f, 0.3);
           box(B, f[0], f[1], f[2], f[3], fy - 0.25, fy, hall ? COL.timber : fm[1], hall ? MT.wood : fm[0], true, 3, step ? PRIMS.topSides : PRIMS.top);
@@ -1753,6 +1773,12 @@
         for (var q = 0; q < 3; q++) B.add(P.cyl(8, 1, 1, true), M4.trs(c[0] - 0.6 + q * 0.6, c[2] + 5.85, c[1], 0, 0.36, 0.7, 0.36), hex('#b5651d'), MT.brick);
       });
     })();
+    // (v191) the gaps left in the walls and glazing, closed (data/seal.js): glazing as glazing, a wall in the outside wall's brick or
+    //  an inside wall's plaster - every room shut but for its doors and windows
+    if (BC.SEAL && !/[?&]seal=0/.test(location.search)) BC.SEAL.forEach(function (q) {
+      var F = q[0], Hh = q[1], cx = q[2], cz = q[3], L = q[4], T = q[5], a = q[6], gl = q[7], out = q[8], y0 = F - 0.02, y1 = F + Hh;
+      if (gl) { G.add(BC.P.box(), BC.M4.trs(cx, (y0 + y1) / 2, cz, a, L, y1 - y0, Math.min(T, 0.06)), COL.glass, MT.glass); cols.add(cx, cz, L / 2, Math.max(T, 0.06) / 2, a, y0, y1, 2); }
+      else { B.add(BC.P.box(), BC.M4.trs(cx, (y0 + y1) / 2, cz, a, L, y1 - y0, T), out ? COL.brick : COL.plaster, out ? MT.brick : MT.plaster); cols.add(cx, cz, L / 2, T / 2, a, y0, y1, 1); } });
     if (BC.estate) BC.estate({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS, groundAt: groundAt, letters: function (s, p, ux, uz, nx, nz, y, px, col) { BC.blockText(B, s, p, ux, uz, nx, nz, y, px, col, MT); } });   // (js/estate.js)
     if (BC.buildSteele) BC.buildSteele({ B: B, cols: cols, hex: hex, MT: MT, PRIMS: PRIMS });
     if (BC.buildShutters) BC.buildShutters({ B: B, cols: cols, hex: hex, MT: MT, S: S, info: info });   // (js/steele.js: roller shutters where the sheets draw them)   // (js/steele.js: the Steele Hall's roof of arched braces, gallery, stage)

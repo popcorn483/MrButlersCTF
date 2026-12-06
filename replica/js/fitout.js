@@ -485,9 +485,14 @@
       stats.screen = 1; })();
     // the sports hall: a sprung timber floor with court markings (Level B1)
     (function () { var x0 = -77.6, x1 = -42.5, z0 = -113.0, z1 = -93.1, y = -4.15 + 0.012;
-      FB.add(PRIMS.topSides, M4.trs((x0 + x1) / 2, y, (z0 + z1) / 2, 0, x1 - x0, 0.02, z1 - z0), hex('#c99a5e'), MT.wood);
+      // (laid in boards of about 2.5 m: the meshes are drawn tile by tile, each tile kept or dropped by its bounds - one 35 m sheet
+      //  sat in a single tile and was dropped from views that saw only its edge, so from the dining room's windows the plain floor
+      //  under it showed through along the hall's north side)
+      var nX = Math.ceil((x1 - x0) / 2.5), nZ = Math.ceil((z1 - z0) / 2.5), sX = (x1 - x0) / nX, sZ = (z1 - z0) / nZ;
+      for (var bi = 0; bi < nX; bi++) for (var bj = 0; bj < nZ; bj++) FB.add(PRIMS.topSides, M4.trs(x0 + (bi + 0.5) * sX, y, z0 + (bj + 0.5) * sZ, 0, sX, 0.02, sZ), hex('#c99a5e'), MT.wood);
       var LC = hex('#f3f3f0'), RC = hex('#d64541'), BL = hex('#2f6db5');
-      function line(ax, az, bx, bz, col) { var cx = (ax + bx) / 2, cz = (az + bz) / 2, L = Math.hypot(bx - ax, bz - az); FB.add(PRIMS.topSides, M4.trs(cx, y + 0.012, cz, Math.atan2(bz - az, bx - ax) * -1, L, 0.004, 0.05), col, MT.paint); }
+      function line(ax, az, bx, bz, col) { var L0 = Math.hypot(bx - ax, bz - az), nS = Math.max(1, Math.ceil(L0 / 2.5)), ang = Math.atan2(bz - az, bx - ax) * -1;   // (in short lengths too)
+        for (var si = 0; si < nS; si++) { var u = (si + 0.5) / nS; FB.add(PRIMS.topSides, M4.trs(ax + (bx - ax) * u, y + 0.012, az + (bz - az) * u, ang, L0 / nS + 0.002, 0.004, 0.05), col, MT.paint); } }
       var mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
       [[x0 + 1, z0 + 1, x1 - 1, z0 + 1], [x0 + 1, z1 - 1, x1 - 1, z1 - 1], [x0 + 1, z0 + 1, x0 + 1, z1 - 1], [x1 - 1, z0 + 1, x1 - 1, z1 - 1], [mx, z0 + 1, mx, z1 - 1]].forEach(function (l) { line(l[0], l[1], l[2], l[3], LC); });
       for (var i = 0; i < 24; i++) { var t0 = i / 24 * 6.283, t1 = (i + 1) / 24 * 6.283; line(mx + Math.cos(t0) * 1.8, mz + Math.sin(t0) * 1.8, mx + Math.cos(t1) * 1.8, mz + Math.sin(t1) * 1.8, LC); }
