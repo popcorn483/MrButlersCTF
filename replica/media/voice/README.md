@@ -18,6 +18,6 @@ The game plays each take with its subtitle (js/cine.js). Each take has to fit it
 | 6 | 0:36.5 | 6.5 s | Its malware is loose in the grounds. The adware has already congratulated you on winning something. |
 | 7 | 0:43   | 6 s   | Its bots have taken the classrooms. One of them is covering Year 9. Nobody has noticed. |
 | 8 | 0:49   | 7.5 s | And from the old castle at Portora, it is watching. Of all the places to hide: the one with no Wi-Fi. |
-| 9 | 0:56.5 | 6 s   | Let's find and ask Mr Butler. He's the IT guy who fixes everything. The IT geek. |
+| 9 | 0:56.5 | 6 s   | Let's ask Mr Butler. He's the IT geek who knows how to fix things. |
 
 Until `voice.json` exists the film uses a natural-sounding device voice if there is one, otherwise subtitles only.

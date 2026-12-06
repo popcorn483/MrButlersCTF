@@ -66,7 +66,7 @@
         cam: function (u) { var a = (bot.ry || 0) + 0.6 + u * 0.5, r = 3.2 - u * 0.6; return { eye: [bot.x + Math.sin(a) * r, bot.y + 1.6, bot.z + Math.cos(a) * r], tgt: [bot.x, bot.y + 1.1, bot.z], fov: 1.1 }; } } : null,
       CS ? { d: 7.5, vo: 8, cap: 'And from the old castle at Portora, it is watching. Of all the places to hide: the one with no Wi-Fi.', say: 'And from the old castle at Portora, it is watching. Of all the places to hide... the one with no Wi-Fi.', focus: [CS.x, CS.z], wait: true,
         cam: function (u) { var a = 2.3 + u * 0.7, r = 34 - u * 8; return { eye: [CS.x + Math.sin(a) * r, cg + 4 + u * 12, CS.z + Math.cos(a) * r], tgt: [CS.x, cg + 9 + u * 3, CS.z - 6], fov: 0.95 }; } } : null,
-      { d: 6.0, vo: 9, cap: 'Let’s find and ask Mr Butler. He’s the IT guy who fixes everything. The IT geek.', say: 'Let’s find and ask Mister Butler. He’s the IT guy who fixes everything. The IT geek.', focus: ent, end: true, wait: true,
+      { d: 6.0, vo: 9, cap: 'Let’s ask Mr Butler. He’s the IT geek who knows how to fix things.', say: 'Let’s ask Mister Butler. He’s the IT geek who knows how to fix things.', focus: ent, end: true, wait: true,
         cam: function (u) { var e0 = [ent[0] - 0.8, g(ent[0] - 0.8, ent[1] + 14) + 6.0, ent[1] + 14], e1 = [ent[0] - 0.2, g(ent[0], ent[1] + 5.5) + 1.7, ent[1] + 5.5]; return { eye: lerp(e0, e1, sm(u)), tgt: lerp([ent[0], 1.6, ent[1] - 3], [ent[0], 1.9, ent[1] - 4.4], sm(u)), fov: 0.95 }; } }   // (straight in to the glazed doors, centred on them)
     ].filter(Boolean);
   }

@@ -1,8 +1,8 @@
 {
- "version": "mbctf-v211",
+ "version": "mbctf-v212",
  "date": "2026-12-06",
  "notes": [
-  "🎙️ The opening film is narrated: a British voice reads all nine lines, each in time with its subtitle, on every device - no longer down to whatever voice the device has (it plays once you have tapped or pressed a key, as phones require)",
-  "⏱️ Each take is fitted to its shot, and a line still finishing is let finish before the next begins"
+  "🎙️ A far more natural narrator for the opening film: George, a British English neural voice, recorded fresh for all nine lines - and A.D.A. is now spoken clearly letter by letter",
+  "🎬 The last line is now “Let’s ask Mr Butler. He’s the IT geek who knows how to fix things.”"
  ]
 }
