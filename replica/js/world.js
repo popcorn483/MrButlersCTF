@@ -60,6 +60,7 @@
   // (Castle Lane and the playing fields, re-traced from the aerial photograph: grass but for the roads and what the estate builds)
   var LTR0 = BC.LANE_TREES && BC.LANE_TREES.region;
   function inPolyR(x, z, P) { if (!P) return false; var ins = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; return ins; }
+  function polylineDist(x, z, L) { var best = 1e9; for (var i = 0; i < L.length - 1; i++) { var a = L[i], b = L[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)); best = Math.min(best, Math.hypot(x - a[0] - dx * u, z - a[1] - dz * u)); } return best; }
   function inRiverWoods(x, z) { return inPolyR(x, z, BC.RIVER_TREES && BC.RIVER_TREES.region); }
   function inLane(x, z) { if (!LTR0) return false; var P = LTR0, ins = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; return ins; }
   function clsAt(x, z) { if (EG.length && inEG(x, z)) return 0;
@@ -2172,6 +2173,7 @@
     var RT = BC.RIVER_TREES;   // (and the riverside woods along the towpath, traced from the aerial mosaic: data/river_trees.js)
     GR.trees.filter(function (t) { return !inLane(t[0], t[1]) && !inRiverWoods(t[0], t[1]); }).concat(LT ? LT.trees : []).concat(RT ? RT.trees : []).forEach(function (t, k) {
       var x = t[0], z = t[1], s = t[2] || 2, h = groundAt(x, z); if (h < LOUGH + 0.2) return;
+      if (BC.BOAT_STEPS && polylineDist(x, z, BC.BOAT_STEPS.line) < BC.BOAT_STEPS.width / 2 + 0.6 + 0.08 * s) return;   // (v196: none on the boat club steps)
       if (t[3] === 'y') { var rdy = roadNear(x, z); if (rdy && rdy[0] < rdy[2].hw + 0.8) return; if (waterDist(x, z) < 0.5) return;   // (the understorey: a young tree)
         FOREST.add(x, h, z, 'young', s, 7000 + k); cols.add(x, z, 0.1 * s, 0.1 * s, 0, h - 1, h + 3, 6); return; }
       if (UNDER[Math.floor(x) + ',' + Math.floor(z)]) return;
@@ -2201,7 +2203,7 @@
     if (FC) (function () { var RES = 1280, X0 = -320, Z0 = -720, SZ = 1000, d = new Uint8Array(RES * RES * 4), q = SZ / RES;
       for (var j = 0; j < RES; j++) for (var i = 0; i < RES; i++) { var x = X0 + (i + 0.5) * q, z = Z0 + (j + 0.5) * q, c = fineAt(x, z);
         if (c === -1 && z < -300) c = fieldCls(x, z);
-        if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; var rdg = roadNear(x, z); if (rdg && rdg[0] < rdg[2].hw + 0.25) continue; var k = (j * RES + i) * 4, wd = woodF(x, z) > 0.4; d[k + 2] = wd ? 70 : c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : wd ? 190 : 255; }   // (in the woods: sparse tufts)
+        if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; if (BC.BOAT_STEPS && polylineDist(x, z, BC.BOAT_STEPS.line) < BC.BOAT_STEPS.width / 2 + 0.35) continue;   /* (v196: no grass through the steps) */ var rdg = roadNear(x, z); if (rdg && rdg[0] < rdg[2].hw + 0.25) continue; var k = (j * RES + i) * 4, wd = woodF(x, z) > 0.4; d[k + 2] = wd ? 70 : c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : wd ? 190 : 255; }   // (in the woods: sparse tufts)
       info.grassMask = { data: d, res: RES, box: [X0, Z0, SZ] }; })(); info.forest = FOREST;
     info.cols = cols; info.groundAt = groundAt; info.inGP = inGP;
     info.canopyF = canopyF; info.vcol = vcol; info.waterDist = waterDist; info.inFoot = inFoot; info.clsAt = clsAt; info.lough = LOUGH; info.fineAt = fineAt; info.roadNear = roadNear;   // (for the game: malware keeps to dry, open ground)

@@ -280,6 +280,41 @@
       var c0 = F(0, 0); cols.add(c0[0], c0[1], hw, hl, a, yb, yr, 4);
     }
 
+    // ---------- the boat club steps (v196): the long concrete flight up the wooded bank from the boat club's yard to the drive between
+    //  Portora House and the car park - OpenStreetMap way 255709095 (highway=steps, surface=concrete), its five points turned into the
+    //  game's frame; the owner's word that it comes out just off the car park, between the two. A tread every 0.35 m, each set on the
+    //  highest ground under it and never lower than the one below, so the flight climbs the bank and turns into a level walk where
+    //  the ground does; a landing every 14 steps; a steel handrail on posts down its north side ----------
+    (function () {
+      var LINE = [[128.08, 31.9], [97.48, 10.6], [58.91, 2.06], [43.89, -3.47], [25.66, -7.24]], WID = 1.5, TR = 0.35, CON = hex('#a9a59c'), NOSE = hex('#8f8b83'), RAIL = hex('#3a4046');
+      var pts = [], acc = 0;
+      for (var i = 0; i < LINE.length - 1; i++) { var a = LINE[i], b = LINE[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / TR));
+        for (var k = 0; k < n; k++) { var u = (k + 0.5) / n; pts.push({ x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, dx: (b[0] - a[0]) / L, dz: (b[1] - a[1]) / L, len: L / n }); } }
+      var top = -1e9, run = 0;
+      pts.forEach(function (q) { var sx = -q.dz, sz = q.dx, g = -1e9;   // (the highest ground under the tread: middle, both edges, both ends)
+        [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(function (o) { g = Math.max(g, ground(q.x + sx * o[0] * WID * 0.5 + q.dx * o[1] * q.len * 0.5, q.z + sz * o[0] * WID * 0.5 + q.dz * o[1] * q.len * 0.5)); });
+        var want = g + 0.04; if (want > top + 0.21) want = top + 0.21 > -1e8 ? top + 0.21 : want;   // (no riser over 21 cm: a steep patch gets more treads' worth of climb)
+        if (want > top + 0.02) { q.top = want; run++; } else q.top = top;
+        if (run >= 14 && q.top > top + 0.02) { run = 0; q.land = 1; }   // (a landing after every fourteen steps)
+        top = q.top; q.g = g; });
+      // (where the 21 cm cap left treads below the ground, lift them back up to it - the flight steepens there)
+      for (var j = pts.length - 2; j >= 0; j--) { if (pts[j].top < pts[j].g + 0.02 && pts[j + 1].top - pts[j].g > 0) pts[j].top = Math.min(pts[j + 1].top, pts[j].g + 0.04); }
+      var Fid = function (x, z) { return [x, z]; };
+      pts.forEach(function (q, k) { var a = Math.atan2(-q.dz, q.dx), len = q.len * (q.land ? 1.0 : 1.0) + 0.02, gl = Math.min(q.g, q.top) - 0.6;
+        box(Fid, a, q.x, q.z, len, WID, gl, q.top, CON, MT.concrete, 5);
+        if (k > 0 && pts[k - 1].top < q.top - 0.02) box(Fid, a, q.x - q.dx * (q.len * 0.5 - 0.03), q.z - q.dz * (q.len * 0.5 - 0.03), 0.06, WID, q.top - 0.03, q.top + 0.005, NOSE, MT.concrete);   // (the nosing)
+      });
+      // the handrail: posts every 2 m along the north side, a rail at 0.9 m above the treads
+      var sAcc = 0, prev = null;
+      pts.forEach(function (q, k) { sAcc += q.len; var sx = -q.dz, sz = q.dx, px = q.x + sx * (WID * 0.5 + 0.05), pz = q.z + sz * (WID * 0.5 + 0.05), ry = q.top + 0.9;
+        if (sAcc >= 2 || k === 0 || k === pts.length - 1) { sAcc = 0; B.add(BC.P.box(), M4.trs(px, q.top + 0.45, pz, 0, 0.05, 0.92, 0.05), RAIL, MT.metal); }
+        if (prev) { var mx = (prev[0] + px) / 2, mz = (prev[1] + pz) / 2, my = (prev[2] + ry) / 2, dl = Math.hypot(px - prev[0], pz - prev[1]), pit = Math.atan2(ry - prev[2], dl), ya = Math.atan2(-(pz - prev[1]), px - prev[0]);
+          B.add(BC.P.box(), M4.trs(mx, my, mz, ya, Math.hypot(dl, ry - prev[2]) + 0.01, 0.045, 0.045, 0, pit), RAIL, MT.metal);
+          cols.add(mx, mz, dl / 2 + 0.01, 0.05, ya, Math.min(ry, prev[2]) - 0.9, Math.max(ry, prev[2]) + 0.05, 8); }
+        prev = [px, pz, ry]; });
+      BC.BOAT_STEPS = { line: LINE, width: WID };   // (for the trees: none on the flight - js/trees.js)
+    })();
+
     // ---------- Portora Boat Club (Enniskillen Royal Boat Club since 2016): the boathouse on the bank below the school ----------
     //  from photographs of it from the river: the big boat shed - dark green profiled steel cladding over a pale block plinth, a
     //  shallow pitched roof with its ridge along the river, ENNISKILLEN ROYAL BOAT CLUB in gold letters along its river side with a
