@@ -225,6 +225,7 @@
       zn.secured = 1; zn.cleared = true; g.cleared = g.cleared || {}; g.cleared[zn.id] = true; var zx = 30 * zn.lvl, zb = 15 * zn.lvl; g.xp += zx; g.bits += zb;
       var wasInf = zn.node && zn.node.inf; if (zn.node) { zn.node.hp = 100; zn.node.inf = false; zn.node.warned = false; g.nodes = g.nodes || {}; g.nodes[zn.id] = 100; }
       var DRY = ['Patch applied. No restart required. For once.', 'Malware removed. Somebody will still blame the Wi-Fi.', 'Threat neutralised. Logged. Filed. Ignored by management.', 'All clear. Please do not click anything for the next five minutes.', 'Cleaned up. It was the printer driver all along. It is always the printer driver.'];
+      if (BC.Music) BC.Music.sting();
       A.banner('🛡️ ' + zn.name + ' cleared', (zn.node ? 'Its ' + zn.node.kind + ' is ' + (wasInf ? 'cleaned and back online' : 'safe') + ' - THE GLITCH has lost its hold here for good' : 'Every piece of malware deleted') + '<small>' + DRY[Math.floor(Math.random() * DRY.length)] + '</small><small>+' + zx + ' XP · +' + zb + ' bits</small>', '#39ff9e');
       if (A.cleared) A.cleared(zn); }
     // (spyware that stole your bits gives them back)

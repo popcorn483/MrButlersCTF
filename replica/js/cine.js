@@ -131,7 +131,8 @@
     try { fetch('media/voice/voice.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.lines && j.lines.length) { VO = j; j.lines.forEach(function (f) { if (f) fetch('media/voice/' + f).catch(function () {}); }); } }).catch(function () {}); } catch (e) {} }
   var voNext = 0;
   function voStart(n) { try { if (!VOEL) VOEL = new Audio(); VOEL.src = 'media/voice/' + VO.lines[n - 1]; VOEL.volume = 1; voPlaying = true;
-      VOEL.onended = function () { if (voNext) { var k = voNext; voNext = 0; voStart(k); } else voPlaying = false; }; VOEL.onerror = function () { voPlaying = false; voNext = 0; };
+      if (BC.Music) BC.Music.duck(true);
+      VOEL.onended = function () { if (voNext) { var k = voNext; voNext = 0; voStart(k); } else { voPlaying = false; if (BC.Music) BC.Music.duck(false); } }; VOEL.onerror = function () { voPlaying = false; voNext = 0; if (BC.Music) BC.Music.duck(false); };
       var pr = VOEL.play(); if (pr && pr.catch) pr.catch(function () { voPlaying = false; }); return true; } catch (e) { voPlaying = false; return false; } }
   function voPlay(n) { if (!VO || !VO.lines || !VO.lines[n - 1]) return false;
     // (a line still finishing - under a second to go - is let finish, and the next follows straight on)
@@ -148,14 +149,15 @@
     else if (LOOK0) { var L0 = LOOK0; LOOK0 = null; if (R.setStyle && L0.style && R.style !== L0.style) R.setStyle(L0.style);
       ['sun', 'sunCol', 'sky', 'fogR', 'fog'].forEach(function (k) { e[k] = L0[k]; }); ['sat', 'bloom', 'vig', 'cool', 'toon', 'flat', 'rim', 'ink', 'paint'].forEach(function (k) { e[k] = L0[k]; }); R.styleCool = L0.sc; } }
   // ---- running ----
-  function start(list, cb, title) {
+  var INTRO = false;
+  function start(list, cb, title) { INTRO = !!title;
     if (!RP) { if (cb) cb(); return; }
     SH = list; T = 0; cur = -1; t0s = 0; onEnd = cb; hush(); if (R) { R.env.cine = 1; } BC.cineQ = true; if (BC.game && BC.game.pillarsReset) BC.game.pillarsReset(); on = true; show(); document.body.classList.add('in-cine');
     // (everything on the screen but the picture and the film's own bars and words is put away until it ends)
     var cv = document.querySelector('canvas'); HID = [];
     Array.prototype.forEach.call(document.body.children, function (el) { if ((cv && el.contains(cv)) || /^cine/.test(el.id || '') || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return; HID.push([el, el.style.visibility]); el.style.visibility = 'hidden'; });
     if (BC.freePointer) BC.freePointer(); RP.setFly(false); var tpw = false; try { tpw = localStorage.getItem('replica.view') === 'third'; } catch (e) {} RP._tpWas = tpw; if (RP.setView) RP.setView(false);
-    if (title) { dayCard(); filmLook(true); voInit(); }   // (v200: the film opens on DAY #0001 - the game's own title, BYTE CITY, comes later)
+    if (title) { dayCard(); filmLook(true); voInit(); if (BC.Music) BC.Music.play('cinema', 3); }   // (v200: the film opens on DAY #0001 - the game's own title, BYTE CITY, comes later)
   }
   function finish() {
     if (!on) return; on = false; hush(); hide(); filmLook(false); if (R) R.env.cine = 0; BC.cineQ = false; if (VIDEO) { try { VIDEO.pause(); VIDEO.remove(); } catch (e) {} VIDEO = null; BC.__noRender = false; } if (BC.game && BC.game.pillarsReset) BC.game.pillarsReset(); document.body.classList.remove('in-cine'); car = null; caption('');
@@ -287,7 +289,7 @@
       function () { me.x = back[0]; me.y = back[1]; me.z = back[2]; me.yaw = back[3]; me.pitch = back[4]; });
   }
   BC.cine = {
-    get on() { return on; }, get locked() { return on && SH && SH[cur] && (SH[cur].fire || cur > SH.indexOf(SH.filter(function (q) { return q.fire; })[0] || SH[SH.length - 1])) ? true : false; },
+    get on() { return on; }, get isIntro() { return on && INTRO; }, get locked() { return on && SH && SH[cur] && (SH[cur].fire || cur > SH.indexOf(SH.filter(function (q) { return q.fire; })[0] || SH[SH.length - 1])) ? true : false; },
     intro: function (cb) { routeInit(); introVideo(cb); },
     // (the film renderer, tools/film/render.py: the film shot by shot at any moment, the frames stepped by hand)
     renderBegin: function () { routeInit(); RENDER = true; start(shots(), null, null); filmLook(true); BC.stepMode = true; return SH.reduce(function (a, q) { return a + q.d; }, 0); },
