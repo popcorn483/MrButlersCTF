@@ -248,15 +248,17 @@
     'Our teacher says the Firewall Trials are out at the Boat Club, the Gates and the rugby pavilion.', 'Back up your work. Then back up the back-up.'];
   // (v197) a teacher as a person: Mr / Mrs / Miss / Ms from the name, the rest of the look steady from their id
   function teacherLook(name, id, fallback) {
-    if (!BC.Char || !BC.Char.person) return fallback; var hsh = 0; String(id).split('').forEach(function (ch) { hsh = (hsh * 31 + ch.charCodeAt(0)) % 100003; });
-    var fem = /^(Mrs|Miss|Ms)\b/.test(name) ? true : /^Mr\b/.test(name) ? false : hsh % 2 === 0;
-    return BC.Char.person(hsh / 97 + 1, 'teacher', fem); }
+    // (v199: the teachers stay robots - their own - dressed for school: the staff lanyard and ID badge, and a tie on most)
+    if (!fallback) return fallback; var hsh = 0; String(id).split('').forEach(function (ch) { hsh = (hsh * 31 + ch.charCodeAt(0)) % 100003; });
+    var l = JSON.parse(JSON.stringify(fallback)); l.lanyard = true; if (l.pattern === 'belly' || !l.pattern) l.pattern = 'none';
+    if (!/^(Mrs|Miss|Ms)\b/.test(name) && hsh % 5 !== 0) l.tieCol = ['#1b2142', '#7a1428', '#2c3e50', '#5b2c6f', '#145a32', '#8e1b1b'][hsh % 6];
+    return l; }
   function pupilLook(i) {
     var O = BC.Char && BC.Char.OPTIONS, rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(9001 + i * 31);
     if (!O) return null;
-    if (BC.Char.person) return BC.Char.person(i + 0.37, 'pupil', rnd() < 0.5);   // (v197: pupils are people, in the ERGS uniform)
-    return { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'none', 'none', 'quiff', 'bun', 'spikes', 'headphones'][Math.floor(rnd() * 7)], back: rnd() < 0.6 ? 'pack' : 'none', pattern: 'none',
-      iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: '#1d2b4f', c2: rnd() < 0.5 ? '#c0392b' : '#ffffff', c3: '#2d3436', scale: 0.82 + rnd() * 0.12 };
+    var fem = rnd() < 0.5;   // (v199: pupils are robots in the ERGS uniform - blazer, shirt and tie, trousers or a skirt)
+    return { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'none', 'none', 'quiff', 'bun', 'spikes', 'headphones'][Math.floor(rnd() * 7)], back: rnd() < 0.6 ? 'pack' : 'none', pattern: 'uniform', skirt: fem,
+      iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: ['#9aa6b2', '#dfe6e9', '#54a0ff', '#1dd1a1', '#ff9f43', '#c8a2ff', '#ee5253', '#feca57'][Math.floor(rnd() * 8)], c2: '#ffffff', c3: '#2d3436', scale: 0.82 + rnd() * 0.12 };
   }
   // ---------------- office staff: a member of staff at the desk in each office, seated, named by their post ----------------
   var OFFICE_LINES = ['Reports, reports, reports. Close the door on your way out, please.', 'If you have found a glitch bot, tell Mr Butler - not me!',
@@ -265,7 +267,6 @@
   function staffLook(i) {
     var O = BC.Char && BC.Char.OPTIONS, rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(4243 + i * 57);
     if (!O) return null;
-    if (BC.Char.person) return BC.Char.person(500 + i * 1.3, 'teacher', rnd() < 0.6);   // (v197: office staff are people)
     return { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'none', 'quiff', 'bun', 'cap'][Math.floor(rnd() * 5)], back: 'none', pattern: rnd() < 0.5 ? 'stripes' : 'none',
       iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: ['#34495e', '#6c5ce7', '#2d3436', '#8e44ad', '#16a085', '#7f8c8d'][Math.floor(rnd() * 6)], c2: '#dfe6e9', c3: '#2d3436', scale: 0.92 };
   }
@@ -1500,15 +1501,11 @@
     if (KIT || !BC.Char || !BC.Char.OPTIONS) return; KIT = []; CREW = [];
     // (v197: people in kit - the squads in navy jerseys hooped in red, navy shorts and socks; the crew in navy rowing suits with a red side
     //  stripe, as in the club's photographs, the cox in a jacket and cap)
-    function rugby(seed, tall) { var l = BC.Char.person ? BC.Char.person(seed, 'pupil', false) : pupilLook(seed); if (!l.human) { l.c1 = '#13294b'; l.c2 = '#c8202f'; l.c3 = '#13294b'; l.pattern = 'stripes'; l.back = 'none'; l.hat = 'none'; l.scale = tall ? 0.93 : 0.86; return l; }
-      l.jacket = false; l.tie = null; l.trim = null; l.crest = null; l.skirt = null; l.top = '#13294b'; l.hoops = '#c8202f'; l.sleeves = 'short'; l.shorts = '#13294b'; l.socks = '#13294b'; l.shoes = '#101010'; l.collar = false; l.h = tall ? 1.74 + (seed % 7) * 0.02 : 1.6 + (seed % 7) * 0.02; return l; }
+    // (v199: robots in kit - the squads in navy jerseys hooped in red, the crew in navy rowing suits, the cox in a cap)
+    function rugby(seed, tall) { var l = pupilLook(seed); if (!l) return null; l.c1 = '#13294b'; l.c2 = '#c8202f'; l.c3 = '#13294b'; l.pattern = 'hoops'; l.skirt = false; l.back = 'none'; l.hat = 'none'; l.scale = tall ? 0.93 : 0.86; return l; }
     for (var i = 0; i < 14; i++) { var l = rugby(200 + i, false); if (!l) return; KIT.push(l); }
     KIT1 = []; for (i = 0; i < 13; i++) KIT1.push(rugby(240 + i, true));
-    for (i = 0; i < 9; i++) { var r = BC.Char.person ? BC.Char.person(300 + i, 'pupil', i % 2 === 1) : pupilLook(300 + i);
-      if (r.human) { r.jacket = false; r.tie = null; r.trim = null; r.crest = null; r.skirt = null; r.tights = null; r.top = '#1b2547'; r.stripe = '#c8202f'; r.sleeves = 'none'; r.shorts = '#1b2547'; r.socks = '#f2f2f2'; r.shoes = '#e9e9e9';
-        if (i === 8) { r.sleeves = null; r.top = '#22304f'; r.shorts = null; r.legs = '#22304f'; r.cap = '#22304f'; r.h = 1.6; } }
-      else { r.c1 = '#1d3f8f'; r.c2 = '#ffffff'; r.c3 = '#1d3f8f'; r.pattern = 'none'; r.back = 'none'; r.hat = i === 8 ? 'cap' : 'none'; r.scale = i === 8 ? 0.8 : 0.9; }
-      CREW.push(r); }
+    for (i = 0; i < 9; i++) { var r = pupilLook(300 + i); r.c1 = '#1d3f8f'; r.c2 = '#ffffff'; r.c3 = '#1d3f8f'; r.pattern = 'none'; r.skirt = false; r.back = 'none'; r.hat = i === 8 ? 'cap' : 'none'; r.scale = i === 8 ? 0.8 : 0.9; CREW.push(r); }
   }
   function scenes(R, shadow, e) {
     if (!shadow) SCN.length = 0;
