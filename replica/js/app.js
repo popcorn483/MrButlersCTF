@@ -178,7 +178,7 @@
     CO.txt = 'x ' + me.x.toFixed(2) + '  y ' + me.y.toFixed(2) + '  z ' + me.z.toFixed(2);
     el.textContent = CO.txt + '   ' + dir + ' ' + Math.round(deg) + '°   ' + lv + (rm && rm.name ? ' · ' + rm.name : '') + (me.fly ? ' · drone' : '');
   }
-  var camD = 3.2, camClear = 0, avShow = true, vw = null, avRy = me.yaw + Math.PI, AV = { body: 'bot', eyes: 'two', pattern: 'belly', hat: 'none', back: 'pack', trail: 'none', c1: '#1f3a73', c2: '#f5f6fa', c3: '#8e1b2f', iris: '#2e86de', scale: 0.69 };   // (about three quarters of a door's height, like everyone else)
+  var camD = 3.2, camClear = 0, avShow = true, vw = null, avRy = me.yaw + Math.PI, AV = { body: 'bot', eyes: 'two', pattern: 'uniform', hat: 'none', back: 'pack', trail: 'none', c1: '#1f3a73', c2: '#f5f6fa', c3: '#8e1b2f', iris: '#2e86de', scale: 0.69 };   // (about three quarters of a door's height, like everyone else)
   BC.avatarLook = AV;
   function setView(tp) { TP = tp; try { localStorage.setItem('replica.view', tp ? 'third' : 'first'); } catch (e) {} var b = document.getElementById('view'); if (b) b.textContent = tp ? '👁 1st person' : '👁 3rd person'; }
   function blocked(x, y, z) {   // is this point inside anything solid (or under the ground)?

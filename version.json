@@ -1,8 +1,8 @@
 {
- "version": "mbctf-v203",
+ "version": "mbctf-v204",
  "date": "2026-12-06",
  "notes": [
-  "🏀 Fixed: the 'floor' that seemed to hang inside the sports hall when you looked through the dining room's windows - the landscape plan's paving ran on at Level 00 into the hall; it is now cut along the hall's north wall, so the court shows clear a storey below",
-  "⚓ The boat compound's paving sits over the old car park markings"
+  "🏊 The strip of building that is left of the old swimming pool, along the north-west side of the boat compound: a long single-storey block with a mossy dark green flat roof, green-painted walls, five boat-store roller doors and a door onto the compound, high windows to the field",
+  "🎒 New players start in the ERGS uniform (change it at the wardrobe mirror)"
  ]
 }

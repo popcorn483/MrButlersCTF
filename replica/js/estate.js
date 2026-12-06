@@ -332,7 +332,7 @@
         box(Fid, ang0, cx, cz, 2.02, 2.02, gm - 0.5, gm + 0.13, PAVE, MT.concrete); }   // (over the tarmac and its lines)
       function at(u, v) { var x = O[0] + U[0] * u + V[0] * v, z = O[1] + U[1] * u + V[1] * v; return [x, z, ground(x, z) + 0.13]; }
       // the fence: posts every 2.5 m, top and bottom rails, pales every 0.2 m with split tops; the gates open on the car park side
-      for (var e = 0; e < POLY.length; e++) { var a = POLY[e], b = POLY[(e + 1) % POLY.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, ya = Math.atan2(-dz, dx);
+      for (var e = 0; e < POLY.length; e++) { if (e === 3) continue;   /* (the north-west side is the strip of building's own wall) */ var a = POLY[e], b = POLY[(e + 1) % POLY.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, ya = Math.atan2(-dz, dx);
         var gate = e === GATE, g0 = gate ? L * 0.5 - 3.0 : 1e9, g1 = gate ? L * 0.5 + 3.0 : -1e9;
         var np = Math.max(1, Math.round(L / 2.5));
         for (var k = 0; k <= np; k++) { var u = k / np * L; if (u > g0 + 0.1 && u < g1 - 0.1) continue; var px = a[0] + dx * u, pz = a[1] + dz * u, gy = ground(px, pz); box(Fid, ya, px, pz, 0.08, 0.08, gy - 0.4, gy + 2.25, GALVD, MT.metal); }
@@ -372,7 +372,30 @@
         var cm = at(46.2, 13); B.add(P.box(), M4.trs(cm[0], c5[2] + 1.35, cm[1], ang0, 0.4, 0.55, 0.35), hex('#1d1f22'), MT.paint);   // (the outboard)
         [-1, 1].forEach(function (sd) { var cw = at(44, 13 + sd * 0.9); B.add(P.cyl(14), M4.trs(cw[0], cw[2] + 0.28, cw[1], ang0, 0.56, 0.18, 0.56, 0, Math.PI / 2), TYRE, MT.paint); });
         cols.add(c5[0], c5[1], 2.4, 0.95, ang0, c5[2], c5[2] + 1.4, 7); })();
-      BC.BOAT_COMPOUND = { poly: POLY, inside: inside };   // (no trees or grass in it - js/world.js)
+      // the strip of building that is left of the old swimming pool (the owner's word: 'the dark green part near the compound'): a long,
+      //  narrow single-storey block along the compound's north-west side, its flat roof dark green with moss; painted walls, a run of
+      //  boat-store roller doors and a pedestrian door onto the compound, high windows on the field side
+      var SA = [45.88, 145.96], SB = [77.96, 128.63], SL = Math.hypot(SB[0] - SA[0], SB[1] - SA[1]), sd = [(SB[0] - SA[0]) / SL, (SB[1] - SA[1]) / SL], so = [-sd[1], sd[0]];   // (so: out, away from the compound)
+      if (so[0] * 14 + so[1] * 4 > 0) so = [-so[0], -so[1]];
+      var T0 = -2.0, T1 = SL - 0.6, W0 = 0.25, W1 = 4.45, SH = 3.1, sang = Math.atan2(-sd[1], sd[0]);
+      function sp(t, w) { return [SA[0] + sd[0] * t + so[0] * w, SA[1] + sd[1] * t + so[1] * w]; }
+      var gmin = 1e9, gmax = -1e9; for (var st = T0; st <= T1; st += 2) [W0, W1].forEach(function (w) { var q = sp(st, w), g2 = ground(q[0], q[1]); gmin = Math.min(gmin, g2); gmax = Math.max(gmax, g2); });
+      var FLR = gmax + 0.12, WALL = hex('#4f5d4f'), WALLD = hex('#3f4a3f'), ROOF = hex('#2f4a2c'), MOSS = hex('#3d5a33'), DOOR = hex('#8b9399'), SILL = hex('#9a9890');
+      var mc = sp((T0 + T1) / 2, (W0 + W1) / 2), LEN = T1 - T0, WID = W1 - W0;
+      box(Fid, sang, mc[0], mc[1], LEN + 0.1, WID + 0.1, gmin - 0.6, FLR, hex('#8e8b82'), MT.concrete);   // (the plinth, down to the ground)
+      [[W0, 0], [W1, 0]].forEach(function (wq) { var c6 = sp((T0 + T1) / 2, wq[0]); box(Fid, sang, c6[0], c6[1], LEN, 0.25, FLR, FLR + SH, WALL, MT.render, 1); });
+      [T0, T1].forEach(function (te) { var c7 = sp(te, (W0 + W1) / 2); box(Fid, sang, c7[0], c7[1], 0.25, WID, FLR, FLR + SH, WALL, MT.render, 1); });
+      box(Fid, sang, mc[0], mc[1], LEN + 0.5, WID + 0.5, FLR + SH, FLR + SH + 0.22, ROOF, MT.slate);   // (the flat roof, overhanging)
+      box(Fid, sang, mc[0], mc[1], LEN + 0.56, WID + 0.56, FLR + SH + 0.14, FLR + SH + 0.2, WALLD, MT.metal);   // (its fascia)
+      for (var mp = 0; mp < 14; mp++) { var mt = T0 + 1 + rnd(mp + 3) * (LEN - 2), mw = W0 + 0.4 + rnd(mp + 17) * (WID - 0.8), mq = sp(mt, mw); B.add(P.box(), M4.trs(mq[0], FLR + SH + 0.235, mq[1], sang + rnd(mp) * 0.5, 1.2 + rnd(mp + 5) * 2.2, 0.03, 0.8 + rnd(mp + 9) * 1.4), MOSS, MT.sand); }   // (moss patches)
+      for (var dr = 0; dr < 5; dr++) { var dt = T0 + 3.5 + dr * 6.6, dq = sp(dt, W0 - 0.16); box(Fid, sang, dq[0], dq[1], 3.2, 0.06, FLR, FLR + 2.6, DOOR, MT.metal);   // (roller doors onto the compound)
+        for (var sl2 = 0; sl2 < 10; sl2++) B.add(P.box(), M4.trs(dq[0] - so[0] * 0.02, FLR + 0.15 + sl2 * 0.25, dq[1] - so[1] * 0.02, sang, 3.18, 0.02, 0.02), hex('#737b81'), MT.metal);
+        var hq = sp(dt, W0 - 0.3); box(Fid, sang, hq[0], hq[1], 3.4, 0.2, FLR + 2.6, FLR + 2.9, WALLD, MT.metal); }
+      var pd = sp(T1 - 1.4, W0 - 0.16); box(Fid, sang, pd[0], pd[1], 0.95, 0.06, FLR, FLR + 2.05, hex('#2b3a2b'), MT.paint);   // (a pedestrian door)
+      for (var hw = 0; hw < 8; hw++) { var wt = T0 + 2.5 + hw * 4.3, wq2 = sp(wt, W1 + 0.16); box(Fid, sang, wq2[0], wq2[1], 1.6, 0.06, FLR + 2.0, FLR + 2.7, hex('#1c2429'), MT.glass); var sq = sp(wt, W1 + 0.2); box(Fid, sang, sq[0], sq[1], 1.7, 0.12, FLR + 1.94, FLR + 2.0, SILL, MT.concrete); }   // (high windows on the field side)
+      var STRIP = [sp(T0 - 0.6, W0 - 0.4), sp(T1 + 0.6, W0 - 0.4), sp(T1 + 0.6, W1 + 1.2), sp(T0 - 0.6, W1 + 1.2)];
+      function inStrip(x, z) { var c = false; for (var i = 0, j = 3; i < 4; j = i++) { var a = STRIP[i], b = STRIP[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+      BC.BOAT_COMPOUND = { poly: POLY, inside: function (x, z) { return inside(x, z) || inStrip(x, z); } };   // (no trees or grass in it or the strip - js/world.js)
     })();
 
     // ---------- Portora Boat Club (Enniskillen Royal Boat Club since 2016): the boathouse on the bank below the school ----------
