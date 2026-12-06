@@ -40,6 +40,7 @@
     .concat(SITES.pitches.map(function (p) { return [rect(p.x, p.z, p.s[0] + 2, p.s[1] + 2, p.a), p.y, 16]; }))
     .concat([[prect(SITES.pavilion, -8, -30, 4.5, 16), SITES.pavilion.y, 6]])
     .concat(SITES.laneHouses.map(function (h) { h.a = -0.2847; return [prect(h, -9.5, -11, 11, 15), h.y, 5]; }));
+  BC.PITCHES = SITES.pitches;   // (for the game's achievements: try line to try line - js/play.js)
   BC.ESTATE_GRASS = SITES.pitches.map(function (p) { return rect(p.x, p.z, p.s[0] + 4, p.s[1] + 4, p.a); }).concat([[[36, -630], [73, -635], [70, -600], [45, -597]]]);
   BC.ESTATE_SITES = SITES;
 
@@ -182,7 +183,7 @@
     //  running down the castle bank, the chamber between the wall and the bank closed by a pair of mitre gates at each end
     (function () {
       var LW = -26.65, CON = hex('#b8b3a7'), CON2 = hex('#a39e93'), STL = hex('#3b4851'), STL2 = hex('#56656f'), RAIL = hex('#d4d6d2'), TIM = hex('#4a3a2c');
-      var A = [81.5, -597.6], Bq = [146.2, -605.0], TD = -24.4;   // (the deck's ends; its top, a metre above the bank)
+      var A = [82.4, -594.9], Bq = [146.2, -602.3], TD = -24.4;   // (v186: 2.7 m south, and the lock wall's line, re-measured on the 0.5 m aerial - the deck's two edges and the wall's centre line)   // (the deck's ends; its top, a metre above the bank)
       var dx = Bq[0] - A[0], dz = Bq[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = -uz, nz = ux, ry = Math.atan2(-dz, dx);
       if (nz < 0) { nx = -nx; nz = -nz; }   // (n: across the deck, towards the upstream side, +z)
       function at(u, v) { return [A[0] + ux * u + nx * v, A[1] + uz * u + nz * v]; }
@@ -213,18 +214,19 @@
           blk(gm, 2.55, gl - 0.2, 0.2, TD - 0.6, TD - 0.4, STL2, MT.metal); } }   // (and its head beam under the deck)
       // the lock: the river wall from upstream of the deck down the castle bank, its top a walkway; a pair of mitre gates at each end of
       //  the chamber between the wall and the bank (balance beams on the wall and the bank side)
-      var WN = [77.2, -621.1], WS = [81.9, -574.0];
+      var WN = [77.7, -621.1], WS = [84.7, -574.0];
       (function () { var wx = WS[0] - WN[0], wz = WS[1] - WN[1], WLn = Math.hypot(wx, wz), wr = Math.atan2(-wz, wx), m = [(WN[0] + WS[0]) / 2, (WN[1] + WS[1]) / 2];
         B.add(PR.topSides, M4.trs(m[0], (LW - 3 + TD) / 2, m[1], wr, WLn, TD - LW + 3, 1.4), CON, MT.concrete); cols.add(m[0], m[1], WLn / 2, 0.7, wr, LW - 3, TD, 3);
-        // (the chamber, 5.3 m wide: its bank side a wall too, its top the castle bank's - js/world.js keeps the water in it)
-        (function () { var ex0 = -wz / WLn, ez0 = wx / WLn; if (ex0 > 0) { ex0 = -ex0; ez0 = -ez0; } var bm2 = [m[0] + ex0 * 6.0, m[1] + ez0 * 6.0], bt = ground(bm2[0] + ex0 * 1.5, bm2[1] + ez0 * 1.5);
+        // (the chamber, 6.3 m wide (v186: the 0.5 m aerial's cross-sections put the castle bank 7-7.5 m from the wall's centre line): its
+        //  bank side a wall too, its top the castle bank's - js/world.js keeps the water in it)
+        (function () { var ex0 = -wz / WLn, ez0 = wx / WLn; if (ex0 > 0) { ex0 = -ex0; ez0 = -ez0; } var bm2 = [m[0] + ex0 * 7.7, m[1] + ez0 * 7.7], bt = ground(bm2[0] + ex0 * 1.5, bm2[1] + ez0 * 1.5);
           B.add(PR.topSides, M4.trs(bm2[0], (LW - 3 + bt) / 2, bm2[1], wr, WLn, bt - LW + 3, 1.4), CON, MT.concrete); cols.add(bm2[0], bm2[1], WLn / 2, 0.7, wr, LW - 3, bt, 3); })();
         [WN, WS].forEach(function (E, e) {   // the chamber's ends: a pair of steel mitre gates across it (photographs, 2017-21)
           // (flat steel-plate leaves, their tops a little above the water and well below the copings, meeting at a shallow mitre
           //  pointing upstream; red diagonal bracing on their downstream faces; worked by hydraulic rams on the copings - no balance
           //  beams)
           var ex = -wz / WLn, ez = wx / WLn; if (ex > 0) { ex = -ex; ez = -ez; }
-          var span = 5.3; E = [E[0] + ex * 0.7, E[1] + ez * 0.7];
+          var span = 6.3; E = [E[0] + ex * 0.7, E[1] + ez * 0.7];
           var gr = Math.atan2(-ez, ex), half = span / 2, up = e ? -1 : 1, GT = LW + 0.45, GB = LW - 2.6;
           var PLATE = hex('#4b4a44'), RUST = hex('#6b4a34'), BRACE = hex('#b0392e'), BEAM = hex('#2f3134');
           [0, 1].forEach(function (lf) {

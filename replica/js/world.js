@@ -60,7 +60,7 @@
     // (the river under Portora's sluice deck: the aerial's concrete deck had been read as a bar of land right across the Erne)
     if (x > 84 && x < 143 && z > -609 && z < -585) return -4;
     //  (and the lock beside it: the chamber between the lock's river wall and the castle bank - js/estate.js)
-    if (z > -621.6 && z < -573.4) { var wxL = 77.2 + (z + 621.1) * 0.0998; if (x > wxL - 6.0 && x < wxL + 0.7) return -4; }
+    if (z > -621.6 && z < -573.4) { var wxL = 77.7 + (z + 621.1) * 0.1486; if (x > wxL - 7.7 && x < wxL + 4.5) return -4; }   // (and the river just outside the wall: the aerial's bright wall and its shadow had been read as land)
     var w = GR.water, fx = (x + w.ext) / w.cell - 0.5, fz = (z + w.ext) / w.cell - 0.5, n = w.n, i = Math.floor(fx), j = Math.floor(fz);
     if (fx < -40 || fz < -40 || fx > n + 40 || fz > n + 40) return 200;
     i = Math.max(0, Math.min(n - 2, i)); j = Math.max(0, Math.min(n - 2, j));

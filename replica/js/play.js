@@ -39,7 +39,8 @@
     '#gMark i{font-style:normal;font-size:26px;color:#3dffa0;line-height:1;filter:drop-shadow(0 0 6px rgba(61,255,160,.8))}#gMark.edge i{color:#ffd166;font-size:30px}#gMark[hidden]{display:none}' +
     '#gArrow i{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffd166;color:#1b1b1b;font-style:normal;font-size:16px}' +
     '#gToasts{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:12;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,520px)}' +
-    '.gtoast{background:rgba(14,20,30,.9);color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:gt .3s ease}.gtoast b{color:#39ff9e}' +
+    '.gach{display:flex;gap:10px;align-items:center;border:1px solid #ffd166;background:linear-gradient(135deg,rgba(40,30,8,.95),rgba(14,20,30,.95))!important}.gach .ai{font-size:30px}.gach b{color:#ffd166!important}.gach small{display:block;color:#c9d3dd;font-size:12px}#gRun{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(14,20,30,.85);color:#fff;border:1px solid #39ff9e;border-radius:12px;padding:7px 14px;font:600 15px system-ui;text-align:center;pointer-events:none}#gRun[hidden]{display:none}#gRun span{font:700 20px ui-monospace,monospace;color:#39ff9e;margin-left:8px}#gRun small{display:block;font-weight:500;font-size:12px;color:#9fb3c8}.achl li{display:flex;gap:10px;align-items:center}.achl li .ai{font-size:24px;width:32px;text-align:center}.achl li.no{opacity:.55}.achl li small{display:block}'
+    + '.gtoast{background:rgba(14,20,30,.9);color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:gt .3s ease}.gtoast b{color:#39ff9e}' +
     '.gbanner{background:linear-gradient(90deg,#173a2f,#1d2a3d);border:1px solid #39ff9e;font-size:16px;text-align:center}.gbanner small{display:block;color:#cfe0ef;font-size:13px}' +
     '@keyframes gt{from{opacity:0;transform:translateY(-8px)}}' +
     '#gDlg{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;width:min(94vw,680px);background:rgba(12,18,28,.94);color:#eef3f8;border:1px solid #2c3e57;border-radius:16px;padding:14px 16px}' +
@@ -786,7 +787,7 @@
       coin: function () { tone(988, 0.07, 'square', 0.06); tone(1319, 0.18, 'square', 0.06, 0, 0.06); }, jump: function () { tone(300, 0.15, 'sine', 0.08, 600); },
       hit: function () { tone(140, 0.12, 'square', 0.1, 60); tone(880, 0.2, 'triangle', 0.1, 1760, 0.05); }, talk: function () { tone(440 + Math.random() * 200, 0.04, 'square', 0.025); },
       quest: function () { [392, 523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.3, 'triangle', 0.1, 0, i * 0.09); }); },
-      glitch: function () { for (var i = 0; i < 6; i++) tone(80 + Math.random() * 900, 0.06, 'sawtooth', 0.05, 0, i * 0.05); }, splash: function () { tone(400, 0.4, 'sine', 0.1, 80); }, title: function () { tone(55, 6.5, 'sine', 0.12); [[220, 0.2], [277.2, 0.9], [329.6, 1.6], [440, 2.3], [554.4, 3.1]].forEach(function (q) { tone(q[0], 6.2 - q[1], 'triangle', 0.045, 0, q[1]); }); [880, 1108.7, 1318.5, 1760].forEach(function (f, i) { tone(f, 1.6, 'sine', 0.03, 0, 3.4 + i * 0.22); }); }, rise: function () { tone(55, 0.7, 'sawtooth', 0.05, 150); tone(140, 0.5, 'triangle', 0.05, 520, 0.35); tone(980, 0.25, 'sine', 0.04, 1500, 0.8); }, boing: function () { tone(180, 0.35, 'sine', 0.14, 720); } };
+      glitch: function () { for (var i = 0; i < 6; i++) tone(80 + Math.random() * 900, 0.06, 'sawtooth', 0.05, 0, i * 0.05); }, splash: function () { tone(400, 0.4, 'sine', 0.1, 80); }, ach: function () { [523.3, 659.3, 784, 1046.5].forEach(function (f, i) { tone(f, 0.22 + i * 0.05, 'triangle', 0.075, 0, i * 0.085); }); tone(1568, 0.5, 'sine', 0.03, 0, 0.36); }, title: function () { tone(55, 6.5, 'sine', 0.12); [[220, 0.2], [277.2, 0.9], [329.6, 1.6], [440, 2.3], [554.4, 3.1]].forEach(function (q) { tone(q[0], 6.2 - q[1], 'triangle', 0.045, 0, q[1]); }); [880, 1108.7, 1318.5, 1760].forEach(function (f, i) { tone(f, 1.6, 'sine', 0.03, 0, 3.4 + i * 0.22); }); }, rise: function () { tone(55, 0.7, 'sawtooth', 0.05, 150); tone(140, 0.5, 'triangle', 0.05, 520, 0.35); tone(980, 0.25, 'sine', 0.04, 1500, 0.8); }, boing: function () { tone(180, 0.35, 'sine', 0.14, 720); } };
     return { play: function (n) { if (lib[n]) try { lib[n](); } catch (e) { } }, set: function () { }, unlock: ac };
   })();
   function sfx(n) { if (BC.Audio) BC.Audio.play(n); }
@@ -1166,7 +1167,7 @@
   function journal(tab) {
     if (!G) return; tab = tab || 'quests'; busy++; UI.jn.hidden = false;
     var B = bank(), h = '<div class="jn"><h2>📜 Journal</h2><small style="color:#9fb3c8">' + esc(B.long) + ' · ' + esc(B.spec) + ' · Level ' + lvl() + ' · ' + G.xp + ' XP</small>' +
-      '<div class="tabs"><button data-t="quests" class="' + (tab === 'quests' ? 'on' : '') + '">Quests</button><button data-t="codex" class="' + (tab === 'codex' ? 'on' : '') + '">Codex</button><button data-t="spec" class="' + (tab === 'spec' ? 'on' : '') + '">Specification</button><button data-t="notes" class="' + (tab === 'notes' ? 'on' : '') + '">Notes</button><button data-t="travel" class="' + (tab === 'travel' ? 'on' : '') + '">⚡ Travel</button><button data-t="x" style="margin-left:auto">Close ✕</button></div>';
+      '<div class="tabs"><button data-t="quests" class="' + (tab === 'quests' ? 'on' : '') + '">Quests</button><button data-t="codex" class="' + (tab === 'codex' ? 'on' : '') + '">Codex</button><button data-t="spec" class="' + (tab === 'spec' ? 'on' : '') + '">Specification</button><button data-t="notes" class="' + (tab === 'notes' ? 'on' : '') + '">Notes</button><button data-t="travel" class="' + (tab === 'travel' ? 'on' : '') + '">⚡ Travel</button><button data-t="ach" class="' + (tab === 'ach' ? 'on' : '') + '">🏆 Achievements</button><button data-t="x" style="margin-left:auto">Close ✕</button></div>';
     if (tab === 'quests') {
       var tq = tracked();
       h += '<h3>The Glitch Protocol · the story</h3><ul>' + (S.CHAPTERS || []).map(function (c) {
@@ -1186,6 +1187,10 @@
       h += '<h3>' + esc(B.spec) + '</h3><p style="color:#9fb3c8;font-size:13px;margin:0 0 6px">Every answer you give is recorded against its topic. Aim for a green bar on each.</p>';
       B.topics.forEach(function (t, i) { var r = G.topics[G.level + ':' + i] || [0, 0], p = r[1] ? r[0] / r[1] : 0;
         h += '<div class="sp"><span>' + esc(t) + '</span><div class="gh-bar"><i style="width:' + (p * 100) + '%;background:' + (p >= 0.7 ? '#39ff9e' : p >= 0.4 ? '#ffd166' : '#ff6b81') + '"></i></div><small>' + r[0] + '/' + r[1] + '</small></div>'; });
+    } else if (tab === 'ach') {
+      var nA = ACHS.filter(function (a) { return ACH.got[a.id]; }).length;
+      h += '<h3>🏆 Achievements · ' + nA + ' / ' + ACHS.length + '</h3><ul class="achl">' + ACHS.map(function (a) { var ok = ACH.got[a.id], b = a.id === 'tow' || a.id === 'tow2' ? ACH.best.tow : a.id === 'try' ? ACH.best.try : 0;
+        return '<li class="' + (ok ? 'got' : 'no') + '"><span class="ai">' + (ok ? a.i : '🔒') + '</span><div><b>' + esc(a.n) + '</b><small>' + esc(a.d) + (b ? ' · your best ' + fmtT(b) : '') + '</small></div></li>'; }).join('') + '</ul>';
     } else if (tab === 'travel') {
       G.relays = G.relays || { court: true };
       h += '<h3>Fast travel</h3><p style="color:#9fb3c8;font-size:13px;margin:0 0 8px">Data relays you have found. Walk near a relay to add it.</p><ul>' + RELAYS.map(function (r) { var ok = G.relays[r.id];
@@ -1198,6 +1203,105 @@
     UI.jn.querySelectorAll('button[data-go]').forEach(function (b) { b.onclick = function () { UI.jn.hidden = true; busy--; travel(b.getAttribute('data-go')); }; });
     UI.jn.querySelectorAll('button[data-tr]').forEach(function (b) { b.onclick = function () { G.track = b.getAttribute('data-tr'); save(); UI.jn.hidden = true; busy--; journal('quests'); hudT = 0; }; });
     UI.jn.querySelectorAll('button[data-arm]').forEach(function (b) { b.onclick = function () { UI.jn.hidden = true; busy--; if (BC.Combat) BC.Combat.armoury(); }; });
+  }
+
+  // ---------------- achievements (v186) ----------------
+  //  kept apart from the save game, on this device, across new games: the ones unlocked (with when) and the best times
+  var ACH_KEY = 'ergs-glitch-ach', ACH = (function () { try { return JSON.parse(localStorage.getItem(ACH_KEY) || 'null') || {}; } catch (e) { return {}; } })();
+  ACH.got = ACH.got || {}; ACH.best = ACH.best || {};
+  function achSave() { try { localStorage.setItem(ACH_KEY, JSON.stringify(ACH)); } catch (e) { } }
+  var ACHS = [
+    { id: 'tow', i: '🏃', n: 'The Towpath Run', d: 'Run the towpath from Portora Castle to the boathouse - 646 m along the Erne - on foot: no drone, no fast travel.' },
+    { id: 'tow2', i: '⚡', n: 'Towpath Flyer', d: 'Run the towpath from the castle to the boathouse in under 2:00.' },
+    { id: 'try', i: '🏉', n: 'Try Line to Try Line', d: 'Sprint the length of a rugby pitch, try line to try line, in under 20 seconds.' },
+    { id: 'castle', i: '🏰', n: 'King of the Castle', d: 'Stand in the courtyard of Portora Castle (1612).' },
+    { id: 'boat', i: '🚣', n: 'Messing About in Boats', d: 'Find the Portora boathouse of Enniskillen Royal Boat Club.' },
+    { id: 'pitch', i: '🥾', n: 'Boots On', d: 'Set foot on one of the rugby pitches by Castle Lane.' },
+    { id: 'gates', i: '⛩️', n: 'Nice Try', d: 'Walk up to the main gates while THE GLITCH has them locked.' },
+    { id: 'k10', i: '🦠', n: 'Pest Control', d: 'Defeat 10 pieces of malware.' },
+    { id: 'k50', i: '🛡️', n: 'Human Antivirus', d: 'Defeat 50 pieces of malware.' },
+    { id: 'packets', i: '🔷', n: 'Packet Sniffer', d: 'Recover every data packet.' },
+    { id: 'relays', i: '📡', n: 'Full Signal', d: 'Find every data relay.' },
+    { id: 'trials', i: '🔥', n: 'Firewall Fighter', d: 'Pass every Firewall Trial.' },
+    { id: 'boss', i: '👾', n: 'Ctrl+Alt+Defeat', d: 'Defeat THE GLITCH at Portora Castle.' },
+    { id: 'end', i: '🎓', n: 'System Restored', d: 'Finish The Glitch Protocol.' },
+    { id: 'film', i: '🎬', n: 'Director’s Cut', d: 'Watch the opening film again from the menu.' }
+  ];
+  function fmtT(t) { var m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
+  function achieve(id) {
+    if (ACH.got[id]) return; var a = ACHS.filter(function (x) { return x.id === id; })[0]; if (!a) return;
+    ACH.got[id] = Date.now(); achSave(); sfx('ach');
+    toast('<span class="ai">' + a.i + '</span><div><b>Achievement unlocked</b><br>' + esc(a.n) + '<small>' + esc(a.d) + '</small></div>', 5600, 'gach');
+  }
+  // the towpath run: armed on the castle's bank at the path's end, timed from the moment you set off, finished at the boathouse end;
+  //  void if you take the drone, fast travel, or leave the path for more than a few seconds
+  var TP = null, TOW = null, PIT = null, achT = 0, achLast = null, towHint = 0, runHud = null;
+  function tpInit() { var P = BC.GROUNDS2 && BC.GROUNDS2.towpath; if (!P) return null; var c = [0];
+    for (var i = 1; i < P.length; i++) c.push(c[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return { P: P, c: c, L: c[c.length - 1] }; }
+  function tpNear(x, z) {   // [distance off the path, distance along it from the boathouse end]
+    var P = TP.P, best = 1e18, s = 0;
+    for (var i = 1; i < P.length; i++) { var a = P[i - 1], b = P[i], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1e-6,
+      u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)), px = a[0] + dx * u - x, pz = a[1] + dz * u - z, d = px * px + pz * pz;
+      if (d < best) { best = d; s = TP.c[i - 1] + u * Math.sqrt(l2); } }
+    return [Math.sqrt(best), s];
+  }
+  function runShow(html) { if (!runHud) runHud = el('div', { id: 'gRun', hidden: '' }); if (html == null) { runHud.hidden = true; return; } runHud.hidden = false; runHud.innerHTML = html; }
+  function towTick(dt, cheat) {
+    if (!TP) TP = tpInit(); if (!TP) return;
+    var e0 = TP.P[TP.P.length - 1], e1 = TP.P[0], dC = Math.hypot(me.x - e0[0], me.z - e0[1]), dB = Math.hypot(me.x - e1[0], me.z - e1[1]);
+    if (!TOW) {
+      if (cheat) return;
+      if (dC < 20) { TOW = { ready: true, t: 0, off: 0 }; if (!(towHint & 1) && !ACH.got.tow) { towHint |= 1; toast('🏃 <b>The Towpath Run</b><br>Run from here to the boathouse along the river - the clock starts when you set off down the towpath.', 5500); } }
+      else if (dB < 14 && !(towHint & 2) && !ACH.got.tow) { towHint |= 2; toast('🏃 <b>The Towpath Run</b> starts at Portora Castle - run the towpath from there back to here.', 4500); }
+      return;
+    }
+    if (cheat) { if (!TOW.ready) toast('🏃 Towpath Run abandoned - on foot only!', 3000); TOW = null; runShow(null); return; }
+    var n = tpNear(me.x, me.z);
+    if (TOW.ready) {
+      if (dC > 40 && n[0] > 14) { TOW = null; return; }   // (wandered off without starting)
+      if (n[1] < TP.L - 6 && n[0] < 10) { TOW.ready = false; TOW.t = 0; sfx('rise'); }
+      else return;
+    }
+    TOW.t += dt; TOW.off = n[0] > 14 ? TOW.off + dt : 0;
+    if (TOW.off > 5 || TOW.t > 900) { toast('🏃 Towpath Run abandoned - stay on the towpath!', 3000); TOW = null; runShow(null); return; }
+    if (n[1] < 9 && dB < 16) {
+      var t = TOW.t; TOW = null; runShow(null); var pb = !ACH.best.tow || t < ACH.best.tow; if (pb) { ACH.best.tow = t; achSave(); }
+      toast('🏁 <b>Towpath Run</b> · ' + fmtT(t) + (pb ? ' · personal best!' : ' · best ' + fmtT(ACH.best.tow)), 5000);
+      achieve('tow'); if (t < 120) achieve('tow2'); return;
+    }
+    runShow('🏃 <b>Towpath Run</b> <span>' + fmtT(TOW.t) + '</span><small>' + Math.max(0, Math.round(n[1])) + ' m to the boathouse</small>');
+  }
+  // try line to try line: armed standing on a try line, timed from leaving it, done crossing the far one
+  function tryTick(dt, cheat) {
+    var PS = BC.PITCHES; if (!PS) return; var hit = -1, lx = 0, lz = 0;
+    for (var i = 0; i < PS.length; i++) { var p = PS[i], c = Math.cos(p.a), s = Math.sin(p.a), dx = me.x - p.x, dz = me.z - p.z, x1 = dx * c - dz * s, z1 = dx * s + dz * c;
+      if (Math.abs(x1) < p.X + 2 && Math.abs(z1) < p.Z + p.G + 2) { hit = i; lx = x1; lz = z1; break; } }
+    if (hit < 0 || cheat) { if (PIT && PIT.t > 0) runShow(null); PIT = null; return; }
+    var P0 = PS[hit]; if (Math.abs(lx) < P0.X && Math.abs(lz) < P0.Z) achieve('pitch');
+    var sd = lz > 0 ? 1 : -1;
+    if (Math.abs(lz) > P0.Z - 2.5 && Math.abs(lz) < P0.Z + P0.G && Math.abs(lx) < P0.X && (!PIT || PIT.i !== hit || PIT.sd === sd)) {
+      if (PIT && PIT.t > 0) runShow(null); PIT = { i: hit, sd: sd, t: 0 }; return; }
+    if (!PIT || PIT.i !== hit) return;
+    PIT.t += dt; runShow('🏉 <b>Try line to try line</b> <span>' + fmtT(PIT.t) + '</span>');
+    if (-lz * PIT.sd > P0.Z) { var t = PIT.t; PIT = null; runShow(null); var pb = !ACH.best.try || t < ACH.best.try; if (pb) { ACH.best.try = t; achSave(); }
+      if (t < 20) achieve('try'); toast('🏉 Try line to try line · <b>' + fmtT(t) + '</b>' + (t < 20 ? '' : ' - under 20 s for the achievement') + (pb ? ' · personal best!' : ''), 4000); }
+    else if (PIT.t > 40) { PIT = null; runShow(null); }
+  }
+  function achTick(dt) {
+    if (!G || !me) return;
+    var jump = achLast ? Math.hypot(me.x - achLast[0], me.z - achLast[1]) : 0; achLast = [me.x, me.z];
+    var cheat = !!me.fly || jump > 10;   // (the drone; or a jump across the map - fast travel)
+    if (!TOW || TOW.ready) tryTick(dt, cheat); towTick(dt, cheat);
+    if ((achT -= dt) > 0) return; achT = 0.5;
+    var g = G;
+    if (Math.hypot(me.x - 58, me.z + 614.4) < 11) achieve('castle');
+    if (Math.hypot(me.x - 146, me.z - 35) < 24) achieve('boat');
+    var PG = BC.PORTORA_GATE; if (PG && PG.open < 0.05 && Math.hypot(me.x - PG.x, me.z - PG.z) < 7) achieve('gates');
+    if ((g.kills || 0) >= 10) achieve('k10'); if ((g.kills || 0) >= 50) achieve('k50');
+    if (SHARDS.length && Object.keys(g.packets).length >= SHARDS.length) achieve('packets');
+    if (RELAYS.length && RELAYS.every(function (r) { return g.relays && g.relays[r.id]; })) achieve('relays');
+    if (TRIALS.length && TRIALS.every(function (t) { return g.trials[t.id]; })) achieve('trials');
+    if (done('f_boss')) achieve('boss'); if (g.done) achieve('end');
   }
 
   // ---------------- title ----------------
@@ -1219,7 +1323,7 @@
     $('gtNew').onclick = function () { if ((sv || started) && !armed) { armed = true; this.innerHTML = 'Start over at ' + L[selLevel].name + '? Tap again'; return; } begin(fresh(selLevel)); };
     if ($('gtCont')) $('gtCont').onclick = function () { begin(sv); };
     if ($('gtRes')) $('gtRes').onclick = function () { closeTitle(); };
-    if ($('gtFilm')) $('gtFilm').onclick = function () { closeTitle(); var b0 = [me.x, me.y, me.z, me.yaw, me.pitch]; BC.cine.intro(function () { me.x = b0[0]; me.y = b0[1]; me.z = b0[2]; me.yaw = b0[3]; me.pitch = b0[4]; me.vy = 0; }); };
+    if ($('gtFilm')) $('gtFilm').onclick = function () { closeTitle(); achieve('film'); var b0 = [me.x, me.y, me.z, me.yaw, me.pitch]; BC.cine.intro(function () { me.x = b0[0]; me.y = b0[1]; me.z = b0[2]; me.yaw = b0[3]; me.pitch = b0[4]; me.vy = 0; }); };
     $('gtTour').onclick = function () { closeTitle(); if (started) { save(); } started = false; setGame(false); RP.setFly(true); toast('🚁 Drone tour: fly anywhere. NPCs, tasks and scaffolding are switched off. <b>🎮 Menu</b> to play.'); };
   }
   function closeTitle() { titleOpen = false; UI.title.hidden = true; }
@@ -1251,6 +1355,7 @@
     T = t; if (!started) return;
     if (BC.cine && BC.cine.on) return;   // (a film or a cut scene: the game stands still - js/cine.js)
     if (gameOn) {
+      achTick(dt);
       if (!BC.uiBusy()) G.integ = Math.min(100, G.integ + dt * 3);
       // data shards
       SHARDS.forEach(function (s) { if (G.packets[s.i]) return; if (Math.hypot(s.x - me.x, s.z - me.z) < 1.3 && Math.abs(s.y - (me.y + 1)) < 1.6) {
@@ -1439,7 +1544,7 @@
     if (!BC.Char) return; var e = R.camEye || [me.x, me.y, me.z];
     scenes(R, shadow, e);
     var onRoad = BC.cine && BC.cine.on && BC.cineNearRoute ? function (o) { return BC.cineNearRoute(o.x, o.z, 3.2); } : function () { return false; };   // (nobody stands in the film car's way)
-    NPCS.forEach(function (n) { if (!npcVisible(n) || n.id === 'glitch' || onRoad(n)) return; var d = Math.hypot(n.x - e[0], n.z - e[2]);   // (THE GLITCH itself is drawn as the pixel hive: js/glitch.js) if (n.kind === 'pupil' && (shadow || d > 26 || Math.abs(n.y - e[1]) > 3.5)) return; if (d > (shadow ? 30 : n.id === 'glitch' ? 160 : 70) || !R.inView(n.x, n.y + 1, n.z, 1.5)) return;
+    NPCS.forEach(function (n) { if (!npcVisible(n) || n.id === 'glitch' || onRoad(n)) return; var d = Math.hypot(n.x - e[0], n.z - e[2]);   /* (THE GLITCH itself is drawn as the pixel hive: js/glitch.js) */ if (n.kind === 'pupil' && (shadow || d > 26 || Math.abs(n.y - e[1]) > 3.5)) return; if (d > (shadow ? 30 : n.id === 'glitch' ? 160 : 70) || !R.inView(n.x, n.y + 1, n.z, 1.5)) return;
       if (n.object) { objectModel(R, n); return; }
       var face = !n.sit && (n.talking || Math.hypot(n.x - me.x, n.z - me.z) < 3.5); var ry = face ? Math.atan2(me.x - n.x, me.z - n.z) : n.ry0;   // (seated at a desk: stays facing it)
       n.ry += (((ry - n.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 0.15;

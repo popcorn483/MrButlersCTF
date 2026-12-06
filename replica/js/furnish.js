@@ -529,7 +529,7 @@
           var pq2 = at(o, uE, c * (Wd / 2 - 0.5)); bx(pq2[0], pq2[1], y, y + 0.45, o.a, 0.6, 0.38, PAN, MT.tile); cols.add(pq2[0], pq2[1], 0.3, 0.19, o.a, y, y + 0.45, 7);
           var cq = at(o, uE + ue * -0.2 * 0 + 0.0, c * (Wd / 2 - 0.1)); bx(cq[0], cq[1], y, y + 1.0, o.a, 0.2, 0.5, VAN, MT.paint);
           var rq = at(o, uE, c * (Wd / 2 - 0.04)); bx(rq[0], rq[1], y + 0.75, y + 0.79, o.a, 0.04, 0.8, TAP, MT.metal);
-          var bq2 = at(o, uE + ue * 0.95, c * (Wd / 2 - 0.28)); if (clearAt(uE + ue * 0.95, c * (Wd / 2 - 0.6)) && !pieceInDoor(bq2[0], bq2[1], y, o.a, 0.46, 0.4)) {   // (never in the door's way) bx(bq2[0], bq2[1], y + 0.8, y + 0.87, o.a, 0.4, 0.46, PAN, MT.tile); bx(bq2[0], bq2[1], y + 0.6, y + 0.8, o.a, 0.1, 0.1, PAN, MT.tile);
+          var bq2 = at(o, uE + ue * 0.95, c * (Wd / 2 - 0.28)); if (clearAt(uE + ue * 0.95, c * (Wd / 2 - 0.6)) && !pieceInDoor(bq2[0], bq2[1], y, o.a, 0.46, 0.4)) {   /* (never in the door's way) */ bx(bq2[0], bq2[1], y + 0.8, y + 0.87, o.a, 0.4, 0.46, PAN, MT.tile); bx(bq2[0], bq2[1], y + 0.6, y + 0.8, o.a, 0.1, 0.1, PAN, MT.tile);
             var mq2 = at(o, uE + ue * 0.95, c * (Wd / 2 - 0.015)); bx(mq2[0], mq2[1], y + 1.05, y + 1.75, o.a, 0.01, 0.5, MIR, MT.metal); }
         }
       } else if (kind === 'mac') {
