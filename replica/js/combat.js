@@ -11,7 +11,7 @@
   var TYPES = {
     virus: { name: 'Virus', hp: 40, dmg: 8, spd: 4.2, range: 1.9, cd: 1.1, xp: 10, size: 1, col: '#2ecc71', col2: '#ff3b3b', fly: 0,
       fact: 'A virus attaches itself to a host file or program. It only spreads when someone runs that file, e.g. opening an infected email attachment.' },
-    worm: { name: 'Worm', hp: 30, dmg: 6, spd: 6.2, range: 1.7, cd: 0.9, xp: 9, size: 0.85, col: '#feca57', col2: '#ff6b6b', fly: 0, group: 2,
+    worm: { name: 'Worm', hp: 30, dmg: 6, spd: 6.2, range: 1.7, cd: 0.9, xp: 9, size: 0.85, col: '#8fe04a', col2: '#2b8c66', fly: 0, group: 2,
       fact: 'A worm is standalone malware that copies itself across a network on its own, with no host file and no user action. It can eat up bandwidth very quickly.' },
     trojan: { name: 'Trojan', hp: 80, dmg: 14, spd: 3.7, range: 2.2, cd: 1.4, xp: 18, size: 1.2, col: '#c0392b', col2: '#feca57', fly: 0,
       fact: 'A Trojan horse pretends to be something useful or fun, like a free game, so you install it yourself. It then opens a backdoor to your computer.' },
@@ -396,7 +396,7 @@
       for (var j = i + 1; j < enemies.length; j++) { var o = enemies[j]; if (!o.alive) continue; var sx = o.x - e.x, sz = o.z - e.z, sd = Math.hypot(sx, sz), rr = 0.5 * (e.t.size + o.t.size); if (sd < rr && sd > 0.001) { var pu = (rr - sd) * 0.5; e.x -= sx / sd * pu; e.z -= sz / sd * pu; o.x += sx / sd * pu; o.z += sz / sd * pu; } }
       // push player out of big enemies
       if (d < 0.5 * e.t.size + 0.4 && Math.abs(p.y - e.y) < 1.5 * e.t.size && !e.t.fly) { var pu2 = (0.5 * e.t.size + 0.4 - d); p.x += dx / (d || 1) * pu2; p.z += dz / (d || 1) * pu2; }
-      if (e.type === 'worm') { e.trail.unshift([e.x, e.y, e.z]); if (e.trail.length > 18) e.trail.pop(); }
+      if (e.type === 'worm') { var t0 = e.trail[0]; if (!t0 || Math.hypot(e.x - t0[0], e.z - t0[2]) > 0.1) { e.trail.unshift([e.x, e.y, e.z]); if (e.trail.length > 30) e.trail.pop(); } else t0[1] = e.y; }   // (by distance: the body lies along the ground it crossed)
     }
     bossOn = bossNear;
     // respawn
@@ -496,11 +496,37 @@
           y = vy - 0.9; eye(-0.22, 1.05, 0.72, 0.2, [1, 0.15, 0.15, 1]); eye(0.22, 1.05, 0.72, 0.2, [1, 0.15, 0.15, 1]);
           break;
         case 'worm':
-          var tr = e.trail;
-          for (var w = 5; w >= 1; w--) { var idx = Math.min(tr.length - 1, w * 3); var q = tr[idx] || [x, y, z]; var r = 0.42 - w * 0.04; ED(sph, M4.trs(q[0], q[1] + r + Math.abs(Math.sin(t * 8 + w)) * 0.12, q[2], 0, r, r, r), w % 2 ? C : C2, gl * 0.5, 0); }
-          ED(sph, M4.trs(x, y + 0.5, z, ry, 0.5, 0.48, 0.55), C, gl, 0);
-          eye(-0.17, 0.65, 0.4, 0.14); eye(0.17, 0.65, 0.4, 0.14);
-          ED(box, M4.trs(x + fx * 0.52, y + 0.38, z + fz * 0.52, ry, 0.3, 0.05, 0.05), [0.1, 0.02, 0.04, 1], 0);
+          // (v192) one long armoured body that follows the ground it has crossed - eleven tapering segments in alternating bands, a
+          //  glowing ring at every joint and data shards along its back - humping forward like an inchworm; a big head with glowing
+          //  eyes under angry brows, a snapping jaw full of teeth and two antennae flashing like network lights; a tail spike
+          var tr = e.trail, NS = 11, pts = [], hurry = e.state === 'chase' ? 1 : 0.45, NEON = fl ? [1, 1, 1, 1] : [0.25, 1, 0.95, 1], DK = [c2[0] * 0.55, c2[1] * 0.55, c2[2] * 0.55, 1];
+          for (var w = 0; w <= NS + 1; w++) { var q = tr[w * 2]; if (!q) { var bk = w * 0.2; q = [x - fx * bk, y, z - fz * bk]; } pts.push(q); }
+          var hump = function (w) { return Math.max(0, Math.sin(t * 7 * (0.6 + hurry * 0.6) - w * 0.8)) * 0.24 * hurry + Math.sin(t * 2 + w) * 0.02; };
+          var segY = function (w) { var r = 0.34 * (1 - w / (NS + 4)) + 0.07; return [r, pts[w][1] + r * 0.95 + hump(w)]; };
+          for (var w2 = NS; w2 >= 1; w2--) {
+            var q2 = pts[w2], qn = pts[w2 - 1], sa = Math.atan2(qn[0] - q2[0], qn[2] - q2[2]); if (!isFinite(sa) || (qn[0] === q2[0] && qn[2] === q2[2])) sa = ry;
+            var A2 = segY(w2), B2 = segY(w2 - 1), r2 = A2[0], yy = A2[1], pit = -Math.atan2(B2[1] - yy, 0.2);
+            ED(sph, M4.trs(q2[0], yy, q2[2], sa, r2 * 1.08, r2, r2 * 1.45, pit), w2 % 2 ? C : DK, gl * 0.4, 0);
+            ED(sph, M4.trs(q2[0], yy - r2 * 0.35, q2[2], sa, r2 * 0.9, r2 * 0.55, r2 * 1.3, pit), [Math.min(1, c[0] * 1.15 + 0.1), Math.min(1, c[1] * 1.15 + 0.1), Math.min(1, c[2] * 1.1 + 0.1), 1], 0.1, 0);   // (a paler belly)
+            ED(cyl, M4.trs((q2[0] + qn[0]) / 2, (yy + B2[1]) / 2, (q2[2] + qn[2]) / 2, sa, r2 * 1.9, 0.035, r2 * 1.9, Math.PI / 2 + pit), NEON, 0.75, 0);   // (a thin glowing band at the joint)
+            if (w2 % 2 === 0 && w2 < NS) ED(oct, M4.trs(q2[0], yy + r2 * 0.95, q2[2], sa + t * 1.5, r2 * 0.32, r2 * 0.75, r2 * 0.32), NEON, 0.7);
+          }
+          var tq = pts[NS + 1], tl0 = pts[NS], tA = segY(NS), tsa = Math.atan2(tl0[0] - tq[0], tl0[2] - tq[2]) || ry;
+          ED(cone, M4.trs(tq[0], tA[1], tq[2], tsa, 0.12, 0.42, 0.12, -Math.PI / 2), DK, gl * 0.3, 0);   // (the tail spike, pointing back)
+          var hy = y + 0.55 + hump(0), jaw = (e.state === 'chase' ? 0.1 : 0.04) * (0.5 + 0.5 * Math.sin(t * (e.state === 'chase' ? 14 : 4) + e.seed));
+          ED(sph, M4.trs(x, hy, z, ry, 0.56, 0.5, 0.62), C, gl, 0);   // the head
+          ED(sph, M4.trs(x - fx * 0.05, hy + 0.12, z - fz * 0.05, ry, 0.5, 0.36, 0.5), DK, gl * 0.4, 0);   // (its armoured crown)
+          ED(sph, M4.trs(x + fx * 0.14, hy - 0.24 - jaw, z + fz * 0.14, ry, 0.46, 0.2, 0.5), DK, gl, 0);   // the lower jaw
+          ED(sph, M4.trs(x + fx * 0.34, hy - 0.15 - jaw * 0.5, z + fz * 0.34, ry, 0.32, 0.06 + jaw * 1.6, 0.18), [1, 0.18, 0.45, 1], 1);   // (the mouth glowing inside)
+          for (var tk = -2; tk <= 2; tk++) { var tox = tk * 0.075, tz2 = 0.45 - Math.abs(tk) * 0.03;
+            ED(cone, M4.trs(x + rx * tox + fx * tz2, hy - 0.08, z + rz * tox + fz * tz2, ry, 0.035, 0.09, 0.035, Math.PI), [1, 1, 0.96, 1], 0.2);
+            if (tk !== 0) ED(cone, M4.trs(x + rx * tox + fx * (tz2 - 0.04), hy - 0.25 - jaw, z + rz * tox + fz * (tz2 - 0.04), ry, 0.03, 0.08, 0.03), [1, 1, 0.96, 1], 0.2); }
+          y = hy - 0.55; eye(-0.2, 0.68, 0.43, 0.15, [1, 0.12, 0.35, 1]); eye(0.2, 0.68, 0.43, 0.15, [1, 0.12, 0.35, 1]);
+          [-1, 1].forEach(function (sd) {   // angry brows, and the antennae
+            ED(box, M4.trs(x + rx * sd * 0.2 + fx * 0.5, hy + 0.27, z + rz * sd * 0.2 + fz * 0.5, ry, 0.24, 0.05, 0.06, 0, sd * 0.45), [0.08, 0.06, 0.1, 1], 0);
+            var ax = x + rx * sd * 0.17 - fx * 0.08, az = z + rz * sd * 0.17 - fz * 0.08, sw = Math.sin(t * 5 + sd) * 0.15;
+            ED(cyl, M4.trs(ax, hy + 0.62, az, ry, 0.035, 0.42, 0.035, -0.35 + sw * 0.3, sd * 0.35), DK, 0, 0);
+            ED(sph, M4.trs(ax + rx * sd * 0.14 + fx * 0.05, hy + 0.84, az + rz * sd * 0.14 + fz * 0.05, 0, 0.09, 0.09, 0.09), (Math.floor(t * 4 + sd) % 2) ? NEON : [1, 0.15, 0.4, 1], 1); });
           break;
         case 'trojan':
           if (e.disguised) {
@@ -670,7 +696,7 @@
     enemies.forEach(function (e) {
       if (!e.alive || Math.hypot(e.x - A.cam.eye[0], e.z - A.cam.eye[2]) > 60 || !R.inView(e.x, e.y, e.z, 2 * e.t.size)) return;
       if (e.hidden && e.reveal <= 0) { R.draw(disc, M4.trs(e.x, A.W.groundAt(e.x, e.z) + 0.05, e.z, 0, 1.2, 0.01, 1.2), [0.4, 0.2, 0.9, 0.08 + Math.sin(t * 5) * 0.04], 1); return; }
-      var s = e.t.size; R.draw(disc, M4.trs(e.x, (e.floor || 0) + 0.04, e.z, 0, 1.1 * s, 0.01, 1.1 * s), [0, 0, 0, e.t.fly ? 0.2 : 0.35], 0);
+      var s = e.t.size, shY = e.t.fly ? (e.floor || A.W.groundAt(e.x, e.z)) : e.y; R.draw(disc, M4.trs(e.x, shY + 0.04, e.z, 0, 1.1 * s, 0.01, 1.1 * s), [0, 0, 0, e.t.fly ? 0.2 : 0.35], 0);   // (under its feet: outdoors e.floor was 0 - the shadow hung in the air over the hillside)
       if (e.wind > 0 && e.t.brute) { var rr = e.t.range + 1; R.draw(disc, M4.trs(e.x + Math.sin(e.ry) * 1.2 * s / 1.8, 0.06, e.z + Math.cos(e.ry) * 1.2 * s / 1.8, 0, rr, 0.01, rr), [1, 0.15, 0.1, 0.25 + 0.2 * Math.sin(t * 30)], 1); }
       if (e === atk.target && A.mode() === 'play') R.draw(mc.torus, M4.trs(e.x, (e.floor || 0) + 0.1, e.z, t * 2, 1.3 * s, 1.3 * s, 1.3 * s), [1, 0.85, 0.3, 0.7], 1);
     });

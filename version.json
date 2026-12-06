@@ -1,12 +1,11 @@
 {
- "version": "mbctf-v191",
+ "version": "mbctf-v192",
  "date": "2026-12-06",
  "notes": [
-  "🧱 Rooms sealed: every room on Level 00, Level 01 and B1 was flood-tested with its doors shut, and every gap where you could walk or see out without a door or a window was closed - the music rooms' walls run right to the glazing, the group rooms' slanted wall goes to the floor, the courtyard corner is glazed, the hall's corridor door is back in the wall line",
-  "🎭 The multi-purpose hall's folding partition (ID00-0045) is built, closed, as the plans draw it - the hall no longer stands open to the corridor along 19 m",
-  "🧪 Chemistry: its south wall solid as drawn, the floor and ceiling made whole under the bench along it (you could fall through), the cleaners' store, ICT hub and lift walled in",
-  "🍳 Level 01: the home economics rooms' outside walls rebuilt panel by panel and window by window from the Level 01 sheet, with floor under the kitchen units; the staff room's corner, the business studies wall and the east stair closed",
-  "🏀 B1: the sports hall's double doors put in its doorway; the PE classroom's glazing closed; the sports floor laid in boards",
-  "🚻 A corridor's last metres by the female WC had no floor - laid"
+  "🚣 The boat club from your photographs: the big shed's buff brick base, and its downstream end is now the Northridge Boathouse - NORTHRIDGE / BOATHOUSE / TOWARDS A SHARED FUTURE in gold lettering edged in black, the door in its yellow frame and the window behind its black grille; the oars stand blade-up in a rack at that end of the river side",
+  "🔤 Real lettering: big signs (the boat club, the canteen's menu boards, wayfinding) are now set in a proper typeface instead of block pixels - crisp from any distance",
+  "🪱 The worms redesigned: one long armoured body that humps along the ground it has crossed, glowing bands at every joint and data shards on its back, a big head with glowing eyes under angry brows, a snapping jaw full of teeth and antennae flashing like network lights",
+  "🌑 Enemies' shadows sit under their feet on the hillsides (they hung in the air)",
+  "📷 Sharper picture and a filmic roll-off on bright walls and sky"
  ]
 }

@@ -293,21 +293,40 @@
         box(F, a, 0, 0, S.w + 0.6, S.l + 0.6, y - 1.2, y + 0.1, hex('#9d9a92'), MT.concrete, 3);
         var ux = -Math.sin(a), uz = -Math.cos(a), nx = Math.cos(a), nz = -Math.sin(a);   // (along the river face, and out of it)
         if (S.kind === 'shed') {
-          var Hh = 4.6, PLh = 0.9;
-          // walls: the plinth, the cladding over it (the river face, the land face, the two gables), ribs on the cladding
-          [[hw, 0, 0.3, S.l], [-hw, 0, 0.3, S.l], [0, -hl, S.w, 0.3], [0, hl, S.w, 0.3]].forEach(function (w) {
-            box(F, a, w[0], w[1], w[2], w[3], y, y + PLh, PL, MT.concrete, 1); box(F, a, w[0], w[1], w[2], w[3], y + PLh, y + Hh, GRN, MT.metal, 1); });
+          var Hh = 4.6, PLh = 1.2, BRK = hex('#c8b184');
+          // walls: the buff brick base, the green cladding over it (the river face, the land face, the two gables), ribs on the cladding.
+          //  (v192, from the club's own photographs: the base is buff brick - waist high along the river, up past the door heads on the
+          //  downstream gable, the Northridge Boathouse end)
+          [[hw, 0, 0.3, S.l, PLh], [-hw, 0, 0.3, S.l, PLh], [0, -hl, S.w, 0.3, PLh], [0, hl, S.w, 0.3, 2.75]].forEach(function (w) {
+            box(F, a, w[0], w[1], w[2], w[3], y, y + w[4], BRK, MT.brick, 1); box(F, a, w[0], w[1], w[2], w[3], y + w[4], y + Hh, GRN, MT.metal, 1); });
+          for (var gr = -hw + 0.3; gr < hw; gr += 0.3) box(F, a, gr, hl + 0.17, 0.12, 0.05, y + 2.75, y + Hh + (1 - Math.abs(gr) / hw) * S.w * 0.11 - 0.1, RIB, MT.metal);   // (the gable's cladding ribs)
           for (var r = -hl + 0.5; r < hl; r += 0.9) { box(F, a, hw + 0.17, r, 0.05, 0.12, y + PLh, y + Hh, RIB, MT.metal); box(F, a, -hw - 0.17, r, 0.05, 0.12, y + PLh, y + Hh, RIB, MT.metal); }
           // the downstream gable: a wide roller door the boats come out through; a door for people at the end of the river face
-          box(F, a, 0.6, hl + 0.17, 5.0, 0.12, y, y + 3.9, DOOR, MT.metal); for (var dr = 0; dr < 12; dr++) box(F, a, 0.6, hl + 0.24, 5.0, 0.02, y + 0.15 + dr * 0.31, y + 0.18 + dr * 0.31, hex('#4a5155'), MT.metal);
+          box(F, a, -2.65, hl + 0.17, 3.9, 0.12, y, y + 2.7, DOOR, MT.metal); for (var dr = 0; dr < 8; dr++) box(F, a, -2.65, hl + 0.24, 3.9, 0.02, y + 0.15 + dr * 0.31, y + 0.18 + dr * 0.31, hex('#4a5155'), MT.metal);
+          // the Northridge Boathouse end: its door in a yellow frame, a window behind a black mesh grille, the name over them in gold
+          //  letters edged in black - NORTHRIDGE / BOATHOUSE / TOWARDS A SHARED FUTURE
+          box(F, a, 0.75, hl + 0.19, 1.3, 0.1, y, y + 2.35, hex('#e2c12a'), MT.paint); box(F, a, 0.75, hl + 0.22, 1.05, 0.1, y, y + 2.22, hex('#1c1f22'), MT.metal);
+          box(F, a, 3.3, hl + 0.19, 1.9, 0.08, y + 0.85, y + 2.45, hex('#2b2f33'), MT.metal);
+          for (var mg = 0; mg < 10; mg++) box(F, a, 2.4 + mg * 0.2, hl + 0.24, 0.025, 0.02, y + 0.85, y + 2.45, hex('#0e0f10'), MT.metal);
+          for (var mh = 0; mh < 8; mh++) box(F, a, 3.3, hl + 0.24, 1.9, 0.02, y + 0.95 + mh * 0.2, y + 0.975 + mh * 0.2, hex('#0e0f10'), MT.metal);
+          if (ctx.font) { var gu = [Math.cos(a), -Math.sin(a)], gn = [Math.sin(a), Math.cos(a)], INK = hex('#121212'), pg = F(-0.6, hl + 0.2);
+            [['NORTHRIDGE', 4.05, 0.62], ['BOATHOUSE', 3.3, 0.62], ['TOWARDS A SHARED FUTURE', 2.86, 0.27]].forEach(function (ln) {
+              ctx.font(ln[0], pg, gu[0], gu[1], gn[0], gn[1], y + ln[1], ln[2], GOLD, { edge: true, edgeCol: INK, res: ln[2] > 0.4 ? 44 : 30 }); }); }
           box(F, a, hw + 0.17, hl - 1.6, 0.1, 1.0, y, y + 2.15, hex('#22302a'), MT.metal);
           pitched(F, a, y + Hh, hw, hl, S.w * 0.11, ROOF, GRN, 0.3);
           // the name, and the oars over it
-          if (ctx.letters) { var pb = F(hw + 0.2, -0.8); ctx.letters('ENNISKILLEN ROYAL BOAT CLUB', pb, ux, uz, nx, nz, y + 2.0, 0.1, GOLD); }
+          if (ctx.font) { var pb = F(hw + 0.2, -0.8); ctx.font('ENNISKILLEN ROYAL BOAT CLUB', pb, ux, uz, nx, nz, y + 2.15, 0.36, GOLD, { res: 36 }); }
           var BL = [hex('#151515'), hex('#f2c230'), hex('#c8202f')];
-          for (var o = 0; o < 11; o++) { var oz = -hl + 2.4 + o * (S.l - 5.4) / 10, oc = F(hw + 0.25, oz);
-            B.add(BC.P.box(), M4.trs(oc[0], y + 3.45, oc[1], a, 0.04, 1.3, 0.04), hex('#e8e2d0'), MT.wood);
-            B.add(BC.P.box(), M4.trs(oc[0], y + 4.25, oc[1], a, 0.03, 0.42, 0.17), BL[0], MT.paint); B.add(BC.P.box(), M4.trs(oc[0] + nx * 0.01, y + 4.32, oc[1] + nz * 0.01, a, 0.03, 0.08, 0.17), BL[1 + (o % 2)], MT.paint); }
+          // (the photographs: the oars stand blade-up in a rack against the wall at the Northridge end of the river face, a few with
+          //  maroon blades leaning further along)
+          for (var o = 0; o < 14; o++) { var oz = hl - 0.9 - o * 0.17, lean = 0.12 + 0.03 * (o % 3), oc = F(hw + 0.35 + lean * 0.5, oz);
+            B.add(BC.P.box(), M4.trs(oc[0], y + 1.85, oc[1], a, 0.04, 3.6, 0.04), hex('#e8e2d0'), MT.wood);
+            B.add(BC.P.box(), M4.trs(oc[0] + nx * 0.02, y + 3.85, oc[1] + nz * 0.02, a, 0.03, 0.5, 0.2), BL[0], MT.paint);
+            B.add(BC.P.box(), M4.trs(oc[0] + nx * 0.035, y + 3.95, oc[1] + nz * 0.035, a, 0.02, 0.1, 0.2), BL[1 + (o % 2)], MT.paint); }
+          box(F, a, hw + 0.4, hl - 2.0, 0.08, 2.6, y + 1.2, y + 1.26, hex('#3a3f44'), MT.metal);   // (the rack's rail)
+          for (var o2 = 0; o2 < 3; o2++) { var oc2 = F(hw + 0.45, -2.2 - o2 * 0.22);
+            B.add(BC.P.box(), M4.trs(oc2[0], y + 1.85, oc2[1], a, 0.04, 3.6, 0.04), hex('#e8e2d0'), MT.wood);
+            B.add(BC.P.box(), M4.trs(oc2[0] + nx * 0.02, y + 3.85, oc2[1] + nz * 0.02, a, 0.03, 0.5, 0.2), hex('#7a1f2b'), MT.paint); }
         } else if (S.kind === 'club') {   // the clubhouse: pale cladding, two floors, its deck along the water
           var H2 = 5.4;
           [[hw, 0, 0.3, S.l], [-hw, 0, 0.3, S.l], [0, -hl, S.w, 0.3], [0, hl, S.w, 0.3]].forEach(function (w) { box(F, a, w[0], w[1], w[2], w[3], y, y + 0.5, PL, MT.concrete, 1); box(F, a, w[0], w[1], w[2], w[3], y + 0.5, y + H2, PALE, MT.wood, 1); });

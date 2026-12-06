@@ -591,6 +591,8 @@
     '}',
     'void main(){',
     '  vec3 c = fxaa(vU);',
+    '  vec3 b4 = 0.25*(texture2D(uT, vU + vec2(uPx.x, 0.0)).rgb + texture2D(uT, vU - vec2(uPx.x, 0.0)).rgb + texture2D(uT, vU + vec2(0.0, uPx.y)).rgb + texture2D(uT, vU - vec2(0.0, uPx.y)).rgb);',
+    '  c = max(c + (c - b4) * 0.3, 0.0);',   // (v192) a light sharpen: the picture is drawn below screen size on most machines and was soft
     '  if (uInk > 0.0) {',   // cartoon ink: a soft dark line where the picture changes sharply (object edges, not texture)
     '    float a0 = dot(texture2D(uT, vU + vec2(-1.0,-1.0)*uPx).rgb, LU), a1 = dot(texture2D(uT, vU + vec2(0.0,-1.0)*uPx).rgb, LU), a2 = dot(texture2D(uT, vU + vec2(1.0,-1.0)*uPx).rgb, LU);',
     '    float b0 = dot(texture2D(uT, vU + vec2(-1.0,0.0)*uPx).rgb, LU), b2 = dot(texture2D(uT, vU + vec2(1.0,0.0)*uPx).rgb, LU);',
@@ -599,6 +601,7 @@
     '    c *= 1.0 - uInk * smoothstep(0.3, 0.65, sqrt(gx*gx + gy*gy)); }',
     '  vec3 bl = texture2D(uB, vU).rgb;',
     '  c += bl * uBloom;',
+    '  vec3 tm = (c*(2.51*c + 0.03))/(c*(2.43*c + 0.59) + 0.14); c = mix(c, tm, 0.28);',   // (v192) a filmic shoulder: bright walls and sky roll off instead of clipping flat
     '  float l = dot(c, LU); c = mix(vec3(l), c, uSat);',   // saturation
     '  c = c*c*(3.0-2.0*c)*0.35 + c*0.65;',                  // gentle S-curve contrast
     '  vec2 q = vU - 0.5; c *= 1.0 - dot(q, q) * uVig;',      // vignette

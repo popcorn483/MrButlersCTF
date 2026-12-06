@@ -23,6 +23,9 @@
     B.add(prim, M4.ident(), col, mat);
   }
   function text(B, s, p, ux, uz, nx, nz, y, px, col, MT) {   // block letters on a wall, centred at p, baseline y
+    // (v192: big lettering - menu boards, wayfinding, names on buildings - set in a real typeface instead, crisp at any distance; the
+    //  small signs keep the light block letters, which cost a fraction of the triangles)
+    if (px >= 0.045 && BC.fontText && typeof document !== 'undefined') { BC.fontText(B, String(s).toUpperCase(), p, ux, uz, nx, nz, y, px * 5, col, MT, { res: px >= 0.09 ? 36 : 26, font: 'bold ' + (px >= 0.09 ? 36 : 26) + 'px "Trebuchet MS", "Segoe UI", Arial, sans-serif' }); return; }
     s = s.toUpperCase().replace(/[^A-Z0-9 .\-\/&=+!?:,'%()*<>^]/g, ''); var cw = 4 * px, x0 = -(s.length * cw - px) / 2;
     for (var i = 0; i < s.length; i++) { var g = F[s[i]] || F[' '];
       for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (g[r * 3 + c] === '1') {
@@ -30,6 +33,26 @@
   }
 
   BC.blockText = function (B, s, p, ux, uz, nx, nz, y, px, col, MT) { text(B, s, p, ux, uz, nx, nz, y, px, col, MT); };
+  // (v192) real lettering for the big outdoor signs: the words set in a typeface on a hidden canvas, then built as thin strips row by row
+  //  (each row's runs of ink merged into one strip) - serif capitals like the signs in the photographs, not the 3x5 block font.
+  //  Centred at p, cap height capH metres from baseline y; edge: a dark rim round the letters (as the boathouse's gold lettering has)
+  BC.fontText = function (B, s, p, ux, uz, nx, nz, y, capH, col, MT, opt) {
+    opt = opt || {}; var RES = opt.res || 40, font = opt.font || 'bold ' + RES + 'px Georgia, "Times New Roman", serif';
+    var cv = document.createElement('canvas'), cx = cv.getContext('2d'); cx.font = font;
+    var tw = Math.ceil(cx.measureText(s).width) + 8, th = Math.ceil(RES * 1.25) + 8; cv.width = tw; cv.height = th;
+    cx.font = font; cx.textBaseline = 'alphabetic'; cx.fillStyle = '#fff';
+    var base = th - 4 - Math.round(RES * 0.22), edge = opt.edge ? Math.max(1, Math.round(RES * 0.05)) : 0;
+    if (edge) { cx.lineJoin = 'round'; cx.lineWidth = edge * 2; cx.strokeStyle = '#f00'; cx.strokeText(s, 4, base); }
+    cx.fillText(s, 4, base);
+    var im = cx.getImageData(0, 0, tw, th).data, capPx = RES * 0.72, m = capH / capPx, w0 = (tw - 8) * m;
+    function runs(test, colr, dz) {
+      for (var r = 0; r < th; r++) { var c = 0, yy = y + (base - r - 1) * m;
+        while (c < tw) { if (!test(im[(r * tw + c) * 4], im[(r * tw + c) * 4 + 1])) { c++; continue; }
+          var c0 = c; while (c < tw && test(im[(r * tw + c) * 4], im[(r * tw + c) * 4 + 1])) c++;
+          var off = -w0 / 2 + ((c0 + c) / 2 - 4) * m; quad(B, [p[0] + ux * off + nx * dz, p[1] + uz * off + nz * dz], ux, uz, (c - c0) * m, m, yy, colr, MT.paint, nx, nz); } } }
+    runs(function (rr, gg) { return gg > 110; }, col, 0.012);   // (the letters: where the white fill is)
+    if (edge) runs(function (rr, gg) { return rr > 110 && gg <= 110; }, opt.edgeCol, 0.008);   // (their rim: the stroke outside the fill)
+  };
   BC.fitout = function (ctx) {
     BC.BOARDS = [];
     var S = ctx.S, info = ctx.info, FB = ctx.FB, cols = ctx.cols, PRIMS = ctx.PRIMS, hex = ctx.hex, MT = ctx.MT, P = ctx.P, R = ctx.R;
