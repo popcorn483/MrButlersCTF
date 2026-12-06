@@ -1,14 +1,9 @@
 {
- "version": "mbctf-v182",
+ "version": "mbctf-v183",
  "date": "2026-12-06",
  "notes": [
-  "🎬 The opening film has a new, funnier script (the last line is the same), and the narrator picks the most natural voice your browser has and speaks a sentence at a time",
-  "🚗 Nobody stands in the car's way in the film any more, and the main gates are just 'the main gates' everywhere",
-  "🚙 New cars everywhere - one smooth body with a proper windscreen, wheel arches with the wheels in them, bumpers, lamps and number plates - no more gaps",
-  "🏰 Portora Castle as it stands today, from photographs: a lower ruin, the two tall flankers broken open, the squat south tower, low bawn walls and a lawn inside with a path round it. THE GLITCH's arena deck now stands on its own scaffold frame",
-  "😂 The malware talks: speech bubbles in character (the adware will try to sell you things). The adware now looks like a proper pop-up window",
-  "⚡ Faster loading: the world builds about 30% quicker",
-  "🎨 A little more colour",
-  "🐛 Fixed: THE GLITCH could not be talked to for the final fight"
+  "🤖 Characters and malware get a proper cartoon finish: glossy toy shells with clean light-and-shade, a bright rim of light, a fine ink outline and richer colour - in any art style",
+  "🏙️ After your first quest, a title sequence: the camera rises from the front lawns into a sweep over the whole school as BYTE CITY draws itself together across the screen",
+  "🐛 Fixed: the opening film could start again after it ended"
  ]
 }

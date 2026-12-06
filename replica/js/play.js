@@ -685,7 +685,10 @@
     banner('Quest complete: ' + Q.title, rew);
     if (Q.id === 'p_arrive') { var mb = npc('mrb'); if (mb && mb.home) { mb.x = mb.home[0]; mb.y = mb.home[1]; mb.z = mb.home[2]; mb.ry = mb.ry0 = mb.home[3]; } }
     if (Q.id === 'f_end') { G.done = true; setTimeout(function () { banner('THE GLITCH PROTOCOL · COMPLETE', 'ADA is restored · thanks for playing'); }, 2600); }
-    setTimeout(startNewQuests, 1800); hudT = 0;
+    if (Q.id === 'p_arrive' && BC.cine && BC.cine.titleCard && !(G.flags && G.flags.titleSeen)) {   // (v181: the title card, once the first quest's talk is over)
+      G.flags.titleSeen = true; save(); var tw = setInterval(function () { if (BC.uiBusy && BC.uiBusy()) return; clearInterval(tw); setTimeout(function () { BC.cine.titleCard(startNewQuests); }, 600); }, 300);
+    } else setTimeout(startNewQuests, 1800);
+    hudT = 0;
   }
   function ctfSolved() { try { var d = JSON.parse(localStorage.getItem('mbctf-progress-v1') || '{}'); return Object.keys(d.solved || {}).filter(function (k) { return !(d.solved[k] && d.solved[k].r); }).length; } catch (e) { return 0; } }
   var LV_ORDER = ['ks3', 'y11', 'y12', 'as'];
@@ -775,7 +778,7 @@
       coin: function () { tone(988, 0.07, 'square', 0.06); tone(1319, 0.18, 'square', 0.06, 0, 0.06); }, jump: function () { tone(300, 0.15, 'sine', 0.08, 600); },
       hit: function () { tone(140, 0.12, 'square', 0.1, 60); tone(880, 0.2, 'triangle', 0.1, 1760, 0.05); }, talk: function () { tone(440 + Math.random() * 200, 0.04, 'square', 0.025); },
       quest: function () { [392, 523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.3, 'triangle', 0.1, 0, i * 0.09); }); },
-      glitch: function () { for (var i = 0; i < 6; i++) tone(80 + Math.random() * 900, 0.06, 'sawtooth', 0.05, 0, i * 0.05); }, splash: function () { tone(400, 0.4, 'sine', 0.1, 80); }, rise: function () { tone(55, 0.7, 'sawtooth', 0.05, 150); tone(140, 0.5, 'triangle', 0.05, 520, 0.35); tone(980, 0.25, 'sine', 0.04, 1500, 0.8); }, boing: function () { tone(180, 0.35, 'sine', 0.14, 720); } };
+      glitch: function () { for (var i = 0; i < 6; i++) tone(80 + Math.random() * 900, 0.06, 'sawtooth', 0.05, 0, i * 0.05); }, splash: function () { tone(400, 0.4, 'sine', 0.1, 80); }, title: function () { tone(55, 6.5, 'sine', 0.12); [[220, 0.2], [277.2, 0.9], [329.6, 1.6], [440, 2.3], [554.4, 3.1]].forEach(function (q) { tone(q[0], 6.2 - q[1], 'triangle', 0.045, 0, q[1]); }); [880, 1108.7, 1318.5, 1760].forEach(function (f, i) { tone(f, 1.6, 'sine', 0.03, 0, 3.4 + i * 0.22); }); }, rise: function () { tone(55, 0.7, 'sawtooth', 0.05, 150); tone(140, 0.5, 'triangle', 0.05, 520, 0.35); tone(980, 0.25, 'sine', 0.04, 1500, 0.8); }, boing: function () { tone(180, 0.35, 'sine', 0.14, 720); } };
     return { play: function (n) { if (lib[n]) try { lib[n](); } catch (e) { } }, set: function () { }, unlock: ac };
   })();
   function sfx(n) { if (BC.Audio) BC.Audio.play(n); }

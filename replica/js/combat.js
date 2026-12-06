@@ -452,6 +452,8 @@
 
   // ---------------- drawing (3D) ----------------
   function draw(sh) {
+    // (v181: the malware in the characters' toy materials - cartoon-lit gloss shells, polished trims - whatever the world's style)
+    var ED = function (mesh, m, col, glow, mat) { A.R.draw(mesh, m, col, glow, mat === 9 ? 29 : (mat === undefined || mat === 0 || mat === 3) ? 28 : mat); };
     var g = G(); if (!g) return;
     var R = A.R, M4 = BC.M4, mc = R.meshCache, sph = mc.sphere, box = mc.box, rb = mc.rbox || box, oct = mc.octa, tor = mc.torus, cyl = mc.cyl, cone = mc.cone, t = T();
     var ex = A.cam.eye[0], ez = A.cam.eye[2], lim = sh ? 40 : 80;
@@ -470,105 +472,105 @@
       var inv = e.hidden && e.reveal <= 0; if (inv && (sh || Math.random() < 0.85)) continue;
       if (sh) {   // one simple shape per enemy in the shadow map, and only near the player
         if (Math.hypot(e.x - A.player.x, e.z - A.player.z) > 26) continue;
-        R.draw(e.t.fly ? sph : rb, M4.trs(e.x, e.y + 0.8 * e.t.size, e.z, e.ry, 1.1 * e.t.size, 1.3 * e.t.size, 1.1 * e.t.size), [1, 1, 1, 1], 0); continue;
+        ED(e.t.fly ? sph : rb, M4.trs(e.x, e.y + 0.8 * e.t.size, e.z, e.ry, 1.1 * e.t.size, 1.3 * e.t.size, 1.1 * e.t.size), [1, 1, 1, 1], 0); continue;
       }
       if (!R.inView(e.x, e.y + e.t.size, e.z, 2 * e.t.size + (e.type === 'botnet' ? 3 : 0))) continue;
       if (Math.hypot(e.x - ex, e.z - ez) > 55 && e.type !== 'megaware') {   // far away: a cheap low-detail version
-        var fc = hx(e.t.col); R.draw(e.t.fly ? sph : rb, M4.trs(e.x, e.y + 0.8 * e.t.size, e.z, e.ry, 1.1 * e.t.size, 1.3 * e.t.size, 1.1 * e.t.size), [fc[0], fc[1], fc[2], 1], e.flash > 0 ? 1 : 0.15); continue;
+        var fc = hx(e.t.col); ED(e.t.fly ? sph : rb, M4.trs(e.x, e.y + 0.8 * e.t.size, e.z, e.ry, 1.1 * e.t.size, 1.3 * e.t.size, 1.1 * e.t.size), [fc[0], fc[1], fc[2], 1], e.flash > 0 ? 1 : 0.15); continue;
       }
       var s = e.t.size, c = hx(e.t.col), c2 = hx(e.t.col2), fl = e.flash > 0 ? 1 : 0, wind = e.wind > 0 ? 0.5 + 0.5 * Math.sin(t * 40) : 0;
       var C = fl ? [1, 1, 1, 1] : [c[0], c[1], c[2], 1], C2 = [c2[0], c2[1], c2[2], 1], gl = fl ? 1 : wind * 0.6;
       var x = e.x, z = e.z, y = e.y, ry = e.ry, bob = Math.sin(t * 6 + e.seed) * 0.08, fx = Math.sin(ry), fz = Math.cos(ry), rx = Math.cos(ry), rz = -Math.sin(ry);
       var eye = function (ox, oy, oz, r, pupil) {   // eyes on the front of a body
         var px = x + rx * ox + fx * oz, pz = z + rz * ox + fz * oz;
-        R.draw(sph, M4.trs(px, y + oy, pz, ry, r, r, r * 0.7), [1, 1, 1, 1], 0.15);
-        R.draw(sph, M4.trs(px + fx * r * 0.45, y + oy, pz + fz * r * 0.45, ry, r * 0.5, r * 0.55, r * 0.35), pupil || [0.05, 0.05, 0.08, 1], pupil ? 1 : 0);
+        ED(sph, M4.trs(px, y + oy, pz, ry, r, r, r * 0.7), [1, 1, 1, 1], 0.15);
+        ED(sph, M4.trs(px + fx * r * 0.45, y + oy, pz + fz * r * 0.45, ry, r * 0.5, r * 0.55, r * 0.35), pupil || [0.05, 0.05, 0.08, 1], pupil ? 1 : 0);
       };
       switch (e.type) {
         case 'virus':
           var vy = y + 0.9 + bob;
-          R.draw(sph, M4.trs(x, vy, z, t * 0.5, 0.95, 0.95, 0.95), C, gl, 0);
+          ED(sph, M4.trs(x, vy, z, t * 0.5, 0.95, 0.95, 0.95), C, gl, 0);
           for (var k = 0; k < 8; k++) { var a1 = k * 2.4 + e.seed, a2 = Math.acos(1 - 2 * (k + 0.5) / 8), sx = Math.sin(a2) * Math.cos(a1 + t * 0.5), sz = Math.sin(a2) * Math.sin(a1 + t * 0.5), sy = Math.cos(a2);
-            R.draw(sph, M4.trs(x + sx * 0.62, vy + sy * 0.62, z + sz * 0.62, 0, 0.16, 0.16, 0.16), C2, 0.6);
-            R.draw(sph, M4.trs(x + sx * 0.5, vy + sy * 0.5, z + sz * 0.5, 0, 0.09, 0.09, 0.09), C, gl); }
+            ED(sph, M4.trs(x + sx * 0.62, vy + sy * 0.62, z + sz * 0.62, 0, 0.16, 0.16, 0.16), C2, 0.6);
+            ED(sph, M4.trs(x + sx * 0.5, vy + sy * 0.5, z + sz * 0.5, 0, 0.09, 0.09, 0.09), C, gl); }
           y = vy - 0.9; eye(-0.22, 1.05, 0.72, 0.2, [1, 0.15, 0.15, 1]); eye(0.22, 1.05, 0.72, 0.2, [1, 0.15, 0.15, 1]);
           break;
         case 'worm':
           var tr = e.trail;
-          for (var w = 5; w >= 1; w--) { var idx = Math.min(tr.length - 1, w * 3); var q = tr[idx] || [x, y, z]; var r = 0.42 - w * 0.04; R.draw(sph, M4.trs(q[0], q[1] + r + Math.abs(Math.sin(t * 8 + w)) * 0.12, q[2], 0, r, r, r), w % 2 ? C : C2, gl * 0.5, 0); }
-          R.draw(sph, M4.trs(x, y + 0.5, z, ry, 0.5, 0.48, 0.55), C, gl, 0);
+          for (var w = 5; w >= 1; w--) { var idx = Math.min(tr.length - 1, w * 3); var q = tr[idx] || [x, y, z]; var r = 0.42 - w * 0.04; ED(sph, M4.trs(q[0], q[1] + r + Math.abs(Math.sin(t * 8 + w)) * 0.12, q[2], 0, r, r, r), w % 2 ? C : C2, gl * 0.5, 0); }
+          ED(sph, M4.trs(x, y + 0.5, z, ry, 0.5, 0.48, 0.55), C, gl, 0);
           eye(-0.17, 0.65, 0.4, 0.14); eye(0.17, 0.65, 0.4, 0.14);
-          R.draw(box, M4.trs(x + fx * 0.52, y + 0.38, z + fz * 0.52, ry, 0.3, 0.05, 0.05), [0.1, 0.02, 0.04, 1], 0);
+          ED(box, M4.trs(x + fx * 0.52, y + 0.38, z + fz * 0.52, ry, 0.3, 0.05, 0.05), [0.1, 0.02, 0.04, 1], 0);
           break;
         case 'trojan':
           if (e.disguised) {
-            R.draw(rb, M4.trs(x, y + 0.6, z, ry, 1.2, 1.2, 1.2), [0.95, 0.3, 0.45, 1], 0, 0);
-            R.draw(box, M4.trs(x, y + 0.6, z, ry, 1.24, 1.24, 0.22), [1, 0.85, 0.3, 1], 0.2);
-            R.draw(box, M4.trs(x, y + 0.6, z, ry, 0.22, 1.24, 1.24), [1, 0.85, 0.3, 1], 0.2);
-            R.draw(tor, M4.trs(x, y + 1.32, z, ry, 0.5, 0.5, 0.5, 1.2), [1, 0.85, 0.3, 1], 0.3);
+            ED(rb, M4.trs(x, y + 0.6, z, ry, 1.2, 1.2, 1.2), [0.95, 0.3, 0.45, 1], 0, 0);
+            ED(box, M4.trs(x, y + 0.6, z, ry, 1.24, 1.24, 0.22), [1, 0.85, 0.3, 1], 0.2);
+            ED(box, M4.trs(x, y + 0.6, z, ry, 0.22, 1.24, 1.24), [1, 0.85, 0.3, 1], 0.2);
+            ED(tor, M4.trs(x, y + 1.32, z, ry, 0.5, 0.5, 0.5, 1.2), [1, 0.85, 0.3, 1], 0.3);
             break;
           }
           var ty0 = y + 0.95 + bob * 0.5;
-          R.draw(rb, M4.trs(x, ty0, z, ry, 0.95, 0.85, 1.7), C, gl, 3);
-          for (var lg = 0; lg < 4; lg++) { var lx = lg % 2 ? 0.35 : -0.35, lz = lg < 2 ? 0.6 : -0.6, sw = Math.sin(t * 9 + lg * 1.6) * 0.12 * (e.state === 'chase' ? 1 : 0.2); R.draw(cyl, M4.trs(x + rx * lx + fx * (lz + sw), y + 0.3, z + rz * lx + fz * (lz + sw), 0, 0.22, 0.65, 0.22), C2, 0, 9); }
-          R.draw(rb, M4.trs(x + fx * 1.05, ty0 + 0.65, z + fz * 1.05, ry, 0.55, 0.9, 0.55, -0.4), C, gl, 3);
-          R.draw(rb, M4.trs(x + fx * 1.35, ty0 + 0.95, z + fz * 1.35, ry, 0.45, 0.4, 0.7), C, gl, 3);
-          R.draw(box, M4.trs(x + fx * 0.85, ty0 + 0.95, z + fz * 0.85, ry, 0.12, 0.6, 0.5, -0.3), C2, 0.3);
+          ED(rb, M4.trs(x, ty0, z, ry, 0.95, 0.85, 1.7), C, gl, 3);
+          for (var lg = 0; lg < 4; lg++) { var lx = lg % 2 ? 0.35 : -0.35, lz = lg < 2 ? 0.6 : -0.6, sw = Math.sin(t * 9 + lg * 1.6) * 0.12 * (e.state === 'chase' ? 1 : 0.2); ED(cyl, M4.trs(x + rx * lx + fx * (lz + sw), y + 0.3, z + rz * lx + fz * (lz + sw), 0, 0.22, 0.65, 0.22), C2, 0, 9); }
+          ED(rb, M4.trs(x + fx * 1.05, ty0 + 0.65, z + fz * 1.05, ry, 0.55, 0.9, 0.55, -0.4), C, gl, 3);
+          ED(rb, M4.trs(x + fx * 1.35, ty0 + 0.95, z + fz * 1.35, ry, 0.45, 0.4, 0.7), C, gl, 3);
+          ED(box, M4.trs(x + fx * 0.85, ty0 + 0.95, z + fz * 0.85, ry, 0.12, 0.6, 0.5, -0.3), C2, 0.3);
           y = ty0 - 0.2; eye(-0.17, 1.3, 1.6, 0.11, [1, 0.8, 0.1, 1]); eye(0.17, 1.3, 1.6, 0.11, [1, 0.8, 0.1, 1]);
           break;
         case 'spyware':
           var sy0 = y + 0.6 + bob;
-          R.draw(sph, M4.trs(x, sy0, z, ry, 0.75, 0.7, 0.75), C, gl, 9);
-          R.draw(tor, M4.trs(x, sy0, z, t * 2, 1.25, 1.25, 1.25), [0.3, 0.35, 0.45, 1], 0.2);
-          [[0.75, 0], [-0.75, 0], [0, 0.75], [0, -0.75]].forEach(function (o) { R.draw(cyl, M4.trs(x + o[0], sy0 + 0.35, z + o[1], t * 25, 0.42, 0.03, 0.42), [0.6, 0.65, 0.75, 1], 0, 9); });
-          R.draw(sph, M4.trs(x + fx * 0.5, sy0, z + fz * 0.5, ry, 0.42, 0.42, 0.3), [1, 1, 1, 1], 0.2);
-          R.draw(sph, M4.trs(x + fx * 0.66, sy0, z + fz * 0.66, ry, 0.24, 0.24, 0.15), [c2[0], c2[1], c2[2], 1], 1);
-          R.draw(sph, M4.trs(x + fx * 0.72, sy0, z + fz * 0.72, ry, 0.1, 0.1, 0.08), [0, 0, 0, 1], 0);
+          ED(sph, M4.trs(x, sy0, z, ry, 0.75, 0.7, 0.75), C, gl, 9);
+          ED(tor, M4.trs(x, sy0, z, t * 2, 1.25, 1.25, 1.25), [0.3, 0.35, 0.45, 1], 0.2);
+          [[0.75, 0], [-0.75, 0], [0, 0.75], [0, -0.75]].forEach(function (o) { ED(cyl, M4.trs(x + o[0], sy0 + 0.35, z + o[1], t * 25, 0.42, 0.03, 0.42), [0.6, 0.65, 0.75, 1], 0, 9); });
+          ED(sph, M4.trs(x + fx * 0.5, sy0, z + fz * 0.5, ry, 0.42, 0.42, 0.3), [1, 1, 1, 1], 0.2);
+          ED(sph, M4.trs(x + fx * 0.66, sy0, z + fz * 0.66, ry, 0.24, 0.24, 0.15), [c2[0], c2[1], c2[2], 1], 1);
+          ED(sph, M4.trs(x + fx * 0.72, sy0, z + fz * 0.72, ry, 0.1, 0.1, 0.08), [0, 0, 0, 1], 0);
           break;
         case 'adware':
           var ay = y + 0.9 + Math.abs(Math.sin(t * 3 + e.seed)) * 0.5, wob = Math.sin(t * 5 + e.seed) * 0.15;
           var adC = [[1, 0.9, 0.2, 1], [1, 0.3, 0.75, 1], [0.25, 0.95, 1, 1], [0.5, 1, 0.3, 1]][Math.floor(t * 3 + e.seed) % 4];   // (the advert flashing through its colours)
-          R.draw(rb, M4.trs(x, ay, z, ry + wob, 1.7, 1.15, 0.16), fl ? C : [0.96, 0.96, 0.98, 1], gl, 0);
-          R.draw(box, M4.trs(x, ay + 0.48, z, ry + wob, 1.72, 0.22, 0.2), [0.3, 0.45, 0.95, 1], 0.2);
-          R.draw(box, M4.trs(x + Math.cos(ry + wob) * 0.7 + fx * 0.06, ay + 0.48, z - Math.sin(ry + wob) * 0.7 + fz * 0.06, ry + wob, 0.16, 0.16, 0.22), [1, 0.25, 0.25, 1], 0.6);
-          R.draw(box, M4.trs(x + fx * 0.09, ay - 0.2, z + fz * 0.09, ry + wob, 1.2, 0.42, 0.05), adC, 1.0);
+          ED(rb, M4.trs(x, ay, z, ry + wob, 1.7, 1.15, 0.16), fl ? C : [0.96, 0.96, 0.98, 1], gl, 0);
+          ED(box, M4.trs(x, ay + 0.48, z, ry + wob, 1.72, 0.22, 0.2), [0.3, 0.45, 0.95, 1], 0.2);
+          ED(box, M4.trs(x + Math.cos(ry + wob) * 0.7 + fx * 0.06, ay + 0.48, z - Math.sin(ry + wob) * 0.7 + fz * 0.06, ry + wob, 0.16, 0.16, 0.22), [1, 0.25, 0.25, 1], 0.6);
+          ED(box, M4.trs(x + fx * 0.09, ay - 0.2, z + fz * 0.09, ry + wob, 1.2, 0.42, 0.05), adC, 1.0);
           y = ay - 1.0; eye(-0.3, 1.1, 0.1, 0.16); eye(0.3, 1.1, 0.1, 0.16);
           break;
         case 'ransomware': case 'megaware':
           var sc = s / 1.8, by = y + 1.6 * sc + bob * 0.5, lean = e.wind > 0 ? -0.35 : 0;
-          R.draw(rb, M4.trs(x, by, z, ry, 1.9 * sc, 1.7 * sc, 1.3 * sc, lean), C, gl, 3);
-          R.draw(rb, M4.trs(x, by + 1.25 * sc, z, ry, 1.2 * sc, 0.9 * sc, 1.0 * sc), C, gl, 3);
+          ED(rb, M4.trs(x, by, z, ry, 1.9 * sc, 1.7 * sc, 1.3 * sc, lean), C, gl, 3);
+          ED(rb, M4.trs(x, by + 1.25 * sc, z, ry, 1.2 * sc, 0.9 * sc, 1.0 * sc), C, gl, 3);
           var arm = e.wind > 0 ? 1.6 : Math.sin(t * 4) * 0.2;
-          [-1, 1].forEach(function (sd) { R.draw(rb, M4.trs(x + rx * sd * 1.25 * sc, by + 0.1 * sc, z + rz * sd * 1.25 * sc, ry, 0.6 * sc, 1.5 * sc, 0.6 * sc, -arm * 0.5), C, gl, 3); R.draw(sph, M4.trs(x + rx * sd * 1.3 * sc + fx * arm * 0.3 * sc, by - 0.8 * sc + arm * 0.3 * sc, z + rz * sd * 1.3 * sc + fz * arm * 0.3 * sc, 0, 0.55 * sc, 0.55 * sc, 0.55 * sc), [0.25, 0.25, 0.3, 1], 0, 9); });
-          [-1, 1].forEach(function (sd) { R.draw(cyl, M4.trs(x + rx * sd * 0.5 * sc, y + 0.45 * sc, z + rz * sd * 0.5 * sc, 0, 0.5 * sc, 0.9 * sc, 0.5 * sc), [0.2, 0.2, 0.25, 1], 0, 9); });
+          [-1, 1].forEach(function (sd) { ED(rb, M4.trs(x + rx * sd * 1.25 * sc, by + 0.1 * sc, z + rz * sd * 1.25 * sc, ry, 0.6 * sc, 1.5 * sc, 0.6 * sc, -arm * 0.5), C, gl, 3); ED(sph, M4.trs(x + rx * sd * 1.3 * sc + fx * arm * 0.3 * sc, by - 0.8 * sc + arm * 0.3 * sc, z + rz * sd * 1.3 * sc + fz * arm * 0.3 * sc, 0, 0.55 * sc, 0.55 * sc, 0.55 * sc), [0.25, 0.25, 0.3, 1], 0, 9); });
+          [-1, 1].forEach(function (sd) { ED(cyl, M4.trs(x + rx * sd * 0.5 * sc, y + 0.45 * sc, z + rz * sd * 0.5 * sc, 0, 0.5 * sc, 0.9 * sc, 0.5 * sc), [0.2, 0.2, 0.25, 1], 0, 9); });
           // padlock on the chest
-          R.draw(tor, M4.trs(x + fx * 0.68 * sc, by + 0.35 * sc, z + fz * 0.68 * sc, ry, 0.42 * sc, 0.42 * sc, 0.42 * sc), [c2[0], c2[1], c2[2], 1], 0.6);
-          R.draw(rb, M4.trs(x + fx * 0.7 * sc, by, z + fz * 0.7 * sc, ry, 0.7 * sc, 0.55 * sc, 0.12 * sc), [c2[0], c2[1], c2[2], 1], 0.7);
-          R.draw(box, M4.trs(x + fx * 0.78 * sc, by, z + fz * 0.78 * sc, ry, 0.1 * sc, 0.2 * sc, 0.05), [0.1, 0.05, 0.05, 1], 0);
-          [-1, 1].forEach(function (sd) { R.draw(box, M4.trs(x + rx * sd * 0.28 * sc + fx * 0.52 * sc, by + 1.3 * sc, z + rz * sd * 0.28 * sc + fz * 0.52 * sc, ry, 0.28 * sc, 0.12 * sc, 0.05), [1, 0.2 + wind * 0.6, 0.1, 1], 1); });
-          if (e.type === 'megaware') { R.draw(tor, M4.trs(x, by + 2.2 * sc, z, t, 1.1 * sc, 1.1 * sc, 1.1 * sc), [1, 0.23, 0.23, 1], 1); for (var mk = 0; mk < 6; mk++) { var ma = mk / 6 * 6.283 + t; R.draw(box, M4.trs(x + Math.cos(ma) * 3.6, by + 1 + Math.sin(t * 2 + mk) * 0.6, z + Math.sin(ma) * 3.6, t * 2, 0.5, 0.5, 0.5), mk % 2 ? [1, 0.23, 0.23, 1] : [0.1, 0.9, 1, 1], 1); } }
+          ED(tor, M4.trs(x + fx * 0.68 * sc, by + 0.35 * sc, z + fz * 0.68 * sc, ry, 0.42 * sc, 0.42 * sc, 0.42 * sc), [c2[0], c2[1], c2[2], 1], 0.6);
+          ED(rb, M4.trs(x + fx * 0.7 * sc, by, z + fz * 0.7 * sc, ry, 0.7 * sc, 0.55 * sc, 0.12 * sc), [c2[0], c2[1], c2[2], 1], 0.7);
+          ED(box, M4.trs(x + fx * 0.78 * sc, by, z + fz * 0.78 * sc, ry, 0.1 * sc, 0.2 * sc, 0.05), [0.1, 0.05, 0.05, 1], 0);
+          [-1, 1].forEach(function (sd) { ED(box, M4.trs(x + rx * sd * 0.28 * sc + fx * 0.52 * sc, by + 1.3 * sc, z + rz * sd * 0.28 * sc + fz * 0.52 * sc, ry, 0.28 * sc, 0.12 * sc, 0.05), [1, 0.2 + wind * 0.6, 0.1, 1], 1); });
+          if (e.type === 'megaware') { ED(tor, M4.trs(x, by + 2.2 * sc, z, t, 1.1 * sc, 1.1 * sc, 1.1 * sc), [1, 0.23, 0.23, 1], 1); for (var mk = 0; mk < 6; mk++) { var ma = mk / 6 * 6.283 + t; ED(box, M4.trs(x + Math.cos(ma) * 3.6, by + 1 + Math.sin(t * 2 + mk) * 0.6, z + Math.sin(ma) * 3.6, t * 2, 0.5, 0.5, 0.5), mk % 2 ? [1, 0.23, 0.23, 1] : [0.1, 0.9, 1, 1], 1); } }
           break;
         case 'rootkit':
           var ky = y + 1.0 + bob, al = inv ? 0.25 : 1;
-          for (var rk = 0; rk < 3; rk++) R.draw(oct, M4.trs(x, ky + rk * 0.15, z, t * (rk % 2 ? -1 : 1) + rk, 0.9 - rk * 0.2, 1.4 - rk * 0.3, 0.9 - rk * 0.2), rk === 1 ? C2 : C, rk === 1 ? 0.8 : gl + (inv ? 0.6 : 0), 0);
+          for (var rk = 0; rk < 3; rk++) ED(oct, M4.trs(x, ky + rk * 0.15, z, t * (rk % 2 ? -1 : 1) + rk, 0.9 - rk * 0.2, 1.4 - rk * 0.3, 0.9 - rk * 0.2), rk === 1 ? C2 : C, rk === 1 ? 0.8 : gl + (inv ? 0.6 : 0), 0);
           y = ky - 1; eye(-0.18, 1.2, 0.55, 0.14, [0, 1, 0.9, 1]); eye(0.18, 1.2, 0.55, 0.14, [0, 1, 0.9, 1]);
           break;
         case 'botnet':
-          R.draw(cyl, M4.trs(x, y + 0.4, z, 0, 1.6, 0.8, 1.6), [0.3, 0.33, 0.4, 1], 0, 9);
-          R.draw(rb, M4.trs(x, y + 1.9, z, t * 0.3, 1.1, 2.4, 1.1), C, gl, 9);
-          for (var bl = 0; bl < 4; bl++) R.draw(box, M4.trs(x, y + 1.0 + bl * 0.5, z, t * 0.3, 1.14, 0.08, 1.14), [1, 0.23, 0.23, 1], (Math.sin(t * 6 + bl) > 0) ? 1 : 0.2);
-          R.draw(cone, M4.trs(x, y + 3.6, z, 0, 0.3, 1.2, 0.3), [0.7, 0.72, 0.8, 1], 0, 9);
-          R.draw(tor, M4.trs(x, y + 4.0, z, t * 3, 0.8, 0.8, 0.8, 1.2), [1, 0.3, 0.3, 1], 1);
-          R.draw(sph, M4.trs(x, y + 4.3, z, 0, 0.22, 0.22, 0.22), [1, 0.2, 0.2, 1], 1);
+          ED(cyl, M4.trs(x, y + 0.4, z, 0, 1.6, 0.8, 1.6), [0.3, 0.33, 0.4, 1], 0, 9);
+          ED(rb, M4.trs(x, y + 1.9, z, t * 0.3, 1.1, 2.4, 1.1), C, gl, 9);
+          for (var bl = 0; bl < 4; bl++) ED(box, M4.trs(x, y + 1.0 + bl * 0.5, z, t * 0.3, 1.14, 0.08, 1.14), [1, 0.23, 0.23, 1], (Math.sin(t * 6 + bl) > 0) ? 1 : 0.2);
+          ED(cone, M4.trs(x, y + 3.6, z, 0, 0.3, 1.2, 0.3), [0.7, 0.72, 0.8, 1], 0, 9);
+          ED(tor, M4.trs(x, y + 4.0, z, t * 3, 0.8, 0.8, 0.8, 1.2), [1, 0.3, 0.3, 1], 1);
+          ED(sph, M4.trs(x, y + 4.3, z, 0, 0.22, 0.22, 0.22), [1, 0.2, 0.2, 1], 1);
           break;
         case 'bot':
           var oy = y + 0.3 + bob;
-          R.draw(rb, M4.trs(x, oy, z, ry, 0.55, 0.42, 0.5), C, gl, 3);
-          R.draw(box, M4.trs(x + fx * 0.26, oy + 0.03, z + fz * 0.26, ry, 0.36, 0.16, 0.02), e.node && e.node.alive ? [1, 0.2, 0.2, 1] : [0.3, 0.3, 0.3, 1], 1);
-          R.draw(cyl, M4.trs(x, oy + 0.3, z, t * 30, 0.35, 0.02, 0.35), [0.7, 0.7, 0.75, 1], 0, 9);
+          ED(rb, M4.trs(x, oy, z, ry, 0.55, 0.42, 0.5), C, gl, 3);
+          ED(box, M4.trs(x + fx * 0.26, oy + 0.03, z + fz * 0.26, ry, 0.36, 0.16, 0.02), e.node && e.node.alive ? [1, 0.2, 0.2, 1] : [0.3, 0.3, 0.3, 1], 1);
+          ED(cyl, M4.trs(x, oy + 0.3, z, t * 30, 0.35, 0.02, 0.35), [0.7, 0.7, 0.75, 1], 0, 9);
           break;
       }
-      if (e.stun > 0 && !sh) for (var st = 0; st < 3; st++) { var sa = t * 4 + st * 2.09; R.draw(oct, M4.trs(x + Math.cos(sa) * 0.6 * s, e.y + 1.9 * s + 0.4, z + Math.sin(sa) * 0.6 * s, t * 3, 0.12, 0.18, 0.12), [1, 0.9, 0.3, 1], 1); }
+      if (e.stun > 0 && !sh) for (var st = 0; st < 3; st++) { var sa = t * 4 + st * 2.09; ED(oct, M4.trs(x + Math.cos(sa) * 0.6 * s, e.y + 1.9 * s + 0.4, z + Math.sin(sa) * 0.6 * s, t * 3, 0.12, 0.18, 0.12), [1, 0.9, 0.3, 1], 1); }
     }
     if (sh) return;
     // held weapon
@@ -576,12 +578,12 @@
     // security patches
     pops.forEach(function (pk) {
       var py = pk.y + Math.sin(t * 3 + pk.x) * 0.2;
-      R.draw(rb, M4.trs(pk.x, py, pk.z, t * 2, 0.75, 0.75, 0.75), [1, 1, 1, 1], 0.4, 3);
-      R.draw(box, M4.trs(pk.x, py, pk.z, t * 2, 0.5, 0.15, 0.8), [0.2, 0.9, 0.4, 1], 1);
-      R.draw(box, M4.trs(pk.x, py, pk.z, t * 2, 0.15, 0.5, 0.8), [0.2, 0.9, 0.4, 1], 1);
+      ED(rb, M4.trs(pk.x, py, pk.z, t * 2, 0.75, 0.75, 0.75), [1, 1, 1, 1], 0.4, 3);
+      ED(box, M4.trs(pk.x, py, pk.z, t * 2, 0.5, 0.15, 0.8), [0.2, 0.9, 0.4, 1], 1);
+      ED(box, M4.trs(pk.x, py, pk.z, t * 2, 0.15, 0.5, 0.8), [0.2, 0.9, 0.4, 1], 1);
     });
     // projectiles
-    shots.forEach(function (s) { var r = s.r; R.draw(s.from === 'p' ? oct : sph, M4.trs(s.x, s.y, s.z, t * 12, r, r * (s.from === 'p' ? 1.4 : 1), r), [s.col[0], s.col[1], s.col[2], 1], 1); });
+    shots.forEach(function (s) { var r = s.r; ED(s.from === 'p' ? oct : sph, M4.trs(s.x, s.y, s.z, t * 12, r, r * (s.from === 'p' ? 1.4 : 1), r), [s.col[0], s.col[1], s.col[2], 1], 1); });
   }
   function drawWeapon(p, g, t) {
     var R = A.R, M4 = BC.M4, mc = R.meshCache, box = mc.box, cyl = mc.cyl, sph = mc.sphere, tor = mc.torus, rb = mc.rbox || box;

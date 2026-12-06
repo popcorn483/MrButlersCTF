@@ -383,7 +383,7 @@
 
   var CB = { t: -1, cur: [], thr: 1e9, thrF: 1e9 };   // (last frame's robots' distances: the detail budget)
   function draw(R, look, pose, x, y, z, ry) {
-    var s = (look.scale || 1), shadowPass = R.pass === 'shadow', GLOSS = !!(BC.MAT && BC.MAT.gloss);
+    var s = (look.scale || 1), shadowPass = R.pass === 'shadow', GLOSS = !!(BC.MAT && BC.MAT.gloss), TOY = !!(BC.MAT && BC.MAT.toy);
     var dist = R.camEye ? Math.hypot(x - R.camEye[0], z - R.camEye[2]) : 0;
     pose.detail = !shadowPass && dist < 45; pose.fine = dist < 16;   // (the shells and pauldrons are part of the shape now: kept on further out, so nothing pops as you walk up)
     // (a crowd - two rugby squads training, the Boat Club's crew - is drawn in full only for the nearest: the ten nearest robots get
@@ -399,16 +399,17 @@
     for (var i = 0; i < L.length; i++) {
       var p = L[i], mesh = R.meshCache[p[0]];
       if (!mesh) continue;
-      var c = p[2], lu = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11), dq = (p[3] > 0 || (c[3] || 0) > 0) ? 0 : 0.14;   // (painted shells a touch less saturated and lighter-handed than toy plastic; lights untouched)
-      TMP[0] = (c[0] + (lu - c[0]) * dq) * (1 - dq * 0.3); TMP[1] = (c[1] + (lu - c[1]) * dq) * (1 - dq * 0.3); TMP[2] = (c[2] + (lu - c[2]) * dq) * (1 - dq * 0.3);
-      R.draw(mesh, M4.mul(W, p[1]), TMP, Math.max(p[3], c[3] || 0), GLOSS ? (p[4] === 9 ? 25 : p[4] === 0 ? 26 : p[4]) : p[4]);   // (polished metal and a gloss shell where the renderer has them)
+      var c = p[2], lu = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11), dq = (p[3] > 0 || (c[3] || 0) > 0) ? 0 : (TOY ? -0.12 : 0.14);   // (v181: the toy look - a little richer colour, not less)   // (painted shells a touch less saturated and lighter-handed than toy plastic; lights untouched)
+      TMP[0] = Math.max(0, Math.min(1, (c[0] + (lu - c[0]) * dq) * (1 - Math.max(0, dq) * 0.3))); TMP[1] = Math.max(0, Math.min(1, (c[1] + (lu - c[1]) * dq) * (1 - Math.max(0, dq) * 0.3))); TMP[2] = Math.max(0, Math.min(1, (c[2] + (lu - c[2]) * dq) * (1 - Math.max(0, dq) * 0.3)));
+      R.draw(mesh, M4.mul(W, p[1]), TMP, Math.max(p[3], c[3] || 0), TOY ? (p[4] === 9 ? 29 : p[4] === 0 ? 28 : p[4]) : GLOSS ? (p[4] === 9 ? 25 : p[4] === 0 ? 26 : p[4]) : p[4]);   // (polished metal and a gloss shell where the renderer has them)
     }
     // the cartoon ink line round the robot: each body part drawn again a little larger, inside out, in a dark ink
-    if (!shadowPass && pose.detail && R.cullFront && R.env && R.env.ink > 0.05) {
+    var inkA = R.env ? Math.max(R.env.ink || 0, TOY ? 0.22 : 0) : 0;   // (v181: the characters keep a fine ink line in every style)
+    if (!shadowPass && pose.detail && R.cullFront && inkA > 0.05) {
       R.cullFront(true);
       for (var k = 0; k < L.length; k++) { var q = L[k], ms = R.meshCache[q[0]]; if (!ms || q[3] > 0 || (q[2][3] || 0) > 0) continue;
         var m = q[1], sz = Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), Math.hypot(m[8], m[9], m[10])); if (sz < 0.07) continue;
-        var g = 1 + Math.min(0.12, 0.035 / sz) * Math.min(1, R.env.ink / 0.3); R.draw(ms, M4.mul(W, M4.mul(m, M4.trs(0, 0, 0, 0, g, g, g))), INK, 1, q[4]); }
+        var g = 1 + Math.min(0.12, 0.035 / sz) * Math.min(1, inkA / 0.3); R.draw(ms, M4.mul(W, M4.mul(m, M4.trs(0, 0, 0, 0, g, g, g))), INK, 1, q[4]); }
       R.cullFront(false);
     }
   }

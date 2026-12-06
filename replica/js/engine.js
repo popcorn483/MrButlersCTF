@@ -135,7 +135,7 @@
   // Materials (procedural textures in the shader):
   // 0 painted/plastic 1 grass 2 asphalt 3 paving 4 brick 5 plaster 6 wood 7 sand 8 water 9 metal
   // 10 glass 11 roof tiles 12 rock 13 foliage 14 bark 15 dark glossy tiles 16 concrete
-  var MAT = { stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 };
+  var MAT = { toy: 28, toyMetal: 29, stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 };
   function Builder() { this.p = []; this.n = []; this.c = []; this.m = []; this.count = 0; this.mat = 0; }
   // (a builder can set its fine detail aside - anything no thicker than 12 cm across its second-largest side and under 3 m long:
   //  glazing bars, rails, pipes, trims, handles - into a second builder, drawn only near by: from further off it is under a pixel)
@@ -325,8 +325,10 @@
     '    base = toLin(vec3(0.05, 0.11, 0.12)) * (0.9 + 0.2*n2(q*0.05));',
     '    spec = 1.6; shin = 260.0; refl = 1.0;',    '  } else if (m == 25.0) {', // polished metal (the robots' joints, rams and bolts): bright, tight highlights, a little of the room in it
     '    base *= 0.9 + 0.1*n2(uv*40.0); spec = 1.2; shin = 80.0; refl = 0.32;',
-    '  } else if (m == 26.0) {', // gloss paint (the robots' shells): a clear-coat sheen
-    '    spec = 0.75; shin = 56.0; refl = 0.14;',
+    '  } else if (m == 26.0 || m == 28.0) {', // gloss paint (the robots' shells): a clear-coat sheen
+    '    spec = m == 28.0 ? 0.9 : 0.75; shin = m == 28.0 ? 70.0 : 56.0; refl = 0.14; wrap = m == 28.0 ? 0.35 : 0.0;',
+    '  } else if (m == 29.0) {', // the characters' polished joints and trims
+    '    base *= 0.9 + 0.1*n2(uv*40.0); spec = 1.2; shin = 80.0; refl = 0.3; wrap = 0.2;',
     '  } else if (m == 9.0) {', // corrugated metal
     '    float c = sin((abs(n.x) > abs(n.z) ? p.z : p.x)*14.0);',
     '    base *= 0.82 + 0.12*c + 0.08*n2(uv*2.0); base *= 1.0 - smoothstep(0.6,0.8,fbm(uv*1.5))*0.3;',
@@ -439,7 +441,9 @@
     '  vec3 hv = normalize(uSun + v);',
     '  float sp = pow(max(dot(n,hv),0.0), shin) * spec * sh;',
     '  float fres = pow(1.0 - max(dot(n,v),0.0), 5.0);',
-    '  float lit = d*sh; float tb = (smoothstep(0.03, 0.26, d)*0.7 + smoothstep(0.45, 0.72, d)*0.3) * sh; lit = mix(lit, tb, uToon);',   // (cartoon: soft-edged light and shade bands)
+    '  float ct = (m == 28.0 || m == 29.0) ? 1.0 : 0.0;',   // (v181: the characters and the malware - toy figures, cartoon-lit in any style)
+    '  float lit = d*sh; float tb = (smoothstep(0.03, 0.26, d)*0.7 + smoothstep(0.45, 0.72, d)*0.3) * sh; lit = mix(lit, tb, max(uToon, 0.6*ct));',
+    '  amb *= 1.0 + 0.35*ct;',   // (cartoon: soft-edged light and shade bands)
     '  vec3 col = base*(amb*(1.0 + 0.55*uToon) + uSunCol*lit) + uSunCol*sp*(1.0 - 0.45*uToon);',
     '  col += tl * base * uSunCol * (pow(max(dot(-v, uSun), 0.0), 3.0) * 0.7 + 0.12) * (0.35 + 0.65*sh);',
     '  if (refl > 0.0) { vec3 r = reflect(-v, n);',
@@ -450,7 +454,8 @@
     '    col = mix(col, rc, refl*(0.08 + 0.92*fres) + refl*0.25*(1.0-fres)*(m == 10.0 ? 1.0 : 0.0)); }',
     '  col += fres * uSky * (0.12 + wrap*0.5*(1.0 - tl)) * ao * (1.0 - 0.6*tl) + emis;',
     '  col = mix(col, col * vec3(0.9, 0.95, 1.08), uCool * (1.0 - lit) * (m == 2.0 ? 0.2 : 0.45));',
-    '  col += uRim * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16 * ao * (1.0 - abs(n.y)) * (vec3(0.9) + uSky);',   // (a soft rim light on the edges of things)
+    '  col += uRim * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16 * ao * (1.0 - abs(n.y)) * (vec3(0.9) + uSky);',
+    '  col += ct * pow(1.0 - max(dot(n, v), 0.0), 2.4) * 0.38 * ao * (vec3(0.85, 0.9, 1.0) + uSky*0.6) * (0.55 + 0.45*sh);',   // (their rim of light)   // (a soft rim light on the edges of things)
     '  float e = max(m == 13.0 ? 0.0 : vC.a, uGlow);',
     '  col = mix(col, base*2.2 + base*0.3, clamp(e,0.0,1.0));',
     '  float dist = length(uCam - vW);',

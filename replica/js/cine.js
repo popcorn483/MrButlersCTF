@@ -78,11 +78,13 @@
       '#cineCap{position:fixed;left:0;right:0;bottom:13vh;text-align:center;z-index:41;font:600 clamp(15px,2.4vw,26px)/1.3 system-ui,sans-serif;color:#fff;text-shadow:0 2px 6px #000,0 0 18px rgba(0,0,0,.7);opacity:0;transition:opacity .5s;padding:0 6vw;pointer-events:none}' +
       '#cineCap.on{opacity:1}#cineTitle{position:fixed;left:0;right:0;top:38vh;text-align:center;z-index:41;color:#fff;font:800 clamp(28px,6vw,64px)/1.05 system-ui,sans-serif;letter-spacing:.08em;text-shadow:0 0 24px rgba(255,45,85,.8),0 3px 8px #000;opacity:0;transition:opacity .8s;pointer-events:none}#cineTitle small{display:block;font-size:.3em;letter-spacing:.3em;color:#ffd0d8;margin-top:.6em}' +
       '#cineTitle.on{opacity:1}' +
+      '#cineBig{position:fixed;left:0;right:0;top:34vh;text-align:center;z-index:41;color:#fff;font:900 clamp(40px,9vw,124px)/1 system-ui,sans-serif;letter-spacing:.55em;opacity:0;transition:opacity 1.6s ease, letter-spacing 5s cubic-bezier(.2,.7,.2,1);text-shadow:0 0 34px rgba(72,219,251,.55),0 0 8px rgba(255,255,255,.4),0 5px 14px #000;pointer-events:none;padding-left:.16em}' +
+      '#cineBig.on{opacity:1;letter-spacing:.16em}#cineBig small{display:block;font:700 clamp(12px,1.7vw,21px)/1.6 system-ui,sans-serif;letter-spacing:.55em;margin-top:1.1em;opacity:.88;text-shadow:0 2px 8px #000}' +
       '#cineRed{position:fixed;inset:0;z-index:39;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,rgba(255,30,60,.45));opacity:0;transition:opacity .25s}';
     document.head.appendChild(st);
-    ui = {}; ['cineBars', 'cineCap', 'cineTitle', 'cineRed'].forEach(function (id) { var d = document.createElement('div'); d.id = id; document.body.appendChild(d); ui[id] = d; });
+    ui = {}; ['cineBars', 'cineCap', 'cineTitle', 'cineRed', 'cineBig'].forEach(function (id) { var d = document.createElement('div'); d.id = id; document.body.appendChild(d); ui[id] = d; });
     ui.cineBars.className = 'off'; hide(); return ui; }
-  function hide() { if (!ui) return; ui.cineCap.className = ''; ui.cineTitle.className = ''; ui.cineRed.style.opacity = 0; ui.cineBars.className = 'off'; }
+  function hide() { if (!ui) return; ui.cineCap.className = ''; ui.cineTitle.className = ''; ui.cineBig.className = ''; ui.cineRed.style.opacity = 0; ui.cineBars.className = 'off'; }
   function show() { makeUI(); ui.cineBars.className = ''; }
   function caption(s) { if (!ui) return; if (ui.cineCap._s === s) return; ui.cineCap._s = s; ui.cineCap.className = ''; setTimeout(function () { ui.cineCap.textContent = s; ui.cineCap.className = s ? 'on' : ''; }, s ? 250 : 0); }
   // ---- the narrator: the browser's speech voice - a British one if it has one, the natural-sounding ones first ----
@@ -170,7 +172,8 @@
   function introVideo(cb) {
     var title = 'THE GLITCH PROTOCOL<small>ENNISKILLEN ROYAL GRAMMAR SCHOOL</small>';
     var v = document.createElement('video'), started = false, failed = false, to = null;
-    function live() { if (failed) return; failed = true; clearTimeout(to); hush(); if (VIDEO === v) { VIDEO = null; BC.__noRender = false; } try { v.pause(); v.remove(); } catch (e) {} if (on) { on = false; hide(); HID.forEach(function (h) { h[0].style.visibility = h[1]; }); HID = []; } start(shots(), cb, title); }
+    function live() { if (failed || VIDEO !== v) return; failed = true; clearTimeout(to); hush();   // (not once the film has ended - removing the video rejects its play() too)
+      if (VIDEO === v) { VIDEO = null; BC.__noRender = false; } try { v.pause(); v.remove(); } catch (e) {} if (on) { on = false; hide(); HID.forEach(function (h) { h[0].style.visibility = h[1]; }); HID = []; } start(shots(), cb, title); }
     try { if (!v.canPlayType || !v.canPlayType('video/mp4')) { start(shots(), cb, title); return; } } catch (e) { start(shots(), cb, title); return; }
     v.src = FILM_SRC; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.id = 'cineVid';
     v.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:38';
@@ -185,6 +188,20 @@
       if (k !== cur && started) { cur = k; t0s = a; enter(SH[k]); }
       var s2 = SH[cur] || SH[0], u2 = (T - t0s) / s2.d; if (ui) ui.cineRed.style.opacity = s2.fire ? (0.35 + 0.35 * Math.sin(T * 9)) * sm(u2 * 3) : 0;
       requestAnimationFrame(tick); })();
+  }
+  // ---- the title (after the first quest, as the big games do): the camera rises from the front lawns into a wide sweep over the
+  //  school and down to Lough Erne, and BYTE CITY draws itself together across the screen over a swelling synth chord ----
+  function titleCard(cb) {
+    if (on || !RP) { if (cb) cb(); return; }
+    var me = RP.me, back = [me.x, me.y, me.z, me.yaw, me.pitch];
+    var e0 = [-12, g(-12, 78) + 2.2, 78], e1 = [-58, g(-58, 150) + 58, 150], t0 = [-28, 7, -8], t1 = [-30, -6, -95];
+    start([{ d: 10.5, cap: '', focus: [-25, 20],
+      cam: function (u) { var k = sm(u), e = lerp(e0, e1, k); e[1] = Math.max(e[1], g(e[0], e[2]) + 2); return { eye: e, tgt: lerp(t0, t1, sm(Math.min(1, u * 1.2))), fov: 1.0 - 0.15 * k }; } }],
+      function () { me.x = back[0]; me.y = back[1]; me.z = back[2]; me.yaw = back[3]; me.pitch = back[4]; if (cb) cb(); });
+    ui.cineBig.innerHTML = 'BYTE CITY<small>THE GLITCH PROTOCOL</small>';
+    setTimeout(function () { if (on && ui) ui.cineBig.className = 'on'; }, 3300);
+    setTimeout(function () { if (ui) ui.cineBig.className = ''; }, 9300);
+    if (BC.Audio) BC.Audio.play('title');
   }
   // ---- an area cleared: the camera circles its network node coming back online ----
   function zoneCleared(zn) {
@@ -201,7 +218,7 @@
     renderAt: function (t) { frameAt(t); },
     renderEnd: function () { RENDER = false; finish(); if (BC.stepOff) BC.stepOff(); },
     shotTimes: function () { var a = 0; return (SH || shots()).map(function (q) { var r = [a, q.d, q.cap || '', q.say || q.cap || '']; a += q.d; return r; }); },
-    zoneCleared: zoneCleared, skip: finish,   // (for the tests; there is no skip in the game)
+    zoneCleared: zoneCleared, titleCard: titleCard, skip: finish,   // (for the tests; there is no skip in the game)
     seek: function (t) { if (!on || !SH) return; hush(); var a = 0, k = 0; while (k < SH.length - 1 && t >= a + SH[k].d) { a += SH[k].d; k++; } T = t; t0s = a; cur = k; enter(SH[k]); if (gateAnim) gateAnim[0] = a; },   // (for the tests: the shots at their own lengths)
     entrance: [-40.06, -30.6],
     route: function (d) { return routeAt(d); }, routeLen: function () { routeInit(); return RLEN; }   // (for the tests: the car's road clear of every post and wall)
