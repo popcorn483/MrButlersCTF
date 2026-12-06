@@ -821,7 +821,13 @@
   };
   Renderer.prototype.resize = function () {
     var c = this.canvas, dpr = Math.min(window.devicePixelRatio || 1, 2) * this.scale;
-    var w = Math.floor(c.clientWidth * dpr), h = Math.floor(c.clientHeight * dpr);
+    // (v215: the canvas's size on the page read only when it may have changed - reading it every frame made the browser lay the
+    //  page out again each frame, the HUD having changed since)
+    var self = this; if (!this._szL) { this._szL = true; var upd = function () { self._sz = null; };
+      window.addEventListener('resize', upd); window.addEventListener('orientationchange', upd); document.addEventListener('fullscreenchange', upd);
+      if (window.ResizeObserver) { this._ro = new ResizeObserver(upd); this._ro.observe(c); } }
+    if (!this._sz || !this._sz[0]) this._sz = [c.clientWidth, c.clientHeight];
+    var w = Math.floor(this._sz[0] * dpr), h = Math.floor(this._sz[1] * dpr);
     var budget = this.maxPix || 2100000;
     if (w * h > budget) { var k = Math.sqrt(budget / (w * h)); w = Math.floor(w * k); h = Math.floor(h * k); }
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }

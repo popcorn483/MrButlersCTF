@@ -1,9 +1,10 @@
 {
- "version": "mbctf-v215",
+ "version": "mbctf-v216",
  "date": "2026-12-06",
  "notes": [
-  "⚡ Byte City loads much faster: the school is built in about half the time it took (the same model, piece for piece), and the opening film is 40% smaller and starts downloading while the title screen is up, so it plays straight away",
-  "🏰 Portora Castle's ground redone: the ruin stands on its mown terrace above the narrows with a short bank down to the river, the meadows rise away from it towards the school, the river's edge is a clean shoreline instead of a stepped one, and the dark blocky patch on the meadow is gone",
-  "🛣️ The road between Portora House and the car park is open again: the boat club's steps and handrail no longer run along the drive across it"
+  "⚡ Byte City loads in about half the time: on a fast PC the school is ready in under 6 seconds (it was 10-11), the same model piece for piece; the opening film is 40% smaller and downloads while the title screen is up",
+  "🏰 Portora Castle's ground redone: the ruin on its mown terrace above the narrows, a short bank down to the river, the meadows rising away towards the school, a clean shoreline, and no dark blocky patch on the meadow",
+  "🛣️ The road between Portora House and the car park is open again: the boat club's steps and handrail no longer run along the drive",
+  "🎞️ Smoother frames: the game no longer measures the page's layout every frame"
  ]
 }
