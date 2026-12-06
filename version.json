@@ -1,7 +1,9 @@
 {
- "version": "mbctf-v214",
+ "version": "mbctf-v215",
  "date": "2026-12-06",
  "notes": [
-  "🚪 The Multi-Purpose Hall's folding partition is a partition again, not a wall: it stands open, folded into its stack against the hall's north wall, and closes along its track when you press its button (E beside it) - a fixed wall drawn across it in v191 is gone"
+  "⚡ Byte City loads much faster: the school is built in about half the time it took (the same model, piece for piece), and the opening film is 40% smaller and starts downloading while the title screen is up, so it plays straight away",
+  "🏰 Portora Castle's ground redone: the ruin stands on its mown terrace above the narrows with a short bank down to the river, the meadows rise away from it towards the school, the river's edge is a clean shoreline instead of a stepped one, and the dark blocky patch on the meadow is gone",
+  "🛣️ The road between Portora House and the car park is open again: the boat club's steps and handrail no longer run along the drive across it"
  ]
 }

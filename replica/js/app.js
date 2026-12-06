@@ -21,7 +21,7 @@
     var C = W.cols, out = [], s = ++stamp;
     for (var gx = Math.floor((x - r) / C.S); gx <= Math.floor((x + r) / C.S); gx++)
       for (var gz = Math.floor((z - r) / C.S); gz <= Math.floor((z + r) / C.S); gz++) {
-        var a = C.grid[gx + ',' + gz]; if (!a) continue;
+        var a = C.grid.get ? C.grid.get((gx + 32768) * 65536 + gz + 32768) : C.grid[gx + ',' + gz]; if (!a) continue;   // (a Map since v215; a cached older world.js keeps its string keys)
         for (var i = 0; i < a.length; i++) if (a[i]._s !== s) { a[i]._s = s; if ((a[i].game && !BC.gameOn) || a[i].off) continue; out.push(a[i]); }
       }
     return out;
@@ -409,7 +409,7 @@
     R.scale = Math.min(1, 2 / Math.min(devicePixelRatio || 1, 2)); R.setShadowSize(Math.min(2048, R.gl.getParameter(R.gl.MAX_TEXTURE_SIZE) || 2048));
     R.maxPix = PIX0 = Math.min(2100000, (screen.width || 1920) * (screen.height || 1080));
     R.env.fogR = R.styleFog ? R.styleFog.slice() : [420, 2300];   // (a clear day: the lough and the hills beyond in view; the art style may set a bluer haze)
-    W = BC.buildSchool(R);
+    var tb0 = performance.now(); W = BC.buildSchool(R); BC.loadTimes = { build: Math.round(performance.now() - tb0), at: Math.round(performance.now()) };   // (v215: how long the school took to build, for checking load speed)
     if (!Q('at')) { me.y = Math.max(me.y, W.groundAt(me.x, me.z)); }
     setFly(me.fly);
     document.getElementById('load').style.display = 'none';

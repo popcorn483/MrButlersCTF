@@ -6,7 +6,10 @@
 
   // ---------- colliders: oriented boxes in a spatial hash ----------
   var COLSRC = /colsrc/.test(location.search);   /*COLSRC*/
-  function Cols() { this.list = []; this.grid = {}; this.S = 4; }
+  // (v215: the 4 m squares keyed by number in a Map - a string built for every look-up was a measurable share of the build and of
+  //  every frame's collisions)
+  function Cols() { this.list = []; this.grid = new Map(); this.S = 4; }
+  Cols.key = function (gx, gz) { return (gx + 32768) * 65536 + gz + 32768; };
   Cols.prototype.add = function (cx, cz, hw, hd, ang, y0, y1, kind) {
     var ca = Math.cos(ang), sa = Math.sin(ang), ex = Math.abs(hw * ca) + Math.abs(hd * sa), ez = Math.abs(hw * sa) + Math.abs(hd * ca);
     var c = { cx: cx, cz: cz, hw: hw, hd: hd, ca: ca, sa: sa, y0: y0, y1: y1, kind: kind || 0 };
@@ -14,12 +17,13 @@
     this.list.push(c);
     for (var gx = Math.floor((cx - ex) / this.S); gx <= Math.floor((cx + ex) / this.S); gx++)
       for (var gz = Math.floor((cz - ez) / this.S); gz <= Math.floor((cz + ez) / this.S); gz++) {
-        var k = gx + ',' + gz; (this.grid[k] || (this.grid[k] = [])).push(c);
+        var k = (gx + 32768) * 65536 + gz + 32768, gl = this.grid.get(k); if (!gl) this.grid.set(k, gl = []); gl.push(c);
       }
     return c;
   };
-  Cols.prototype.rebuild = function () { var g = this.grid; Object.keys(g).forEach(function (k) { g[k] = g[k].filter(function (c) { return !c.dead; }); }); };
-  Cols.prototype.near = function (x, z) { return this.grid[Math.floor(x / this.S) + ',' + Math.floor(z / this.S)] || []; };
+  Cols.prototype.rebuild = function () { var g = this.grid; g.forEach(function (L, k) { g.set(k, L.filter(function (c) { return !c.dead; })); }); };
+  var NONE = [];
+  Cols.prototype.near = function (x, z) { return this.grid.get((Math.floor(x / this.S) + 32768) * 65536 + Math.floor(z / this.S) + 32768) || NONE; };
   // the box's local coordinates of a world point (box frame: x along hw, z along hd)
   Cols.prototype.local = function (c, x, z) { var dx = x - c.cx, dz = z - c.cz; return [dx * c.ca - dz * c.sa, dx * c.sa + dz * c.ca]; };
 
@@ -86,14 +90,14 @@
   //  ground falls away to Castle Lane and the Lough Shore Road, as the spot heights there say - not a level shelf over the lane)
   var PLAT = [[-70, -160], [-35, -200], [0, -292], [100, -292], [102, -120], [78, -20], [40, 42], [-60, 62], [-126, 22], [-104, -138]];
   function polyDist(x, z, P) {   // signed: - inside
-    var inside = false, d = 1e9;
+    var inside = false, d2 = 1e18;   // (v215: the nearest edge by its squared distance - one square root at the end, not one per edge)
     for (var i = 0, j = P.length - 1; i < P.length; j = i++) {
-      var a = P[i], b = P[j];
-      if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
-      var ex = b[0] - a[0], ez = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez)));
-      d = Math.min(d, Math.hypot(x - a[0] - t * ex, z - a[1] - t * ez));
+      var a = P[i], b = P[j], ax = a[0], az = a[1];
+      if ((az > z) !== (b[1] > z) && x < (b[0] - ax) * (z - az) / (b[1] - az) + ax) inside = !inside;
+      var ex = b[0] - ax, ez = b[1] - az, t = ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      var qx = x - ax - t * ex, qz = z - az - t * ez, q2 = qx * qx + qz * qz; if (q2 < d2) d2 = q2;
     }
-    return inside ? -d : d;
+    var d = Math.sqrt(d2); return inside ? -d : d;
   }
   // (a level - a pad, a road - eased into the ground beside it: within its own blend, and never steeper than BANK_S, so a big
   //  difference in level makes a long grassed bank, not a cliff; the bank's toe rounded off)
@@ -204,13 +208,20 @@
         for (var a2 = -2; a2 <= 2; a2++) for (var b2 = -2; b2 <= 2; b2++) { var k = (gx + a2 + 100000) * 200000 + (gz + b2 + 100000), lk = RIDX.get(k); if (!lk) RIDX.set(k, lk = []); lk.push([ri, i]); } }); }); }); }
   function roadNear(x, z) {   // [distance, profile height, road] to the nearest road centreline within reach, or null
     roadsInit(); var L = RIDX && RIDX.get((Math.floor(x / RG) + 100000) * 200000 + (Math.floor(z / RG) + 100000)); if (!L) return null; var best = null;
+    var bd2 = 1e18, bR = null, bi = 0, bt = 0;   // (v215: compared squared; the answer's array made once, for the nearest)
     for (var q = 0; q < L.length; q++) { var R = ROADS[L[q][0]], i = L[q][1]; if (i >= R.p.length - 1) continue; var a = R.p[i], b = R.p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1;
-      var t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
-      if (!best || d < best[0]) best = [d, R.h[i] + (R.h[i + 1] - R.h[i]) * t, R]; }
-    return best; }
+      var t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t; var qx = x - a[0] - dx * t, qz = z - a[1] - dz * t, d2 = qx * qx + qz * qz;
+      if (d2 < bd2) { bd2 = d2; bR = R; bi = i; bt = t; } }
+    return bR ? [Math.sqrt(bd2), bR.h[bi] + (bR.h[bi + 1] - bR.h[bi]) * bt, bR] : null; }
+  // (v215: remembered - the build asks for the same corners many times over, each piece sharing its corners with its neighbours, and
+  //  each height costs a walk over the pads, the roads and the plateau's outline: on the quarter-metre lattice, kept in a map)
+  var TMEMO = new Map();
   function terrain(x, z) {
-    var h = terrainOwn(x, z); if (courtyard(x, z) !== null) return h;   // (the survey stands where it reaches; the OS roads graded in)
-    return roadGraded(x, z, h);
+    var qx = x * 4, qz = z * 4, key = -1;
+    if (RGD !== null && qx === Math.round(qx) && qz === Math.round(qz) && qx > -8000 && qx < 8000 && qz > -8000 && qz < 8000) { key = (qx + 8000) * 16000 + qz + 8000; var hv = TMEMO.get(key); if (hv !== undefined) return hv; }
+    var h = terrainOwn(x, z); if (courtyard(x, z) === null) h = roadGraded(x, z, h);   // (the survey stands where it reaches; the OS roads graded in)
+    if (key >= 0) TMEMO.set(key, h);
+    return h;
   }
   // the plan's own roads, drives and car parks (data/fine.js class 3) graded smooth: on a 2 m grid of the road cells the heights are
   //  relaxed along the roads themselves (each cell towards its road neighbours, held lightly to the ground - parallel legs of a hairpin
@@ -297,12 +308,16 @@
         h += ((tgt - h) * dm[1] + cd * (1 - dm[1])) * w; }
       else h += cd * w; }
     for (var k = 0; k < FLAT.length; k++) { var f = FLAT[k], bx = f.box; if (x < bx[0] || x > bx[2] || z < bx[1] || z > bx[3]) continue; var e = polyDist(x, z, f[0]); h = bank(h, f[1], e, f[2]); }
-    var dw = waterDist(x, z); h = Math.max(h, LOUGH + 1.5); if (dw < 30) h = LOUGH + 0.6 + (h - LOUGH - 0.6) * smooth(0, 30, dw);
+    // (the shore eased down to the water over 30 m - but at Portora the castle stands on the edge of its rise above the narrows, and
+    //  the ground holds its height to a short steep bank at the river, as the photographs from the air show it: v215)
+    var dw = waterDist(x, z), cr = castleReach(x, z), sd = 30 - 23 * cr; h = Math.max(h, LOUGH + 1.5); if (dw < sd) h = LOUGH + 0.6 + (h - LOUGH - 0.6) * smooth(0, sd, dw);
     if (dw > 0) for (var k2 = 0; k2 < FLAT.length; k2++) { var f2 = FLAT[k2]; if (f2[3] !== 'over') continue; var bx2 = f2.box; if (x < bx2[0] || x > bx2[2] || z < bx2[1] || z > bx2[3]) continue;   // (a bank that stands up out of the water - the castle's)
       h = bank(h, f2[1], polyDist(x, z, f2[0]), Math.min(f2[2], dw + 0.5)); }
-    if (dw <= 0) h = LOUGH - 2;
+    if (dw <= 0) h = Math.max(LOUGH - 2, Math.min(h, LOUGH + 0.6 + dw * 1.4));   // (v215: the bank runs on down under the water - the shore a clean line where it meets the surface, not a 2 m staircase of drops)
     return h;
   }
+  function castleReach(x, z) {   // (1 round Portora Castle and along the river bank by the lock, fading out over 20 m)
+    var ex = Math.max(28 - x, x - 98, 0), ez = Math.max(-672 - z, z + 520, 0); return 1 - smooth(0, 20, Math.hypot(ex, ez)); }
   function terrainBase(x, z) {
     var front = smooth(-36, -8, z) * (1 - smooth(46, 80, x));                      // (beyond the survey) Level 00 rising towards the front
     var top = 1.9 * front;
@@ -1885,7 +1900,7 @@
         if (KEEPSL.some(function (q) { return Math.hypot(q[0] - cx, q[1] - cz) < 0.3 && q[2] > y0 - 0.5 && q[2] < y1; })) { WHY('keep'); return; }
         kill.push(ids); });
       kill.forEach(function (ids) { ids.forEach(function (i) { var c = L0[i];
-          c.geo.forEach(function (g) { var bld = g[0], P2 = bld.p; for (var v = g[1]; v < g[2]; v++) { P2[v * 3] = P2[g[1] * 3]; P2[v * 3 + 1] = P2[g[1] * 3 + 1]; P2[v * 3 + 2] = P2[g[1] * 3 + 2]; } });
+          c.geo.forEach(function (g) { var bld = g[0], P2 = bld.p.a || bld.p; for (var v = g[1]; v < g[2]; v++) { P2[v * 3] = P2[g[1] * 3]; P2[v * 3 + 1] = P2[g[1] * 3 + 1]; P2[v * 3 + 2] = P2[g[1] * 3 + 2]; } });
           c.dead = true; }); gone++; (BC.__slv2 = BC.__slv2 || []).push([+L0[ids[0]].cx.toFixed(2), +L0[ids[0]].cz.toFixed(2), +L0[ids[0]].y0.toFixed(2)]); });
       if (gone) { var keep = cols.list.filter(function (c) { return !c.dead; }); cols.list.length = 0; keep.forEach(function (c) { cols.list.push(c); }); if (cols.rebuild) cols.rebuild(); }
       info.slivers = gone;
@@ -1937,7 +1952,7 @@
       [hex('#86888b'), MT.asphalt], [hex('#bdb2a0'), MT.paving], [hex('#3f8e3c'), MT.paint], [hex('#3a6e8e'), MT.paint], [hex('#6c6f72'), MT.asphalt], [hex('#bdb2a0'), MT.paving]];
     // per-vertex surface colours blended over the neighbouring 1 m cells of the site plan (soft edges, no stair-stepping); hard surfaces
     //  are drawn crisply over the grass, or as the roads' ribbons - never as blocky colour in the ground
-    var VC = {};
+    var VC = {}, VCM;
     // (v181) where the trees stand thick enough to be woodland: every planted tree's crown stamped on a 2 m grid; where two or more
     //  overlap (not under a lone tree on a lawn) the floor is leaf litter and the grass only sparse tufts
     var CAN = null;
@@ -1951,15 +1966,15 @@
       for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) { var ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < CAN.w && jj < CAN.h) sum += CAN.a[jj * CAN.w + ii]; }
       return Math.max(0, Math.min(1, (sum / 9 - 0.5) / 0.8)); }   // (continuous canopy - every cell round about under a crown - counts; a lone tree on a lawn does not)
     // (the woods: the traced riverside woods - where the aerial photograph shows a continuous canopy - or the planted trees thick enough)
-    function woodF(x, z) { return Math.max(canopyF(x, z), x > 20 && z < 60 && inRiverWoods(x, z) ? 0.85 : 0); }
+    function woodF(x, z) { return Math.max(canopyF(x, z), x > 20 && z < 60 && z > -470 && inRiverWoods(x, z) ? 0.85 : 0); }   // (v215: not the open meadow by the castle, which the river woods' outline takes in - only where crowns meet there)
     function woodCol(c, x, z) { var w = woodF(x, z); if (!w) return c; w *= 0.62 + 0.18 * hash(x * 0.11, z * 0.13); return [c[0] * (1 - w) + 0.2 * w, c[1] * (1 - w) + 0.215 * w, c[2] * (1 - w) + 0.12 * w, c[3] || 0]; }
     function vcol(x, z) {
-      var k = x + ',' + z; if (VC[k]) return VC[k];
+      if (!VCM) VCM = new Map(); var k = (x === (x | 0) && z === (z | 0) && x > -9000 && x < 9000 && z > -9000 && z < 9000) ? (x + 9000) * 20000 + z + 9000 : x + ',' + z, kv = VCM.get(k); if (kv) return kv;   // (v215: a number for a key, not a string built every corner)
       var r = 0, g = 0, b = 0, n = 0;
       for (var dz = -1.5; dz <= 1.5; dz += 1) for (var dx = -1.5; dx <= 1.5; dx += 1) { var cq = clsAt(x + dx, z + dz), c = (SURF[cq > 2 && cq !== 7 ? 0 : cq] || SURF[0])[0]; r += c[0]; g += c[1]; b += c[2]; n++; }
       var v = 0.95 + hash(x * 0.37, z * 0.37) * 0.08;
       var cf = woodF(x, z); if (cf > 0) { var wf = cf * (0.62 + 0.18 * hash(x * 0.11, z * 0.13)); r = r * (1 - wf) + 0.2 * n * wf; g = g * (1 - wf) + 0.215 * n * wf; b = b * (1 - wf) + 0.12 * n * wf; }   // (v181: under woodland - where the trees' crowns overlap - leaf litter and moss, not lawn)
-      return (VC[k] = [r / n * v, g / n * v, b / n * v]);
+      kv = [r / n * v, g / n * v, b / n * v]; VCM.set(k, kv); return kv;
     }
     // the ground meets every building and the entrance court flush: near a footprint it is drawn in 0.25 m pieces; a corner well
     // inside a footprint is kept below the floor (hidden under it), corners at or outside its edge keep the true ground level, and
@@ -1971,8 +1986,7 @@
       var qcx = x + step / 2, qcz = z + step / 2; if (qcx > -77.6 && qcx < -42.5 && qcz > -113.0 && qcz < -93.15) return;   // (v202: no ground inside the sports hall - it sits a storey down, on its own timber floor; a band of the natural ground at Level 00 showed inside it, seen through the dining room's windows)
       var nrm = BC.norm([(h00 - h10 + h01 - h11) / step, 2, (h00 - h01 + h10 - h11) / step]);
       var V = [[x, h00, z], [x, h01, zb], [xb, h11, zb], [x, h00, z], [xb, h11, zb], [xb, h10, z]];
-      for (var q = 0; q < 6; q++) { var p = V[q], cc = vcol(Math.round(p[0]), Math.round(p[2])); T.p.push(p[0], p[1], p[2]); T.n.push(nrm[0], nrm[1], nrm[2]); T.c.push(cc[0], cc[1], cc[2], 0); T.m.push(sf[1]); }
-      T.count += 6;
+      for (var q = 0; q < 6; q++) { var p = V[q], cc = vcol(Math.round(p[0]), Math.round(p[2])); T.v(p[0], p[1], p[2], nrm[0], nrm[1], nrm[2], cc[0], cc[1], cc[2], 0, sf[1]); }   // (T.v counts each corner)
     }
     function tile(T, x0, z0, x1, z1, step) {
       for (var z = z0; z < z1; z += step) for (var x = x0; x < x1; x += step) {
@@ -2002,10 +2016,11 @@
     //      paving, courts and the pitch, planting beds; their edges traced smoothly (marching squares) ----
     // the ground's own height as drawn (its 2 m triangles, or the 0.25 m pieces by a building), so a surface laid on it never dips under
     var NEARC = NEARC || {};
-    function nearTile(tx, tz) { if (!NEARC) NEARC = {}; var k = tx + ',' + tz; if (NEARC[k] !== undefined) return NEARC[k]; var nr = false;
+    var NEARM;   // (filled lazily: the grounds' dressing asks for meshH before this point is reached)
+    function nearTile(tx, tz) { if (!NEARM) NEARM = new Map(); var k = (tx + 9000) * 20000 + tz + 9000, kv = NEARM.get(k); if (kv !== undefined) return kv; var nr = false;
       for (var a = 0; a <= 4 && !nr; a++) for (var b = 0; b <= 4 && !nr; b++) if (inFoot(tx + a * 0.5, tz + b * 0.5)) nr = true;
       if (!nr && tx > -63 && tx < 18 && tz > -163 && tz < -82 && Math.abs(polyDist(tx + 1, tz + 1, CY_LOW)) < 2.5) nr = true;   // (as tile() draws them)
-      return (NEARC[k] = nr); }
+      NEARM.set(k, nr); return nr; }
     function meshH(x, z) {
       if (x > -61 && x < 16.5 && z > -161 && z < -84 && polyDist(x, z, CY_LOW) <= 0.36) return CY_LO;   // (the lower courtyard's paving dead level to its edge, under its retaining walls)
       var tx = -160 + Math.floor((x + 160) / 2) * 2, tz = -320 + Math.floor((z + 320) / 2) * 2;
@@ -2020,15 +2035,20 @@
         { c: 5, col: hex('#3c4743'), mat: MT.paint, dy: 0.06 }, { c: 6, col: hex('#557d48'), mat: MT.paint, dy: 0.06 },
         { c: 2, col: hex('#4a3a2c'), mat: MT.sand, dy: 0.05 }];   // (planting beds: bark mulch, the shrubs on it below)
       var KC = hex('#cfccc5');
+      // (v215: each class's extent on the raster, so each pass below walks only that part of it, not the whole million cells seven times)
+      var BBX = {}; (function () { for (var jj = 0; jj < NH; jj++) for (var ii = 0; ii < NW; ii++) { var cv = FC[jj * NW + ii], bb = BBX[cv];
+        if (!bb) BBX[cv] = [ii, jj, ii, jj]; else { if (ii < bb[0]) bb[0] = ii; if (ii > bb[2]) bb[2] = ii; if (jj < bb[1]) bb[1] = jj; if (jj > bb[3]) bb[3] = jj; } } })();
       GROUPS.forEach(function (g) {
+        var BB = BBX[g.c]; if (!BB) return;
+        var I0 = Math.max(0, BB[0] - 3), I1 = Math.min(NW, BB[2] + 4), J0 = Math.max(0, BB[1] - 3), J1 = Math.min(NH, BB[3] + 4);
         var CV = new Float32Array((NW + 1) * (NH + 1)), i, j;
-        for (j = 0; j <= NH; j++) for (i = 0; i <= NW; i++) { var s = 0, n = 0;   // each corner: the share of the four cells round it
+        for (j = J0; j <= J1; j++) for (i = I0; i <= I1; i++) { var s = 0, n = 0;   // each corner: the share of the four cells round it
           for (var a = -1; a <= 0; a++) for (var b = -1; b <= 0; b++) { var ii = i + a, jj = j + b; if (ii < 0 || jj < 0 || ii >= NW || jj >= NH) continue; s += FC[jj * NW + ii] === g.c ? 1 : 0; n++; }
           CV[j * (NW + 1) + i] = n ? s / n : 0; }
         // (smoothed once more, 1-2-1 each way, before the edge is traced at the half-way level: a curve's edge comes out as a curve, not
         //  the 0.5 m raster's steps and 45-degree notches; strips a metre wide and more keep their width)
         var CV2 = new Float32Array(CV.length);
-        for (j = 0; j <= NH; j++) for (i = 0; i <= NW; i++) { var s2 = 0, w2 = 0;
+        for (j = J0; j <= J1; j++) for (i = I0; i <= I1; i++) { var s2 = 0, w2 = 0;
           for (var b2 = -1; b2 <= 1; b2++) for (var a2 = -1; a2 <= 1; a2++) { var i2 = i + a2, j2 = j + b2; if (i2 < 0 || j2 < 0 || i2 > NW || j2 > NH) continue; var wq = (a2 ? 1 : 2) * (b2 ? 1 : 2); s2 += CV[j2 * (NW + 1) + i2] * wq; w2 += wq; }
           CV2[j * (NW + 1) + i] = s2 / w2; }
         CV = CV2;
@@ -2042,10 +2062,11 @@
           for (var k = 1; k + 1 < O.length; k++) tri0(O[0], O[k], O[k + 1], col, mat, nn); }
         function tri0(a, b, c, col, mat, nn) { var n = nn;
           if (!n) { var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];   // (lit as the slope it lies on - flat-lit paving on the banks showed as loose shards)
-            n = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx]; var ln = Math.hypot(n[0], n[1], n[2]) || 1; if (n[1] < 0) ln = -ln; n = [n[0] / ln, n[1] / ln, n[2] / ln]; if (!(n[1] > 0.2)) n = [0, 1, 0]; } T.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); for (var q = 0; q < 3; q++) { T.n.push(n[0], n[1], n[2]); T.c.push(col[0], col[1], col[2], 0); T.m.push(mat); } T.count += 3; }
+            n = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx]; var ln = Math.hypot(n[0], n[1], n[2]) || 1; if (n[1] < 0) ln = -ln; n = [n[0] / ln, n[1] / ln, n[2] / ln]; if (!(n[1] > 0.2)) n = [0, 1, 0]; } T.v(a[0], a[1], a[2], n[0], n[1], n[2], col[0], col[1], col[2], 0, mat); T.v(b[0], b[1], b[2], n[0], n[1], n[2], col[0], col[1], col[2], 0, mat); T.v(c[0], c[1], c[2], n[0], n[1], n[2], col[0], col[1], col[2], 0, mat); }
         // (a whole 2 m square of the ground's own grid covered all over: two triangles on the ground's own two, not thirty-two)
         var DONE = new Uint8Array(NW * NH), TS = Math.round(2 / R0);
         for (var tj = 0; tj + TS <= NH; tj += TS) for (var ti = 0; ti + TS <= NW; ti += TS) {
+          if (tj + TS < J0 || tj > J1 || ti + TS < I0 || ti > I1) continue;
           var tx0 = FN.x0 + ti * R0, tz0 = FN.z0 + tj * R0, full = true;
           if (((tx0 + 160) % 2 + 2) % 2 || ((tz0 + 320) % 2 + 2) % 2) continue;
           for (var cj = 0; cj <= TS && full; cj++) for (var ci = 0; ci <= TS && full; ci++) if (CV[(tj + cj) * (NW + 1) + ti + ci] < 0.5) full = false;
@@ -2071,7 +2092,7 @@
             tri(QA1, QC1, QB1, g.col, g.mat); tri(QA1, QD1, QC1, g.col, g.mat);
             for (cj = 0; cj < HS; cj++) for (ci = 0; ci < HS; ci++) DONE[(bj0 + cj) * NW + bi0 + ci] = 1; }
         }
-        for (j = 0; j < NH; j++) for (i = 0; i < NW; i++) {
+        for (j = J0; j < Math.min(NH, J1); j++) for (i = I0; i < Math.min(NW, I1); i++) {
           if (DONE[j * NW + i]) continue;
           var x = FN.x0 + i * R0, z = FN.z0 + j * R0, f = [CV[j * (NW + 1) + i], CV[j * (NW + 1) + i + 1], CV[(j + 1) * (NW + 1) + i + 1], CV[(j + 1) * (NW + 1) + i]];
           if (f[0] < 0.5 && f[1] < 0.5 && f[2] < 0.5 && f[3] < 0.5) continue;
@@ -2135,7 +2156,11 @@
       if (farSub(x2, z2)) {   // (by a road or a street, or at the water: in 2 m pieces, so the graded verges, the streets and the shore lie true)
         for (var sz2 = 0; sz2 < 8; sz2 += 2) for (var sx2 = 0; sx2 < 8; sx2 += 2) { var X0 = x2 + sx2, Z0 = z2 + sz2, e00 = terrain(X0, Z0), e10 = terrain(X0 + 2, Z0), e01 = terrain(X0, Z0 + 2), e11 = terrain(X0 + 2, Z0 + 2);
           var nn = BC.norm([e00 - e10 + e01 - e11, 4, e00 - e01 + e10 - e11]);
-          Tf.add({ p: [[X0, e00, Z0], [X0, e01, Z0 + 2], [X0 + 2, e11, Z0 + 2], [X0, e00, Z0], [X0 + 2, e11, Z0 + 2], [X0 + 2, e10, Z0]], n: [nn, nn, nn, nn, nn, nn] }, M4.ident(), sf2[1] === MT.land ? sf2[0] : woodCol(sf2[0], X0 + 1, Z0 + 1), sf2[1]); }
+          if (sf2[1] === MT.land) Tf.add({ p: [[X0, e00, Z0], [X0, e01, Z0 + 2], [X0 + 2, e11, Z0 + 2], [X0, e00, Z0], [X0 + 2, e11, Z0 + 2], [X0 + 2, e10, Z0]], n: [nn, nn, nn, nn, nn, nn] }, M4.ident(), sf2[0], sf2[1]);
+          else {   // (v215: the woodland floor's tint at each corner, blended across the piece - not a 2 m staircase of flat squares)
+            var k00 = woodCol(sf2[0], X0, Z0), k01 = woodCol(sf2[0], X0, Z0 + 2), k11 = woodCol(sf2[0], X0 + 2, Z0 + 2), k10 = woodCol(sf2[0], X0 + 2, Z0);
+            [[X0, e00, Z0, k00], [X0, e01, Z0 + 2, k01], [X0 + 2, e11, Z0 + 2, k11], [X0, e00, Z0, k00], [X0 + 2, e11, Z0 + 2, k11], [X0 + 2, e10, Z0, k10]].forEach(function (v) {
+              Tf.p.push(v[0], v[1], v[2]); Tf.n.push(nn[0], nn[1], nn[2]); Tf.c.push(v[3][0], v[3][1], v[3][2], v[3][3] || 0); Tf.m.push(sf2[1]); }); Tf.count += 6; } }
         continue; }
       var n2 = BC.norm([a00 - a10 + a01 - a11, 16, a00 - a01 + a10 - a11]);
       Tf.add({ p: [[x2, a00, z2], [x2, a01, z2 + 8], [x2 + 8, a11, z2 + 8], [x2, a00, z2], [x2 + 8, a11, z2 + 8], [x2 + 8, a10, z2]], n: [n2, n2, n2, n2, n2, n2] }, M4.ident(), sf2[1] === MT.land ? sf2[0] : woodCol(sf2[0], x2 + 4, z2 + 4), sf2[1]);
@@ -2202,17 +2227,21 @@
     //   Castle Lane and the river long pasture - a square 1 km across at 0.78 m)
     var LREG = BC.LANE_TREES && BC.LANE_TREES.region, RREG = BC.RIVER_TREES && BC.RIVER_TREES.region, CSG = BC.ESTATE_SITES && BC.ESTATE_SITES.castle;
     var FCC = {};
-    function fieldCls(x, z) { var key = Math.floor(x / 2) + ',' + Math.floor(z / 2); if (key in FCC) return FCC[key]; var xc = Math.floor(x / 2) * 2 + 1, zc = Math.floor(z / 2) * 2 + 1, v;
+    var FCM;
+    function fieldCls(x, z) { if (!FCM) FCM = new Map(); var key = (Math.floor(x / 2) + 9000) * 20000 + Math.floor(z / 2) + 9000, kv = FCM.get(key); if (kv !== undefined) return kv; var xc = Math.floor(x / 2) * 2 + 1, zc = Math.floor(z / 2) * 2 + 1, v;
       if (waterDist(xc, zc) < 0.6) v = -1;
       else if (CSG && Math.hypot(xc - CSG.x, zc - CSG.z) < 48) v = 0;
       else if (inPolyR(xc, zc, RREG) || (inPolyR(xc, zc, LREG) && xc > laneX(zc))) v = 1;
       else v = 0;
-      return (FCC[key] = v); }
+      FCM.set(key, v); return v; }
     function laneX(z) { var L = (BC.SITE && BC.SITE.castleLane) || [], bx = -1e9, bd = 1e9; for (var i = 0; i < L.length - 1; i++) { var a = L[i], b = L[i + 1]; if ((a[1] - z) * (b[1] - z) <= 0 && a[1] !== b[1]) { var t = (z - a[1]) / (b[1] - a[1]); return a[0] + (b[0] - a[0]) * t; } } return -1e9; }
     if (FC) (function () { var RES = 1280, X0 = -320, Z0 = -720, SZ = 1000, d = new Uint8Array(RES * RES * 4), q = SZ / RES;
+      // (v215: the boat club's steps and compound measured against only within their own reach - not for each of 1.6 million cells)
+      function bbx(P, m) { if (!P) return null; var b = [1e9, 1e9, -1e9, -1e9]; P.forEach(function (p) { b[0] = Math.min(b[0], p[0] - m); b[1] = Math.min(b[1], p[1] - m); b[2] = Math.max(b[2], p[0] + m); b[3] = Math.max(b[3], p[1] + m); }); return b; }
+      var SBX = BC.BOAT_STEPS ? bbx(BC.BOAT_STEPS.line, BC.BOAT_STEPS.width / 2 + 1) : null, CBX = BC.BOAT_COMPOUND ? bbx(BC.BOAT_COMPOUND.poly, 8) : null;
       for (var j = 0; j < RES; j++) for (var i = 0; i < RES; i++) { var x = X0 + (i + 0.5) * q, z = Z0 + (j + 0.5) * q, c = fineAt(x, z);
         if (c === -1 && z < -300) c = fieldCls(x, z);
-        if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; if (BC.BOAT_STEPS && polylineDist(x, z, BC.BOAT_STEPS.line) < BC.BOAT_STEPS.width / 2 + 0.35) continue; if (BC.BOAT_COMPOUND && BC.BOAT_COMPOUND.inside(x, z)) continue;   /* (v196: no grass through the steps) */ var rdg = roadNear(x, z); if (rdg && rdg[0] < rdg[2].hw + 0.25) continue; var k = (j * RES + i) * 4, wd = woodF(x, z) > 0.4; d[k + 2] = wd ? 70 : c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : wd ? 190 : 255; }   // (in the woods: sparse tufts)
+        if (c !== 0 && c !== 1) continue; if (inFoot(x, z)) continue; if (SBX && x > SBX[0] && x < SBX[2] && z > SBX[1] && z < SBX[3] && polylineDist(x, z, BC.BOAT_STEPS.line) < BC.BOAT_STEPS.width / 2 + 0.35) continue; if (CBX && x > CBX[0] && x < CBX[2] && z > CBX[1] && z < CBX[3] && BC.BOAT_COMPOUND.inside(x, z)) continue;   /* (v196: no grass through the steps) */ var rdg = roadNear(x, z); if (rdg && rdg[0] < rdg[2].hw + 0.25) continue; var k = (j * RES + i) * 4, wd = woodF(x, z) > 0.4; d[k + 2] = wd ? 70 : c === 0 ? 255 : 215; d[k + 3] = c === 0 ? 0 : wd ? 190 : 255; }   // (in the woods: sparse tufts)
       info.grassMask = { data: d, res: RES, box: [X0, Z0, SZ] }; })(); info.forest = FOREST;
     info.cols = cols; info.groundAt = groundAt; info.inGP = inGP;
     info.canopyF = canopyF; info.vcol = vcol; info.waterDist = waterDist; info.inFoot = inFoot; info.clsAt = clsAt; info.lough = LOUGH; info.fineAt = fineAt; info.roadNear = roadNear;   // (for the game: malware keeps to dry, open ground)

@@ -1329,6 +1329,7 @@
   var selLevel = 'y11';
   function showTitle() {
     titleOpen = true; UI.title.hidden = false; var sv = load(); if (sv) selLevel = sv.level;
+    if (BC.cine && BC.cine.preload && !sv && !BC.tourOnly && !(G && G.flags && G.flags.introSeen)) setTimeout(function () { BC.cine.preload(); }, 400);   // (v215: a new player's opening film fetched while the title is read)
     UI.title.innerHTML = '<div class="gt-in"><small>Byte City · Enniskillen Royal Grammar School</small><h1>THE GLITCH PROTOCOL</h1>' +
       '<p>The new school’s AI, ADA, has been infected by NullSec’s worm and become THE GLITCH. Learn from every department, fight the malware loose in the grounds, and climb Portora Castle to restore ADA: Byte City’s whole story, in the real building.</p>' +
       '<div class="gt-lv">' + L.levels.map(function (k) { return '<button data-l="' + k + '" class="' + (k === selLevel ? 'on' : '') + '"><b>' + L[k].name + '</b><span>' + esc(L[k].spec) + '</span></button>'; }).join('') + '</div>' +

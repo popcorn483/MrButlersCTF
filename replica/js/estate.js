@@ -40,7 +40,9 @@
   };
   SITES.pitches.forEach(function (p) { p.s = [p.X + 3, p.Z + p.G + 3]; });   // (the levelled slab: 3 m round the in-goals and touchlines)
   function prect(P, lx0, lz0, lx1, lz1) { var c = Math.cos(P.a), s = Math.sin(P.a); return [[lx0, lz0], [lx1, lz0], [lx1, lz1], [lx0, lz1]].map(function (q) { return [P.x + q[0] * c + q[1] * s, P.z - q[0] * s + q[1] * c]; }); }
-  BC.ESTATE_PADS = [[[[34, -640], [74, -642], [75, -568], [62, -563], [44, -592]], -24.55, 14, 'over'],   // (the castle's bank and the lock's: two metres above the water, level with the lock's copings - kept so at the water's edge)
+  BC.ESTATE_PADS = [[[[35, -610], [35.5, -633], [69, -638], [72.5, -627], [79.5, -573], [73, -570.5], [67.5, -597], [56, -596.5], [44, -597.5]], -24.55, 12, 'over'],   // (the castle's terrace and the lock's bank: two metres above the water, level with the lock's copings - kept so at the water's edge)
+     //  (v215: just the mown terrace round the bawn and the strip along the lock - the meadows round it rising away to the hill,
+     //   not one 80 m shelf at the castle's level)
      [BOAT_YARD_POLY, -25.3, 6]]   // (the boat club's yard, v190: the paved ground round the three buildings as the aerial has it - YARD below)
     .concat(SITES.pitches.map(function (p) { return [rect(p.x, p.z, p.s[0] + 2, p.s[1] + 2, p.a), p.y, 16]; }))
     .concat([[prect(SITES.pavilion, -8, -30, 4.5, 16), SITES.pavilion.y, 6]])
@@ -286,7 +288,9 @@
     //  highest ground under it and never lower than the one below, so the flight climbs the bank and turns into a level walk where
     //  the ground does; a landing every 14 steps; a steel handrail on posts down its north side ----------
     (function () {
-      var LINE = [[128.08, 31.9], [97.48, 10.6], [58.91, 2.06], [43.89, -3.47], [25.66, -7.24]], WID = 1.5, TR = 0.35, CON = hex('#a9a59c'), NOSE = hex('#8f8b83'), RAIL = hex('#3a4046');
+      // (v215: the flight ends at the footway at the top of the bank; OSM's way runs on along the drive to Portora House, and laid as
+      //  steps with a handrail it fenced the road off between the house and the car park)
+      var LINE = [[128.08, 31.9], [97.48, 10.6], [58.91, 2.06]], WID = 1.5, TR = 0.35, CON = hex('#a9a59c'), NOSE = hex('#8f8b83'), RAIL = hex('#3a4046');
       var pts = [], acc = 0;
       for (var i = 0; i < LINE.length - 1; i++) { var a = LINE[i], b = LINE[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / TR));
         for (var k = 0; k < n; k++) { var u = (k + 0.5) / n; pts.push({ x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, dx: (b[0] - a[0]) / L, dz: (b[1] - a[1]) / L, len: L / n }); } }

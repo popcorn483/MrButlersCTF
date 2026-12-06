@@ -72,7 +72,7 @@
         quad([base[0] + ux * cx + nx * lf, base[1] + uz * cx + nz * lf], ux, uz, nx, nz, x1 - x0, y1b - y0b, y0 + y0b, typeof col === 'string' ? hex(col) : col, MT.paint); };
       this.text = function (str, cx, yb, px, col) { str = String(str).toUpperCase(); var cw = 4 * px, x0 = cx - (str.length * cw - px) / 2, me = this;
         if (typeof document !== 'undefined' && str.trim()) {   // (v193) set in a real typeface, built as strips row by row, in the block letters' space
-          var RS = Math.round(Math.min(32, Math.max(14, px * 900))), cv = document.createElement('canvas'), cx2 = cv.getContext('2d'), FN = 'bold ' + RS + 'px "Trebuchet MS", "Segoe UI", Arial, sans-serif';
+          var RS = Math.round(Math.min(32, Math.max(14, px * 900))), cv = BC.textCanvas ? BC.textCanvas() : document.createElement('canvas'), cx2 = cv.__cx || cv.getContext('2d'), FN = 'bold ' + RS + 'px "Trebuchet MS", "Segoe UI", Arial, sans-serif';
           cx2.font = FN; var tw = Math.ceil(cx2.measureText(str).width) + 6, th = Math.ceil(RS * 1.2) + 4; cv.width = tw; cv.height = th; cx2.font = FN; cx2.fillStyle = '#fff'; var bl = th - 2 - Math.round(RS * 0.2); cx2.fillText(str, 3, bl);
           var im = cx2.getImageData(0, 0, tw, th).data, m = 5 * px / (RS * 0.72), maxw = str.length * cw - px; if ((tw - 6) * m > maxw * 1.12) m = maxw * 1.12 / (tw - 6);
           var left = cx - (tw - 6) * m / 2;

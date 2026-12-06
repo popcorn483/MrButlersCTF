@@ -136,9 +136,24 @@
   // 0 painted/plastic 1 grass 2 asphalt 3 paving 4 brick 5 plaster 6 wood 7 sand 8 water 9 metal
   // 10 glass 11 roof tiles 12 rock 13 foliage 14 bark 15 dark glossy tiles 16 concrete
   var MAT = { toy: 28, toyMetal: 29, stone: 27, chrome: 25, gloss: 26, land: 24, blade: 17, paint: 0, grass: 1, asphalt: 2, paving: 3, brick: 4, plaster: 5, wood: 6, sand: 7, water: 8, metal: 9, glass: 10, roof: 11, rock: 12, leaf: 13, bark: 14, tile: 15, concrete: 16, ashlar: 18, render: 19, slate: 20, carpet: 21, ceiling: 22, ceilPlain: 23 };
-  function Builder() { this.p = []; this.n = []; this.c = []; this.m = []; this.count = 0; this.mat = 0; }
+  // (v215: a builder's vertices kept in growable Float32Arrays, not plain arrays pushed one number at a time - the school's ten million
+  //  corners went in four times faster, in half the memory, and go to the graphics card as they are. GA.push still takes any
+  //  number of values, for the few places that add their own triangles)
+  function GA(k) { this.a = new Float32Array(k || 768); this.n = 0; }
+  GA.prototype.need = function (k) { var a = this.a; if (this.n + k > a.length) { var b = new Float32Array(Math.max(a.length * 2, this.n + k)); b.set(a.subarray(0, this.n)); this.a = b; } return this.a; };
+  GA.prototype.push = function () { var k = arguments.length, a = this.need(k), n = this.n; for (var i = 0; i < k; i++) a[n + i] = arguments[i]; this.n = n + k; return this.n; };
+  GA.prototype.data = function () { return this.a.subarray(0, this.n); };
+  Object.defineProperty(GA.prototype, 'length', { get: function () { return this.n; } });
+  function gaData(x) { return x && x.a instanceof Float32Array ? x.a.subarray(0, x.n) : x; }
+  function Builder() { this.p = new GA(); this.n = new GA(); this.c = new GA(1024); this.m = new GA(256); this.count = 0; this.mat = 0; }
+  // one vertex: position, normal, colour (r, g, b, emissive), material
+  Builder.prototype.v = function (x, y, z, nx, ny, nz, r, g, b, e, m) {
+    var P = this.p, N = this.n, C = this.c, M = this.m, pa = P.need(3), pn = P.n, na = N.need(3), nn = N.n, ca = C.need(4), cn = C.n, ma = M.need(1);
+    pa[pn] = x; pa[pn + 1] = y; pa[pn + 2] = z; P.n = pn + 3; na[nn] = nx; na[nn + 1] = ny; na[nn + 2] = nz; N.n = nn + 3;
+    ca[cn] = r; ca[cn + 1] = g; ca[cn + 2] = b; ca[cn + 3] = e; C.n = cn + 4; ma[M.n++] = m; this.count++; };
   // (a builder can set its fine detail aside - anything no thicker than 12 cm across its second-largest side and under 3 m long:
   //  glazing bars, rails, pipes, trims, handles - into a second builder, drawn only near by: from further off it is under a pixel)
+  BC.GA = GA;
   Builder.prototype.splitDetail = function (thick) { this.fine = new Builder(); this.fineT = thick || 0.12; return this; };
   function primExt(prim) { if (prim._ext) return prim._ext; var p = prim.p, a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
     for (var i = 0; i < p.length; i++) for (var k = 0; k < 3; k++) { if (p[i][k] < a[k]) a[k] = p[i][k]; if (p[i][k] > b[k]) b[k] = p[i][k]; }
@@ -146,18 +161,24 @@
   Builder.prototype.add = function (prim, m, col, mat) {
     if (this.fine && prim.p.length) { var ex = primExt(prim), d = [ex[0] * Math.hypot(m[0], m[1], m[2]), ex[1] * Math.hypot(m[4], m[5], m[6]), ex[2] * Math.hypot(m[8], m[9], m[10])].sort(function (u, v) { return v - u; });
       if (d[1] < this.fineT && d[0] < 3) { this.fine.mat = this.mat; this.fine.add(prim, m, col, mat); return this; } }
-    var nm = M4.normal3(m), p = prim.p, n = prim.n;
+    var nm = m._n3 || M4.normal3(m), p = prim.p, n = prim.n;
     var r = col[0], g = col[1], b = col[2], e = col[3] || 0, mt = mat === undefined ? this.mat : mat;
-    for (var i = 0; i < p.length; i++) {
-      var v = p[i], w = n[i];
-      this.p.push(m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12], m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13], m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14]);
-      var nx = nm[0] * w[0] + nm[3] * w[1] + nm[6] * w[2], ny = nm[1] * w[0] + nm[4] * w[1] + nm[7] * w[2], nz = nm[2] * w[0] + nm[5] * w[1] + nm[8] * w[2];
-      var l = Math.hypot(nx, ny, nz) || 1;
-      this.n.push(nx / l, ny / l, nz / l);
-      this.c.push(r, g, b, e);
-      this.m.push(mt);
+    // (v215: the matrix and its normal matrix held in locals, and a square root for the length - Math.hypot is several times slower,
+    //  and this runs for every corner of the whole school as it is built)
+    var m0 = m[0], m1 = m[1], m2 = m[2], m4 = m[4], m5 = m[5], m6 = m[6], m8 = m[8], m9 = m[9], m10 = m[10], m12 = m[12], m13 = m[13], m14 = m[14];
+    var a0 = nm[0], a1 = nm[1], a2 = nm[2], a3 = nm[3], a4 = nm[4], a5 = nm[5], a6 = nm[6], a7 = nm[7], a8 = nm[8], K = p.length;
+    var OP = this.p.need(K * 3), ON = this.n.need(K * 3), OC = this.c.need(K * 4), OM = this.m.need(K), ip = this.p.n, iq = this.n.n, ic = this.c.n, im = this.m.n;
+    for (var i = 0; i < K; i++, ip += 3, iq += 3, ic += 4, im++) {
+      var v = p[i], w = n[i], vx = v[0], vy = v[1], vz = v[2], wx = w[0], wy = w[1], wz = w[2];
+      OP[ip] = m0 * vx + m4 * vy + m8 * vz + m12; OP[ip + 1] = m1 * vx + m5 * vy + m9 * vz + m13; OP[ip + 2] = m2 * vx + m6 * vy + m10 * vz + m14;
+      var nx = a0 * wx + a3 * wy + a6 * wz, ny = a1 * wx + a4 * wy + a7 * wz, nz = a2 * wx + a5 * wy + a8 * wz;
+      var l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      ON[iq] = nx / l; ON[iq + 1] = ny / l; ON[iq + 2] = nz / l;
+      OC[ic] = r; OC[ic + 1] = g; OC[ic + 2] = b; OC[ic + 3] = e;
+      OM[im] = mt;
     }
-    this.count += p.length;
+    this.p.n = ip; this.n.n = iq; this.c.n = ic; this.m.n = im;
+    this.count += K;
     return this;
   };
 
@@ -711,7 +732,7 @@
   Renderer.prototype.upload = function (b) {
     var gl = this.gl, m = { n: b.count, bufs: [] };
     [[b.p, 3, 'aP'], [b.n, 3, 'aN'], [b.c, 4, 'aC'], [b.m, 1, 'aM']].forEach(function (x) {
-      var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(x[0]), gl.STATIC_DRAW);
+      var d = gaData(x[0]), buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, d instanceof Float32Array ? d : new Float32Array(d), gl.STATIC_DRAW);
       m.bufs.push([buf, x[1], x[2]]);
     });
     return m;
@@ -721,7 +742,7 @@
   //  afar, within maxD metres), and neighbouring visible tiles in a single call
   Renderer.prototype.uploadTiles = function (b, cell, maxD) {
     // (v181: a counting sort into typed arrays - the object of string keys and an array per tile took a couple of seconds at load)
-    var gl = this.gl, n = b.count, nt = (n / 3) | 0, P = b.p, BN = b.n, BCc = b.c, BM = b.m, tb = new Int32Array(nt), idx = new Map(), keys = [], cnt = [];
+    var gl = this.gl, n = b.count, nt = (n / 3) | 0, P = gaData(b.p), BN = gaData(b.n), BCc = gaData(b.c), BM = gaData(b.m), tb = new Int32Array(nt), idx = new Map(), keys = [], cnt = [];
     for (var t = 0; t < nt; t++) { var o = t * 9, cx = (P[o] + P[o + 3] + P[o + 6]) / 3, cz = (P[o + 2] + P[o + 5] + P[o + 8]) / 3;
       var k = (Math.floor(cz / cell) + 100000) * 200000 + (Math.floor(cx / cell) + 100000), bi = idx.get(k);
       if (bi === undefined) { bi = keys.length; idx.set(k, bi); keys.push(k); cnt.push(0); } tb[t] = bi; cnt[bi]++; }

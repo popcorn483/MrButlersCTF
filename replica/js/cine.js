@@ -8,7 +8,7 @@
    The camera is set each frame after the game's own (BC.replica.cam); the game's clock and the malware stand still meanwhile. */
 (function (BC) {
   'use strict';
-  var M4 = BC.M4, HID = [], on = false, T = 0, SH = null, cur = -1, t0s = 0, RENDER = false, VIDEO = null, FILM_SRC = 'media/intro.mp4?v=205', onEnd = null, ui = null, car = null, RP = null, W = null, R = null, gateAnim = null, fireFlash = 0;
+  var M4 = BC.M4, HID = [], on = false, T = 0, SH = null, cur = -1, t0s = 0, RENDER = false, VIDEO = null, FILM_SRC = 'media/intro.mp4?v=215', onEnd = null, ui = null, car = null, RP = null, W = null, R = null, gateAnim = null, fireFlash = 0;
   function sm(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function g(x, z) { return W.groundAt(x, z); }
@@ -212,13 +212,18 @@
   //  blur, extra smoothing, the filmic grade): played full screen with the narrator and the subtitles kept to its clock; the game's
   //  own drawing rests meanwhile. If it cannot start within 6 s (no connection, a browser that will not play it), the film is played
   //  live in the game instead ----
+  // (v215: fetched while the title screen is up - by the time Start is pressed the film's opening is already here and it plays at
+  //  once, instead of sitting on a black screen buffering)
+  var PRE = null;
+  function preloadFilm() { if (PRE || RENDER || VIDEO) return; try { var v = document.createElement('video'); if (!v.canPlayType || !v.canPlayType('video/mp4')) return;
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.src = FILM_SRC; v.__src = FILM_SRC; v.load(); PRE = v; } catch (e) { PRE = null; } }
   function introVideo(cb) {
     var title = 'THE GLITCH PROTOCOL<small>ENNISKILLEN ROYAL GRAMMAR SCHOOL</small>';
-    var v = document.createElement('video'), started = false, failed = false, to = null;
+    var v = PRE || document.createElement('video'), started = false, failed = false, to = null; PRE = null;
     function live() { if (failed || VIDEO !== v) return; failed = true; clearTimeout(to); hush();   // (not once the film has ended - removing the video rejects its play() too)
       if (VIDEO === v) { VIDEO = null; BC.__noRender = false; } try { v.pause(); v.remove(); } catch (e) {} if (on) { on = false; hide(); HID.forEach(function (h) { h[0].style.visibility = h[1]; }); HID = []; } start(shots(), cb, title); }
     try { if (!v.canPlayType || !v.canPlayType('video/mp4')) { start(shots(), cb, title); return; } } catch (e) { start(shots(), cb, title); return; }
-    v.src = FILM_SRC; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.id = 'cineVid';
+    if (v.__src !== FILM_SRC) v.src = FILM_SRC; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.id = 'cineVid';
     v.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:38';
     document.body.appendChild(v);
     start(shots(), cb, title); VIDEO = v; BC.__noRender = true; T = 0; cur = -1;
@@ -291,6 +296,7 @@
   BC.cine = {
     get on() { return on; }, get isIntro() { return on && INTRO; }, get locked() { return on && SH && SH[cur] && (SH[cur].fire || cur > SH.indexOf(SH.filter(function (q) { return q.fire; })[0] || SH[SH.length - 1])) ? true : false; },
     intro: function (cb) { routeInit(); introVideo(cb); },
+    preload: preloadFilm,
     // (the film renderer, tools/film/render.py: the film shot by shot at any moment, the frames stepped by hand)
     renderBegin: function () { routeInit(); RENDER = true; start(shots(), null, null); filmLook(true); BC.stepMode = true; return SH.reduce(function (a, q) { return a + q.d; }, 0); },
     renderAt: function (t) { frameAt(t); },

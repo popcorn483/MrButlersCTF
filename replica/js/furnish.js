@@ -57,9 +57,14 @@
       return null;
     }
     // (nothing stands in front of a door: a 1.2 m clear zone each side of every door leaf, its own width plus 0.3 m either way)
+    // (v215: the doors filed by 4 m square, each with its turn worked out once - every piece's corners were measured against every door)
+    var DZI = null;
     function doorZone(x, z, y) { var DL = (info.doors && info.doors.list) || [];
-      for (var i = 0; i < DL.length; i++) { var d = DL[i]; if (Math.abs(d.y - y) > 0.5) continue; var dx = x - d.x, dz = z - d.z, ca = Math.cos(d.a), sa = Math.sin(d.a), al = dx * ca - dz * sa, ac = dx * sa + dz * ca;
-        if (Math.abs(al) < d.len / 2 + 0.3 && Math.abs(ac) < 1.2) return true; } return false; }
+      if (!DZI || DZI.n !== DL.length) { DZI = new Map(); DZI.n = DL.length; DL.forEach(function (d) { var r = Math.hypot(d.len / 2 + 0.3, 1.2), e = { d: d, ca: Math.cos(d.a), sa: Math.sin(d.a), h: d.len / 2 + 0.3 };
+        for (var gx = Math.floor((d.x - r) / 4); gx <= Math.floor((d.x + r) / 4); gx++) for (var gz = Math.floor((d.z - r) / 4); gz <= Math.floor((d.z + r) / 4); gz++) { var k = (gx + 5000) * 10000 + gz + 5000, L = DZI.get(k); if (!L) DZI.set(k, L = []); L.push(e); } }); }
+      var L2 = DZI.get((Math.floor(x / 4) + 5000) * 10000 + Math.floor(z / 4) + 5000); if (!L2) return false;
+      for (var i = 0; i < L2.length; i++) { var e2 = L2[i], d = e2.d; if (Math.abs(d.y - y) > 0.5) continue; var dx = x - d.x, dz = z - d.z, al = dx * e2.ca - dz * e2.sa, ac = dx * e2.sa + dz * e2.ca;
+        if (Math.abs(al) < e2.h && Math.abs(ac) < 1.2) return true; } return false; }
     function pieceInDoor(x, z, y, a, L, D) {   // (any part of a piece L x D turned by a - M4.trs's sense - in front of a door)
       var ca = Math.cos(a), sa = Math.sin(a), nL = Math.max(2, Math.ceil(L / 0.3)), nD = Math.max(1, Math.ceil(D / 0.3));
       for (var i = 0; i <= nL; i++) for (var j = 0; j <= nD; j++) { var u = (i / nL - 0.5) * L, v = (j / nD - 0.5) * D; if (doorZone(x + u * ca + v * sa, z - u * sa + v * ca, y)) return true; }

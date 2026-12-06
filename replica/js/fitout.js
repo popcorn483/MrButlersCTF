@@ -37,9 +37,12 @@
   // (v192) real lettering for the big outdoor signs: the words set in a typeface on a hidden canvas, then built as thin strips row by row
   //  (each row's runs of ink merged into one strip) - serif capitals like the signs in the photographs, not the 3x5 block font.
   //  Centred at p, cap height capH metres from baseline y; edge: a dark rim round the letters (as the boathouse's gold lettering has)
+  BC.textCanvas = function () { var cv = BC.__txtCv; if (!cv) { cv = BC.__txtCv = document.createElement('canvas'); cv.__cx = cv.getContext('2d', { willReadFrequently: true }); } return cv; };
   BC.fontText = function (B, s, p, ux, uz, nx, nz, y, capH, col, MT, opt) {
     opt = opt || {}; var RES = opt.res || 40, font = opt.font || 'bold ' + RES + 'px Georgia, "Times New Roman", serif';
-    var cv = document.createElement('canvas'), cx = cv.getContext('2d'); cx.font = font;
+    // (v215: one canvas for all the lettering, kept in memory for reading back: a fresh GPU canvas each time, read back pixel by pixel,
+    //  made the browser wait on the graphics card hundreds of times over while the school was built - seconds of the load)
+    var cv = BC.textCanvas(), cx = cv.__cx; cx.font = font;
     var tw = Math.ceil(cx.measureText(s).width) + 8, th = Math.ceil(RES * 1.25) + 8; cv.width = tw; cv.height = th;
     cx.font = font; cx.textBaseline = 'alphabetic'; cx.fillStyle = '#fff';
     var base = th - 4 - Math.round(RES * 0.22), edge = opt.edge ? Math.max(1, Math.round(RES * 0.05)) : 0;
@@ -58,7 +61,8 @@
     BC.BOARDS = [];
     var S = ctx.S, info = ctx.info, FB = ctx.FB, cols = ctx.cols, PRIMS = ctx.PRIMS, hex = ctx.hex, MT = ctx.MT, P = ctx.P, R = ctx.R;
     var walls = function (x, z, y) { return cols.near(x, z).filter(function (c) { return (c.kind === 1 || c.kind === 2) && c.y0 <= y + 1.2 && c.y1 >= y + 1.2; }); };
-    function hitWall(x, z, y) { var L = walls(x, z, y); for (var i = 0; i < L.length; i++) { var c = L[i], l = cols.local(c, x, z); if (Math.abs(l[0]) <= c.hw && Math.abs(l[1]) <= c.hd) return c; } return null; }
+    function hitWall(x, z, y) { var L = cols.near(x, z), yh = y + 1.2; for (var i = 0; i < L.length; i++) { var c = L[i]; if ((c.kind !== 1 && c.kind !== 2) || c.y0 > yh || c.y1 < yh) continue;   // (v215: walked in place - no filtered copy for each of a ray's 200 steps)
+      var dx = x - c.cx, dz = z - c.cz; if (Math.abs(dx * c.ca - dz * c.sa) <= c.hw && Math.abs(dx * c.sa + dz * c.ca) <= c.hd) return c; } return null; }
     // a door leaf goes only into a real doorway: a clear opening with a wall (or glazing) at each end and open floor on both sides.
     // It is centred between the jambs it finds and sized to them; the plans' rectangle is tried both ways round.
     function seat(c, a0, len, y) {
