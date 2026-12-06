@@ -1,8 +1,7 @@
 {
- "version": "mbctf-v213",
+ "version": "mbctf-v214",
  "date": "2026-12-06",
  "notes": [
-  "🎵 A soundtrack that follows the story: a suspense score under the opening film; a gentle, hopeful air with a Fermanagh lilt out in the grounds; light, mischievous music in the school; driving combat music the moment malware starts hunting you; a dark choir-and-taiko battle theme for THE GLITCH at Portora Castle; and a fanfare whenever an area is cleared",
-  "🎚️ Each piece loops seamlessly and fades into the next; the music dips under the narration; press M to turn it off or on (remembered)"
+  "🚪 The Multi-Purpose Hall's folding partition is a partition again, not a wall: it stands open, folded into its stack against the hall's north wall, and closes along its track when you press its button (E beside it) - a fixed wall drawn across it in v191 is gone"
  ]
 }
