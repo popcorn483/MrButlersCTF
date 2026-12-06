@@ -257,7 +257,7 @@
     var O = BC.Char && BC.Char.OPTIONS, rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(9001 + i * 31);
     if (!O) return null;
     var fem = rnd() < 0.5;   // (v199: pupils are robots in the ERGS uniform - blazer, shirt and tie, trousers or a skirt)
-    return { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'none', 'none', 'quiff', 'bun', 'spikes', 'headphones'][Math.floor(rnd() * 7)], back: rnd() < 0.6 ? 'pack' : 'none', pattern: 'uniform', skirt: fem,
+    return { body: ['bot', 'bot', 'mech'][Math.floor(rnd() * 3)], eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'none', 'none', 'quiff', 'bun', 'spikes', 'headphones'][Math.floor(rnd() * 7)], back: rnd() < 0.6 ? 'pack' : 'none', pattern: 'uniform', skirt: fem,   // (the uniform cut for the robots with a torso and legs)
       iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: ['#9aa6b2', '#dfe6e9', '#54a0ff', '#1dd1a1', '#ff9f43', '#c8a2ff', '#ee5253', '#feca57'][Math.floor(rnd() * 8)], c2: '#ffffff', c3: '#2d3436', scale: 0.82 + rnd() * 0.12 };
   }
   // ---------------- office staff: a member of staff at the desk in each office, seated, named by their post ----------------

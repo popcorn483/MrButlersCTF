@@ -168,14 +168,15 @@
         if (detail) { add('sph', T(s * (shX + 0.02), shY + 0.07, 0, 0.36, 0.24, 0.36, 0, 0, -s * 0.3), BZ, 0, 0);   // (the pauldron, an edge of light round it)
           led(T(s * (shX + 0.1), shY + 0.02, 0, 0.012, 0.02, 0.3, 0, 0, -s * 0.3)); }
         var piv = M4.trs(s * shX, shY, 0, 0, 1, 1, 1, rx, rz);
-        add('cyl', mul(piv, T(0, -upper / 2, 0, 0.11, upper, 0.11)), METAL, 0, 9);
-        if (detail) add(capName(upper * 0.7 / 0.17), mul(piv, T(s * 0.02, -upper * 0.48, 0, 0.17, upper * 0.7, 0.17)), UNI ? BZ : c2, 0, 0);
+        if (UNI) add(capName((upper + 0.12) / 0.2), mul(piv, T(0, -upper / 2 + 0.02, 0, 0.2, upper + 0.12, 0.2)), BZ, 0, 0);   // (v199: a sleeve, fitted)
+        else add('cyl', mul(piv, T(0, -upper / 2, 0, 0.11, upper, 0.11)), METAL, 0, 9);
+        if (detail && !UNI) add(capName(upper * 0.7 / 0.17), mul(piv, T(s * 0.02, -upper * 0.48, 0, 0.17, upper * 0.7, 0.17)), c2, 0, 0);
         var elbow = mul(piv, M4.trs(0, -upper, 0, 0, 1, 1, 1, -0.35 - walk * 0.2, 0));
-        add('sph', mul(elbow, T(0, 0, 0, 0.16, 0.16, 0.16)), JOINT, 0, 9);
-        if (detail) add('torus', mul(elbow, T(0, 0, 0, 0.2, 0.2, 0.2, 0, 0, Math.PI / 2)), DARK, 0, 9);
+        add('sph', mul(elbow, T(0, 0, 0, UNI ? 0.21 : 0.16, UNI ? 0.21 : 0.16, UNI ? 0.21 : 0.16)), UNI ? BZ : JOINT, 0, UNI ? 0 : 9);
+        if (detail && !UNI) add('torus', mul(elbow, T(0, 0, 0, 0.2, 0.2, 0.2, 0, 0, Math.PI / 2)), DARK, 0, 9);
         add('tcyl', mul(elbow, T(0, -lower / 2, 0, 0.22, lower, 0.22)), BZ, 0, 0);   // (the gauntlet, broadest at the wrist)
         if (UNI && detail) { add('torus', mul(elbow, T(0, -lower * 0.8, 0, 0.235, 0.235, 0.235)), hex('#c8202f'), 0, 0); add('cyl', mul(elbow, T(0, -lower + 0.005, 0, 0.2, 0.05, 0.2)), SHT, 0, 0); }   // (the red piping at the cuff, the shirt cuff)
-        if (detail) { add('torus', mul(elbow, T(0, -lower * 0.86, 0, 0.24, 0.24, 0.24)), DK, 0, 0); led(mul(elbow, T(0, -lower * 0.45, 0.106, 0.05, lower * 0.4, 0.012))); }
+        if (detail && !UNI) { add('torus', mul(elbow, T(0, -lower * 0.86, 0, 0.24, 0.24, 0.24)), DK, 0, 0); led(mul(elbow, T(0, -lower * 0.45, 0.106, 0.05, lower * 0.4, 0.012))); }
         if (claw) [-1, 1].forEach(function (k) { add('rboxP', mul(elbow, T(k * 0.07, -lower - 0.09, 0.02, 0.06, 0.2, 0.12, 0, 0, k * 0.25)), c3, 0, 0); });
         else if (detail) { add('cyl', mul(elbow, T(0, -lower - 0.02, 0, 0.12, 0.05, 0.12)), JOINT, 0, 9); hand(mul(elbow, M4.trs(0, -lower - 0.05, 0)), s, hold); }
         else add('sph', mul(elbow, T(0, -lower - 0.06, 0, 0.2, 0.2, 0.2)), c1, 0, 0);
@@ -187,15 +188,16 @@
       [-1, 1].forEach(function (s) {
         var swing = (s < 0 ? sw : -sw) * 0.7 + air * 0.5;
         var piv = M4.trs(s * hx, hy, 0, 0, 1, 1, 1, swing, 0);
-        add('sph', mul(piv, T(0, 0, 0, 0.22, 0.22, 0.22)), JOINT, 0, 9);
-        add('cyl', mul(piv, T(0, -upper / 2, 0, 0.13, upper, 0.13)), METAL, 0, 9);
-        if (detail) add(capName(upper * 0.78 / 0.2), mul(piv, T(0, -upper * 0.46, 0.01, 0.2, upper * 0.78, 0.2)), TRS || c2, 0, 0);
+        add('sph', mul(piv, T(0, 0, 0, 0.22, 0.22, 0.22)), TRS || JOINT, 0, TRS ? 0 : 9);
+        if (TRS) add(capName((upper + 0.1) / 0.235), mul(piv, T(0, -upper / 2, 0, 0.235, upper + 0.1, 0.235)), TRS, 0, 0);   // (v199: a trouser leg, fitted)
+        else add('cyl', mul(piv, T(0, -upper / 2, 0, 0.13, upper, 0.13)), METAL, 0, 9);
+        if (detail && !TRS) add(capName(upper * 0.78 / 0.2), mul(piv, T(0, -upper * 0.46, 0.01, 0.2, upper * 0.78, 0.2)), c2, 0, 0);
         var knee = mul(piv, M4.trs(0, -upper, 0, 0, 1, 1, 1, Math.max(0, -swing) * 0.6 + air * 0.4, 0));
-        add('sph', mul(knee, T(0, 0, 0, 0.18, 0.18, 0.18)), JOINT, 0, 9);
+        add('sph', mul(knee, T(0, 0, 0, TRS ? 0.225 : 0.18, TRS ? 0.225 : 0.18, TRS ? 0.225 : 0.18)), TRS || JOINT, 0, TRS ? 0 : 9);
         if (detail) add('sph', mul(knee, T(0, 0.01, 0.08, 0.17, 0.15, 0.09)), TRS || c1, 0, 0);   // (kneecap)
-        add('tcyl', mul(knee, T(0, -lower / 2, 0, 0.21, lower, 0.21)), TRS || c1, 0, 0);
-        if (detail) led(mul(knee, T(s * 0.0, -lower * 0.5, 0.103, 0.04, lower * 0.45, 0.012)));
-        if (fine) add('cyl', mul(knee, T(0, -lower * 0.5, -0.095, 0.04, lower * 0.75, 0.04)), BOLT, 0, 9);
+        add('tcyl', mul(knee, T(0, -lower / 2, 0, TRS ? 0.23 : 0.21, lower, TRS ? 0.23 : 0.21)), TRS || c1, 0, 0);
+        if (detail && !TRS) led(mul(knee, T(s * 0.0, -lower * 0.5, 0.103, 0.04, lower * 0.45, 0.012)));
+        if (fine && !TRS) add('cyl', mul(knee, T(0, -lower * 0.5, -0.095, 0.04, lower * 0.75, 0.04)), BOLT, 0, 9);
         if (detail) add('cyl', mul(knee, T(0, -lower + 0.01, 0, 0.14, 0.05, 0.14)), JOINT, 0, 9);   // (ankle)
         add('rboxP', mul(knee, T(0, -lower - 0.04, 0.07, foot[0], foot[1], foot[2])), SHO, 0, 0);
         if (detail) { add('rboxP', mul(knee, T(0, -lower - 0.04 - foot[1] / 2, 0.07, foot[0] + 0.01, 0.045, foot[2] + 0.01)), RUBBER, 0, 0);
@@ -275,8 +277,8 @@
       add('cyl', T(0, 1.2 + y0, 0, 0.2, 0.28, 0.2), METAL, 0, 9);
       if (detail) [1.15, 1.22, 1.29].forEach(function (yy) { add('torus', T(0, yy + y0, 0, 0.28, 0.24, 0.26), RUBBER, 0, 0); });
       add('sph', T(0, 1.58 + y0, 0, 0.8 * breathe, 0.58 * sy, 0.54 * breathe), BZ, 0, 0);
-      add('sph', T(0, 1.62 + y0, 0.1, 0.56, 0.38, 0.38), SHT, 0, 0);
-      if (detail) { led(T(0, 1.5 + y0, 0.285, 0.3, 0.018, 0.012)); seams(0, 1.58 + y0, 0, 0.8, 0.5, 0.54, true); }
+      if (!UNI) add('sph', T(0, 1.62 + y0, 0.1, 0.56, 0.38, 0.38), c2, 0, 0);
+      if (detail && !UNI) { led(T(0, 1.5 + y0, 0.285, 0.3, 0.018, 0.012)); seams(0, 1.58 + y0, 0, 0.8, 0.5, 0.54, true); }
       add('cyl', T(0, 1.9 + y0, 0, 0.13, 0.14, 0.13), METAL, 0, 9);
       FM = M4.trs(0, 0, 0, Math.sin(t * 1.1) * 0.15);
       add('sph', mul(FM, T(0, 2.16 + y0, 0, 0.56, 0.5, 0.54)), c1, 0, 0);
@@ -300,12 +302,12 @@
       //  a wrap-round visor, ear pods and an aerial
       legsBot(0.21, 0.68 + y0, 0.29, 0.29, [0.28, 0.13, 0.42]);
       add('rboxP', T(0, 0.7 + y0, 0, 0.52, 0.2, 0.38), JOINT, 0, 9);
-      if (detail) { add('rboxP', T(0, 0.76 + y0, 0.01, 0.6, 0.1, 0.42), TRS || c2, 0, 0); [0.84, 0.9].forEach(function (yy) { add('torus', T(0, yy + y0, 0, 0.5, 0.5, 0.4), RUBBER, 0, 0); }); }
+      if (detail && !UNI) { add('rboxP', T(0, 0.76 + y0, 0.01, 0.6, 0.1, 0.42), c2, 0, 0); [0.84, 0.9].forEach(function (yy) { add('torus', T(0, yy + y0, 0, 0.5, 0.5, 0.4), RUBBER, 0, 0); }); }
       add('sph', T(0, 1.1 + y0, -0.01, 0.92 * breathe, 0.68 * sy, 0.64 * breathe), BZ, 0, 0);
-      add('sph', T(0, 1.14 + y0, 0.12, 0.7, 0.46, 0.4), SHT, 0, 0);
+      if (!UNI) add('sph', T(0, 1.14 + y0, 0.12, 0.7, 0.46, 0.4), c2, 0, 0);
       if (detail) { if ((look.pattern || 'belly') !== 'belly' && !UNI) { add('torus', T(0, 1.16 + y0, 0.315, 0.2, 0.2, 0.2, 0, Math.PI / 2), DK, 0, 9); add('sph', T(0, 1.16 + y0, 0.31, 0.13, 0.13, 0.05), LED, 1);   // (the core light)
           led(T(-0.24, 1.0 + y0, 0.27, 0.14, 0.014, 0.012, 0.5)); led(T(0.24, 1.0 + y0, 0.27, 0.14, 0.014, 0.012, -0.5)); }
-        add('torus', T(0, 1.42 + y0, 0, 0.44, 0.44, 0.44), JOINT, 0, 9); seams(0, 1.1 + y0, 0, 0.9, 0.6, 0.62, false);
+        add('torus', T(0, 1.42 + y0, 0, 0.44, 0.44, 0.44), JOINT, 0, 9); if (!UNI) seams(0, 1.1 + y0, 0, 0.9, 0.6, 0.62, false);
         if (look.back === 'none' || !look.back) { add('rboxP', T(0, 1.08 + y0, -0.34, 0.46, 0.46, 0.16), DARK, 0, 9); add('box', T(0, 1.22 + y0, -0.42, 0.26, 0.022, 0.01), LED, 1); } }
       add('cyl', T(0, 1.48 + y0, 0, 0.2, 0.16, 0.2), METAL, 0, 9);
       if (fine) [-1, 1].forEach(function (k) { add('cyl', T(k * 0.07, 1.48 + y0, -0.06, 0.035, 0.2, 0.035, 0, 0, k * 0.15), DARK, 0, 9); });   // (cables up the neck)
@@ -320,6 +322,28 @@
       head = 2.1 + y0; midY = 1.08 + y0; by = 1.06 + y0; bz = -0.34; bodyR = 0.48;
     }
 
+    // (v199) the ERGS blazer cut to fit a robot's torso - an ellipsoid at (0, cy, cz) with half-axes ax, ay, az - its hem at hem0..hem1
+    function blazerFit(cy, cz, ax, ay, az, hem0, hem1, hemR) {
+      var RED = hex('#c8202f'), GOLD = hex('#e2b13c'), NAVY2 = shade(BZ, 0.8);
+      function surf(x, y) { var u = x / ax, v = (y - cy) / ay; return cz + az * Math.sqrt(Math.max(0.02, 1 - u * u - v * v)); }
+      add('sph', T(0, cy + ay * 0.3, cz + az * 0.3, ax * 0.78, ay * 1.3, az * 1.36), SHT, 0, 0);   // the shirt, showing in the V
+      add('sph', T(0, cy + ay * 0.24, cz + az * 0.34, ax * 0.15, ay * 1.22, az * 1.4), BZ, 0, 0);   // the tie, lying on it
+      if (detail) { add('sph', T(0, cy + ay * 0.84, surf(0, cy + ay * 0.84) - 0.005, ax * 0.2, ay * 0.16, 0.06), BZ, 0, 0);   // (its knot)
+        for (var ts = 0; ts < 3; ts++) { var tyy = cy + ay * (0.55 - ts * 0.27); add('box', T(0, tyy, surf(0, tyy) + 0.012, ax * 0.15, 0.016, 0.008, 0, 0, 0.6), RED, 0.1); } }
+      [-1, 1].forEach(function (sd) {   // the lapels: navy, closing over the shirt's edges to a V at the button; a red line of piping down the edge
+        add('sph', T(sd * ax * 0.4, cy + ay * 0.12, cz + az * 0.3, ax * 0.52, ay * 1.5, az * 1.36, 0, 0, -sd * 0.42), BZ, 0, 0);
+        if (detail) for (var pk = 0; pk < 6; pk++) { var f = pk / 5, py = cy + ay * (0.82 - f * 1.05), pxx = sd * ax * (0.34 - f * 0.3); add('box', T(pxx, py, surf(pxx, py) + 0.008, 0.016, ay * 0.24, 0.01, 0, 0, -sd * 0.42), RED, 0.12); } });
+      if (detail) { var cxr = ax * 0.52, cyr = cy + ay * 0.12; add('rbox', T(cxr, cyr, surf(cxr, cyr) + 0.004, ax * 0.22, ay * 0.3, 0.02, Math.atan2(cxr, ax) * 0.9), hex('#7a1428'), 0, 0);   // (the crest on the breast pocket)
+        add('box', T(cxr, cyr + 0.01, surf(cxr, cyr) + 0.014, ax * 0.1, ay * 0.13, 0.006, Math.atan2(cxr, ax) * 0.9), GOLD, 0.2);
+        [-0.36, -0.62].forEach(function (bv) { var by2 = cy + ay * bv; add('sph', T(-ax * 0.06, by2, surf(-ax * 0.06, by2) + 0.002, 0.045, 0.045, 0.025), GOLD, 0.15, 9); }); }   // (buttons)
+      add('tcyl', T(0, (hem0 + hem1) / 2, -0.01, hemR * 2, hem0 - hem1, az * 2.05), BZ, 0, 0);   // the jacket's skirt, flaring over the hips
+      if (detail) { add('torus', T(0, hem1 + 0.01, -0.01, hemR * 2.0, 0.04, az * 2.05), RED, 0.1); [-1, 1].forEach(function (sd) {   // (red piping at the hem; pocket flaps)
+        add('rbox', T(sd * hemR * 0.55, hem0 - (hem0 - hem1) * 0.25, az * 0.9 + 0.01, hemR * 0.5, 0.05, 0.03, sd * -0.35), NAVY2, 0, 0); }); }
+      if (look.skirt) { add('tcyl', T(0, hem1 - 0.1, -0.01, hemR * 2.1, 0.3, az * 2.15), hex('#1d2244'), 0, 0);   // (the skirt, below the jacket)
+        if (detail) for (var pl = 0; pl < 10; pl++) { var pa = pl / 10 * 6.283; add('box', T(Math.sin(pa) * hemR * 1.0, hem1 - 0.12, Math.cos(pa) * az * 1.02 - 0.01, 0.01, 0.26, 0.01, pa, 0.15), hex('#151829'), 0, 0); } }
+    }
+    if (UNI && bodyType === 'bot') blazerFit(1.1 + y0, -0.01, 0.46, 0.34, 0.32, 0.98 + y0, 0.62 + y0, 0.45);
+    if (UNI && bodyType === 'mech') blazerFit(1.58 + y0, 0, 0.4, 0.29, 0.27, 1.42 + y0, 1.0 + y0, 0.36);
     // ---------- patterns (chest designs) ----------
     var pat = look.pattern || 'belly', front = bodyType === 'drone' ? 0.5 : bodyType === 'mech' ? 0.3 : bodyType === 'cube' ? 0.52 : bodyType === 'tank' ? 0.48 : bodyType === 'rover' ? 0.32 : 0.33;
     var chestY = bodyType === 'cube' ? midY : midY + (bodyType === 'drone' ? -0.3 : -0.02);
@@ -336,7 +360,7 @@
     } else if (pat === 'overalls') {
       add('rbox', M4.trs(0, chestY - 0.05, front - 0.01, 0, 0.5, 0.42, 0.06), c2, 0, 0);
       add('sph', M4.trs(0, chestY + 0.02, front + 0.03, 0, 0.12, 0.12, 0.06), c3, 0.6);
-    } else if (UNI) {
+    } else if (UNI && bodyType !== 'bot' && bodyType !== 'mech') {
       var RED = hex('#c8202f'), GOLD = hex('#e2b13c'), uy = chestY + (bodyType === 'cube' ? -0.02 : 0.06), uz = front + 0.012;
       add('rbox', M4.trs(0, uy + 0.06, uz - 0.004, 0, 0.24, 0.3, 0.02), SHT, 0, 0);   // (the shirt in the V)
       add('rbox', M4.trs(0, uy + 0.2, uz + 0.01, 0, 0.075, 0.06, 0.03), BZ, 0, 0);   // the tie: its knot, the blade, red stripes
