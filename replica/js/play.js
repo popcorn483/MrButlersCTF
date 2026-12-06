@@ -245,7 +245,20 @@
     'Mr Butler’s room is the place to start if you’re stuck.', 'I’m revising for the test - binary, then networks, then databases.',
     'Did you know every door in this building is on the network?', 'The view of the lough from upstairs is the best in the school.',
     'Strong passwords: long, random, and never the same twice.', 'I always lose my way between the science labs and the dining room.',
-    'Our teacher says the Firewall Trials are out at the Boat Club, the Gates and the rugby pavilion.', 'Back up your work. Then back up the back-up.'];
+    'Our teacher says the Firewall Trials are out at the Boat Club, the Gates and the rugby pavilion.', 'Back up your work. Then back up the back-up.',
+    // (v206: dry humour, IT flavoured)
+    'My password is the name of my first pet plus 123. The pet was called Password.', 'I lost my coursework. Well. The computer lost it. I just didn’t save it.',
+    'Someone set the printer’s name to “Printer Not Found”. Respect.', 'I emailed my homework to myself so it’d be safe. That was in September.',
+    'The Wi-Fi is fastest in the corridor outside the staff room. Make of that what you will.', 'My little brother thinks the cloud is weather. He’s not totally wrong.',
+    'I put “proficient in Excel” on my CV. I can make a cell yellow.', 'Apparently “it was like that when I got here” is not a valid excuse. I’ve checked.',
+    'I tried to delete the malware. It asked if I was sure. I wasn’t.', 'Two-factor authentication. The second factor is my mum.',
+    'Our class group chat has 312 unread messages. None of them are about homework.', 'I don’t need a password manager. I have a notebook. It’s called PASSWORDS.'];
+  // (v206) a dry aside a teacher might drop into conversation now and then
+  var STAFF_QUIPS = ['Have you tried turning it off and on again? I have. It didn’t help. It never does with Year 9.', 'The network is fine. It is the people on it I worry about.',
+    'I set my out-of-office in 2019. Nobody has noticed.', 'There are two kinds of people: those who back up, and those who have not lost everything yet.',
+    'Somebody has set the photocopier to print everything at A5. I will find them.', 'I have forty-seven tabs open. Each one is important. None of them is the one I want.',
+    'The interactive whiteboard has decided it is a normal whiteboard today. I respect its choice.', 'If you are reading the error message, you are already ahead of most of the staff room.',
+    'Password expiry reminder number three. I will change it to the same thing with a 2 on the end. Like a professional.', 'It is not a bug. It is an undocumented feature. Write that down.'];
   // (v197) a teacher as a person: Mr / Mrs / Miss / Ms from the name, the rest of the look steady from their id
   function teacherLook(name, id, fallback) {
     // (v199: the teachers stay robots - their own - dressed for school: the staff lanyard and ID badge, and a tie on most)
@@ -263,7 +276,7 @@
   // ---------------- office staff: a member of staff at the desk in each office, seated, named by their post ----------------
   var OFFICE_LINES = ['Reports, reports, reports. Close the door on your way out, please.', 'If you have found a glitch bot, tell Mr Butler - not me!',
     'Lock your screen when you leave your desk: Windows key and L.', 'Every document in this office is backed up to the school network overnight.',
-    'Never click a link in an email you were not expecting - phishing gets teachers too.', 'The data shards? I have not seen any in here. Try the corridors.'];
+    'Never click a link in an email you were not expecting - phishing gets teachers too.', 'The data shards? I have not seen any in here. Try the corridors.', 'The printer is out of toner. It has been out of toner since 2021. It still prints. Nobody knows how.', 'Reply all. Two words that end careers.'];
   function staffLook(i) {
     var O = BC.Char && BC.Char.OPTIONS, rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(4243 + i * 57);
     if (!O) return null;
@@ -989,7 +1002,7 @@
       if (st && !G.assign[n.id]) { choices.push('📘 Assignment: ' + bank().topics[st.topics[G.level]]); acts.push('assign'); }
       if (st) { choices.push('❓ Ask me a revision question'); acts.push('rev'); }
       choices.push('Bye'); acts.push('bye');
-      var idle = (n.idle && n.idle.length ? n.idle : st ? st.talk : null) || ['Hello, Cadet!'];
+      var idle = (n.idle && n.idle.length ? n.idle : st ? st.talk : null) || ['Hello, Cadet!']; if (n.kind === 'staff' && Math.random() < 0.3) idle = STAFF_QUIPS;   // (v206: now and then, a dry aside)
       var ch1 = await dialog([[n.id, esc(idle[Math.floor(Math.random() * idle.length)])]], choices), act = acts[ch1];
       if (act === 'link') {
         var seen = G.flags['link_' + n.id];
@@ -1710,7 +1723,7 @@
   function initCombat() {
     if (!BC.Combat || cbtOn) return; cbtOn = true;
     ['cbt', 'hurt'].forEach(function (id) { if (!document.getElementById(id)) { var c = document.createElement(id === 'cbt' ? 'canvas' : 'div'); c.id = id; document.body.appendChild(c); } });
-    if (!document.getElementById('crash')) el('div', { id: 'crash', hidden: '', style: 'position:fixed;inset:0;z-index:26;display:grid;place-items:center;align-content:center;background:rgba(60,0,15,.6);color:#fff;font:700 26px system-ui;text-align:center' }, '<b>⚠ SYSTEM CRASH</b><small style="display:block;font-size:15px;font-weight:500;margin-top:8px">Rebooting…</small><p style="font-size:14px;font-weight:500">Tip: the school is a safe zone - go inside to heal. Upgrade weapons at the Armoury (B).</p>');
+    if (!document.getElementById('crash')) el('div', { id: 'crash', hidden: '', style: 'position:fixed;inset:0;z-index:26;display:grid;place-items:center;align-content:center;background:rgba(60,0,15,.6);color:#fff;font:700 26px system-ui;text-align:center' }, '<b>⚠ SYSTEM CRASH</b><small style="display:block;font-size:15px;font-weight:500;margin-top:8px">Rebooting… please do not switch off your pupil.</small><p style="font-size:14px;font-weight:500">Tip: the school is a safe zone - go inside to heal. Upgrade weapons at the Armoury (B).</p>');
     var hw = el('div', { id: 'gCbt', style: 'position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:auto' },
       '<div class="who" style="width:220px;background:rgba(14,20,30,.78);border-radius:12px;padding:6px 10px;color:#fff;font-size:12px"><b>Health</b> <span id="hudHpT" style="float:right">100 / 100</span><div class="hp"><i id="hudHp"></i></div></div><div id="hotwrap"><div id="hbName" style="text-align:center;color:#fff;font:600 12px system-ui;text-shadow:0 1px 2px #000"></div><div id="hotbar"></div></div>');
     if (!R.meshCache.beam && BC.P) R.prim('beam', BC.P.cyl(14));

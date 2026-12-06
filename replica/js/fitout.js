@@ -505,7 +505,7 @@
           var tl = wrap2(clean(title), 24).slice(0, 2); tl.forEach(function (ln, i) { q.text(ln, w / 2, h - 1.5 - i * 0.62, 0.1, E('#ffffff', 1)); });
           var hl = wrap2(clean(hint), 44).slice(0, 4); hl.forEach(function (ln, i) { q.text(ln, w / 2, h - 1.6 - tl.length * 0.62 - 0.25 - i * 0.36, 0.05, E('#bfe6ff', 1)); }); }); }
       SCREEN = { x: wx + 0.135, y: y0, zl: zc + w / 2, w: w, h: h, slides: SL, glyph: GL, clock: CK, objSlide: objSlide, objKey: null, objMesh: null,
-        tick: '  WELCOME TO ENNISKILLEN ROYAL GRAMMAR SCHOOL   -   BYTE CITY NEEDS YOU: FIND MR BUTLER IN RECEPTION   -   DIGITAL TECHNOLOGY: CODE, CREATE, COLLABORATE   -   ERGS 1ST XV: FOLLOW EVERY MATCH ON ERGS LIVE   -   THINK BEFORE YOU CLICK   ' };
+        tick: '  WELCOME TO ENNISKILLEN ROYAL GRAMMAR SCHOOL   -   IT NOTICE: "PASSWORD1" IS NOT A STRONG PASSWORD, EVEN WITH THE 1   -   THE PRINTER ON LEVEL 01 IS WORKING. WE DO NOT KNOW WHY. PLEASE DO NOT TOUCH IT   -   BYTE CITY NEEDS YOU: FIND MR BUTLER IN RECEPTION   -   DIGITAL TECHNOLOGY: CODE, CREATE, COLLABORATE   -   ERGS 1ST XV: FOLLOW EVERY MATCH ON ERGS LIVE   -   THINK BEFORE YOU CLICK   ' };
       stats.screen = 1; })();
     // the sports hall: a sprung timber floor with court markings (Level B1)
     (function () { var x0 = -77.6, x1 = -42.5, z0 = -113.0, z1 = -93.1, y = -4.15 + 0.012;

@@ -53,13 +53,13 @@
   ];
   // (v181) what the malware says when you are near - each kind in character, now and then, in a speech bubble
   var QUIPS = {
-    virus: ['Achoo! Sorry. Not sorry.', 'Open me! I’m a birthday card!', 'I’m going viral!', '*cough* *cough* .exe'],
-    worm: ['Copy, paste, repeat!', 'Met my brothers? And THEIR brothers?', 'No attachments needed!', 'Wiggle wiggle, bandwidth!'],
+    virus: ['Achoo! Sorry. Not sorry.', 'Open me! I’m a birthday card!', 'I’m going viral!', '*cough* *cough* .exe', 'Your antivirus expired in 2019. I checked.', 'I’m not a virus. I’m an unscheduled feature.'],
+    worm: ['Copy, paste, repeat!', 'Met my brothers? And THEIR brothers?', 'No attachments needed!', 'Wiggle wiggle, bandwidth!', 'Ctrl+C. Ctrl+V. That’s it. That’s the whole plan.'],
     trojan: ['Totally not a horse.', 'FREE GAME! Definitely safe!', 'Neigh-ver trust free stuff.', 'I’m a present! Let me in!'],
-    spyware: ['I saw that.', 'Nice password. “password123”? Classic.', 'Just taking a few notes…', 'Smile! You’re on keylogger.'],
+    spyware: ['I saw that.', 'Nice password. “password123”? Classic.', 'Just taking a few notes…', 'Smile! You’re on keylogger.', 'You have 47 tabs open. Bold.', 'I’ve read your search history. I have questions.'],
     adware: ['FREE HOVERBOARD!!!', 'Download more RAM!', 'You are the 1,000,000th visitor!', 'Hot new ringtones near you!', 'Click here! No, HERE!', 'Your PC is SLOW! Buy me!', 'Congratulations! You won… an advert!'],
-    ransomware: ['Pay 3 merit points or the homework gets it!', 'Your files are mine now!', 'No backups? Ha!', 'Cash, cards or Year 7 homework.'],
-    rootkit: ['You can’t see me…', 'I’m basically admin now.', 'Shhh. I live here now.', 'Root access? Don’t mind if I do.'],
+    ransomware: ['Pay 3 merit points or the homework gets it!', 'Your files are mine now!', 'No backups? Ha!', 'Cash, cards or Year 7 homework.', 'Your files are encrypted. Your coursework was already a mess, to be fair.'],
+    rootkit: ['You can’t see me…', 'I’m basically admin now.', 'Shhh. I live here now.', 'Root access? Don’t mind if I do.', 'I’ve been here since the last update. Nobody reads the changelog.'],
     botnet: ['Zombies, assemble!', 'DDoS o’clock!', 'All bots to the canteen!'],
     bot: ['Braaains… I mean, bandwidth.', 'Must… send… spam…', 'beep boop (evil)'],
     megaware: ['I AM ALL THE MALWARE!', 'Have you tried turning ME off and on again? Don’t.', 'Resistance is futile. And unpatched.']
@@ -220,7 +220,8 @@
     if (zn && !e.t.minion && !zn.cleared && zoneAlive(zn) === 0) {
       zn.secured = 1; zn.cleared = true; g.cleared = g.cleared || {}; g.cleared[zn.id] = true; var zx = 30 * zn.lvl, zb = 15 * zn.lvl; g.xp += zx; g.bits += zb;
       var wasInf = zn.node && zn.node.inf; if (zn.node) { zn.node.hp = 100; zn.node.inf = false; zn.node.warned = false; g.nodes = g.nodes || {}; g.nodes[zn.id] = 100; }
-      A.banner('🛡️ ' + zn.name + ' cleared', (zn.node ? 'Its ' + zn.node.kind + ' is ' + (wasInf ? 'cleaned and back online' : 'safe') + ' - THE GLITCH has lost its hold here for good' : 'Every piece of malware deleted') + '<small>+' + zx + ' XP · +' + zb + ' bits</small>', '#39ff9e');
+      var DRY = ['Patch applied. No restart required. For once.', 'Malware removed. Somebody will still blame the Wi-Fi.', 'Threat neutralised. Logged. Filed. Ignored by management.', 'All clear. Please do not click anything for the next five minutes.', 'Cleaned up. It was the printer driver all along. It is always the printer driver.'];
+      A.banner('🛡️ ' + zn.name + ' cleared', (zn.node ? 'Its ' + zn.node.kind + ' is ' + (wasInf ? 'cleaned and back online' : 'safe') + ' - THE GLITCH has lost its hold here for good' : 'Every piece of malware deleted') + '<small>' + DRY[Math.floor(Math.random() * DRY.length)] + '</small><small>+' + zx + ' XP · +' + zb + ' bits</small>', '#39ff9e');
       if (A.cleared) A.cleared(zn); }
     // (spyware that stole your bits gives them back)
     if (e.loot) { g.bits += e.loot; floater(e.x, e.y + 2.8, e.z, '+' + e.loot + ' 🪙 recovered', '#feca57', 1.2); e.loot = 0; }

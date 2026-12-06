@@ -1,8 +1,9 @@
 {
- "version": "mbctf-v205",
+ "version": "mbctf-v206",
  "date": "2026-12-06",
  "notes": [
-  "🎬 The opening film re-shot: an early-morning look with a low sun, long shadows, muted film colour, a gentle contrast curve, cool shade and warm light, and fine film grain; it opens out of black on DAY #0001 and plays the new, straight script in film-style subtitles (spoken only by a natural-sounding voice)",
-  "🎞️ Rendered frame by frame in the game's own world and graded like a film, 62 seconds at 24 frames a second"
+  "😐 Dry IT humour is back: the intro keeps its story but drops in the odd aside (every password on a sticky note; one click, there's always one click; yes, we tried turning it off and on again; the bot covering Year 9 that nobody has noticed; the castle with no Wi-Fi; the warning email nobody read)",
+  "💬 Pupils, office staff and teachers have new dry one-liners (the pet called Password, the printer named 'Printer Not Found', forty-seven tabs, reply all), the malware has drier taunts, every cleared area gets a dry footnote, and the crash screen asks you not to switch off your pupil",
+  "📺 The entrance screen's ticker has IT notices too"
  ]
 }
