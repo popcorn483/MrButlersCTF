@@ -182,11 +182,14 @@
     '  return max(hit, step(1.2, px)) * step(rr, edge);',
     '}'].join('\n');
   var VS = HP + [
-    'attribute vec3 aP; attribute vec3 aN; attribute vec4 aC; attribute float aM;',
-    'uniform mat4 uPV; uniform mat4 uM; uniform mat3 uNM; uniform mat4 uLPV; uniform float uTime; uniform float uMatO; uniform float uNOff;',
+    'attribute vec3 aP; attribute vec3 aN; attribute vec4 aC; attribute float aM; attribute vec4 aI; attribute vec2 aJ;',   // (aI, aJ: an instance's place and scale, turn and tint - Renderer.drawInst)
+    'uniform mat4 uPV; uniform mat4 uM; uniform mat3 uNM; uniform mat4 uLPV; uniform float uTime; uniform float uMatO; uniform float uNOff; uniform float uInst;',
     'varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL; varying float vM;',
     WIND,
-    'void main(){ vec4 w = uM * vec4(aP,1.0); vM = uMatO >= 0.0 ? uMatO : aM; w.xyz = wind(w.xyz, vM); vW = w.xyz; vN = normalize(uNM * aN); vC = aC; vL = uLPV * vec4(w.xyz + vN * uNOff, 1.0); gl_Position = uPV * w; }'
+    'void main(){ vec4 w; vec3 nn; vC = aC;',
+    '  if (uInst > 0.5) { float ic = cos(aJ.x), is = sin(aJ.x); vec3 p = aP * aI.w; w = vec4(aI.xyz + vec3(p.x*ic + p.z*is, p.y, -p.x*is + p.z*ic), 1.0); nn = vec3(aN.x*ic + aN.z*is, aN.y, -aN.x*is + aN.z*ic); vC.rgb *= aJ.y; }',
+    '  else { w = uM * vec4(aP,1.0); nn = uNM * aN; }',
+    '  vM = uMatO >= 0.0 ? uMatO : aM; w.xyz = wind(w.xyz, vM); vW = w.xyz; vN = normalize(nn); vL = uLPV * vec4(w.xyz + vN * uNOff, 1.0); gl_Position = uPV * w; }'
   ].join('\n');
   var NOISE = [
     'float h21(vec2 p){ p = fract(p*vec2(233.34, 851.73)); p += dot(p, p+23.45); return fract(p.x*p.y); }',
@@ -531,8 +534,8 @@
     '  gl_FragColor = vec4(sqrt(col), 1.0);',
     '}'].join('\n');
   // depth pass (shadow map), depth packed into RGBA so it works on every WebGL 1 device
-  var VSD = HP + ['attribute vec3 aP; attribute float aM; attribute vec4 aC; uniform mat4 uLPV; uniform mat4 uM; uniform float uTime; uniform float uMatO; varying float vM; varying float vA;', WIND,
-    'void main(){ vec4 w = uM * vec4(aP,1.0); vM = uMatO >= 0.0 ? uMatO : aM; vA = aC.a; w.xyz = wind(w.xyz, vM); gl_Position = uLPV * w; }'].join('\n');
+  var VSD = HP + ['attribute vec3 aP; attribute float aM; attribute vec4 aC; attribute vec4 aI; attribute vec2 aJ; uniform mat4 uLPV; uniform mat4 uM; uniform float uTime; uniform float uMatO; uniform float uInst; varying float vM; varying float vA;', WIND,
+    'void main(){ vec4 w; if (uInst > 0.5) { float ic = cos(aJ.x), is = sin(aJ.x); vec3 p = aP * aI.w; w = vec4(aI.xyz + vec3(p.x*ic + p.z*is, p.y, -p.x*is + p.z*ic), 1.0); } else w = uM * vec4(aP,1.0); vM = uMatO >= 0.0 ? uMatO : aM; vA = aC.a; w.xyz = wind(w.xyz, vM); gl_Position = uLPV * w; }'].join('\n');
   var FSD = HP + ['varying float vM; varying float vA;', LEAFFN,
     'vec4 pack(float d){ vec4 e = fract(vec4(1.0,255.0,65025.0,16581375.0)*d); e -= e.yzww*vec4(1.0/255.0,1.0/255.0,1.0/255.0,0.0); return e; }',
     'void main(){ float lf = vM - 13.0;',
@@ -651,9 +654,12 @@
     var ca = gl.getContextAttributes ? gl.getContextAttributes() : null; this.msaa = !!(ca && ca.antialias && gl.getParameter(gl.SAMPLES) > 1) && !/[?&]msaa=0/.test(location.search);
     var dd = gl.getExtension('OES_standard_derivatives'), FS = (dd ? DD_ON : '') + HP + (dd ? FWU_DD : FWU_NO) + FSMAIN;
     var MAINU = ['uPCF', 'uLand', 'uLandR', 'uLandOn', 'uToon', 'uFlat', 'uRim', 'uWall', 'uCool', 'uPaint', 'uClip', 'uNOff', 'uPV', 'uM', 'uNM', 'uLPV', 'uMatO', 'uTint', 'uSun', 'uSunCol', 'uSky', 'uGround', 'uZenith', 'uFog', 'uFogR', 'uCam', 'uGlow', 'uTime', 'uShadow', 'uShadowOn', 'uShadowTexel', 'uNight', 'uSK'];
-    try { this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], MAINU); } catch (e) { FS = HP + FWU_NO + FSMAIN; this.main = null; }
-    if (!this.main) this.main = compile(gl, VS, FS, ['aP', 'aN', 'aC', 'aM'], MAINU);
-    this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC'], ['uLPV', 'uM', 'uTime', 'uMatO']);
+    MAINU.push('uInst'); var MA = ['aP', 'aN', 'aC', 'aM', 'aI', 'aJ'];
+    try { this.main = compile(gl, VS, FS, MA, MAINU); } catch (e) { FS = HP + FWU_NO + FSMAIN; this.main = null; }
+    if (!this.main) this.main = compile(gl, VS, FS, MA, MAINU);
+    this.depth = compile(gl, VSD, FSD, ['aP', 'aM', 'aC', 'aI', 'aJ'], ['uLPV', 'uM', 'uTime', 'uMatO', 'uInst']);
+    // (one mesh drawn many times over - the hedgerows' and the woods' thousands of bushes: Renderer.drawInst)
+    this.instX = /[?&]inst=0/.test(location.search) ? null : gl.getExtension('ANGLE_instanced_arrays');
     this.skyP = compile(gl, VSS, FSS, ['aQ'], ['uInv', 'uCam', 'uSun', 'uSunCol', 'uFog', 'uZenith', 'uTime', 'uCloud', 'uNight']);
     try {
       this.pBright = compile(gl, VSQ, FSB, ['aQ'], ['uT', 'uPx', 'uTh']);
@@ -740,6 +746,38 @@
     for (var i = 0; i < 6; i++) { var L = Math.hypot(r[i][0], r[i][1], r[i][2]) || 1; for (var j = 0; j < 4; j++) o[i * 4 + j] = r[i][j] / L; }
     return o;
   }
+  // instances: [x, y, z, scale, turn, tint, radius] each, sorted into cell-square tiles for culling (as uploadTiles' are), uploaded as
+  //  six floats apiece; a template mesh is then drawn once per instance, a tile at a time (Renderer.drawInst)
+  Renderer.prototype.uploadInst = function (list, cell) {
+    var gl = this.gl, map = new Map(), keys = [];
+    list.forEach(function (o) { var k = (Math.floor(o[2] / cell) + 100000) * 200000 + (Math.floor(o[0] / cell) + 100000), L = map.get(k); if (!L) { L = []; map.set(k, L); keys.push(k); } L.push(o); });
+    keys.sort(function (a, b) { return a - b; });
+    var F = new Float32Array(list.length * 6), tiles = [], w = 0;
+    keys.forEach(function (k) { var L = map.get(k), s = w, cx = 0, cy = 0, cz = 0, r = 0, kz = Math.floor(k / 200000), kx = k - kz * 200000;
+      L.forEach(function (o) { F[w * 6] = o[0]; F[w * 6 + 1] = o[1]; F[w * 6 + 2] = o[2]; F[w * 6 + 3] = o[3]; F[w * 6 + 4] = o[4]; F[w * 6 + 5] = o[5]; w++; cx += o[0]; cy += o[1]; cz += o[2]; });
+      cx /= L.length; cy /= L.length; cz /= L.length; L.forEach(function (o) { r = Math.max(r, Math.hypot(o[0] - cx, o[1] - cy, o[2] - cz) + (o[6] || 2)); });
+      tiles.push({ s: s, n: L.length, x: cx, y: cy, z: cz, r: r, gx: (kx - 100000 + 0.5) * cell, gz: (kz - 100000 + 0.5) * cell }); });
+    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, F, gl.STATIC_DRAW);
+    return { buf: buf, tiles: tiles, n: list.length };
+  };
+  Renderer.prototype.drawInst = function (tpl, I) {
+    var gl = this.gl, X = this.instX, P = this.cur, shadow = this.pass === 'shadow'; if (!X || !P || !(P.a.aI >= 0) || !(P.a.aJ >= 0)) return false;
+    for (var i = 0; i < tpl.bufs.length; i++) { var b = tpl.bufs[i], loc = P.a[b[2]]; if (loc === undefined || loc < 0) continue;
+      gl.bindBuffer(gl.ARRAY_BUFFER, b[0]); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, b[1], gl.FLOAT, false, 0, 0); }
+    this.lastMesh = null;
+    gl.uniform1f(P.u.uInst, 1); gl.uniform1f(P.u.uMatO, -1); if (!shadow) { gl.uniform4f(P.u.uTint, 1, 1, 1, 1); gl.uniform1f(P.u.uGlow, 0); }
+    var li = P.a.aI, lj = P.a.aJ; gl.bindBuffer(gl.ARRAY_BUFFER, I.buf); gl.enableVertexAttribArray(li); gl.enableVertexAttribArray(lj); X.vertexAttribDivisorANGLE(li, 1); X.vertexAttribDivisorANGLE(lj, 1);
+    var T = I.tiles, pl = shadow ? this.lPlanes : this.vPlanes, e = this.camEye || [0, 0, 0], md = shadow || !I.maxD || window.__allD ? 0 : I.maxD;
+    for (var k = 0; k < T.length; k++) { var t = T[k], vis = true;
+      if (md) { var dx = t.x - e[0], dy = t.y - e[1], dz = t.z - e[2], R2 = md + t.r; if (dx * dx + dy * dy + dz * dz > R2 * R2) vis = false; }
+      if (vis && I.band) { var bx = t.gx - e[0], bz = t.gz - e[2], bd = bx * bx + bz * bz; if (bd < I.band[0] * I.band[0] || bd >= I.band[1] * I.band[1]) vis = false; }
+      if (vis && pl) for (var q = 0; q < 24; q += 4) if (pl[q] * t.x + pl[q + 1] * t.y + pl[q + 2] * t.z + pl[q + 3] < -t.r) { vis = false; break; }
+      if (!vis) continue;
+      gl.vertexAttribPointer(li, 4, gl.FLOAT, false, 24, t.s * 24); gl.vertexAttribPointer(lj, 2, gl.FLOAT, false, 24, t.s * 24 + 16);
+      X.drawArraysInstancedANGLE(gl.TRIANGLES, 0, tpl.n, t.n); }
+    X.vertexAttribDivisorANGLE(li, 0); X.vertexAttribDivisorANGLE(lj, 0); gl.disableVertexAttribArray(li); gl.disableVertexAttribArray(lj);
+    gl.uniform1f(P.u.uInst, 0); return true;
+  };
   Renderer.prototype.drawTiles = function (mesh) {
     var gl = this.gl, T = mesh.tiles, shadow = this.pass === 'shadow', pl = shadow ? this.lPlanes : this.vPlanes, e = this.camEye || [0, 0, 0];
     var md = shadow || !mesh.maxD || window.__allD ? 0 : mesh.maxD, a = -1, z = 0, nd = 0;

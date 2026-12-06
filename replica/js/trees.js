@@ -146,7 +146,15 @@
   // kind: 'broad'/'oval' (mature) or 'young'; s: scale on the species height
   // planting beds: shrubs baked into one mesh (a few hundred bushes of leaf cards, varied in size, turn and green)
   BC.Trees.prototype.shrubs = function (pts) {
-    var self = this; this.shrubMeshes = [[0, 0, 45], [2, 45, 170]].map(function (L) {   // (full leaves within 45 m; the light version to 170 m)
+    var self = this, R = this.R;
+    if (R.instX && R.uploadInst) {   // (v187: drawn instanced - one bush mesh of each kind, drawn at each bush's place. Baked into one mesh
+      //  the 5,000-odd hedgerow, woodland and bed bushes came to 14 million vertices, over 600 MB on the graphics card)
+      var lists = [[], []]; pts.forEach(function (q, k) { var s = q[3] || 1; lists[k % 2].push([q[0], q[1], q[2], s, (k * 2.399) % 6.283, 0.85 + ((k * 0.618) % 1) * 0.3, 1.6 * s]); });
+      this.shrubInst = [[0, 0, 45], [2, 45, 170]].map(function (L) { return [41, 77].map(function (seed, h) { if (!lists[h].length) return null;
+        var I = R.uploadInst(lists[h], 24); I.band = [L[1], L[2]]; return { tpl: R.upload(build(SPECIES.shrub, seed, L[0])), I: I }; }); });
+      return;
+    }
+    this.shrubMeshes = [[0, 0, 45], [2, 45, 170]].map(function (L) {   // (full leaves within 45 m; the light version to 170 m)
       var M = bake([build(SPECIES.shrub, 41, L[0]), build(SPECIES.shrub, 77, L[0])]); if (!M.count) return null;
       var me = self.R.uploadTiles(M, 24); me.band = [L[1], L[2]]; return me; });
     this.shrubMesh = this.shrubMeshes[0];
@@ -216,7 +224,8 @@
   // near: full leaves; to 160 m bigger leaf sprays; beyond, the light version
   BC.Trees.prototype.draw = function (eye, shadow, shadowR) {
     this.prep(); var R = this.R, gl = R.gl, M = this.meshes, NEAR = 135; gl.disable(gl.CULL_FACE);
-    if (this.shrubMeshes) for (var sm = 0; sm < 2; sm++) if (this.shrubMeshes[sm] && !(shadow && sm)) R.draw(this.shrubMeshes[sm], ID);
+    if (this.shrubInst) { for (var si = 0; si < 2; si++) if (!(shadow && si)) this.shrubInst[si].forEach(function (o) { if (o) R.drawInst(o.tpl, o.I); }); }
+    else if (this.shrubMeshes) for (var sm = 0; sm < 2; sm++) if (this.shrubMeshes[sm] && !(shadow && sm)) R.draw(this.shrubMeshes[sm], ID);
     for (var c = 0; c < this.far.length; c++) {
       var C = this.far[c], cx = C.x - eye[0], cz = C.z - eye[2], cd = Math.sqrt(cx * cx + cz * cz), j, u;
       if (shadow) { if (cd > shadowR + C.rad) continue;   // (shadows: the lighter versions - their outline is all a shadow shows)
