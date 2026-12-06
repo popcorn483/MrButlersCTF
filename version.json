@@ -1,7 +1,7 @@
 {
- "version": "mbctf-v209",
+ "version": "mbctf-v210",
  "date": "2026-12-06",
  "notes": [
-  "🗣️ The opening film's narration now says exactly what its subtitles say, word for word (only spelt for the voice where it needs help: Ada, Null Sec, Mister Butler)"
+  "🎙️ The opening film can play a recorded narration: one take per line, in time with its subtitle, the same narrator on every device (media/voice) - until the takes are in, it uses a natural device voice or subtitles"
  ]
 }

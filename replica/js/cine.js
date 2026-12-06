@@ -49,24 +49,24 @@
     return [
       { d: 7.0, cap: '', car: true,
         cam: function (u, t) { var c = carAt(t); return { eye: lerp([40, c[3] + 40, 300], [-5, c[3] + 14, 240], sm(u)), tgt: [c[0], c[3] + 1, c[1]], fov: 0.9 }; } },
-      { d: 5.5, cap: 'Every school has a heartbeat. Ours was called ADA.', say: 'Every school has a heartbeat. Ours was called Ada.', car: true, gate: 'open',
+      { d: 5.5, vo: 1, cap: 'Every school has a heartbeat. Ours was called ADA.', say: 'Every school has a heartbeat. Ours was called Ada.', car: true, gate: 'open',
         cam: function (u, t) { var c = carAt(t); return { eye: [PG.x - 6, g(PG.x - 6, PG.z - 18) + 1.7, PG.z - 18], tgt: [c[0], c[3] + 1.0, c[1]], fov: 1.0 }; } },
-      { d: 8.0, cap: 'She opened the gates. She rang the bells. She knew every door, every screen… and every password on a sticky note.', say: 'She opened the gates. She rang the bells. She knew every door, every screen... and every password on a sticky note.', car: true,
+      { d: 8.0, vo: 2, cap: 'She opened the gates. She rang the bells. She knew every door, every screen… and every password on a sticky note.', say: 'She opened the gates. She rang the bells. She knew every door, every screen... and every password on a sticky note.', car: true,
         cam: function (u, t) { var c = carAt(t), hx = Math.sin(c[2]), hz = Math.cos(c[2]), rx = hz, rz = -hx, f = 6.5 - u * 1.5, sd = 2.6 + u * 0.6;   // (a tracking shot: ahead of the car on its near side, low, it coming on up the drive)
           var ex = c[0] + hx * f - rx * sd, ez = c[1] + hz * f - rz * sd; return { eye: [ex, Math.max(c[3], g(ex, ez)) + 0.9, ez], tgt: [c[0] + hx * 0.6, c[3] + 0.8, c[1] + hz * 0.6], fov: 0.85 }; } },
-      { d: 6.0, cap: 'Last night, a crew called NullSec got a worm inside. One click. There’s always one click.', say: 'Last night, a crew called Null Sec got a worm inside. One click. There’s always one click.', car: true,
+      { d: 6.0, vo: 3, cap: 'Last night, a crew called NullSec got a worm inside. One click. There’s always one click.', say: 'Last night, a crew called Null Sec got a worm inside. One click. There’s always one click.', car: true,
         cam: function (u, t) { var c = carAt(t), hx = Math.sin(c[2]), hz = Math.cos(c[2]); return { eye: [c[0] - hx * 9, c[3] + 3.2, c[1] - hz * 9], tgt: [c[0] + hx * 6, c[3] + 1, c[1] + hz * 6], fov: 1.0 }; } },
-      { d: 4.0, cap: 'Someone is getting a strongly worded email.', say: 'Someone is getting a strongly worded email.', car: true,
+      { d: 4.0, vo: 4, cap: 'Someone is getting a strongly worded email.', say: 'Someone is getting a strongly worded email.', car: true,
         cam: function (u, t) { var c = carAt(t); return { eye: [-38, g(-38, 15) + 1.8, 15], tgt: [c[0], c[3] + 0.9, c[1]], fov: 0.9 }; } },
-      { d: 6.0, cap: 'ADA is gone. THE GLITCH has locked us in. And yes, we tried turning it off and on again.', say: 'Ada is gone. The Glitch has locked us in. And yes... we tried turning it off and on again.', gate: 'shut', fire: true, wait: true,
+      { d: 6.0, vo: 5, cap: 'ADA is gone. THE GLITCH has locked us in. And yes, we tried turning it off and on again.', say: 'Ada is gone. The Glitch has locked us in. And yes... we tried turning it off and on again.', gate: 'shut', fire: true, wait: true,
         cam: function (u) { var e = lerp([PG.x - 14, 0, PG.z - 22], [PG.x - 8, 0, PG.z - 14], sm(u)); e[1] = g(e[0], e[2]) + 2.4; return { eye: e, tgt: [PG.x, PG.gy + 1.6, PG.z + 2], fov: 1.0 }; } },
-      { d: 6.5, cap: 'Its malware is loose in the grounds. The adware has already congratulated you on winning something.', say: 'Its malware is loose in the grounds. The adware has already congratulated you on winning something.', focus: mw, wait: true,
+      { d: 6.5, vo: 6, cap: 'Its malware is loose in the grounds. The adware has already congratulated you on winning something.', say: 'Its malware is loose in the grounds. The adware has already congratulated you on winning something.', focus: mw, wait: true,
         cam: function (u) { if (!this.c) { this.c = pack(lawn) || mw; this.focus = this.c; } var c = this.c, a = 0.4 + u * 0.8, r = 6.5 - u * 1.2, gy = g(c[0], c[1]); return { eye: [c[0] + Math.sin(a) * r, gy + 1.5, c[1] + Math.cos(a) * r], tgt: [c[0], gy + 0.7, c[1]], fov: 1.05 }; } },
-      bot ? { d: 6.0, cap: 'Its bots have taken the classrooms. One of them is covering Year 9. Nobody has noticed.', say: 'Its bots have taken the classrooms. One of them is covering Year 9. Nobody has noticed.', focus: [bot.x, bot.z], fy: bot.y, wait: true,
+      bot ? { d: 6.0, vo: 7, cap: 'Its bots have taken the classrooms. One of them is covering Year 9. Nobody has noticed.', say: 'Its bots have taken the classrooms. One of them is covering Year 9. Nobody has noticed.', focus: [bot.x, bot.z], fy: bot.y, wait: true,
         cam: function (u) { var a = (bot.ry || 0) + 0.6 + u * 0.5, r = 3.2 - u * 0.6; return { eye: [bot.x + Math.sin(a) * r, bot.y + 1.6, bot.z + Math.cos(a) * r], tgt: [bot.x, bot.y + 1.1, bot.z], fov: 1.1 }; } } : null,
-      CS ? { d: 7.5, cap: 'And from the old castle at Portora, it is watching. Of all the places to hide: the one with no Wi-Fi.', say: 'And from the old castle at Portora, it is watching. Of all the places to hide... the one with no Wi-Fi.', focus: [CS.x, CS.z], wait: true,
+      CS ? { d: 7.5, vo: 8, cap: 'And from the old castle at Portora, it is watching. Of all the places to hide: the one with no Wi-Fi.', say: 'And from the old castle at Portora, it is watching. Of all the places to hide... the one with no Wi-Fi.', focus: [CS.x, CS.z], wait: true,
         cam: function (u) { var a = 2.3 + u * 0.7, r = 34 - u * 8; return { eye: [CS.x + Math.sin(a) * r, cg + 4 + u * 12, CS.z + Math.cos(a) * r], tgt: [CS.x, cg + 9 + u * 3, CS.z - 6], fov: 0.95 }; } } : null,
-      { d: 6.0, cap: 'Let’s find and ask Mr Butler. He’s the IT guy who fixes everything. The IT geek.', say: 'Let’s find and ask Mister Butler. He’s the IT guy who fixes everything. The IT geek.', focus: ent, end: true, wait: true,
+      { d: 6.0, vo: 9, cap: 'Let’s find and ask Mr Butler. He’s the IT guy who fixes everything. The IT geek.', say: 'Let’s find and ask Mister Butler. He’s the IT guy who fixes everything. The IT geek.', focus: ent, end: true, wait: true,
         cam: function (u) { var e0 = [ent[0] - 0.8, g(ent[0] - 0.8, ent[1] + 14) + 6.0, ent[1] + 14], e1 = [ent[0] - 0.2, g(ent[0], ent[1] + 5.5) + 1.7, ent[1] + 5.5]; return { eye: lerp(e0, e1, sm(u)), tgt: lerp([ent[0], 1.6, ent[1] - 3], [ent[0], 1.9, ent[1] - 4.4], sm(u)), fov: 0.95 }; } }   // (straight in to the glazed doors, centred on them)
     ].filter(Boolean);
   }
@@ -112,6 +112,7 @@
     var best = null, bs = -1; vs.forEach(function (v) { var k = sc(v); if (k > bs) { bs = k; best = v; } }); return bs >= 0 ? best : null; }
   // (some browsers - Safari on an iPad - speak only once a tap has started it: the first tap or key anywhere starts it, silently)
   function unlock() { window.removeEventListener('pointerdown', unlock, true); window.removeEventListener('keydown', unlock, true);
+    try { if (!VOEL) VOEL = new Audio(); VOEL.src = SILENT; var up = VOEL.play(); if (up && up.catch) up.catch(function () {}); } catch (e) {}
     if (SS && !on) try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; SS.speak(u); } catch (e) {} }
   window.addEventListener('pointerdown', unlock, true); window.addEventListener('keydown', unlock, true);
   if (SS) { VOICE = pickVoice(); try { SS.addEventListener('voiceschanged', function () { VOICE = pickVoice(); }); } catch (e) {} }
@@ -121,7 +122,15 @@
       if (!VOICE) return;   // (no natural voice: subtitles only)
       var u = new SpeechSynthesisUtterance(txt); u.voice = VOICE; u.lang = VOICE.lang;
       u.rate = 0.94; u.pitch = 0.96; u.volume = 1; talking = true; u.onend = u.onerror = function () { talking = SS.speaking; }; SS.speak(u); } catch (e) { talking = false; } }
-  function hush() { talking = false; if (SS) try { SS.cancel(); } catch (e) {} }
+  function hush() { talking = false; if (SS) try { SS.cancel(); } catch (e) {} if (VOEL) try { VOEL.pause(); } catch (e) {} voPlaying = false; }
+  // ---- a recorded narration (v210): media/voice/voice.json lists the takes, one per numbered line ({"lines": ["line1.mp3", ...]});
+  //  where a take exists it is played, in time with its subtitle, instead of the device's voice - so everyone hears the same narrator.
+  //  One audio element, unlocked by the first tap or key, is reused for every line (phones only play sound a gesture has started) ----
+  var VO = null, VOEL = null, voPlaying = false, SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+  function voInit() { if (VO !== null) return; VO = false;
+    try { fetch('media/voice/voice.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.lines && j.lines.length) { VO = j; j.lines.forEach(function (f) { if (f) fetch('media/voice/' + f).catch(function () {}); }); } }).catch(function () {}); } catch (e) {} }
+  function voPlay(n) { if (!VO || !VO.lines || !VO.lines[n - 1]) return false; try { if (!VOEL) VOEL = new Audio(); VOEL.src = 'media/voice/' + VO.lines[n - 1]; VOEL.volume = 1; voPlaying = true;
+      VOEL.onended = VOEL.onerror = function () { voPlaying = false; }; var pr = VOEL.play(); if (pr && pr.catch) pr.catch(function () { voPlaying = false; }); return true; } catch (e) { voPlaying = false; return false; } }
   // ---- the film's look (v200): the opening is shot like a film, not the game - the natural-light style, an early-morning sun low in
   //  the sky (long shadows, warm light, cool shade), colour a touch muted, a soft morning haze; put back when it ends ----
   var LOOK0 = null;
@@ -140,7 +149,7 @@
     var cv = document.querySelector('canvas'); HID = [];
     Array.prototype.forEach.call(document.body.children, function (el) { if ((cv && el.contains(cv)) || /^cine/.test(el.id || '') || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return; HID.push([el, el.style.visibility]); el.style.visibility = 'hidden'; });
     if (BC.freePointer) BC.freePointer(); RP.setFly(false); var tpw = false; try { tpw = localStorage.getItem('replica.view') === 'third'; } catch (e) {} RP._tpWas = tpw; if (RP.setView) RP.setView(false);
-    if (title) { dayCard(); filmLook(true); }   // (v200: the film opens on DAY #0001 - the game's own title, BYTE CITY, comes later)
+    if (title) { dayCard(); filmLook(true); voInit(); }   // (v200: the film opens on DAY #0001 - the game's own title, BYTE CITY, comes later)
   }
   function finish() {
     if (!on) return; on = false; hush(); hide(); filmLook(false); if (R) R.env.cine = 0; BC.cineQ = false; if (VIDEO) { try { VIDEO.pause(); VIDEO.remove(); } catch (e) {} VIDEO = null; BC.__noRender = false; } if (BC.game && BC.game.pillarsReset) BC.game.pillarsReset(); document.body.classList.remove('in-cine'); car = null; caption('');
@@ -149,12 +158,12 @@
     if (RP._tpWas && RP.setView) RP.setView(true);
     var cb = onEnd; onEnd = null; SH = null; if (cb) cb();
   }
-  function enter(s) { if (s.end && ui && !RENDER) setTimeout(function () { if (on && SH && SH[cur] === s) ui.cineFade.className = 'out'; }, Math.max(0, s.d - 1.3) * 1000); caption(s.cap || ''); if (s.cap || s.say) say(s.say || s.cap); if (s.gate === 'open') gateAnim = [T, 0, 1, 2.2]; if (s.gate === 'shut') gateAnim = [T, 1, 0, 1.6]; }
+  function enter(s) { if (s.end && ui && !RENDER) setTimeout(function () { if (on && SH && SH[cur] === s) ui.cineFade.className = 'out'; }, Math.max(0, s.d - 1.3) * 1000); caption(s.cap || ''); if (s.cap || s.say) { if (!(s.vo && !RENDER && voPlay(s.vo))) say(s.say || s.cap); } if (s.gate === 'open') gateAnim = [T, 0, 1, 2.2]; if (s.gate === 'shut') gateAnim = [T, 1, 0, 1.6]; }
   function update(me, dt) {
     if (!on || !SH || VIDEO) return; if (!RENDER) T += dt;
     // (each shot runs its length; one marked 'wait' runs on - up to 5 s more - until the narrator has finished its line)
     if (cur < 0) { cur = 0; t0s = 0; enter(SH[0]); }
-    while (cur < SH.length) { var sc0 = SH[cur], el = T - t0s, spk = talking && SS && SS.speaking;
+    while (cur < SH.length) { var sc0 = SH[cur], el = T - t0s, spk = (talking && SS && SS.speaking) || voPlaying;
       if (el < sc0.d || (sc0.wait && spk && el < sc0.d + 5)) break; t0s += sc0.wait ? Math.max(sc0.d, Math.min(el, sc0.d + 5)) : sc0.d; cur++; if (cur < SH.length) enter(SH[cur]); }
     if (cur >= SH.length) { finish(); return; }
     var i = cur, s = SH[i], t = T, u = (T - t0s) / s.d;
