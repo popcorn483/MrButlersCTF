@@ -486,14 +486,24 @@
         ED(sph, M4.trs(px, y + oy, pz, ry, r, r, r * 0.7), [1, 1, 1, 1], 0.15);
         ED(sph, M4.trs(px + fx * r * 0.45, y + oy, pz + fz * r * 0.45, ry, r * 0.5, r * 0.55, r * 0.35), pupil || [0.05, 0.05, 0.08, 1], pupil ? 1 : 0);
       };
+      var DK2 = [c2[0] * 0.5, c2[1] * 0.5, c2[2] * 0.5, 1], NEON2 = fl ? [1, 1, 1, 1] : [0.3, 1, 0.95, 1];
       switch (e.type) {
-        case 'virus':
-          var vy = y + 0.9 + bob;
-          ED(sph, M4.trs(x, vy, z, t * 0.5, 0.95, 0.95, 0.95), C, gl, 0);
-          for (var k = 0; k < 8; k++) { var a1 = k * 2.4 + e.seed, a2 = Math.acos(1 - 2 * (k + 0.5) / 8), sx = Math.sin(a2) * Math.cos(a1 + t * 0.5), sz = Math.sin(a2) * Math.sin(a1 + t * 0.5), sy = Math.cos(a2);
-            ED(sph, M4.trs(x + sx * 0.62, vy + sy * 0.62, z + sz * 0.62, 0, 0.16, 0.16, 0.16), C2, 0.6);
-            ED(sph, M4.trs(x + sx * 0.5, vy + sy * 0.5, z + sz * 0.5, 0, 0.09, 0.09, 0.09), C, gl); }
-          y = vy - 0.9; eye(-0.22, 1.05, 0.72, 0.2, [1, 0.15, 0.15, 1]); eye(0.22, 1.05, 0.72, 0.2, [1, 0.15, 0.15, 1]);
+        case 'virus':   // (v193) a glossy capsid with pulsing spike proteins tipped with light, a big-eyed scowl and fangs, data bits in orbit
+          var vy = y + 0.95 + bob, sq = 1 + Math.sin(t * 5 + e.seed) * 0.05 + (e.flash > 0 ? 0.12 : 0), VR = 0.5;
+          ED(sph, M4.trs(x, vy, z, ry + t * 0.3, VR * 2 * sq, VR * 2 / sq, VR * 2 * sq), C, gl, 0);
+          ED(sph, M4.trs(x, vy + 0.06, z, ry + t * 0.3, VR * 1.7, VR * 1.6, VR * 1.7), [Math.min(1, c[0] + 0.15), Math.min(1, c[1] + 0.15), Math.min(1, c[2] + 0.15), 1], gl * 0.5, 0);   // (a lighter inner shell showing through)
+          for (var k = 0; k < 14; k++) { var a1 = k * 2.39996 + e.seed, a2 = Math.acos(1 - 2 * (k + 0.5) / 14), ph = 0.85 + 0.15 * Math.sin(t * 6 + k);
+            var sx = Math.sin(a2) * Math.cos(a1 + t * 0.3), sz = Math.sin(a2) * Math.sin(a1 + t * 0.3), sy = Math.cos(a2);
+            if (sx * fx + sz * fz > 0.55 && sy > -0.3 && sy < 0.6) continue;   // (the face kept clear)
+            var L = VR + 0.32 * ph, yaw = Math.atan2(sx, sz), pit = Math.acos(Math.max(-1, Math.min(1, sy)));
+            ED(cyl, M4.trs(x + sx * (VR + 0.12), vy + sy * (VR + 0.12), z + sz * (VR + 0.12), yaw, 0.06, 0.3 * ph, 0.06, pit), DK2, 0, 0);
+            ED(sph, M4.trs(x + sx * L, vy + sy * L, z + sz * L, 0, 0.14 * ph, 0.14 * ph, 0.14 * ph), C2, 0.75); }
+          for (var bi = 0; bi < 6; bi++) { var ba = t * 1.6 + bi * 1.047, bry = vy + Math.sin(t * 2 + bi) * 0.25;
+            ED(box, M4.trs(x + Math.cos(ba) * 1.15, bry, z + Math.sin(ba) * 1.15, ba, 0.09, 0.13, 0.03), bi % 2 ? NEON2 : C2, 0.9); }
+          y = vy - 0.95; eye(-0.17, 1.08, 0.46, 0.2, [1, 0.15, 0.15, 1]); eye(0.17, 1.08, 0.46, 0.2, [1, 0.15, 0.15, 1]);
+          [-1, 1].forEach(function (sd) { ED(box, M4.trs(x + rx * sd * 0.17 + fx * 0.42, vy + 0.31, z + rz * sd * 0.17 + fz * 0.42, ry, 0.2, 0.05, 0.06, 0, sd * 0.5), [0.04, 0.06, 0.05, 1], 0); });
+          ED(sph, M4.trs(x + fx * 0.44, vy - 0.17, z + fz * 0.44, ry, 0.3, 0.09 + (e.state === 'chase' ? 0.06 : 0), 0.12), [0.12, 0.02, 0.05, 1], 0);   // (the mouth)
+          [-1, 1].forEach(function (sd) { ED(cone, M4.trs(x + rx * sd * 0.09 + fx * 0.49, vy - 0.13, z + rz * sd * 0.09 + fz * 0.49, ry, 0.04, 0.09, 0.04, Math.PI), [1, 1, 0.95, 1], 0.2); });
           break;
         case 'worm':
           // (v192) one long armoured body that follows the ground it has crossed - eleven tapering segments in alternating bands, a
@@ -536,44 +546,84 @@
             ED(tor, M4.trs(x, y + 1.32, z, ry, 0.5, 0.5, 0.5, 1.2), [1, 0.85, 0.3, 1], 0.3);
             break;
           }
-          var ty0 = y + 0.95 + bob * 0.5;
-          ED(rb, M4.trs(x, ty0, z, ry, 0.95, 0.85, 1.7), C, gl, 3);
-          for (var lg = 0; lg < 4; lg++) { var lx = lg % 2 ? 0.35 : -0.35, lz = lg < 2 ? 0.6 : -0.6, sw = Math.sin(t * 9 + lg * 1.6) * 0.12 * (e.state === 'chase' ? 1 : 0.2); ED(cyl, M4.trs(x + rx * lx + fx * (lz + sw), y + 0.3, z + rz * lx + fz * (lz + sw), 0, 0.22, 0.65, 0.22), C2, 0, 9); }
-          ED(rb, M4.trs(x + fx * 1.05, ty0 + 0.65, z + fz * 1.05, ry, 0.55, 0.9, 0.55, -0.4), C, gl, 3);
-          ED(rb, M4.trs(x + fx * 1.35, ty0 + 0.95, z + fz * 1.35, ry, 0.45, 0.4, 0.7), C, gl, 3);
-          ED(box, M4.trs(x + fx * 0.85, ty0 + 0.95, z + fz * 0.85, ry, 0.12, 0.6, 0.5, -0.3), C2, 0.3);
-          y = ty0 - 0.2; eye(-0.17, 1.3, 1.6, 0.11, [1, 0.8, 0.1, 1]); eye(0.17, 1.3, 1.6, 0.11, [1, 0.8, 0.1, 1]);
+          // (v193) the Trojan horse itself: a wooden horse of planks on a wheeled platform, a hatch in its flank leaking green light where
+          //  the malware hides, a dark mane, glowing eyes
+          var WD = fl ? [1, 1, 1, 1] : [0.55, 0.33, 0.17, 1], WD2 = [0.42, 0.24, 0.12, 1], WD3 = [0.3, 0.17, 0.08, 1], ty0 = y + 1.25 + bob * 0.3, roll = e.state === 'chase' ? t * 6 : 0;
+          ED(rb, M4.trs(x, y + 0.28, z, ry, 1.2, 0.18, 2.3), WD3, 0, 3);   // the platform
+          [[-0.62, 0.8], [0.62, 0.8], [-0.62, -0.8], [0.62, -0.8]].forEach(function (w) { ED(cyl, M4.trs(x + rx * w[0] + fx * w[1], y + 0.25, z + rz * w[0] + fz * w[1], ry, 0.42, 0.1, 0.42, roll, Math.PI / 2), [0.25, 0.15, 0.08, 1], 0, 0); ED(cyl, M4.trs(x + rx * w[0] * 1.06 + fx * w[1], y + 0.25, z + rz * w[0] * 1.06 + fz * w[1], ry, 0.12, 0.12, 0.12, 0, Math.PI / 2), [0.15, 0.15, 0.17, 1], 0, 9); });
+          for (var lg = 0; lg < 4; lg++) { var lx = lg % 2 ? 0.3 : -0.3, lz = lg < 2 ? 0.62 : -0.62; ED(rb, M4.trs(x + rx * lx + fx * lz, y + 0.72, z + rz * lx + fz * lz, ry, 0.2, 0.78, 0.2), WD2, 0, 3); }
+          ED(rb, M4.trs(x, ty0, z, ry, 0.85, 0.75, 1.75), WD, gl, 3);   // the barrel of the body
+          for (var pl = 0; pl < 5; pl++) ED(box, M4.trs(x, ty0 - 0.3 + pl * 0.15, z, ry, 0.87, 0.012, 1.77), WD3, 0);   // (plank seams)
+          ED(box, M4.trs(x + rx * 0.44, ty0, z, ry, 0.03, 0.42, 0.6), [0.06, 0.05, 0.04, 1], 0);   // the hatch
+          ED(box, M4.trs(x + rx * 0.455, ty0, z, ry, 0.02, 0.34, 0.5), [0.2, 1, 0.4, 1], 0.4 + 0.4 * Math.abs(Math.sin(t * 3 + e.seed)));   // (the light inside)
+          ED(rb, M4.trs(x + fx * 0.95, ty0 + 0.55, z + fz * 0.95, ry, 0.42, 0.95, 0.45, -0.45), WD, gl, 3);   // the neck
+          ED(rb, M4.trs(x + fx * 1.32, ty0 + 0.98, z + fz * 1.32, ry, 0.42, 0.42, 0.82, 0.25), WD, gl, 3);   // the head
+          ED(rb, M4.trs(x + fx * 1.7, ty0 + 0.86, z + fz * 1.7, ry, 0.34, 0.26, 0.3, 0.25), WD2, gl, 3);   // (the muzzle)
+          for (var mn = 0; mn < 6; mn++) ED(box, M4.trs(x + fx * (0.72 + mn * 0.12), ty0 + 0.62 + mn * 0.12, z + fz * (0.72 + mn * 0.12), ry, 0.1, 0.26, 0.12, -0.45), [0.12, 0.08, 0.06, 1], 0);   // (the mane)
+          [-1, 1].forEach(function (sd) { ED(cone, M4.trs(x + rx * sd * 0.13 + fx * 1.12, ty0 + 1.3, z + rz * sd * 0.13 + fz * 1.12, ry, 0.1, 0.24, 0.07), WD2, 0); });   // (ears)
+          ED(rb, M4.trs(x - fx * 0.95, ty0 + 0.1, z - fz * 0.95, ry, 0.14, 0.7, 0.14, 0.5 + Math.sin(t * 4) * 0.15), [0.12, 0.08, 0.06, 1], 0, 3);   // (the tail)
+          y = ty0 - 0.2; eye(-0.2, 1.3, 1.62, 0.1, [1, 0.25, 0.1, 1]); eye(0.2, 1.3, 1.62, 0.1, [1, 0.25, 0.1, 1]);
           break;
-        case 'spyware':
-          var sy0 = y + 0.6 + bob;
-          ED(sph, M4.trs(x, sy0, z, ry, 0.75, 0.7, 0.75), C, gl, 9);
-          ED(tor, M4.trs(x, sy0, z, t * 2, 1.25, 1.25, 1.25), [0.3, 0.35, 0.45, 1], 0.2);
-          [[0.75, 0], [-0.75, 0], [0, 0.75], [0, -0.75]].forEach(function (o) { ED(cyl, M4.trs(x + o[0], sy0 + 0.35, z + o[1], t * 25, 0.42, 0.03, 0.42), [0.6, 0.65, 0.75, 1], 0, 9); });
-          ED(sph, M4.trs(x + fx * 0.5, sy0, z + fz * 0.5, ry, 0.42, 0.42, 0.3), [1, 1, 1, 1], 0.2);
-          ED(sph, M4.trs(x + fx * 0.66, sy0, z + fz * 0.66, ry, 0.24, 0.24, 0.15), [c2[0], c2[1], c2[2], 1], 1);
-          ED(sph, M4.trs(x + fx * 0.72, sy0, z + fz * 0.72, ry, 0.1, 0.1, 0.08), [0, 0, 0, 1], 0);
+        case 'spyware':   // (v193) a sleek surveillance drone: a shell with four arms and spinning rotors, a big camera lens that turns to watch
+          //  you - its iris glowing - a blinking red recording light and a whip antenna
+          var sy0 = y + 0.6 + bob, tilt = e.state === 'chase' ? 0.18 : 0.05;
+          ED(sph, M4.trs(x, sy0, z, ry, 0.95, 0.42, 1.05, tilt), C, gl, 9);
+          ED(sph, M4.trs(x, sy0 + 0.12, z, ry, 0.7, 0.22, 0.78, tilt), [0.32, 0.36, 0.44, 1], 0, 9);   // (the canopy)
+          [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (o, oi) { var ox = o[0] * 0.62, oz = o[1] * 0.62, ax = x + rx * ox + fx * oz, az = z + rz * ox + fz * oz;
+            ED(box, M4.trs((x + ax) / 2, sy0 + 0.05, (z + az) / 2, ry + Math.atan2(ox, oz), 0.08, 0.06, 0.9), [0.16, 0.18, 0.22, 1], 0, 9);
+            ED(cyl, M4.trs(ax, sy0 + 0.12, az, 0, 0.12, 0.16, 0.12), [0.1, 0.1, 0.12, 1], 0, 9);
+            ED(cyl, M4.trs(ax, sy0 + 0.22, az, t * 30 + oi, 0.62, 0.015, 0.62), [0.55, 0.6, 0.7, 0.35], 0, 9);   // (rotor blur)
+            ED(box, M4.trs(ax, sy0 + 0.23, az, t * 30 + oi, 0.6, 0.02, 0.05), [0.2, 0.22, 0.26, 1], 0, 9); });
+          ED(cyl, M4.trs(x + fx * 0.55, sy0 - 0.08, z + fz * 0.55, ry, 0.42, 0.18, 0.42, Math.PI / 2), [0.1, 0.11, 0.13, 1], 0, 9);   // the lens barrel
+          ED(sph, M4.trs(x + fx * 0.65, sy0 - 0.08, z + fz * 0.65, ry, 0.36, 0.36, 0.16), [0.04, 0.06, 0.1, 1], 0.1, 9);   // (the glass)
+          ED(sph, M4.trs(x + fx * 0.71, sy0 - 0.08, z + fz * 0.71, ry, 0.2, 0.2, 0.08), [c2[0], c2[1], c2[2], 1], 0.9 + 0.1 * Math.sin(t * 8));   // (its iris)
+          ED(sph, M4.trs(x + fx * 0.74 + rx * 0.07, sy0 - 0.02, z + fz * 0.74 + rz * 0.07, ry, 0.05, 0.05, 0.03), [1, 1, 1, 1], 1);   // (a glint)
+          ED(sph, M4.trs(x + rx * 0.4 + fx * 0.35, sy0 + 0.2, z + rz * 0.4 + fz * 0.35, 0, 0.07, 0.07, 0.07), (Math.floor(t * 2) % 2) ? [1, 0.1, 0.1, 1] : [0.3, 0.05, 0.05, 1], (Math.floor(t * 2) % 2) ? 1 : 0);   // (REC)
+          ED(cyl, M4.trs(x - fx * 0.4, sy0 + 0.45, z - fz * 0.4, ry, 0.02, 0.6, 0.02, -0.3 + Math.sin(t * 3) * 0.1), [0.1, 0.1, 0.12, 1], 0, 9);
+          ED(sph, M4.trs(x - fx * 0.5, sy0 + 0.75, z - fz * 0.5, 0, 0.06, 0.06, 0.06), [c2[0], c2[1], c2[2], 1], 1);
           break;
-        case 'adware':
-          var ay = y + 0.9 + Math.abs(Math.sin(t * 3 + e.seed)) * 0.5, wob = Math.sin(t * 5 + e.seed) * 0.15;
-          var adC = [[1, 0.9, 0.2, 1], [1, 0.3, 0.75, 1], [0.25, 0.95, 1, 1], [0.5, 1, 0.3, 1]][Math.floor(t * 3 + e.seed) % 4];   // (the advert flashing through its colours)
-          ED(rb, M4.trs(x, ay, z, ry + wob, 1.7, 1.15, 0.16), fl ? C : [0.96, 0.96, 0.98, 1], gl, 0);
-          ED(box, M4.trs(x, ay + 0.48, z, ry + wob, 1.72, 0.22, 0.2), [0.3, 0.45, 0.95, 1], 0.2);
-          ED(box, M4.trs(x + Math.cos(ry + wob) * 0.7 + fx * 0.06, ay + 0.48, z - Math.sin(ry + wob) * 0.7 + fz * 0.06, ry + wob, 0.16, 0.16, 0.22), [1, 0.25, 0.25, 1], 0.6);
-          ED(box, M4.trs(x + fx * 0.09, ay - 0.2, z + fz * 0.09, ry + wob, 1.2, 0.42, 0.05), adC, 1.0);
-          y = ay - 1.0; eye(-0.3, 1.1, 0.1, 0.16); eye(0.3, 1.1, 0.1, 0.16);
+        case 'adware':   // (v193) a pop-up window come to life: a framed window with its title bar and three buttons, a cartoon face on its
+          //  screen grinning over a flashing BUY NOW banner, a cursor arm waving, little pop-ups orbiting it
+          var ay = y + 0.9 + Math.abs(Math.sin(t * 3 + e.seed)) * 0.4, wob = Math.sin(t * 5 + e.seed) * 0.12, ar = ry + wob, ac = Math.cos(ar), as = -Math.sin(ar), af = [Math.sin(ar), Math.cos(ar)];
+          var adC = [[1, 0.9, 0.2, 1], [1, 0.3, 0.75, 1], [0.25, 0.95, 1, 1], [0.5, 1, 0.3, 1]][Math.floor(t * 3 + e.seed) % 4];
+          ED(rb, M4.trs(x, ay, z, ar, 1.8, 1.3, 0.2), fl ? C : [0.86, 0.88, 0.92, 1], gl, 0);   // the frame
+          ED(box, M4.trs(x, ay + 0.53, z, ar, 1.78, 0.24, 0.22), [0.22, 0.38, 0.9, 1], 0.25);   // the title bar
+          [[0.75, [1, 0.25, 0.25, 1]], [0.55, [1, 0.8, 0.2, 1]], [0.35, [0.3, 0.85, 0.35, 1]]].forEach(function (bt) { ED(box, M4.trs(x + ac * bt[0] + af[0] * 0.12, ay + 0.53, z + as * bt[0] + af[1] * 0.12, ar, 0.14, 0.14, 0.04), bt[1], 0.6); });
+          ED(box, M4.trs(x + af[0] * 0.1, ay - 0.08, z + af[1] * 0.1, ar, 1.6, 0.92, 0.03), [0.08, 0.1, 0.16, 1], 0.1);   // the screen
+          ED(box, M4.trs(x + af[0] * 0.12, ay - 0.38, z + af[1] * 0.12, ar, 1.5, 0.26, 0.02), adC, 1.0);   // (the flashing banner)
+          y = ay - 1.05; eye(-0.32, 1.12, 0.12, 0.17, [0.2, 0.9, 1, 1]); eye(0.32, 1.12, 0.12, 0.17, [0.2, 0.9, 1, 1]);
+          ED(box, M4.trs(x + af[0] * 0.13, ay - 0.16, z + af[1] * 0.13, ar, 0.5, 0.06, 0.02), [1, 0.85, 0.95, 1], 0.6);   // (the grin)
+          [-1, 1].forEach(function (sd) { ED(box, M4.trs(x + ac * sd * 0.27 + af[0] * 0.13, ay - 0.11, z + as * sd * 0.27 + af[1] * 0.13, ar, 0.07, 0.12, 0.02, 0, -sd * 0.6), [1, 0.85, 0.95, 1], 0.6); });
+          var wav = Math.sin(t * 7) * 0.5, hx0 = x + ac * 1.0, hz0 = z + as * 1.0;   // the cursor arm
+          ED(cyl, M4.trs(hx0, ay + 0.1, hz0, ar, 0.04, 0.55, 0.04, 0, -0.9 + wav * 0.3), [0.86, 0.88, 0.92, 1], 0);
+          ED(cone, M4.trs(hx0 + ac * 0.32, ay + 0.4 + wav * 0.08, hz0 + as * 0.32, ar, 0.14, 0.26, 0.05, 0, -0.5), [1, 1, 1, 1], 0.3);
+          for (var pp = 0; pp < 3; pp++) { var pa = t * 1.3 + pp * 2.09, pr = 1.5; ED(rb, M4.trs(x + Math.cos(pa) * pr, ay + 0.2 + Math.sin(t * 3 + pp) * 0.3, z + Math.sin(pa) * pr, -pa, 0.42, 0.3, 0.05), [0.92, 0.93, 0.96, 1], 0.2, 0);
+            ED(box, M4.trs(x + Math.cos(pa) * pr, ay + 0.31 + Math.sin(t * 3 + pp) * 0.3, z + Math.sin(pa) * pr, -pa, 0.42, 0.07, 0.06), [0.22, 0.38, 0.9, 1], 0.3); }
           break;
         case 'ransomware': case 'megaware':
-          var sc = s / 1.8, by = y + 1.6 * sc + bob * 0.5, lean = e.wind > 0 ? -0.35 : 0;
-          ED(rb, M4.trs(x, by, z, ry, 1.9 * sc, 1.7 * sc, 1.3 * sc, lean), C, gl, 3);
-          ED(rb, M4.trs(x, by + 1.25 * sc, z, ry, 1.2 * sc, 0.9 * sc, 1.0 * sc), C, gl, 3);
+          // (v193) a hulking armoured enforcer: plated torso in dark steel with gold trim, a hunched head with a glowing visor, heavy
+          //  shoulder plates, chains wound round its forearms ending in fists like weights, a big gold padlock glowing on its chest
+          var sc = s / 1.8, by = y + 1.65 * sc + bob * 0.5, lean = e.wind > 0 ? -0.35 : 0.08, PLT = fl ? [1, 1, 1, 1] : [0.2, 0.21, 0.25, 1], GLD = [c2[0], c2[1], c2[2], 1], RIM = [c[0] * 1.2, c[1] * 1.2, c[2] * 1.2, 1];
+          var rot = function (ox, oy, oz) { return [x + rx * ox * sc + fx * oz * sc, by + oy * sc, z + rz * ox * sc + fz * oz * sc]; };
+          var P0 = rot(0, 0, 0); ED(rb, M4.trs(P0[0], P0[1], P0[2], ry, 1.95 * sc, 1.65 * sc, 1.3 * sc, lean), PLT, gl, 9);   // the torso
+          var P1 = rot(0, 0.05, 0.62); ED(rb, M4.trs(P1[0], P1[1], P1[2], ry, 1.55 * sc, 1.35 * sc, 0.2 * sc, lean), C, gl, 3);   // (the chest plate)
+          [-0.55, 0.55].forEach(function (oy) { var P2 = rot(0, oy, 0.7); ED(box, M4.trs(P2[0], P2[1], P2[2], ry, 1.6 * sc, 0.06 * sc, 0.06 * sc), GLD, 0.35); });   // (gold trim)
+          var P3 = rot(0, 1.2, 0.25); ED(rb, M4.trs(P3[0], P3[1], P3[2], ry, 1.0 * sc, 0.75 * sc, 0.95 * sc, 0.15), PLT, gl, 9);   // the head, hunched forward
+          var P4 = rot(0, 1.22, 0.72); ED(box, M4.trs(P4[0], P4[1], P4[2], ry, 0.8 * sc, 0.16 * sc, 0.06 * sc), [1, 0.15 + wind * 0.5, 0.1, 1], 1);   // (the visor)
+          var P5 = rot(0, 0.95, 0.66); ED(box, M4.trs(P5[0], P5[1], P5[2], ry, 0.5 * sc, 0.12 * sc, 0.05 * sc), [0.08, 0.08, 0.09, 1], 0);   // (the grille)
           var arm = e.wind > 0 ? 1.6 : Math.sin(t * 4) * 0.2;
-          [-1, 1].forEach(function (sd) { ED(rb, M4.trs(x + rx * sd * 1.25 * sc, by + 0.1 * sc, z + rz * sd * 1.25 * sc, ry, 0.6 * sc, 1.5 * sc, 0.6 * sc, -arm * 0.5), C, gl, 3); ED(sph, M4.trs(x + rx * sd * 1.3 * sc + fx * arm * 0.3 * sc, by - 0.8 * sc + arm * 0.3 * sc, z + rz * sd * 1.3 * sc + fz * arm * 0.3 * sc, 0, 0.55 * sc, 0.55 * sc, 0.55 * sc), [0.25, 0.25, 0.3, 1], 0, 9); });
-          [-1, 1].forEach(function (sd) { ED(cyl, M4.trs(x + rx * sd * 0.5 * sc, y + 0.45 * sc, z + rz * sd * 0.5 * sc, 0, 0.5 * sc, 0.9 * sc, 0.5 * sc), [0.2, 0.2, 0.25, 1], 0, 9); });
-          // padlock on the chest
-          ED(tor, M4.trs(x + fx * 0.68 * sc, by + 0.35 * sc, z + fz * 0.68 * sc, ry, 0.42 * sc, 0.42 * sc, 0.42 * sc), [c2[0], c2[1], c2[2], 1], 0.6);
-          ED(rb, M4.trs(x + fx * 0.7 * sc, by, z + fz * 0.7 * sc, ry, 0.7 * sc, 0.55 * sc, 0.12 * sc), [c2[0], c2[1], c2[2], 1], 0.7);
-          ED(box, M4.trs(x + fx * 0.78 * sc, by, z + fz * 0.78 * sc, ry, 0.1 * sc, 0.2 * sc, 0.05), [0.1, 0.05, 0.05, 1], 0);
-          [-1, 1].forEach(function (sd) { ED(box, M4.trs(x + rx * sd * 0.28 * sc + fx * 0.52 * sc, by + 1.3 * sc, z + rz * sd * 0.28 * sc + fz * 0.52 * sc, ry, 0.28 * sc, 0.12 * sc, 0.05), [1, 0.2 + wind * 0.6, 0.1, 1], 1); });
+          [-1, 1].forEach(function (sd) {
+            var SP = rot(sd * 1.12, 0.75, 0.05); ED(rb, M4.trs(SP[0], SP[1], SP[2], ry, 0.95 * sc, 0.5 * sc, 1.0 * sc, 0, -sd * 0.25), C, gl, 3);   // shoulder plate
+            var SPt = rot(sd * 1.12, 1.02, 0.05); ED(box, M4.trs(SPt[0], SPt[1], SPt[2], ry, 0.8 * sc, 0.05 * sc, 0.85 * sc, 0, -sd * 0.25), GLD, 0.3);
+            var AP = rot(sd * 1.3, 0.0, 0); ED(rb, M4.trs(AP[0], AP[1], AP[2], ry, 0.55 * sc, 1.45 * sc, 0.55 * sc, -arm * 0.5), PLT, gl, 9);   // the arm
+            for (var ch = 0; ch < 4; ch++) { var CP = rot(sd * 1.3 + 0.0, -0.25 - ch * 0.18 + arm * 0.1, arm * 0.25); ED(tor, M4.trs(CP[0], CP[1], CP[2], ry + ch * 1.2, 0.62 * sc, 0.62 * sc, 0.62 * sc, ch % 2 ? Math.PI / 2 : 0), [0.55, 0.56, 0.6, 1], 0.1, 9); }   // (chain wound round it)
+            var FP = rot(sd * 1.32, -0.85 + arm * 0.3, arm * 0.3); ED(sph, M4.trs(FP[0], FP[1], FP[2], 0, 0.62 * sc, 0.62 * sc, 0.62 * sc), [0.16, 0.16, 0.19, 1], 0, 9);   // the fist
+            var LP = rot(sd * 0.5, -1.15, 0); ED(rb, M4.trs(LP[0], y + 0.5 * sc, LP[2], ry, 0.55 * sc, 1.0 * sc, 0.62 * sc), PLT, 0, 9);   // legs
+            ED(rb, M4.trs(LP[0] + fx * 0.12 * sc, y + 0.12 * sc, LP[2] + fz * 0.12 * sc, ry, 0.62 * sc, 0.24 * sc, 0.85 * sc), [0.1, 0.1, 0.12, 1], 0, 9); });
+          // the padlock on its chest: shackle, body, keyhole
+          var KP = rot(0, 0.38, 0.8); ED(tor, M4.trs(KP[0], KP[1], KP[2], ry, 0.45 * sc, 0.45 * sc, 0.45 * sc, Math.PI / 2), [0.75, 0.76, 0.8, 1], 0.2, 9);
+          var KB = rot(0, 0.0, 0.8); ED(rb, M4.trs(KB[0], KB[1], KB[2], ry, 0.68 * sc, 0.55 * sc, 0.16 * sc), GLD, 0.55 + 0.25 * Math.sin(t * 3), 9);
+          var KH = rot(0, 0.0, 0.89); ED(sph, M4.trs(KH[0], KH[1] + 0.06 * sc, KH[2], ry, 0.1 * sc, 0.1 * sc, 0.04), [0.08, 0.04, 0.02, 1], 0); ED(box, M4.trs(KH[0], KH[1] - 0.06 * sc, KH[2], ry, 0.06 * sc, 0.16 * sc, 0.04), [0.08, 0.04, 0.02, 1], 0);
           if (e.type === 'megaware') { ED(tor, M4.trs(x, by + 2.2 * sc, z, t, 1.1 * sc, 1.1 * sc, 1.1 * sc), [1, 0.23, 0.23, 1], 1); for (var mk = 0; mk < 6; mk++) { var ma = mk / 6 * 6.283 + t; ED(box, M4.trs(x + Math.cos(ma) * 3.6, by + 1 + Math.sin(t * 2 + mk) * 0.6, z + Math.sin(ma) * 3.6, t * 2, 0.5, 0.5, 0.5), mk % 2 ? [1, 0.23, 0.23, 1] : [0.1, 0.9, 1, 1], 1); } }
           break;
         case 'rootkit':
