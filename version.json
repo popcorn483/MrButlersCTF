@@ -1,11 +1,10 @@
 {
- "version": "mbctf-v188",
+ "version": "mbctf-v189",
  "date": "2026-12-06",
  "notes": [
+  "🎬 The opening film is now a proper video: rendered frame by frame at film quality - motion blur, smoother edges and the filmic grade - with the narrator and subtitles kept in time (if the video can't load, the live version plays instead)",
+  "🏃 The Towpath Run timer sits below the directions bar so the two don't overlap",
   "🌿 The 6,000 bushes in the hedgerows, woods and planting beds are now drawn from one shared model each instead of 14 million baked vertices: the game uses about three-quarters less graphics memory and loads faster - the towpath woods especially should feel much smoother",
-  "🚀 Much smoother everywhere, especially on the towpath: a bug was drawing every character in the school every frame, even from the far end of the towpath - now only the ones near you are drawn (about 70% fewer draw calls)",
-  "🏆 Achievements! Open the Journal → 🏆 Achievements. Run the towpath from Portora Castle to the boathouse (and under 2:00 for Towpath Flyer), sprint try line to try line, and more - 15 in all, with your best times",
-  "🌊 The sluice deck and the lock moved to where the aerial photographs put them, and the lock chamber widened to its real size",
-  "🚻 The washbasins are back in the toilets (a line of code had been hiding them)"
+  "🚀 Much smoother everywhere, especially on the towpath: a bug was drawing every character in the school every frame, even from the far end of the towpath - now only the ones near you are drawn (about 70% fewer draw calls)"
  ]
 }
