@@ -225,7 +225,7 @@
     L.staff.forEach(function (s) {
       var info = storyLook(s.id); if (!info) return;
       var pl = PLACE[s.id], at = pl ? roomSpot(pl[0], pl[1], pl[2], pl[3]) : null; if (!at) return;
-      NPCS.push({ id: s.id, kind: 'staff', staff: s, name: info.name, role: s.subj, look: info.look, idle: info.idle, x: at.p[0], y: at.p[1], z: at.p[2], ry: at.ry, ry0: at.ry, seed: Math.random() * 10, room: at.room, inside: true });
+      NPCS.push({ id: s.id, kind: 'staff', staff: s, name: info.name, role: s.subj, look: teacherLook(info.name, s.id, info.look), idle: info.idle, x: at.p[0], y: at.p[1], z: at.p[2], ry: at.ry, ry0: at.ry, seed: Math.random() * 10, room: at.room, inside: true });
     });
     var hb = storyLook('hubbot'), hub = W.labels.filter(function (l) { return /ICT Hub/.test(l[4] || '') && l[2] < 1 && !offLimits(l[0], l[2], l[1]); })[0];
     var rk = RACKS.filter(function (q) { return Math.abs(q.y) < 1; })[0];
@@ -246,9 +246,15 @@
     'Did you know every door in this building is on the network?', 'The view of the lough from upstairs is the best in the school.',
     'Strong passwords: long, random, and never the same twice.', 'I always lose my way between the science labs and the dining room.',
     'Our teacher says the Firewall Trials are out at the Boat Club, the Gates and the rugby pavilion.', 'Back up your work. Then back up the back-up.'];
+  // (v197) a teacher as a person: Mr / Mrs / Miss / Ms from the name, the rest of the look steady from their id
+  function teacherLook(name, id, fallback) {
+    if (!BC.Char || !BC.Char.person) return fallback; var hsh = 0; String(id).split('').forEach(function (ch) { hsh = (hsh * 31 + ch.charCodeAt(0)) % 100003; });
+    var fem = /^(Mrs|Miss|Ms)\b/.test(name) ? true : /^Mr\b/.test(name) ? false : hsh % 2 === 0;
+    return BC.Char.person(hsh / 97 + 1, 'teacher', fem); }
   function pupilLook(i) {
     var O = BC.Char && BC.Char.OPTIONS, rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(9001 + i * 31);
     if (!O) return null;
+    if (BC.Char.person) return BC.Char.person(i + 0.37, 'pupil', rnd() < 0.5);   // (v197: pupils are people, in the ERGS uniform)
     return { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'none', 'none', 'quiff', 'bun', 'spikes', 'headphones'][Math.floor(rnd() * 7)], back: rnd() < 0.6 ? 'pack' : 'none', pattern: 'none',
       iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: '#1d2b4f', c2: rnd() < 0.5 ? '#c0392b' : '#ffffff', c3: '#2d3436', scale: 0.82 + rnd() * 0.12 };
   }
@@ -259,6 +265,7 @@
   function staffLook(i) {
     var O = BC.Char && BC.Char.OPTIONS, rnd = (function (s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(4243 + i * 57);
     if (!O) return null;
+    if (BC.Char.person) return BC.Char.person(500 + i * 1.3, 'teacher', rnd() < 0.6);   // (v197: office staff are people)
     return { body: O.body[Math.floor(rnd() * O.body.length)].id, eyes: O.eyes[Math.floor(rnd() * O.eyes.length)].id, hat: ['none', 'none', 'quiff', 'bun', 'cap'][Math.floor(rnd() * 5)], back: 'none', pattern: rnd() < 0.5 ? 'stripes' : 'none',
       iris: O.irises[Math.floor(rnd() * O.irises.length)], c1: ['#34495e', '#6c5ce7', '#2d3436', '#8e44ad', '#16a085', '#7f8c8d'][Math.floor(rnd() * 6)], c2: '#dfe6e9', c3: '#2d3436', scale: 0.92 };
   }
@@ -1491,9 +1498,17 @@
   function scn(x, y, z, name, role) { if (SCN.length < 40) SCN.push([x, y, z, name, role]); }
   function sceneLooks() {
     if (KIT || !BC.Char || !BC.Char.OPTIONS) return; KIT = []; CREW = [];
-    for (var i = 0; i < 14; i++) { var l = pupilLook(200 + i); if (!l) return; l.c1 = '#13294b'; l.c2 = '#c8202f'; l.c3 = '#13294b'; l.pattern = 'stripes'; l.back = 'none'; l.hat = 'none'; l.scale = 0.86; KIT.push(l); }
-    KIT1 = []; for (i = 0; i < 13; i++) { var l1 = pupilLook(240 + i); l1.c1 = '#13294b'; l1.c2 = '#c8202f'; l1.c3 = '#13294b'; l1.pattern = 'stripes'; l1.back = 'none'; l1.hat = 'none'; l1.scale = 0.93; KIT1.push(l1); }
-    for (i = 0; i < 9; i++) { var r = pupilLook(300 + i); r.c1 = '#1d3f8f'; r.c2 = '#ffffff'; r.c3 = '#1d3f8f'; r.pattern = 'none'; r.back = 'none'; r.hat = i === 8 ? 'cap' : 'none'; r.scale = i === 8 ? 0.8 : 0.9; CREW.push(r); }
+    // (v197: people in kit - the squads in navy jerseys hooped in red, navy shorts and socks; the crew in navy rowing suits with a red side
+    //  stripe, as in the club's photographs, the cox in a jacket and cap)
+    function rugby(seed, tall) { var l = BC.Char.person ? BC.Char.person(seed, 'pupil', false) : pupilLook(seed); if (!l.human) { l.c1 = '#13294b'; l.c2 = '#c8202f'; l.c3 = '#13294b'; l.pattern = 'stripes'; l.back = 'none'; l.hat = 'none'; l.scale = tall ? 0.93 : 0.86; return l; }
+      l.jacket = false; l.tie = null; l.trim = null; l.crest = null; l.skirt = null; l.top = '#13294b'; l.hoops = '#c8202f'; l.sleeves = 'short'; l.shorts = '#13294b'; l.socks = '#13294b'; l.shoes = '#101010'; l.collar = false; l.h = tall ? 1.74 + (seed % 7) * 0.02 : 1.6 + (seed % 7) * 0.02; return l; }
+    for (var i = 0; i < 14; i++) { var l = rugby(200 + i, false); if (!l) return; KIT.push(l); }
+    KIT1 = []; for (i = 0; i < 13; i++) KIT1.push(rugby(240 + i, true));
+    for (i = 0; i < 9; i++) { var r = BC.Char.person ? BC.Char.person(300 + i, 'pupil', i % 2 === 1) : pupilLook(300 + i);
+      if (r.human) { r.jacket = false; r.tie = null; r.trim = null; r.crest = null; r.skirt = null; r.tights = null; r.top = '#1b2547'; r.stripe = '#c8202f'; r.sleeves = 'none'; r.shorts = '#1b2547'; r.socks = '#f2f2f2'; r.shoes = '#e9e9e9';
+        if (i === 8) { r.sleeves = null; r.top = '#22304f'; r.shorts = null; r.legs = '#22304f'; r.cap = '#22304f'; r.h = 1.6; } }
+      else { r.c1 = '#1d3f8f'; r.c2 = '#ffffff'; r.c3 = '#1d3f8f'; r.pattern = 'none'; r.back = 'none'; r.hat = i === 8 ? 'cap' : 'none'; r.scale = i === 8 ? 0.8 : 0.9; }
+      CREW.push(r); }
   }
   function scenes(R, shadow, e) {
     if (!shadow) SCN.length = 0;
@@ -1548,7 +1563,7 @@
       if (n.object) { objectModel(R, n); return; }
       var face = !n.sit && (n.talking || Math.hypot(n.x - me.x, n.z - me.z) < 3.5); var ry = face ? Math.atan2(me.x - n.x, me.z - n.z) : n.ry0;   // (seated at a desk: stays facing it)
       n.ry += (((ry - n.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 0.15;
-      BC.Char.draw(R, n.look, { t: T + n.seed, walk: 0, seed: n.seed, talk: !!n.talking, wave: !n.talking && d < 5 && G && pendingFor(n.id) ? 1 : 0, lookX: 0 }, n.x, n.y - (n.sit ? 0.2 : 0) + (n.id === 'glitch' ? 0.3 * Math.sin(T * 1.7) : 0), n.z, n.ry); });   // (seated: down on the chair)
+      BC.Char.draw(R, n.look, { t: T + n.seed, walk: 0, seed: n.seed, sit: !!n.sit, talk: !!n.talking, wave: !n.talking && d < 5 && G && pendingFor(n.id) ? 1 : 0, lookX: 0 }, n.x, n.y - (n.sit && !(n.look && n.look.human) ? 0.2 : 0) + (n.id === 'glitch' ? 0.3 * Math.sin(T * 1.7) : 0), n.z, n.ry); });   // (seated: down on the chair)
     BOTS.forEach(function (b) { if (b.dead || onRoad(b)) return; var d = Math.hypot(b.x - e[0], b.z - e[2]); if (d > (shadow ? 30 : 70) || !R.inView(b.x, b.y + 1, b.z, 1.5)) return;
       BC.Char.draw(R, b.look, { t: T + b.seed, walk: b.walk || 0, seed: b.seed, talk: !!b.fight }, b.x, b.y + 0.05 * Math.sin(T * 3 + b.seed), b.z, b.ry); });
     if (G.flags && G.flags.pixel && !shadow && R.meshCache.rbox) {   // PIXEL, your drone companion, at your shoulder

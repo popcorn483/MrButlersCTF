@@ -63,7 +63,7 @@
     }
     return { p: p, n: n };
   }
-  var CAPS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5];
+  var CAPS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5, 4, 4.5];
   function capName(ratio) { var best = CAPS[0]; CAPS.forEach(function (c) { if (Math.abs(c - ratio) < Math.abs(best - ratio)) best = c; }); return 'cap' + best; }
 
   var WHITE = [1, 1, 1, 0], BLACK = hex('#1e272e'), SOLE = hex('#2d3436'), BLUSH = hex('#ff8fa3'), TMP = [1, 1, 1, 1];
@@ -382,7 +382,132 @@
   }
 
   var CB = { t: -1, cur: [], thr: 1e9, thrF: 1e9 };   // (last frame's robots' distances: the detail budget)
+  // ---------- (v197) people: real proportions, faces, hair and clothes - the teachers, pupils, players and crews ----------
+  //  look.human = true; h (height, m), skin, hairCol, hair (short | crop | receding | bald | long | bob | ponytail | bun | curly),
+  //  beard, glasses, eyes; top (jacket/jumper colour), shirt, tie, trim (piping, as on the ERGS blazer), crest; legs (trousers),
+  //  skirt (colour: a skirt instead of trousers), tights, shorts (bare knees), socks, shoes; jacket (lapels and the shirt and tie
+  //  showing), cardigan, sleeves ('short' for sports kit)
+  function humanParts(look, pose) {
+    var L = [], t = pose.t || 0, walk = Math.min(1.6, pose.walk || 0), wave = pose.wave || 0, talk = pose.talk, detail = pose.detail !== false, fine = detail && pose.fine !== false;
+    function add(mesh, m, c, g, mat) { L.push([mesh, m, c, g || 0, mat === undefined ? 0 : mat]); }
+    function mul(a, b) { return M4.mul(a, b); }
+    function T(x, y, z, sx, sy, sz, ry, rx, rz) { return M4.trs(x, y, z, ry || 0, sx, sy, sz, rx || 0, rz || 0); }
+    function seg(piv, len, th, col, th2) {   // a limb segment hanging down from a pivot frame: a capsule len long, th thick
+      var r = len / th, best = CAPS[0]; CAPS.forEach(function (c) { if (Math.abs(c - r) < Math.abs(best - r)) best = c; });
+      add('cap' + best, mul(piv, T(0, -len / 2, 0, th, len / best, th2 || th)), col); return mul(piv, T(0, -len, 0, 1, 1, 1)); }
+    var h = look.h || 1.72, k = h / 1.72, fem = !!look.fem;
+    var SK = hex(look.skin || '#e3b294'), HR = hex(look.hairCol || '#3b2a1e'), TOP = hex(look.top || '#24305a'), SHIRT = hex(look.shirt || '#f3f3f1'), LEG = hex(look.legs || '#4b4f55'),
+      SHOE = hex(look.shoes || '#141416'), TIE = look.tie ? hex(look.tie) : null, TRIM = look.trim ? hex(look.trim) : null, SOCK = hex(look.socks || look.legs || '#2b2e33');
+    var SKD = shade(SK, 0.86), LIP = [Math.min(1, SK[0] * 0.86 + 0.06), SK[1] * 0.66, SK[2] * 0.66, 0], TOPD = shade(TOP, 0.8);
+    var ph = t * 7.2, sw = Math.sin(ph) * walk, bob = Math.abs(Math.cos(ph)) * 0.03 * walk, br = Math.sin(t * 1.9) * 0.004;
+    var sit = !!pose.sit, lift = sit ? 0.47 - 0.53 * h : 0; if (sit) { walk = 0; sw = 0; bob = 0; }   // (seated: hips on a chair seat)
+    var hipY = 0.53 * h + bob + lift, shY = 0.815 * h + bob + br + lift, headY = 0.935 * h + bob + br + lift, sh = (fem ? 0.172 : 0.19) * k, hipW = (fem ? 0.088 : 0.082) * k;
+    var legTh = 0.165 * k, shinTh = 0.11 * k, thigh = 0.245 * h, shin = 0.245 * h, armTh = (fem ? 0.08 : 0.09) * k, upper = 0.17 * h, fore = 0.155 * h;
+    // legs and shoes
+    [-1, 1].forEach(function (sd) {
+      var a = (sd < 0 ? sw : -sw) * 0.5, kn = Math.max(0, sd < 0 ? -Math.cos(ph) : Math.cos(ph)) * 0.75 * Math.min(1, walk); if (sit) { a = -1.5; kn = 1.5; }
+      var P0 = T(sd * hipW, hipY, 0, 1, 1, 1, 0, a), thighCol = look.skirt ? (look.tights ? hex(look.tights) : SK) : look.shorts ? SK : LEG;
+      var P1 = seg(P0, thigh, legTh, thighCol, legTh * 1.05);
+      if (look.shorts) add('cap1.5', mul(P0, T(0, -thigh * 0.28, 0, legTh * 1.22, thigh * 0.4 / 1.5, legTh * 1.22)), hex(look.shorts));
+      var P1b = mul(P1, T(0, 0, 0, 1, 1, 1, 0, kn)), shinCol = look.skirt ? (look.tights ? hex(look.tights) : SK) : look.shorts ? SK : LEG;
+      var P2 = seg(P1b, shin, shinTh, shinCol);
+      if (look.socks && (look.shorts || (look.skirt && !look.tights))) add('cap2', mul(P1b, T(0, -shin * 0.78, 0, shinTh * 1.06, shin * 0.36 / 2, shinTh * 1.06)), SOCK);
+      var P3 = mul(P2, T(0, 0, 0, 1, 1, 1, 0, sit ? 0 : -kn * 0.45 - a * 0.25));
+      add('rbox', mul(P3, T(0, -0.035, 0.045 * k, 0.1 * k, 0.075, 0.26 * k)), SHOE, 0, 0);
+      if (fine) add('rboxS', mul(P3, T(0, -0.068, 0.045 * k, 0.102 * k, 0.014, 0.262 * k)), [0.08, 0.08, 0.09, 0], 0, 0);
+    });
+    // hips, then a skirt or the trousers' seat
+    if (look.skirt) add('tcyl', T(0, hipY - 0.15 * k, 0, 0.44 * k, 0.4 * k, 0.32 * k), hex(look.skirt));   // (knee length, flared)
+    else add('rbox', T(0, hipY + 0.01, 0, (hipW + legTh * 0.55) * 2, 0.16 * k, 0.22 * k), look.shorts ? hex(look.shorts) : LEG);
+    // the torso: chest and waist (the jacket or jumper), its hem below the belt
+    var chestY = shY - 0.13 * k, waistY = hipY + 0.11 * k;
+    add('sph', T(0, chestY + 0.01 * k, 0, sh * 2.1, 0.36 * k, (fem ? 0.22 : 0.235) * k), TOP);   // (the chest - rounded, not boxed)
+    add('sph', T(0, (chestY + waistY) / 2 - 0.04 * k, 0, sh * 1.78, 0.34 * k, 0.215 * k), TOP);   // (the middle)
+    add('sph', T(0, waistY - 0.01 * k, 0, (hipW + legTh * 0.6) * 2.05, 0.2 * k, 0.205 * k), look.jacket || look.cardigan ? TOP : (look.shorts ? hex(look.shorts) : (look.skirt ? hex(look.skirt) : LEG)));   // (the waist)
+    add('sph', T(0, shY - 0.005 * k, -0.012 * k, sh * 1.55, 0.1 * k, 0.15 * k), TOP);   // (the slope of the shoulders up to the neck)
+    if (look.jacket || look.cardigan) { var hemL = look.jacket ? 0.24 : 0.16; add('tcyl', T(0, hipY + 0.06 * k - hemL * k / 2, 0, (hipW + legTh * 0.6) * 2.12, hemL * k, 0.235 * k), TOP); }   // (the jacket skirt, down over the seat)
+    var fz = 0.113 * k;   // (the front of the chest)
+    if (look.jacket || look.cardigan) {   // the V: shirt, tie, lapels (and the blazer's piping)
+      add('rbox', T(0, shY - 0.1 * k, fz + 0.004, 0.11 * k, 0.17 * k, 0.012), SHIRT, 0, 0);
+      if (TIE) { add('rbox', T(0, shY - 0.12 * k, fz + 0.012, 0.034 * k, 0.17 * k, 0.012), TIE); add('rbox', T(0, shY - 0.03 * k, fz + 0.014, 0.034 * k, 0.03 * k, 0.016), TIE);
+        if (fine && look.tieStripe) for (var ts = 0; ts < 4; ts++) add('box', T(0, shY - 0.06 * k - ts * 0.038 * k, fz + 0.02, 0.036 * k, 0.008 * k, 0.004, 0, 0, 0.5), hex(look.tieStripe)); }
+      if (look.jacket) [-1, 1].forEach(function (sd) {
+        add('rbox', T(sd * 0.055 * k, shY - 0.1 * k, fz + 0.016, 0.05 * k, 0.2 * k, 0.014, 0, 0, sd * 0.35), TOPD);
+        if (TRIM) add('box', T(sd * 0.032 * k, shY - 0.115 * k, fz + 0.025, 0.008 * k, 0.21 * k, 0.006, 0, 0, sd * 0.35), TRIM);
+        if (TRIM) add('box', T(sd * 0.09 * k, waistY - 0.02 * k, fz + 0.006, 0.006, 0.2 * k, 0.006), TRIM);   // (down the front edges)
+      });
+      if (look.crest && fine) { add('rbox', T(0.1 * k, chestY + 0.02, fz + 0.008, 0.055 * k, 0.065 * k, 0.008), hex(look.crest)); add('box', T(0.1 * k, chestY + 0.025, fz + 0.014, 0.03 * k, 0.03 * k, 0.004), hex('#f2c94c'), 0.15); }
+      if (TRIM) add('box', T(0, hipY - 0.04 * k, fz - 0.01, 0.25 * k, 0.006, 0.006), TRIM);
+    } else if (TIE) add('rbox', T(0, shY - 0.13 * k, fz + 0.006, 0.034 * k, 0.2 * k, 0.012), TIE);
+    else if (look.vneck) add('rbox', T(0, shY - 0.05 * k, fz + 0.003, 0.08 * k, 0.07 * k, 0.012), look.vneck === 'skin' ? SK : SHIRT);
+    if (look.hoops) [0.07, -0.07].forEach(function (dy) { add('rboxP', T(0, chestY + dy * k, 0, sh * 2.07, 0.05 * k, (fem ? 0.215 : 0.235) * k), hex(look.hoops)); });   // (a hooped jersey)
+    if (look.stripe) [-1, 1].forEach(function (sd) { add('box', T(sd * sh * 0.98, (chestY + waistY) / 2, 0, 0.012, 0.42 * k, 0.12 * k), hex(look.stripe)); });   // (a side stripe, as on a rowing suit)
+    if (look.sash) add('box', T(0, chestY, fz + 0.004, 0.05 * k, 0.32 * k, 0.008, 0, 0, 0.6), hex(look.sash));
+    // the arms: sleeves to the wrist (or short), hands
+    [-1, 1].forEach(function (sd) {
+      var waving = wave && sd > 0, rx = waving ? -2.7 : (sd < 0 ? -sw : sw) * 0.55, rz = waving ? -(0.3 + Math.sin(t * 9) * 0.3) * sd : 0.045 * -sd * (1 + walk * 0.3);
+      if (talk && sd > 0 && !waving) { rx = -0.5 + Math.sin(t * 3) * 0.2; }
+      if (sit && !waving) { rx = -0.55; rz = 0.05 * -sd; }
+      var P0 = T(sd * (sh + armTh * 0.15), shY - 0.03 * k, 0, 1, 1, 1, 0, rx, rz);
+      add('sph', T(sd * (sh - 0.02), shY - 0.035 * k, 0, armTh * 1.3, armTh * 1.15, armTh * 1.25), TOP);   // (the shoulder)
+      var bare = look.sleeves === 'short' || look.sleeves === 'none', sleeve = bare ? SK : TOP;
+      if (look.sleeves === 'short') add('cap1.5', mul(P0, T(0, -upper * 0.3, 0, armTh * 1.15, upper * 0.55 / 1.5, armTh * 1.15)), TOP);
+      var P1 = seg(P0, upper, armTh, sleeve), el = waving ? -0.6 : sit ? -0.9 : -0.22 - walk * 0.35 - (talk && sd > 0 ? 0.9 : 0);
+      var P1b = mul(P1, T(0, 0, 0, 1, 1, 1, 0, el)), P2 = seg(P1b, fore, armTh * 0.88, sleeve);
+      if (TRIM && look.jacket) add('cap1', mul(P1b, T(0, -fore * 0.88, 0, armTh * 0.98, armTh * 0.2, armTh * 0.98)), TRIM);
+      if (!bare) add('cap1', mul(P1b, T(0, -fore * 0.97, 0, armTh * 0.8, armTh * 0.25, armTh * 0.8)), look.jacket ? SHIRT : TOP);   // (the shirt cuff)
+      add('sph', mul(P2, T(0, -0.04 * k, 0.005, 0.075 * k, 0.1 * k, 0.04 * k)), SK); if (fine) add('sph', mul(P2, T(sd * -0.03 * k, -0.02 * k, 0.025 * k, 0.025 * k, 0.05 * k, 0.025 * k, 0, 0, sd * 0.5)), SK);   // hand, thumb
+    });
+    // neck and collar
+    add('cyl', T(0, shY + 0.03 * k, -0.005, 0.105 * k, 0.1 * k, 0.1 * k), SK);
+    if (look.jacket || look.collar || TIE) add('cyl', T(0, shY + 0.008 * k, 0.002, 0.125 * k, 0.03 * k, 0.12 * k), SHIRT);
+    // the head: cranium, jaw, ears; turned a little as it talks
+    var hr = talk ? Math.sin(t * 2.3) * 0.12 : Math.sin(t * 0.4 + (pose.seed || 0)) * 0.08, nod = talk ? Math.sin(t * 5) * 0.04 : 0, HM = T(0, headY, 0, 1, 1, 1, hr, nod);
+    add('sph', mul(HM, T(0, 0.01 * k, -0.005, 0.165 * k, 0.215 * k, 0.195 * k)), SK);
+    add('sph', mul(HM, T(0, -0.055 * k, 0.025 * k, (fem ? 0.125 : 0.14) * k, 0.12 * k, 0.15 * k)), SK);   // (the jaw)
+    [-1, 1].forEach(function (sd) { add('sph', mul(HM, T(sd * 0.083 * k, 0, -0.005, 0.03 * k, 0.058 * k, 0.04 * k)), SKD); });
+    if (detail) {   // the face
+      var ez = 0.088 * k, ey = 0.012 * k, blink = (Math.sin(t * 1.3 + (pose.seed || 0) * 3) > 0.985) ? 0.15 : 1, EYE = hex(look.eyes || '#4b3424');
+      [-1, 1].forEach(function (sd) {
+        add('sph', mul(HM, T(sd * 0.036 * k, ey, ez, 0.03 * k, 0.019 * k * blink, 0.012 * k)), [0.96, 0.95, 0.93, 0]);
+        add('sph', mul(HM, T(sd * 0.036 * k, ey, ez + 0.004 * k, 0.015 * k, 0.016 * k * blink, 0.006 * k)), EYE);
+        if (fine) add('sph', mul(HM, T(sd * 0.036 * k, ey, ez + 0.007 * k, 0.007 * k, 0.008 * k * blink, 0.003)), [0.03, 0.03, 0.03, 0]);
+        add('rboxS', mul(HM, T(sd * 0.037 * k, ey + 0.026 * k, ez + 0.001, 0.038 * k, 0.008 * k, 0.012 * k, 0, 0, sd * -0.12)), shade(HR, 0.8));   // brows
+        if (look.glasses) { add('torus', mul(HM, T(sd * 0.036 * k, ey, ez + 0.012 * k, 0.05 * k, 0.05 * k, 0.05 * k, 0, Math.PI / 2)), hex('#1d1f22')); }
+      });
+      add('rbox', mul(HM, T(0, -0.012 * k, 0.096 * k, 0.026 * k, 0.05 * k, 0.034 * k, 0, -0.25)), SKD);   // the nose
+      var mo = talk ? 0.006 + Math.abs(Math.sin(t * 11)) * 0.01 : 0.003;
+      add('rboxS', mul(HM, T(0, -0.058 * k, 0.088 * k, 0.046 * k, 0.008 * k + mo, 0.012 * k)), LIP);   // the mouth
+      if (talk) add('rboxS', mul(HM, T(0, -0.058 * k, 0.086 * k, 0.04 * k, mo, 0.008 * k)), [0.18, 0.06, 0.06, 0]);
+      if (look.beard) add('sph', mul(HM, T(0, -0.075 * k, 0.03 * k, 0.15 * k, 0.11 * k, 0.15 * k)), HR);
+    }
+    // the hair
+    var hs = look.hair || 'short', HMc = HM;
+    if (hs !== 'bald') {
+      var top = hs === 'receding' ? 0.04 : 0;
+      if (hs !== 'receding') add('sph', mul(HMc, T(0, 0.075 * k, -0.028 * k, 0.178 * k, 0.13 * k, 0.2 * k)), HR);   // (the crown)
+      add('sph', mul(HMc, T(0, 0.01 * k + top, -0.04 * k, 0.176 * k, 0.2 * k, 0.15 * k)), HR);   // (the back and sides)
+      if (hs === 'short' || hs === 'crop') add('sph', mul(HMc, T(0, 0.075 * k, 0.03 * k, 0.16 * k, hs === 'crop' ? 0.05 * k : 0.08 * k, 0.12 * k, 0, -0.3)), HR);   // (the fringe line)
+      if (hs === 'curly') for (var cq = 0; cq < 8; cq++) { var ca = cq / 8 * 6.283; add('sph', mul(HMc, T(Math.cos(ca) * 0.075 * k, 0.07 * k + Math.sin(cq * 1.7) * 0.01, Math.sin(ca) * 0.08 * k - 0.01, 0.075 * k, 0.07 * k, 0.075 * k)), HR); }
+      if (hs === 'long' || hs === 'bob') {
+        var ln = hs === 'long' ? 0.3 * k : 0.15 * k;
+        add('rboxP', mul(HMc, T(0, -ln / 2 + 0.03 * k, -0.06 * k, 0.17 * k, ln + 0.05 * k, 0.09 * k)), HR);
+        [-1, 1].forEach(function (sd) { add('rboxP', mul(HMc, T(sd * 0.078 * k, -ln / 2 + 0.05 * k, 0.005, 0.03 * k, ln * 0.8 + 0.05 * k, 0.12 * k)), HR); });
+        add('sph', mul(HMc, T(0, 0.06 * k, 0.045 * k, 0.17 * k, 0.07 * k, 0.12 * k, 0, -0.4)), HR);   // (a side-swept fringe)
+      }
+      if (hs === 'ponytail') { add('sph', mul(HMc, T(0, 0.0, -0.11 * k, 0.06 * k, 0.06 * k, 0.06 * k)), HR); add('cap3', mul(HMc, T(0, -0.1 * k, -0.125 * k, 0.055 * k, 0.07 * k, 0.05 * k, 0, 0.25 + Math.sin(t * 6) * 0.08 * walk)), HR); }
+      if (hs === 'bun') add('sph', mul(HMc, T(0, 0.085 * k, -0.075 * k, 0.085 * k, 0.08 * k, 0.085 * k)), HR);
+    }
+    if (look.cap) add('sph', mul(HMc, T(0, 0.07 * k, 0, 0.18 * k, 0.12 * k, 0.21 * k)), hex(look.cap));
+    return L;
+  }
   function draw(R, look, pose, x, y, z, ry) {
+    if (look && look.human) {   // (people: no toy shading and no ink line - the realistic look)
+      var shP = R.pass === 'shadow', dst = R.camEye ? Math.hypot(x - R.camEye[0], z - R.camEye[2]) : 0;
+      pose.detail = !shP && dst < 30; pose.fine = dst < 12;
+      var lean2 = Math.min(0.12, (pose.walk || 0) * 0.07), W2 = M4.trs(x, y, z, ry, 1, 1, 1, lean2), H = humanParts(look, pose);
+      for (var hi = 0; hi < H.length; hi++) { var hp = H[hi], hm = R.meshCache[hp[0]]; if (!hm) continue; TMP[0] = hp[2][0]; TMP[1] = hp[2][1]; TMP[2] = hp[2][2]; TMP[3] = 1; R.draw(hm, M4.mul(W2, hp[1]), TMP, hp[3], hp[4]); }
+      pose.handW = null; pose.handMW = null; return; }
     var s = (look.scale || 1), shadowPass = R.pass === 'shadow', GLOSS = !!(BC.MAT && BC.MAT.gloss), TOY = !!(BC.MAT && BC.MAT.toy);
     var dist = R.camEye ? Math.hypot(x - R.camEye[0], z - R.camEye[2]) : 0;
     pose.detail = !shadowPass && dist < 45; pose.fine = dist < 16;   // (the shells and pauldrons are part of the shape now: kept on further out, so nothing pops as you walk up)
@@ -423,5 +548,33 @@
     CAPS.forEach(function (c) { R.prim('cap' + c, capsule(c)); });
   }
 
-  BC.Char = { OPTIONS: OPTIONS, defaultLook: defaultLook, draw: draw, init: init, parts: parts };
+  // (v197) a person's look from a seed: pupils in the ERGS uniform (navy blazer piped in red, white shirt, striped tie, grey trousers or
+  //  a navy skirt with navy tights), teachers in their own clothes; skin, hair and build varied
+  var SKINS = ['#f2cdb3', '#ecc0a2', '#e3b294', '#d9a283', '#c98d6b', '#a8704f', '#7e4f36'], SKW = [3, 4, 4, 3, 1.2, 0.6, 0.4];
+  var HAIRS = ['#1e1612', '#2f2119', '#4a3020', '#6b4a2e', '#8a6239', '#b58a52', '#d4b47a', '#8c3a1e', '#a9a39a', '#d8d4cc'];
+  function rng(seed) { var a = seed * 9301 + 49297; return function () { a = (a * 9301 + 49297) % 233280; return a / 233280; }; }
+  function pickW(r, arr, w) { var sum = w.reduce(function (p, q) { return p + q; }, 0), u = r() * sum; for (var i = 0; i < arr.length; i++) { u -= w[i]; if (u <= 0) return arr[i]; } return arr[arr.length - 1]; }
+  function person(seed, kind, fem) {
+    var r = rng(Math.floor(seed * 1000) + 7), L = { human: true, fem: fem, skin: pickW(r, SKINS, SKW), eyes: pickW(r, ['#4b3424', '#2e5d8a', '#3f6b3a', '#6b5a44', '#2a2a2a'], [4, 3, 2, 2, 1]) };
+    var adult = kind === 'teacher', grey = adult && r() < 0.22;
+    L.hairCol = grey ? pickW(r, HAIRS.slice(8), [1, 1]) : pickW(r, HAIRS.slice(0, 8), [3, 4, 4, 3, 2, 1.5, 1.2, 0.8]);
+    L.hair = fem ? pickW(r, ['long', 'bob', 'ponytail', 'bun', 'curly'], adult ? [3, 3, 2, 2, 1] : [4, 1.5, 4, 1.5, 0.8]) : pickW(r, ['short', 'crop', 'receding', 'bald', 'curly'], adult ? [4, 2, 2, 1, 0.6] : [6, 3, 0, 0, 1]);
+    L.h = adult ? (fem ? 1.6 + r() * 0.14 : 1.72 + r() * 0.14) : (fem ? 1.52 + r() * 0.16 : 1.55 + r() * 0.24);
+    if (kind === 'pupil') { L.jacket = true; L.top = '#1b2142'; L.trim = '#c8202f'; L.crest = '#7a1428'; L.shirt = '#f4f4f2'; L.tie = '#1b2142'; L.tieStripe = '#c8202f'; L.shoes = '#121214';
+      if (fem) { L.skirt = '#1d2244'; L.tights = '#1f2440'; } else L.legs = '#5a5e65'; }
+    else if (kind === 'teacher') {
+      L.glasses = r() < 0.3; L.beard = !fem && r() < 0.25;
+      var o = fem ? pickW(r, ['blazer', 'cardigan', 'blouse'], [3, 3, 3]) : pickW(r, ['suit', 'shirtTie', 'jumper'], [3, 4, 2]);
+      var JK = ['#2b3442', '#3a3f47', '#1f2a40', '#4a3b33', '#5a5e66', '#283a2f'], SH = ['#f4f4f2', '#dbe7f3', '#e9e1d3', '#c9d7e6', '#f2d6dc'], BL = ['#7b2d3b', '#2f5d7c', '#3d6b5a', '#c58a3e', '#5a4b7a', '#9aa3ad', '#e7e2d6'];
+      if (o === 'suit') { L.jacket = true; L.top = JK[Math.floor(r() * JK.length)]; L.legs = L.top; L.shirt = SH[Math.floor(r() * SH.length)]; L.tie = BL[Math.floor(r() * 5)]; }
+      else if (o === 'shirtTie') { L.top = SH[Math.floor(r() * SH.length)]; L.tie = BL[Math.floor(r() * 5)]; L.collar = true; L.legs = pickW(r, ['#2b2f36', '#4a4f57', '#6b5a45', '#2f3a4f'], [3, 2, 1, 2]); }
+      else if (o === 'jumper') { L.top = pickW(r, ['#2f3a4f', '#5a2f35', '#3d5a46', '#6b6f75', '#2b2b2e'], [2, 1, 1, 1, 1]); L.collar = true; L.vneck = 'shirt'; L.shirt = SH[Math.floor(r() * SH.length)]; L.legs = pickW(r, ['#2b2f36', '#4a4f57', '#6b5a45'], [3, 2, 1]); }
+      else if (o === 'blazer') { L.jacket = true; L.top = JK[Math.floor(r() * JK.length)]; L.shirt = BL[Math.floor(r() * BL.length)]; if (r() < 0.45) L.skirt = L.top, L.tights = '#2a2a30'; else L.legs = L.top; }
+      else if (o === 'cardigan') { L.cardigan = true; L.top = BL[Math.floor(r() * BL.length)]; L.shirt = SH[Math.floor(r() * SH.length)]; if (r() < 0.5) L.skirt = pickW(r, ['#2b2f36', '#4a3b33', '#2f3a4f'], [1, 1, 1]), L.tights = '#2a2a30'; else L.legs = '#2b2f36'; }
+      else { L.top = BL[Math.floor(r() * BL.length)]; L.vneck = 'skin'; if (r() < 0.5) L.skirt = '#2b2f36', L.tights = '#2a2a30'; else L.legs = '#2b2f36'; }
+      L.shoes = pickW(r, ['#121214', '#3a2618', '#2b2b2e'], [3, 2, 1]);
+    }
+    return L;
+  }
+  BC.Char = { OPTIONS: OPTIONS, defaultLook: defaultLook, draw: draw, init: init, parts: parts, person: person, humanParts: humanParts };
 })();
