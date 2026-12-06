@@ -8,7 +8,7 @@
    The camera is set each frame after the game's own (BC.replica.cam); the game's clock and the malware stand still meanwhile. */
 (function (BC) {
   'use strict';
-  var M4 = BC.M4, HID = [], on = false, T = 0, SH = null, cur = -1, t0s = 0, RENDER = false, VIDEO = null, FILM_SRC = 'media/intro.mp4?v=215', onEnd = null, ui = null, car = null, RP = null, W = null, R = null, gateAnim = null, fireFlash = 0;
+  var M4 = BC.M4, HID = [], on = false, T = 0, SH = null, cur = -1, t0s = 0, RENDER = false, VIDEO = null, FILM_SRC = 'media/intro.mp4?v=217', onEnd = null, ui = null, car = null, RP = null, W = null, R = null, gateAnim = null, fireFlash = 0;
   function sm(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function g(x, z) { return W.groundAt(x, z); }
@@ -27,7 +27,12 @@
     var ga = g(a[0], a[1]), gb = g(b[0], b[1]), pit = Math.atan2(gb - ga, 5.0);
     return [p[0], p[1], hd, g(p[0], p[1]), pit]; }
   // the car's speed along the road: a gentle start, slowing for the gate, up the hill, easing to a stop
+  // (v217: the shots' lengths - the narration's pauses and the jokes' beats made the film longer; the car's drive below is written for
+  //  the old shots (0, 7, 12.5, 20.5, 26.5, 30.5 s) and each moment of a new shot is mapped onto the same moment of the old one)
+  var SHOT_D = [7.0, 5.32, 10.93, 9.19, 4.59, 9.87, 10.55, 9.22, 10.19, 7.49], OLD_B = [0, 7, 12.5, 20.5, 26.5, 30.5];
+  function oldT(t) { var nb = 0; for (var i = 0; i < 5; i++) { var nd = SHOT_D[i], od = OLD_B[i + 1] - OLD_B[i]; if (t <= nb + nd) return OLD_B[i] + (t - nb) / nd * od; nb += nd; } return OLD_B[5] + (t - nb); }
   function carS(t) {   // t: seconds since the film began
+    t = oldT(t);
     var S = [[0, 0], [5.5, 40], [8.0, 52], [10.5, 70], [18.5, 150], [24.5, 222], [28.5, 1e9]];
     for (var i = 1; i < S.length; i++) if (t <= S[i][0]) { var a = S[i - 1], b = S[i], f = (t - a[0]) / (b[0] - a[0]); var bv = b[1] > 1e8 ? RLEN : b[1]; return a[1] + (bv - a[1]) * (i === S.length - 1 ? sm(f) : f); }
     routeInit(); return RLEN; }
@@ -47,26 +52,26 @@
       return [near.reduce(function (a, o) { return a + o.x; }, 0) / near.length, near.reduce(function (a, o) { return a + o.z; }, 0) / near.length]; }
     function carAt(t) { var r = routeAt(carS(t)); return r; }
     return [
-      { d: 7.0, cap: '', car: true,
+      { d: SHOT_D[0], cap: '', car: true,
         cam: function (u, t) { var c = carAt(t); return { eye: lerp([40, c[3] + 40, 300], [-5, c[3] + 14, 240], sm(u)), tgt: [c[0], c[3] + 1, c[1]], fov: 0.9 }; } },
-      { d: 5.5, vo: 1, cap: 'Every school has a heartbeat. Ours was called ADA.', say: 'Every school has a heartbeat. Ours was called Ada.', car: true, gate: 'open',
+      { d: SHOT_D[1], vo: 1, cap: 'Every school has a heartbeat. Ours was called ADA.', say: 'Every school has a heartbeat. Ours was called Ada.', car: true, gate: 'open',
         cam: function (u, t) { var c = carAt(t); return { eye: [PG.x - 6, g(PG.x - 6, PG.z - 18) + 1.7, PG.z - 18], tgt: [c[0], c[3] + 1.0, c[1]], fov: 1.0 }; } },
-      { d: 8.0, vo: 2, cap: 'She opened the gates. She rang the bells. She knew every door, every screen… and every password on a sticky note.', say: 'She opened the gates. She rang the bells. She knew every door, every screen... and every password on a sticky note.', car: true,
+      { d: SHOT_D[2], vo: 2, cap: 'She opened the gates. She rang the bells. She knew every door, every screen… and every password on a sticky note.', say: 'She opened the gates. She rang the bells. She knew every door, every screen... and every password on a sticky note.', car: true,
         cam: function (u, t) { var c = carAt(t), hx = Math.sin(c[2]), hz = Math.cos(c[2]), rx = hz, rz = -hx, f = 6.5 - u * 1.5, sd = 2.6 + u * 0.6;   // (a tracking shot: ahead of the car on its near side, low, it coming on up the drive)
           var ex = c[0] + hx * f - rx * sd, ez = c[1] + hz * f - rz * sd; return { eye: [ex, Math.max(c[3], g(ex, ez)) + 0.9, ez], tgt: [c[0] + hx * 0.6, c[3] + 0.8, c[1] + hz * 0.6], fov: 0.85 }; } },
-      { d: 6.0, vo: 3, cap: 'Last night, a crew called NullSec got a worm inside. One click. There’s always one click.', say: 'Last night, a crew called Null Sec got a worm inside. One click. There’s always one click.', car: true,
+      { d: SHOT_D[3], vo: 3, cap: 'Last night, a crew called NullSec got a worm inside. One click. There’s always one click.', say: 'Last night, a crew called Null Sec got a worm inside. One click. There’s always one click.', car: true,
         cam: function (u, t) { var c = carAt(t), hx = Math.sin(c[2]), hz = Math.cos(c[2]); return { eye: [c[0] - hx * 9, c[3] + 3.2, c[1] - hz * 9], tgt: [c[0] + hx * 6, c[3] + 1, c[1] + hz * 6], fov: 1.0 }; } },
-      { d: 4.0, vo: 4, cap: 'Someone is getting a strongly worded email.', say: 'Someone is getting a strongly worded email.', car: true,
+      { d: SHOT_D[4], vo: 4, cap: 'Someone is getting a strongly worded email.', say: 'Someone is getting a strongly worded email.', car: true,
         cam: function (u, t) { var c = carAt(t); return { eye: [-38, g(-38, 15) + 1.8, 15], tgt: [c[0], c[3] + 0.9, c[1]], fov: 0.9 }; } },
-      { d: 6.0, vo: 5, cap: 'ADA is gone. THE GLITCH has locked us in. And yes, we tried turning it off and on again.', say: 'Ada is gone. The Glitch has locked us in. And yes... we tried turning it off and on again.', gate: 'shut', fire: true, wait: true,
+      { d: SHOT_D[5], vo: 5, cap: 'ADA is gone. THE GLITCH has locked us in. And yes, we tried turning it off and on again.', say: 'Ada is gone. The Glitch has locked us in. And yes... we tried turning it off and on again.', gate: 'shut', fire: true, wait: true,
         cam: function (u) { var e = lerp([PG.x - 14, 0, PG.z - 22], [PG.x - 8, 0, PG.z - 14], sm(u)); e[1] = g(e[0], e[2]) + 2.4; return { eye: e, tgt: [PG.x, PG.gy + 1.6, PG.z + 2], fov: 1.0 }; } },
-      { d: 6.5, vo: 6, cap: 'Its malware is loose in the grounds. The adware has already congratulated you on winning something.', say: 'Its malware is loose in the grounds. The adware has already congratulated you on winning something.', focus: mw, wait: true,
+      { d: SHOT_D[6], vo: 6, cap: 'Its malware is loose in the grounds. The adware has already congratulated you on winning a free gift voucher for Dunnes Stores.', say: 'Its malware is loose in the grounds. The adware has already congratulated you on winning... a free gift voucher for Dunnes Stores.', focus: mw, wait: true,
         cam: function (u) { if (!this.c) { this.c = pack(lawn) || mw; this.focus = this.c; } var c = this.c, a = 0.4 + u * 0.8, r = 6.5 - u * 1.2, gy = g(c[0], c[1]); return { eye: [c[0] + Math.sin(a) * r, gy + 1.5, c[1] + Math.cos(a) * r], tgt: [c[0], gy + 0.7, c[1]], fov: 1.05 }; } },
-      bot ? { d: 6.0, vo: 7, cap: 'Its bots have taken the classrooms. One of them is covering Year 9. Nobody has noticed.', say: 'Its bots have taken the classrooms. One of them is covering Year 9. Nobody has noticed.', focus: [bot.x, bot.z], fy: bot.y, wait: true,
+      bot ? { d: SHOT_D[7], vo: 7, cap: 'Its bots have taken the classrooms. One of them is covering Year 9. Nobody has noticed.', say: 'Its bots have taken the classrooms. One of them is covering Year 9. Nobody has noticed.', focus: [bot.x, bot.z], fy: bot.y, wait: true,
         cam: function (u) { var a = (bot.ry || 0) + 0.6 + u * 0.5, r = 3.2 - u * 0.6; return { eye: [bot.x + Math.sin(a) * r, bot.y + 1.6, bot.z + Math.cos(a) * r], tgt: [bot.x, bot.y + 1.1, bot.z], fov: 1.1 }; } } : null,
-      CS ? { d: 7.5, vo: 8, cap: 'And from the old castle at Portora, it is watching. Of all the places to hide: the one with no Wi-Fi.', say: 'And from the old castle at Portora, it is watching. Of all the places to hide... the one with no Wi-Fi.', focus: [CS.x, CS.z], wait: true,
+      CS ? { d: SHOT_D[8], vo: 8, cap: 'And from the old castle at Portora, it is watching. Of all the places to hide: the one with no Wi-Fi.', say: 'And from the old castle at Portora, it is watching. Of all the places to hide... the one with no Wi-Fi.', focus: [CS.x, CS.z], wait: true,
         cam: function (u) { var a = 2.3 + u * 0.7, r = 34 - u * 8; return { eye: [CS.x + Math.sin(a) * r, cg + 4 + u * 12, CS.z + Math.cos(a) * r], tgt: [CS.x, cg + 9 + u * 3, CS.z - 6], fov: 0.95 }; } } : null,
-      { d: 6.0, vo: 9, cap: 'Let’s ask Mr Butler. He’s the IT geek who knows how to fix things.', say: 'Let’s ask Mister Butler. He’s the IT geek who knows how to fix things.', focus: ent, end: true, wait: true,
+      { d: SHOT_D[9], vo: 9, cap: 'Let’s ask Mr Butler. He’s the IT geek who knows how to fix things.', say: 'Let’s ask Mister Butler. He’s the IT geek who knows how to fix things.', focus: ent, end: true, wait: true,
         cam: function (u) { var e0 = [ent[0] - 0.8, g(ent[0] - 0.8, ent[1] + 14) + 6.0, ent[1] + 14], e1 = [ent[0] - 0.2, g(ent[0], ent[1] + 5.5) + 1.7, ent[1] + 5.5]; return { eye: lerp(e0, e1, sm(u)), tgt: lerp([ent[0], 1.6, ent[1] - 3], [ent[0], 1.9, ent[1] - 4.4], sm(u)), fov: 0.95 }; } }   // (straight in to the glazed doors, centred on them)
     ].filter(Boolean);
   }
@@ -128,9 +133,9 @@
   //  One audio element, unlocked by the first tap or key, is reused for every line (phones only play sound a gesture has started) ----
   var VO = null, VOEL = null, voPlaying = false, SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
   function voInit() { if (VO !== null) return; VO = false;
-    try { fetch('media/voice/voice.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.lines && j.lines.length) { VO = j; j.lines.forEach(function (f) { if (f) fetch('media/voice/' + f).catch(function () {}); }); } }).catch(function () {}); } catch (e) {} }
+    try { fetch('media/voice/voice.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.lines && j.lines.length) { VO = j; j.lines.forEach(function (f) { if (f) fetch('media/voice/' + f + (/\?/.test(f) ? '' : '?v=217')).catch(function () {}); }); } }).catch(function () {}); } catch (e) {} }
   var voNext = 0;
-  function voStart(n) { try { if (!VOEL) VOEL = new Audio(); VOEL.src = 'media/voice/' + VO.lines[n - 1]; VOEL.volume = 1; voPlaying = true;
+  function voStart(n) { try { if (!VOEL) VOEL = new Audio(); VOEL.src = 'media/voice/' + VO.lines[n - 1] + (/\?/.test(VO.lines[n - 1]) ? '' : '?v=217');   /* (v217: the takes' own version, kept with the film's - a cached older take never plays over the new film) */ VOEL.volume = 1; voPlaying = true;
       if (BC.Music) BC.Music.duck(true);
       VOEL.onended = function () { if (voNext) { var k = voNext; voNext = 0; voStart(k); } else { voPlaying = false; if (BC.Music) BC.Music.duck(false); } }; VOEL.onerror = function () { voPlaying = false; voNext = 0; if (BC.Music) BC.Music.duck(false); };
       var pr = VOEL.play(); if (pr && pr.catch) pr.catch(function () { voPlaying = false; }); return true; } catch (e) { voPlaying = false; return false; } }

@@ -1,5 +1,5 @@
 {
- "voice": "George - British English male (Kokoro, a natural neural voice; hexgrad/Kokoro-TTS) - each take trimmed, levelled and fitted to its shot",
+ "voice": "George - British English male (Kokoro, a natural neural voice; hexgrad/Kokoro-TTS) - one take per sentence (tools/film/vo_raw), levelled and laid out with pauses between the sentences and a beat for each joke by tools/film/vo_assemble.py",
  "lines": [
   "line1.mp3",
   "line2.mp3",

@@ -1,10 +1,9 @@
 {
- "version": "mbctf-v216",
+ "version": "mbctf-v217",
  "date": "2026-12-06",
  "notes": [
-  "⚡ Byte City loads in about half the time: on a fast PC the school is ready in under 6 seconds (it was 10-11), the same model piece for piece; the opening film is 40% smaller and downloads while the title screen is up",
-  "🏰 Portora Castle's ground redone: the ruin on its mown terrace above the narrows, a short bank down to the river, the meadows rising away towards the school, a clean shoreline, and no dark blocky patch on the meadow",
-  "🛣️ The road between Portora House and the car park is open again: the boat club's steps and handrail no longer run along the drive",
-  "🎞️ Smoother frames: the game no longer measures the page's layout every frame"
+  "🎬 The opening film is re-paced: the narrator now pauses between sentences, takes a beat before each punchline and leaves a moment after it, so the jokes land - the film runs 84 seconds instead of 62, every shot re-rendered to the new timing",
+  "🎟️ The adware has now congratulated you on winning a free gift voucher for Dunnes Stores",
+  "⚡ (from v215) Byte City loads in about half the time it used to"
  ]
 }
